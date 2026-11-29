@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze the local Web tardiness confirmation and resume the public S02 route correction study",
+    "active_task": "CR04",
+    "next_task": "CR04: compare explicit confirmation of the source-bound route correction in public S02",
     "next_actions": [
-      "Run the exact Web candidate and frozen model from a clean checkout with independent holdouts excluded. Reproduce Chromium focus, current revision binding, fixed public scoring and both native transports.",
-      "Continue CR04 by comparing explicitly confirmed and unconfirmed original route scope on the fixed public S02 follow-up and the existing explicit destination replacement.",
-      "Prefer a source-bound review of any uniquely confirmed route scope. Check multiple destinations, working-day versus weekend, strict operators, stale requests and missing measurements before allowing an explicit replacement."
+      "Use the fixed S02 read-only receipt and the existing explicitly named destination replacement as controls. Confirm a correction only by selecting the exact proven original source and current receipt.",
+      "Check unconfirmed or withdrawn original, multiple destinations, working-day versus weekend, strict operators, stale requests and missing measurements.",
+      "Compare authenticated API and offline CLI while preserving read-only behavior and the fixed public scoring contract."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "2ea80384afc6939c9d15f0a19e8b40026c14e18b",
-    "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_TARDINESS_WEB.md",
-    "result": "Local Chromium reproduced explicit 3-to-2 day confirmation with exact session and source identity, correct keyboard focus, rejected stale selection, and kept questions read-only. Existing v0.8 and v0.9 browser regressions, 1367 Python tests, 11 subtests and four Web protocol tests passed. The fixed public scorer and native transport controls reproduced."
+    "actual_head": "dc458859e0c5b321373907a6001e7524bbfc5787",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_TARDINESS_WEB_FREEZE.md",
+    "result": "The clean Web candidate reproduced keyboard-confirmed 3-to-2 day history in Chromium, both native transports, fixed public scores, all 59 source digests, 1367 Python tests, 11 subtests and four Web protocol tests. The next public S02 route control reproduced read-only unnamed scope and a separately confirmed named replacement."
   }
 }
