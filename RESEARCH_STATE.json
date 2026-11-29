@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02 / CR01: add explicit graph edges for nested conditions and revisions",
+    "next_task": "CR02 / CR01: extend graph controls across disjoint families and benchmark constrained decoding",
     "next_actions": [
-      "Build author-only graph fixtures with relation endpoints and assertion qualification.",
-      "Evaluate independent tagging versus constrained edge binding on disjoint families.",
-      "Record the full-frame and safety effects alongside graph scores."
+      "Add distinct author graph families with nested, coordinated, quoted and revoked assertions.",
+      "Compare a constrained binding arm against a fixed candidate under identical available inputs.",
+      "Retain source endpoint evaluation and native confirmation checks."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "5d5acf65b570be3d36b8dd37f720ca6ac7167c36",
-    "task_id": "CR06/CR02",
-    "evidence": "platform/future_model/reports/CR06_SYNTAX_GATES.md",
-    "result": "Character syntax gating cut anchor recall 15->12 and 7->5; lattice aligned all gold spans but split 364/385 and 201/209 characters into word tokens."
+    "actual_head": "5bde27acc05a6ab7577fb85adbfda13eb434e737",
+    "task_id": "CR02",
+    "evidence": "platform/future_model/reports/CR02_GRAPH_EDGES.md",
+    "result": "Native condition graph recovered 6/7 edges, missing the outer nested edge; bounded diagnostic recovered 7/7. Three cross-turn edit controls passed."
   }
 }

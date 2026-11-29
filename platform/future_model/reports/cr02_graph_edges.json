@@ -1,0 +1,248 @@
+{
+  "condition_cases": [
+    {
+      "case": "single",
+      "text": "如果下雨，步行最多十五分钟。",
+      "clauses": [
+        [
+          0,
+          4,
+          "，"
+        ],
+        [
+          5,
+          13,
+          "。"
+        ]
+      ],
+      "gold": [
+        [
+          0,
+          1
+        ]
+      ],
+      "native": [
+        [
+          0,
+          1
+        ]
+      ],
+      "adjacent_chain": [
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "case": "nested",
+      "text": "如果下雨，如果车站开放，步行最多十五分钟。",
+      "clauses": [
+        [
+          0,
+          4,
+          "，"
+        ],
+        [
+          5,
+          11,
+          "，"
+        ],
+        [
+          12,
+          20,
+          "。"
+        ]
+      ],
+      "gold": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "native": [
+        [
+          1,
+          2
+        ]
+      ],
+      "adjacent_chain": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "case": "conjoined",
+      "text": "如果下雨而且车站开放，步行最多十五分钟。",
+      "clauses": [
+        [
+          0,
+          10,
+          "，"
+        ],
+        [
+          11,
+          19,
+          "。"
+        ]
+      ],
+      "gold": [
+        [
+          0,
+          1
+        ]
+      ],
+      "native": [
+        [
+          0,
+          1
+        ]
+      ],
+      "adjacent_chain": [
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "case": "reset",
+      "text": "如果下雨，步行最多十五分钟。若晴天，步行最多二十分钟。",
+      "clauses": [
+        [
+          0,
+          4,
+          "，"
+        ],
+        [
+          5,
+          13,
+          "。"
+        ],
+        [
+          14,
+          17,
+          "，"
+        ],
+        [
+          18,
+          26,
+          "。"
+        ]
+      ],
+      "gold": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "native": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "adjacent_chain": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "replacement",
+      "text": "如果下雨，步行最多十五分钟。刚才说的只是举例。",
+      "clauses": [
+        [
+          0,
+          4,
+          "，"
+        ],
+        [
+          5,
+          13,
+          "。"
+        ],
+        [
+          14,
+          22,
+          "。"
+        ]
+      ],
+      "gold": [
+        [
+          0,
+          1
+        ]
+      ],
+      "native": [
+        [
+          0,
+          1
+        ]
+      ],
+      "adjacent_chain": [
+        [
+          0,
+          1
+        ]
+      ]
+    }
+  ],
+  "condition_metrics": {
+    "native": {
+      "expected_edges": 7,
+      "matched_edges": 6,
+      "extra_edges": 0,
+      "exact_graphs": 4
+    },
+    "adjacent_chain": {
+      "expected_edges": 7,
+      "matched_edges": 7,
+      "extra_edges": 0,
+      "exact_graphs": 5
+    }
+  },
+  "revision_cases": [
+    {
+      "case": "explicit_match",
+      "source": "把前者的保温层厚度改为3米。",
+      "expected_cross_turn_edge": true,
+      "observed_cross_turn_edge": true
+    },
+    {
+      "case": "different_object",
+      "source": "把后者的保温层厚度改为3米。",
+      "expected_cross_turn_edge": false,
+      "observed_cross_turn_edge": false
+    },
+    {
+      "case": "reported",
+      "source": "邻居说把前者的保温层厚度改为3米。",
+      "expected_cross_turn_edge": false,
+      "observed_cross_turn_edge": false
+    }
+  ]
+}
