@@ -106,3 +106,13 @@ def test_unclear_new_resource_edit_cannot_commit_earlier_value(new_text):
     assert "新数值和单位" in unclear["summary"]["question"]
     answered = turn(hub, unclear, "对。")
     assert not any(c["supersedes"] for c in answered["claims"])
+
+
+def test_multiple_bound_edits_in_one_turn_require_clarification():
+    hub = ConversationHub()
+    view = confirm(hub, hub.start(
+        "步行必须少于二十分钟。甲：步行十二分钟。乙：步行九分钟。", release=True))
+    unclear = turn(hub, view, "步行上限改为十二分钟。步行上限改为九分钟。")
+    assert unclear["summary"]["focus"] is None
+    answered = turn(hub, unclear, "对。")
+    assert not any(c["supersedes"] for c in answered["claims"])

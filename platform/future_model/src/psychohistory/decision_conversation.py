@@ -13,7 +13,7 @@ from uuid import uuid4
 from unicodedata import normalize
 
 from .contracts import canonical
-from .decision_continuity import bind_edits, bind_option_pairs, bind_resource_edits, reviewed_edits
+from .decision_continuity import bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, reviewed_edits
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
 from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
@@ -401,7 +401,11 @@ class ConversationHub:
             resource_drafts = draft_resource_claims(text, metadata=source_metadata, prior_claims=prior_claims, semantic=turn)
             raw = detach_resource_claims(raw, turn, resource_drafts)
             raw.extend(bind_resource_edits(turn, prior_claims, resource_drafts))
-            challenged = {cid for edit in turn.get("edits", ()) for cid in edit.get("challenged_claim_ids", ())}
+            edits = turn.get("edits", ())
+            conflicting_sources = conflicting_edits(edits)
+            if conflicting_sources:
+                raw = [item for item in raw if item["role"] != "revision" or item["source"] not in conflicting_sources]
+            challenged = {cid for edit in edits for cid in edit.get("challenged_claim_ids", ())}
             challenge_keys.update((claim["field"], claim["subject"]) for claim in prior_claims
                                   if claim["id"] in challenged)
             if any(relation["kind"] == "condition" for relation in turn.get("relations", ())):

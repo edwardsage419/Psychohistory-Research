@@ -201,8 +201,6 @@ def bind_resource_edits(turn, claims, drafts):
         else:
             yield draft
 
-    targets = []
-    counts = Counter()
     for edit in turn.get("edits", ()):
         source = edit["target"]["source"]
         identity = resource_edit_identity(source) if edit["operation"] == "replace" else None
@@ -217,16 +215,13 @@ def bind_resource_edits(turn, claims, drafts):
                   and (item.get("metadata") or {}).get("channel") == "user_self_report"]
         ids = [item["id"] for item in priors]
         edit["challenged_claim_ids"] = ids
-        counts.update(ids)
-        targets.append((edit, replacements.get(source), priors, ids))
-
-    for edit, draft, priors, ids in targets:
         if len(priors) != 1:
             edit.update(status="AMBIGUOUS_TARGET" if priors else "UNRESOLVED_TARGET",
                         possible_claims=ids, needs_target=True)
             continue
         [prior] = priors
-        if counts[prior["id"]] > 1 or draft is None or draft["field"] != prior["field"]:
+        draft = replacements.get(source)
+        if draft is None or draft["field"] != prior["field"]:
             edit.update(status="UNRESOLVED_VALUE", prior_claim_ids=ids, needs_value=True)
             continue
         metadata = {**draft["metadata"], "revision_binding": {"prior_claim_id": prior["id"]}}
@@ -235,6 +230,18 @@ def bind_resource_edits(turn, claims, drafts):
         edit.update(status="PROPOSED_TARGET", prior_claim_ids=ids,
                     prior_source_revision=prior["source_revision"], requires="confirm_correction")
         yield {**draft, "metadata": metadata}
+
+
+def conflicting_edits(edits):
+    """Require one unambiguous instruction per challenged ledger entry."""
+    counts = Counter(claim_id for edit in edits for claim_id in edit.get("challenged_claim_ids", ()))
+    sources = set()
+    for edit in edits:
+        if any(counts[claim_id] > 1 for claim_id in edit.get("challenged_claim_ids", ())):
+            edit.pop("requires", None)
+            edit.update(status="CONFLICTING_EDITS", needs_value=True)
+            sources.add(edit["target"]["source"])
+    return sources
 
 
 def reviewed_edits(claims):

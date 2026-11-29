@@ -61,4 +61,4 @@ PYTHONPATH=src "$p" scripts/reproduce_decision_joint_schedule.py
 
 复算使用已提供的 Linux x86_64 云环境和现有依赖。未新增支出、运行训练或参数拟合、接触独立留出、部署或合并 main。
 
-开发回归通过 889 项和 11 个子测试，另有 20 项被筛选排除，独立留出模块未运行。云环境 TestClient 在普通运行中阻塞，复算以临时 asyncio 周期唤醒使套件正常运行，生产代码没有该适配。Web TypeScript/Vite 构建和标准库确定性核心通过。实体 M4 与 iPhone、真实用户、独立留出、开放式跨会话事实关联及撤回传播仍待验证。
+开发回归通过 892 项和 11 个子测试，另有 20 项被筛选排除，独立留出模块未运行。云环境 TestClient 在普通运行中阻塞，复算以临时 asyncio 周期唤醒使套件正常运行，生产代码没有该适配。Web TypeScript/Vite 构建和标准库确定性核心通过。实体 M4 与 iPhone、真实用户、独立留出、开放式跨会话事实关联及撤回传播仍待验证。
