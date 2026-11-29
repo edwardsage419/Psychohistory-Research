@@ -373,6 +373,10 @@ def load_candidate(path, expected_sha256):
     if len(data) > MAX_MODEL_BYTES or not hmac.compare_digest(digest, expected_sha256):
         raise ValueError("Candidate model size or digest mismatch")
     payload = json.loads(data)
+    from .decision_sequence_language import SCHEMA as SEQUENCE_SCHEMA, load_sequence
+
+    if isinstance(payload, dict) and payload.get("schema") == SEQUENCE_SCHEMA:
+        return load_sequence(data, digest)
     if isinstance(payload, dict) and payload.get("schema") == V13_SCHEMA:
         from .decision_learned_language import load_model
         return load_model(path, expected_sha256)

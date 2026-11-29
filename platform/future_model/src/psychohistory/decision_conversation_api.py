@@ -96,6 +96,7 @@ class ReorderOptionsInput(CloseCurrentInput):
 
 
 class CashEventChangeInput(CloseCurrentInput):
+    outside_tracked_schedule: bool = Field(default=False, strict=True)
     event: CashEvent
     corrects: Key | None = None
     confirmed: bool = Field(default=False, strict=True)
@@ -246,29 +247,42 @@ class LedgerJointScheduleRequest(CloseCurrentInput):
 
 
 class LedgerScheduleLanguage(InputModel):
+    track: bool = Field(default=False, strict=True)
     text: Original
     confirmed: bool = Field(default=False, strict=True)
     proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
-    def evaluate(self, resources, *, session_instance, revision, authority_generation):
+    def prepare(self, *, session_instance, revision, authority_generation):
         fields, anchors, labels = compile_schedule(self.text)
         binding = (session_instance, revision, authority_generation, self.text, fields)
+        if self.track:
+            binding = (*binding, "TRACK_SAME_DAY_OUTSIDE_SCHEDULE_CASH")
         digest = sha256(json.dumps(binding, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         proposal = {"proposal_sha256": digest, "anchors": anchors, "task_labels": labels,
                     "schedule_clock": "RELATIVE_DAY", "task_cost_scope": "FUTURE_NOT_IN_LEDGER"}
+        if self.track:
+            proposal["tracking_scope"] = "SAME_DAY_OUTSIDE_SCHEDULE_CASH"
         if not self.confirmed:
             return {**proposal, "request": fields, "status": "NEEDS_CONFIRMATION",
-                    "authority": "NONE", "admission": "NOT_ADMITTED"}
+                    "authority": "NONE", "admission": "NOT_ADMITTED"}, None
         if not self.proposal_sha256 or not hmac.compare_digest(self.proposal_sha256, digest):
             raise ValueError("排程回读已过期，请重新核对当前请求。")
         request = LedgerScheduleInputs.model_validate({**fields, "confirmed": True})
-        return {**proposal, **request.evaluate(resources, diagnose_budget=True)}
+        return proposal, request
 
 
 class LedgerScheduleLanguageRequest(CloseCurrentInput):
+    track: bool = Field(default=False, strict=True)
     text: Original
     confirmed: bool = Field(default=False, strict=True)
     proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+class RecallOpenQuantityRequest(CloseCurrentInput):
+    epoch: EpochToken
+    decision_id: Identity
+    text: Original
+    confirmed: bool = Field(default=False, strict=True)
 
 
 class RecurringBenefitRequest(CloseCurrentInput):
@@ -324,7 +338,9 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "record_cash_event": CashEventChangeInput,
                       "conditional_policy": ConditionalPolicyRequest,
                        "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest,
-                      "ledger_schedule_language": LedgerScheduleLanguageRequest}
+                      "ledger_schedule_language": LedgerScheduleLanguageRequest,
+                      "stop_schedule_tracking": CloseCurrentInput,
+                      "recall_open_quantity": RecallOpenQuantityRequest}
 
 
 def operation_schemas(*, current=False, release=False):
@@ -350,7 +366,7 @@ def invoke(hub, operation, request, *, current=False, release=False):
             arguments["release"] = True
     if isinstance(validated, LedgerScheduleLanguageRequest):
         language = LedgerScheduleLanguage(text=validated.text, confirmed=validated.confirmed,
-                                          proposal_sha256=validated.proposal_sha256)
+                                          proposal_sha256=validated.proposal_sha256, track=validated.track)
         return hub.ledger_schedule_language(validated.session_id, validated.revision, language,
                                             session_instance=validated.session_instance)
     return getattr(hub, operation)(**arguments)
@@ -391,9 +407,13 @@ def create_conversation_root(root, *, candidate_model=None, candidate_sha256=Non
         from .decision_learned_language import register_candidate
         from .decision_structured_language import StructuredModel, load_candidate, register_structured
 
+        from .decision_sequence_language import SequenceModel, register_sequence
+
         model = load_candidate(candidate_model, candidate_sha256)
         if isinstance(model, StructuredModel):
             register_structured(registry, model)
+        elif isinstance(model, SequenceModel):
+            register_sequence(registry, model)
         else:
             register_candidate(registry, model)
     return ConversationHub(records=DecisionRecords(personal_data_root(root)), release_candidate_parsers=registry)

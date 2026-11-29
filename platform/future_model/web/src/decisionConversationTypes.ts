@@ -72,6 +72,7 @@ export type ConversationView = SessionRevision & {
         candidates: {
           source: string; span: { start: number }; kind: string;
           reading?: string; parts?: Record<string, { source: string }>;
+          scopes?: { kind: string; source: string; span: { start: number } }[];
         }[];
       }[];
     }[];

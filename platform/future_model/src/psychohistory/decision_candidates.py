@@ -217,6 +217,24 @@ _BUILTINS = (
         missing_admission=(*_ADMISSION, "实际账本连接及更广时段和任务覆盖"),
     ),
     ResearchCandidate(
+        candidate_id="tracked_ledger_schedule", version="1.0.0", title="已核对账本变动后的联合排程",
+        evidence="SYNTHETIC_ENGINE_CANDIDATE",
+        sources=(
+            CandidateSource("research/decision_hub/2026-11-29-window-occupancy-commitment-schedule.md",
+                            "bda1a0b7eb9a4491a94525dd486083c228d44cb1"),
+            CandidateSource("research/decision_hub/2026-11-29-rolling-suffix-dependency-cache.md",
+                            "8f24f0113a1adb902f132105fdf4851a96d1c084"),
+        ),
+        applicability="当日单币种账本及已核对的固定计划。实收实付已入账且在计划开销之外。",
+        inputs="现金余额与留存底线、未入账承诺、任务窗口和模式、固定占用、前置关系及目标覆盖。",
+        outputs="更新后的可行见证或已知冲突。账本口径或权限改变时暂停并等待核对。",
+        formula="可排程资金为已核对余额减留存底线和未入账承诺。枚举有界时窗内的联合任务模式和起点。",
+        failure_example="已计入余额口径的同日流水不可再次扣除。任务付款须先与未来义务对账。",
+        baseline="冲突后重新读取整份排程并以同一现金和时间约束冷算。",
+        replay="platform/future_model/scripts/verify_v15_runtime.py",
+        missing_admission=(*_ADMISSION, "跨日进度及真实事件对账验证"),
+    ),
+    ResearchCandidate(
         candidate_id="joint_goal_deadline_frontier", version="1.0.0", title="共享资源下的有限联合目标延期前沿",
         evidence="ANALYTIC_SYNTHETIC_CANDIDATE",
         sources=(CandidateSource(

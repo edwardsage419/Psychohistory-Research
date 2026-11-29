@@ -522,19 +522,22 @@ const quantityRelationLabels: Record<string, string> = {
 
 function LearnedQuantityCandidates({ view }: { view: ConversationView }) {
   const latest = view.semantic.turns?.at(-1)?.alternative_parses?.find(
-    parser => parser.key === 'structured_zh@0.14.0' || parser.key === 'learned_quantity_zh@0.13.0',
+    parser => ['sequence_zh@0.15.0', 'structured_zh@0.14.0', 'learned_quantity_zh@0.13.0'].includes(parser.key),
   );
   if (!latest?.candidates.length) return null;
   const scopeLabels: Record<string, string> = {
     conditional: '有条件', reported: '转述', estimated: '估计', hypothetical: '假设',
-    question: '疑问', unknown: '未知',
+    question: '疑问', unknown: '未知', guard: '条件', speaker: '转述人', time: '时间',
+    uncertainty: '不确定', hypothesis: '假设',
   };
   return <details className="conversation-details">
     <summary>实验性数量解读</summary>
     <ul>{latest.candidates.map(candidate => <li key={candidate.span.start}>
       <strong>{quantityRelationLabels[candidate.kind] ?? candidate.kind}</strong> · {candidate.source}
       {candidate.reading && scopeLabels[candidate.reading] && <> · {scopeLabels[candidate.reading]}</>}
-      {candidate.parts?.guard && <> · {candidate.parts.guard.source}</>}
+      {candidate.scopes?.length
+        ? candidate.scopes.map(scope => <span key={scope.kind}> · {scopeLabels[scope.kind]}「{scope.source}」</span>)
+        : candidate.parts?.guard && <> · {candidate.parts.guard.source}</>}
     </li>)}</ul>
   </details>;
 }
