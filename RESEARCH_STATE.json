@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: isolate ASCII clock lexical coverage before range attachment",
+    "next_task": "CR02: test local attachment for colon clocks and ratio distractors",
     "next_actions": [
-      "Compare spoken clocks with ASCII and full-width colon formats, invalid times and ratio/version distractors.",
-      "Determine the smallest source-anchored lexical candidate improvement before testing range attachment again."
+      "Compare adjacent predicate and time-relation evidence with sentence keyword gating.",
+      "Add local quantity and version collisions plus mixed time formats before any runtime integration."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "63a5cb68d36a70f3724ac1d185400fccb315dad2",
+    "actual_head": "976e006d55b9b1ffb6aa8e78870bcf643526a7ec",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_BARE_CLOCK_RANGES.md",
-    "result": "A guarded terminal range recognizer hits 3/6 positives and abstains on 7/7 negatives; colon lexical coverage, cross-day markers and predicate suffixes remain distinct misses."
+    "evidence": "platform/future_model/reports/CR02_COLON_CLOCKS.md",
+    "result": "Numeric clock recognition covers all nine positive utterances but produces five false positives. Sentence-level guards miss both new positives and retain a new ratio false positive."
   }
 }
