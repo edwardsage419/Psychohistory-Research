@@ -1,0 +1,11 @@
+# Author development only. Story families are disjoint from every training file.
+studio-supply	lower_inclusive:direct	[S:岚纹工房]的[M:清洗液][O:低于][Q:十四升][N:就不开工]。
+studio-supply	measurement:direct	[S:木纹工房]的[M:备用桶容积][O:是][Q:八升]。
+studio-supply	-	工房把灯升上去，清洗液的量还有待核实。
+observatory	none:estimated	[G:倘若云层散开]，[A:讲解员]说，[T:闭馆前][S:月檐台]的[M:开放时长][U:兴许][O:有][Q:两小时]。
+observatory	upper_strict:conditional	[G:只要穹顶能转动]，[T:入夜后][S:星尾台]的[M:准备时长][O:少于][Q:半小时]才能接待。
+observatory	-	观测台说不准能否开放，也没给开放时长。
+print-order	measurement:direct/measurement:direct	[S:朱砂版]的[M:装订费][O:收][Q:九十元]，[S:灰蓝版]的[M:装订费][O:收][Q:八十元]。
+print-order	revision:direct	[F:蓝封面的那批]的[M:装订费][R:调整为][Q:六十元]。
+print-order	none:question	[F:另一批]的[M:装订费]是不是也要[O:改到][Q:六十元][K:呢]？
+print-order	-	把那批改一下吧，我也不能确定指的是哪批。
