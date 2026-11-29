@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: test local attachment for colon clocks and ratio distractors",
+    "next_task": "CR02: integrate a bounded colon-clock candidate path",
     "next_actions": [
-      "Compare adjacent predicate and time-relation evidence with sentence keyword gating.",
-      "Add local quantity and version collisions plus mixed time formats before any runtime integration."
+      "Add release-entry regressions for adjacent schedule predicates, mixed units and exact spans.",
+      "Keep ratio and identifier exclusions and require public scorer equivalence before freezing."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "976e006d55b9b1ffb6aa8e78870bcf643526a7ec",
+    "actual_head": "2ff1937bb71f1478c4d97f31738d71fa01084a44",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_COLON_CLOCKS.md",
-    "result": "Numeric clock recognition covers all nine positive utterances but produces five false positives. Sentence-level guards miss both new positives and retain a new ratio false positive."
+    "evidence": "platform/future_model/reports/CR02_LOCAL_CLOCK_ATTACHMENT.md",
+    "result": "Local clock attachment improves exact utterance results from 18/27 to 26/27. One unfamiliar closing predicate is missed."
   }
 }
