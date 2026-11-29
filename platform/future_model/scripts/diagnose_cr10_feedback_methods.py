@@ -50,8 +50,26 @@ def feedback(root):
     before_correction = store.export(epoch)
     revised = store.review(epoch, identity, "Fictional correction: the earlier report was reversed.",
                            datetime.now(UTC).isoformat(), "real")
+    appended = store.resource_replay(epoch, identity, revision=2)
+    assert appended["reviews"][-2:] == [first, revised]
+    observation = "Fictional explicit correction of the original report."
+    observed_at = datetime.now(UTC).isoformat()
+    def correct(**overrides):
+        args = {"review_index": 2, "action_revision": 2, "confirmed": True}
+        return store.correct_review(epoch, identity, observation, observed_at, "real", **{**args, **overrides})
+    for change, error in (({"confirmed": False}, PermissionError), ({"action_revision": 1}, ValueError),
+                          ({"review_index": 1}, ValueError)):
+        try:
+            correct(**change)
+        except error:
+            pass
+        else:
+            raise AssertionError("Invalid outcome correction was accepted")
+    corrected = correct()
+    assert corrected["supersedes_review"] == 2 and correct() == corrected
     combined = store.resource_replay(epoch, identity, revision=2)
-    assert combined["reviews"][-2:] == [first, revised]
+    assert combined["reviews"][-2:] == [revised, corrected]
+    assert combined["review_history"][1:] == [first, revised, corrected]
     assert combined["outcome_coverage"] == {"a": "USER_REPORTED", "b": "UNOBSERVED"}
     assert store.resource_replay(epoch, identity, revision=1)["reviews"] == []
     assert not store.restore(epoch, before_correction)["eligible"]
@@ -66,7 +84,7 @@ def feedback(root):
     store.delete(epoch, identity)
     assert not store.restore(epoch, current)["eligible"]
     return {"synthetic_only": synthetic_only, "mixed": mixed, "previous": previous,
-            "correction_appended": True, "both_real_reviews_recovered": True,
+            "correction_appended": True, "explicit_correction_kept_original_in_history": True,
             "prior_export": "REFUSED", "export_after_record_deletion": "REFUSED"}
 
 

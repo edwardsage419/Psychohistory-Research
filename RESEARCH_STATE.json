@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR10",
-    "next_task": "CR10: prototype explicit outcome review correction lineage",
+    "next_task": "CR10: audit preference adoption after source review correction",
     "next_actions": [
-      "Bind explicit correction to a saved review and the actual action revision.",
-      "Keep historical reviews readable while preventing superseded observations from counting as current outcomes.",
-      "Verify authorized restore, old-format compatibility, and no training admission."
+      "Verify which historical preference adoptions remain attributable after a review is superseded.",
+      "Test unauthorized new adoption, idempotency, and restore compatibility.",
+      "Keep outcome evidence separate from training and formal admission."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "43a2c625d705476cfbd6980e61886a12362fb02f",
+    "actual_head": "0ca3ed1a7a7403aba8ba4e45350b6fe66c592b34",
     "task_id": "CR10",
-    "evidence": "platform/future_model/reports/CR10_OUTCOME_CORRECTION_REPLAY.md",
-    "result": "Append-only outcome correction did not supersede original feedback. Both reports recovered under their action revision; stale and deleted record exports were rejected."
+    "evidence": "platform/future_model/reports/CR10_EXPLICIT_REVIEW_CORRECTION.md",
+    "result": "Explicit correction appends immutable lineage and excludes the prior observation from current replay while preserving historical records and authenticated restore."
   }
 }

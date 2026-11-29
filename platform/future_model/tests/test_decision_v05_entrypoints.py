@@ -84,3 +84,23 @@ def test_cli_v05_start_analyze_and_versioned_catalog(tmp_path):
     v4 = {item["model_id"] for item in call("decision", "models")}
     v5 = {item["model_id"] for item in call("decision-v05", "models")}
     assert v4 < v5
+
+
+def test_explicit_review_correction_preserves_original_record(tmp_path):
+    with TestClient(create_app(tmp_path / "research", REPO, "fictional-v05-test-token")) as client:
+        def post(path, data):
+            response = client.post(V5 + path, json=data, headers=HEADERS)
+            assert response.status_code == 200, response.text
+            return response.json()
+
+        state = complete(post("/start", {"question": "虚构反馈更正"})["state"])
+        epoch = post("/consent", {})["epoch"]
+        post("/save", {"epoch": epoch, "state": state})
+        key = {"epoch": epoch, "decision_id": state["decision_id"]}
+        post("/action", {**key, "revision": 1, "option_id": "a", "occurred_at": datetime.now(UTC).isoformat()})
+        fields = {**key, "observed_at": datetime.now(UTC).isoformat(), "kind": "real"}
+        original = post("/review", {**fields, "observation": "虚构旧反馈"})
+        corrected = post("/review/correct", {**fields, "observation": "虚构更正",
+                                             "review_index": 1, "action_revision": 1, "confirmed": True})
+        assert corrected["supersedes_review"] == 1
+        assert post("/record", key)["reviews"] == [original, corrected]

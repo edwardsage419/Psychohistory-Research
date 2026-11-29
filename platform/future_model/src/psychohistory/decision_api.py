@@ -47,6 +47,12 @@ class ReviewInput(RecordInput):
     kind: Text
 
 
+class CorrectReviewInput(ReviewInput):
+    review_index: int = Field(ge=1, strict=True)
+    action_revision: int = Field(ge=1, le=1_000_000, strict=True)
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class RestoreInput(Epoch):
     backup: dict
     confirm: bool = Field(default=False, strict=True)
@@ -129,6 +135,13 @@ def router(root, *, advanced=False, invalidate=None, invalidate_record=None):
     def review(data: review_schema):
         return service.review(data.epoch, data.decision_id, data.observation, data.observed_at,
                               data.kind, hindsight=getattr(data, "hindsight", None))
+
+    if advanced:
+        @routes.post("/review/correct")
+        def correct_review(data: CorrectReviewInput):
+            return records.correct_review(data.epoch, data.decision_id, data.observation, data.observed_at,
+                                          data.kind, review_index=data.review_index,
+                                          action_revision=data.action_revision, confirmed=data.confirmed)
 
     @routes.post("/export")
     def export(data: Epoch):
