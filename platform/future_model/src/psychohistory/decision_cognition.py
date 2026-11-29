@@ -319,8 +319,11 @@ def link_edits(turn, prior_turns, inactive):
                      and (previous["raw_turn"]["revision"], frame["source"], frame.get("native_field"))
                      not in inactive)
     by_anchor = {(frame["span"]["start"], frame["span"]["end"]): frame for frame in turn["frames"]}
+    conditioned = {condition["target"]["id"] for condition in turn.get("walk_revision_conditions", ())}
     for edit in turn["edits"]:
         target = edit["target"]
+        if target["id"] in conditioned:
+            continue
         current = by_anchor.get((target["span"]["start"], target["span"]["end"]))
         if not current or current["actor"] or current["epistemic"] != "ASSERTED":
             continue

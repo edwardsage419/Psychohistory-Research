@@ -43,6 +43,7 @@ from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
 from .decision_route_scope import route_revision_context
+from .decision_walk_conditions import apply_walk_revision_conditions
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
 from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
 from .decision_v05 import DecisionHubV05, DecisionStateV05
@@ -523,11 +524,13 @@ class ConversationHub:
             })[:24]
             turn["scope_narrowing_candidates"] = [scope_candidate]
         route_hold = None
+        conditioned_walk_sources = set()
         if row.release and turn.get("edits") and "frames" in turn:
             inactive = {(claim.get("source_revision"), claim["source"], claim["field"])
                         for claim in prior_claims
                         if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}}
             if "步行上限" in text:
+                conditioned_walk_sources = apply_walk_revision_conditions(raw_text, turn)
                 prior_texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
                 review, route_hold = route_revision_context(raw_text, turn, row.semantic_turns, prior_texts, inactive)
                 if review:
@@ -562,6 +565,9 @@ class ConversationHub:
         source_metadata = {"source_identity": "current_user", "channel": "user_self_report",
                            "version": turn["version"]}
         for item in reading["claims"]:
+            if (item["kind"] == "revision" and item["field"] == "duration_walk_max"
+                    and item["source"] in conditioned_walk_sources):
+                continue
             if (item.get("source") and item["source"] in text and item["source"] not in protected_budget_sources
                     and all(len(str(v)) <= 400 for v in item.values())):
                 role = item["kind"]

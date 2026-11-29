@@ -243,3 +243,74 @@ def test_independent_attribution_does_not_hide_a_linked_generic_correction(suffi
     assert [(item["value"], item["status"]) for item in checked["claims"]] == [
         ("20", "SUPERSEDED"), ("12", "USER_CONFIRMED"),
     ]
+
+
+@pytest.mark.parametrize(("change", "guard", "target", "polarity"), [
+    ("如果下雨\n" + S02_CHANGE, "如果下雨", "步行上限改为十二分钟", "when_true"),
+    ("除非地铁开通；" + S02_CHANGE, "除非地铁开通", "步行上限改为十二分钟", "when_false"),
+    ("如果下雨。则" + S02_CHANGE, "如果下雨", "则步行上限改为十二分钟", "when_true"),
+    ("如果下雨，我就带伞；否则" + S02_CHANGE, "如果下雨", "否则步行上限改为十二分钟", "when_false"),
+    ("如果下雨\n并且刮风；" + S02_CHANGE, "如果下雨\n并且刮风", "步行上限改为十二分钟", "when_true"),
+])
+def test_walk_condition_keeps_the_confirmed_generic_ceiling(change, guard, target, polarity):
+    hub = ConversationHub()
+    before = request(hub, "start", question="步行最多二十分钟。")
+    [original] = before["claims"]
+    before = request(hub, "confirm", before, claim_ids=[original["id"]])
+    after = request(hub, "turn", before, text=change)
+    [condition] = latest(after)["walk_revision_conditions"]
+    assert condition["source_revision"] == after["revision"] and condition["authority"] == "NONE"
+    assert condition["polarity"] == polarity
+    assert_anchor(condition["guard"], change, guard)
+    assert_anchor(condition["target"], change, target)
+    assert [(item["value"], item["status"]) for item in after["claims"]] == [("20", "USER_CONFIRMED")]
+    assert any(item["condition"] == guard and item["span"] == condition["target"]["span"]
+               for item in after["semantic"]["blocking_obligations"])
+    with pytest.raises(ValueError, match="仅可核对本会话中显示的项目"):
+        request(hub, "confirm", after, corrections=[{"claim_id": OLD_LINKED_WALK_REVISION, "supersedes": original["id"]}])
+    ack = request(hub, "turn", after, text="对。")
+    assert ack["claims"] == after["claims"]
+    with pytest.raises(ValueError, match="此会话已更新"):
+        request(hub, "confirm", after, claim_ids=[OLD_LINKED_WALK_REVISION])
+
+
+def test_conditioned_named_walk_revision_cannot_select_the_old_route():
+    hub = ConversationHub()
+    before = request(hub, "start", question="周末" + STATION)
+    [frame] = latest(before)["frames"]
+    before = request(hub, "confirm_destination_bound", before, candidate_id=frame["id"], confirmed=True)
+    [original] = before["claims"]
+    change = "如果下雨\n周末车站的步行上限改为十二分钟。预算最多400元。"
+    after = request(hub, "turn", before, text=change)
+    [condition] = latest(after)["walk_revision_conditions"]
+    assert_anchor(condition["target"], change, "周末车站的步行上限改为十二分钟")
+    assert not latest(after).get("destination_edit_candidates")
+    start = change.index("车站")
+    digest = sha256(change.encode()).hexdigest()
+    candidate_id = sha256(f"{digest}:{start}:{start + len('车站')}".encode()).hexdigest()[:24]
+    with pytest.raises(ValueError, match="当前轮唯一的路线候选"):
+        request(hub, "confirm_destination_bound", after, candidate_id=candidate_id,
+                prior_claim_id=original["id"], confirmed=True)
+    [budget] = [c for c in after["claims"] if c["field"] == "cost_max"]
+    checked = request(hub, "confirm", after, claim_ids=[budget["id"]])
+    assert [(item["value"], item["status"]) for item in checked["claims"]] == [
+        ("15", "USER_CONFIRMED"), ("400", "USER_CONFIRMED"),
+    ]
+
+
+def test_independent_repetition_keeps_its_own_walk_revision_and_conditional_obligation():
+    hub = ConversationHub()
+    before = request(hub, "start", question="步行最多二十分钟。")
+    [original] = before["claims"]
+    before = request(hub, "confirm", before, claim_ids=[original["id"]])
+    target = "步行上限改为十二分钟"
+    change = f"如果下雨\n{target}。无论是否下雨。{target}。"
+    after = request(hub, "turn", before, text=change)
+    [hold] = latest(after)["walk_revision_conditions"]
+    assert hold["target"]["span"]["start"] == change.index(target)
+    [draft] = [item for item in after["claims"] if item["kind"] == "revision"]
+    assert draft["prior_ids"] == [original["id"]]
+    checked = request(hub, "confirm", after, corrections=[{"claim_id": draft["id"], "supersedes": original["id"]}])
+    assert checked["claims"][-1]["status"] == "USER_CONFIRMED"
+    assert any(item["condition"] == "如果下雨" and item["span"] == hold["target"]["span"]
+               for item in checked["semantic"]["blocking_obligations"])
