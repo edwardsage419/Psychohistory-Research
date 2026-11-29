@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: stress old-value ranking against cross-field and historical distractors",
+    "next_task": "CR04: isolate historical cue coverage for descriptive revision bindings",
     "next_actions": [
-      "Use typed fields, source turns and ambiguous old values to isolate false descriptive links.",
-      "Compare simple typed filtering with the lexical baseline and retain conservative abstention."
+      "Compare historical lexical cues, current-state contrasts and negated history in the frozen semantic layer.",
+      "Check whether existing history normalization can improve abstention without reducing valid current references."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "dfdc4c1005ebfd051ccdf169c5070be2a2f29ee0",
+    "actual_head": "a3f0ed135bf756ed2712692cf4393a91394fb2fe",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_FRAME_RANKING.md",
-    "result": "Offline exact typed old-value matching recovers 4/6 descriptive links and abstains on all five negative controls. Subject matching recovers zero."
+    "evidence": "platform/future_model/reports/CR04_OLD_VALUE_DISTRACTORS.md",
+    "result": "Concept plus assertion filters hit 2/2 typed targets and abstain on 5/6 negatives. A historical paraphrase is mislabeled ASSERTED and still links."
   }
 }
