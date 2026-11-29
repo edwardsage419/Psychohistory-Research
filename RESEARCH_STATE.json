@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: audit joint segmentation evidence for modifier and coordinated endpoints",
+    "next_task": "CR06: verify union endpoints on compatible full token paths",
     "next_actions": [
-      "Compare exact endpoint spans from character, lattice, and their union on pinned public development.",
-      "Measure surviving noun versus predicate ambiguity before treating syntax as an eligibility gate."
+      "Treat predicted word spans as edges and require a full source-covering path through both endpoints.",
+      "Quantify remaining mixed-path gains and coverage lost to incompatible tag alternatives."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "05b7133f97f2e890f8e41d95ba6a91daa5299675",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_CURRENT_FREEZE.md",
-    "result": "Current runtime and web candidate frozen with 16 changed source blobs, unchanged weights, fixed public results, 990 development tests and 11 subtests. Independent evaluation and Apple hardware remain pending."
+    "actual_head": "bba19f1859d5ee506f5f5b023f9f27b7318d43fe",
+    "task_id": "CR06",
+    "evidence": "platform/future_model/reports/CR06_UNION_SPANS.md",
+    "result": "Cross-model union raises compatible coverage on nominal coordination and modifiers, but adds no compatible predicate coordination arcs."
   }
 }

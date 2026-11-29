@@ -1,0 +1,69 @@
+"""Measure union span and tag compatibility on fixed public development arcs."""
+import argparse
+from collections import Counter, defaultdict
+from hashlib import sha256
+from itertools import product
+import json
+from pathlib import Path
+
+from audit_cr01_ud_coordination import HASHES, NOMINAL, PREDICATE, split_sentences
+from diagnose_cr06_syntax_gates import CHAR_HASH, LATTICE_HASH, ROOT
+from diagnose_cr06_ud_coordination import family, gold_arcs
+from psychohistory.decision_syntax_characters import character_words, load_character_model
+from psychohistory.decision_syntax_zh import segment
+
+
+def audit(payload, segmenters):
+    stats = defaultdict(Counter)
+    for _, tokens, _ in split_sentences(payload):
+        arcs = list(gold_arcs(tokens))
+        arcs.extend((child, head, False, "nominal_modifier")
+                    for child, (_, tag, head, relation) in tokens.items()
+                    if relation == "nmod" and tag in NOMINAL and head and tokens[head][1] in NOMINAL)
+        if not arcs:
+            continue
+        spans, text = {}, ""
+        for index, (form, _, _, _) in tokens.items():
+            spans[index] = (len(text), len(text) + len(form))
+            text += form
+        paths = [{(start, stop): tag for start, stop, tag in tokenize(text)} for tokenize in segmenters]
+        for child, head, explicit, expected in arcs:
+            count = stats[expected]
+            count["total"] += 1
+            pairs = [(path.get(spans[child]), path.get(spans[head])) for path in paths]
+
+            def compatible(left, right):
+                if expected == "nominal_modifier":
+                    return left in NOMINAL and right in NOMINAL
+                return family(left, right, explicit) == expected
+
+            single = [bool(left and right) for left, right in pairs]
+            single_pos = [compatible(left, right) for left, right in pairs]
+            cross = list(product(*(set(items) for items in zip(*pairs, strict=True))))
+            union = any(left and right for left, right in cross)
+            union_pos = any(compatible(left, right) for left, right in cross)
+            count.update(character_spans=single[0], lattice_spans=single[1],
+                         either_path_spans=any(single), union_spans=union,
+                         character_pos=single_pos[0], lattice_pos=single_pos[1],
+                         either_path_pos=any(single_pos), union_pos=union_pos,
+                         ambiguous_family=union_pos and any(
+                             left and right and not compatible(left, right) for left, right in cross
+                         ))
+    return stats
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("dev", type=Path)
+    raw = parser.parse_args().dev.read_bytes()
+    assert sha256(raw).hexdigest() == HASHES["zh_gsd-ud-dev.conllu"]
+    lattice_raw = (ROOT / "models/v15_ud_zh.json").read_bytes()
+    assert sha256(lattice_raw).hexdigest() == LATTICE_HASH
+    lattice = json.loads(lattice_raw)
+    character = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
+    stats = audit(raw, (lambda text: character_words(text, character), lambda text: segment(text, lattice)))
+    print(json.dumps({"model_sha256": [CHAR_HASH, LATTICE_HASH], "scores": stats}, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
