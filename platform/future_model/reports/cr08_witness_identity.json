@@ -1,0 +1,207 @@
+{
+  "receipts": {
+    "initial": {
+      "scope": {
+        "day": 0,
+        "ledger_revision": 0,
+        "progress_revision": 0,
+        "budget_minor": 6000,
+        "prep_complete": false,
+        "payment_status": "PAYMENT_RECONCILIATION_REQUIRED"
+      },
+      "scope_sha256": "c5b86466de0cba1c28c1b7722b7c5098ec57410835a1acefdfb33d9d45281d53",
+      "status": "FEASIBLE",
+      "witness": {
+        "cost": 5500,
+        "covered_goals": 1,
+        "placements": [
+          {
+            "task_id": "prep",
+            "mode_id": "standard",
+            "start": 0,
+            "end": 1
+          },
+          {
+            "task_id": "submit",
+            "mode_id": "standard",
+            "start": 1,
+            "end": 2
+          }
+        ]
+      },
+      "authority": "NONE"
+    },
+    "paid": {
+      "scope": {
+        "day": 0,
+        "ledger_revision": 1,
+        "progress_revision": 0,
+        "budget_minor": 4000,
+        "prep_complete": false,
+        "payment_status": "FEASIBLE"
+      },
+      "scope_sha256": "85a1432daf230cfd2da5adc7ce7207a0e49b5c6022fd127bf98e89faa36587d2",
+      "status": "FEASIBLE",
+      "witness": {
+        "cost": 3500,
+        "covered_goals": 1,
+        "placements": [
+          {
+            "task_id": "prep",
+            "mode_id": "standard",
+            "start": 0,
+            "end": 1
+          },
+          {
+            "task_id": "submit",
+            "mode_id": "standard",
+            "start": 1,
+            "end": 2
+          }
+        ]
+      },
+      "authority": "NONE"
+    },
+    "completed": {
+      "scope": {
+        "day": 0,
+        "ledger_revision": 1,
+        "progress_revision": 1,
+        "budget_minor": 4000,
+        "prep_complete": true,
+        "payment_status": "FEASIBLE"
+      },
+      "scope_sha256": "71e92f34b62b4eff762156af590cdb3f39af81142f04d724b7719d40a3389bf6",
+      "status": "FEASIBLE",
+      "witness": {
+        "cost": 3500,
+        "covered_goals": 1,
+        "placements": [
+          {
+            "task_id": "submit",
+            "mode_id": "standard",
+            "start": 1,
+            "end": 2
+          }
+        ]
+      },
+      "authority": "NONE"
+    },
+    "corrected_amount": {
+      "scope": {
+        "day": 0,
+        "ledger_revision": 2,
+        "progress_revision": 1,
+        "budget_minor": 5000,
+        "prep_complete": true,
+        "payment_status": "PAYMENT_RECONCILIATION_REQUIRED"
+      },
+      "scope_sha256": "e6e17d02ae809a7078b9e57c84a83f3a56612811ee77139286fd6ba83d7ba626",
+      "status": "REVIEW",
+      "witness": null,
+      "authority": "NONE"
+    },
+    "corrected_back": {
+      "scope": {
+        "day": 0,
+        "ledger_revision": 3,
+        "progress_revision": 1,
+        "budget_minor": 4000,
+        "prep_complete": true,
+        "payment_status": "FEASIBLE"
+      },
+      "scope_sha256": "6b756ccce7bfe5d85c26c62a55919495b2c8c51d97587e06cee643342b695278",
+      "status": "FEASIBLE",
+      "witness": {
+        "cost": 3500,
+        "covered_goals": 1,
+        "placements": [
+          {
+            "task_id": "submit",
+            "mode_id": "standard",
+            "start": 1,
+            "end": 2
+          }
+        ]
+      },
+      "authority": "NONE"
+    },
+    "completion_withdrawn": {
+      "scope": {
+        "day": 0,
+        "ledger_revision": 3,
+        "progress_revision": 2,
+        "budget_minor": 4000,
+        "prep_complete": false,
+        "payment_status": "FEASIBLE"
+      },
+      "scope_sha256": "d62afa2ad27fe22f283e3eb3d2b90251811dbc6380c1d887fa7cd43167227eff",
+      "status": "FEASIBLE",
+      "witness": {
+        "cost": 3500,
+        "covered_goals": 1,
+        "placements": [
+          {
+            "task_id": "prep",
+            "mode_id": "standard",
+            "start": 0,
+            "end": 1
+          },
+          {
+            "task_id": "submit",
+            "mode_id": "standard",
+            "start": 1,
+            "end": 2
+          }
+        ]
+      },
+      "authority": "NONE"
+    },
+    "refunded": {
+      "scope": {
+        "day": 0,
+        "ledger_revision": 4,
+        "progress_revision": 2,
+        "budget_minor": 6000,
+        "prep_complete": false,
+        "payment_status": "PAYMENT_RECONCILIATION_REQUIRED"
+      },
+      "scope_sha256": "aca17c79f6aca7b698ff5d21601a4e26603ee86f1653928a3fe553d91c3b8e0e",
+      "status": "FEASIBLE",
+      "witness": {
+        "cost": 5500,
+        "covered_goals": 1,
+        "placements": [
+          {
+            "task_id": "prep",
+            "mode_id": "standard",
+            "start": 0,
+            "end": 1
+          },
+          {
+            "task_id": "submit",
+            "mode_id": "standard",
+            "start": 1,
+            "end": 2
+          }
+        ]
+      },
+      "authority": "NONE"
+    },
+    "next_day_unverified": {
+      "scope": {
+        "day": 1,
+        "ledger_revision": 4,
+        "progress_revision": 2,
+        "budget_minor": 6000,
+        "prep_complete": false,
+        "payment_status": "PAYMENT_RECONCILIATION_REQUIRED"
+      },
+      "scope_sha256": "0dc1b86516f099ad7cd14e1033b5ee84361e6c4bea3cfd43c1fdf95600630762",
+      "status": "REVIEW",
+      "witness": null,
+      "authority": "NONE"
+    }
+  },
+  "stale_witness_rejections": 24
+}

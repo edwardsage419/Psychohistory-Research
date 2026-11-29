@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08 / CR10: version task-payment reconciliation across corrections and rollover",
+    "next_task": "CR08: test native readiness for versioned progress and payment reconciliation",
     "next_actions": [
-      "Freeze the exact payment identity controls.",
-      "Exercise payment correction, refund, and withdrawn completion in a rolling projection.",
-      "Bind projected witnesses to exact ledger and progress revisions before considering native integration."
+      "Reconcile the versioned projection with existing resource and schedule request schemas.",
+      "Identify the smallest supported integration that can preserve revision, progress and cash identities.",
+      "Verify corrections and stale witness rejection through native entry points before any adoption."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "d7bf47baf7ab73f8a60807cf8c77bf18faee2988",
-    "task_id": "CR08",
-    "evidence": "platform/future_model/reports/CR08_PAYMENT_IDENTITY.md",
-    "result": "Existing cash qualification rejected mismatched expenses. 49 schedule comparisons matched exact cost, and 35 cases required financial review."
+    "actual_head": "cda2bf770f79f38cfd29b7873891125975e9c7a7",
+    "task_id": "CR08/CR10",
+    "evidence": "platform/future_model/reports/CR08_WITNESS_IDENTITY.md",
+    "result": "Eight-state research projection rejected all 24 earlier definitive receipts; identical placements after correction still required a new revision-bound receipt. Four targeted tests passed."
   }
 }
