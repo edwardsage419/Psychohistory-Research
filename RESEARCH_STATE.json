@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze read-only refund receipts and reproduce the cash boundary",
+    "active_task": "CR04",
+    "next_task": "CR04: compare source-bound outlet counts and availability scope on fixed public S04",
     "next_actions": [
-      "Pin the refund runtime candidate and v0.15 model in a clean checkout with independent holdout files excluded.",
-      "Reproduce all 45 authenticated API and socket-denied CLI receipts, explicit cash controls, author refund and mixed-budget replays, and fixed scoring.",
-      "Record the descriptive coverage and unresolved prior scope separately from ledger eligibility, then prioritize the next authorized fixed public antecedent gap."
+      "Replay fixed S04 and authored controls for free versus total outlets, exact location, discrete units, conflicting old values, and source attribution.",
+      "Compare descriptive antecedent and replacement binding with the existing explicit open-quantity correction route; keep ambiguous availability scoped as review-only.",
+      "Check current and stale confirmation, independent conditions and comparison obligations, and the unchanged fixed public scorer before modifying runtime."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "5fdf130335be1681821410aa8d541289fbd4784f",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_REFUND_FACT_REVERSAL_RUNTIME.md",
-    "result": "The v0.9 host exposed thirteen read-only refund revisions including L03 scope review. Forty-five API and socket-denied CLI receipts agreed, and cash changed only for explicit linked actual refunds."
+    "actual_head": "c9436e68d724614fb8a5b350f535cbabbe137eba",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_REFUND_FACT_REVERSAL_FREEZE.md",
+    "result": "Clean fixed checkout reproduced 45 dual-transport refund receipts, the linked actual cash boundary, prior budget replays and fixed public scoring. S04 still lacks a scoped antecedent; the explicit open-quantity route verifies exact location and availability."
   }
 }
