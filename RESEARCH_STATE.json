@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: audit mixed native records and phase backup version boundaries",
+    "next_task": "CR07: audit display of restored read-only phase evidence",
     "next_actions": [
-      "Replay backup containing resource snapshots, old-format records, and phase audit together.",
-      "Verify signed format matching and identify how read-only audit can be surfaced safely."
+      "Inspect local Web history and backup preview contracts for phase audit display.",
+      "Check that recomputation state and archived stage provenance remain distinguishable."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "4893d55005097d20db5e0594a4ce0705ddb1a27f",
+    "actual_head": "a7760d2cf16f52da18531ff6c27f5a1a0fcae6ce",
     "task_id": "CR07",
     "evidence": "platform/future_model/reports/CR07_PHASE_BACKUP.md",
-    "result": "Optional phase audit survives authenticated cold restore, re-export and second restore, while analysis remains RECOMPUTE_REQUIRED and old IDs cannot be reused in a new session."
+    "result": "One mixed 1.3.0 backup restores phase audit, resource and legacy snapshots together. Both valid earlier formats passed preview at their own checkpoints."
   }
 }
