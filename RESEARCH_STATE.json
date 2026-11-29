@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08 / CR07: validate cross-day continuation with confirmed calendar and payment snapshots",
+    "next_task": "CR08: evaluate explicit calendar anchoring for rolling schedule requests",
     "next_actions": [
-      "Test historical completion and remaining commitments on explicitly refreshed day-two resources.",
-      "Characterize when the current ledger basis can or cannot validate a carried payment.",
-      "Preserve confirmation, authority and request-bound witness checks."
+      "Determine how the structured request can distinguish the current calendar from a prior relative window.",
+      "Preserve the native old-date and stale-revision checks when carrying confirmed progress.",
+      "Leave rolled-up payments unresolved until an explicit verification path is available."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "4bf581567e79959f7c4ace78f9373c87a1fee927",
-    "task_id": "CR08/CR07",
-    "evidence": "platform/future_model/reports/CR08_NATIVE_COMPLETION.md",
-    "result": "Structured historical completion projects a residual schedule while preserving achieved goals and requiring exact funding reconciliation."
+    "actual_head": "836c86e79cb36f26cf635580395b0172bac9d2bd",
+    "task_id": "CR08",
+    "evidence": "platform/future_model/reports/CR08_NATIVE_DAY_TWO.md",
+    "result": "Confirmed day-two replay produced residual witness; stale date and revision refused, rolled-up balance produced no witness."
   }
 }

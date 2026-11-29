@@ -1,0 +1,29 @@
+{
+  "old_date_rejected": true,
+  "old_revision_rejected": true,
+  "same_day_basis_replacement_rejected": true,
+  "replayed_cash_basis": {
+    "status": "FEASIBLE",
+    "budget_minor": 4000,
+    "applied_event_ids": [
+      "receipt"
+    ],
+    "witness": {
+      "cost": 3500,
+      "covered_goals": 1,
+      "placements": [
+        {
+          "task_id": "submit",
+          "mode_id": "standard",
+          "start": 1,
+          "end": 2
+        }
+      ]
+    }
+  },
+  "balance_already_includes_payment": {
+    "status": "UNKNOWN",
+    "reason": "PAYMENT_RECONCILIATION_REQUIRED",
+    "witness": null
+  }
+}
