@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: test unmarked clock ranges against sequential events and lexical transfer",
+    "next_task": "CR02: isolate ASCII clock lexical coverage before range attachment",
     "next_actions": [
-      "Extend matched author probes across unfamiliar events and time formats.",
-      "Compare a minimal extension for bare ranges with range/action ambiguities before changing runtime."
+      "Compare spoken clocks with ASCII and full-width colon formats, invalid times and ratio/version distractors.",
+      "Determine the smallest source-anchored lexical candidate improvement before testing range attachment again."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "c95ce4f3551fa976b96df0a3aa2c09eddb3d4580",
+    "actual_head": "63a5cb68d36a70f3724ac1d185400fccb315dad2",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_CLOCK_RELATIONS.md",
-    "result": "On ten matched controls, lexical cues recover 5/5 relations with four false links; context guards recover 4/5 with zero false links."
+    "evidence": "platform/future_model/reports/CR02_BARE_CLOCK_RANGES.md",
+    "result": "A guarded terminal range recognizer hits 3/6 positives and abstains on 7/7 negatives; colon lexical coverage, cross-day markers and predicate suffixes remain distinct misses."
   }
 }
