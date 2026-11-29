@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR09",
-    "next_task": "CR09: evaluate reported schedule obligation eligibility across speaker forms",
+    "next_task": "CR09: compare bounded speaker attribution candidates",
     "next_actions": [
-      "Compare open role nouns, first-person commands and reported clauses with identical clock bounds.",
-      "Trace report detection and obligation generation to identify a bounded candidate repair."
+      "Compare role expansion and anchored speaker syntax against direct, quoted, mixed-output and false-trigger controls.",
+      "Verify the explicit first-person reset before any runtime change."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "3b9e328b8ed107458bfd7f02a26c38bcbcb49b27",
+    "actual_head": "58da09ca11a22f243617f848fba1271d0f9c296b",
     "task_id": "CR09",
-    "evidence": "platform/future_model/reports/CR09_CLOCK_HISTORY.md",
-    "result": "Clock candidates survive unpunctuated contrasts but frame attachment requires one clock per clause. An unrecognized speaker yields an asserted hard-bound obligation."
+    "evidence": "platform/future_model/reports/CR09_CLOCK_SPEAKERS.md",
+    "result": "Unquoted chair and personal-name reports produce false hard-clock obligations, including the report clause in a mixed self assertion. No ledger claims are created."
   }
 }
