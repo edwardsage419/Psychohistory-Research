@@ -1,0 +1,84 @@
+"""Replay fictional outcomes and independently check local method-source gating."""
+from datetime import UTC, datetime
+import json
+from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+
+from psychohistory.decision_knowledge import KnowledgeIndex, discover_knowledge
+from psychohistory.decision_records import DecisionRecords
+from test_decision_records import snapshot
+from test_decision_resources_records import resource_payload
+
+ROOT = Path(__file__).resolve().parents[3]
+MANIFEST = Path("research/decision_hub/2026-11-24-method-corpus-index/corpus_index.json")
+POLICY = Path("docs/PUBLICATION_POLICY.md")
+GATE = Path("research/decision_methods/C028_INTERVAL_HARD_CONSTRAINT_FEASIBILITY_2026-11-20.md")
+
+
+def feedback(root):
+    store = DecisionRecords(root)
+    epoch = store.grant()["epoch"]
+    state, analysis = snapshot()
+    identity = state["decision_id"]
+    saved = {1: store.save(epoch, state, analysis, resource_state=resource_payload()),
+             2: store.save(epoch, *snapshot(identity, 2), resource_state=resource_payload("95.05"))}
+    store.action(epoch, identity, "a", datetime.now(UTC).isoformat(), 2)
+
+    def replay(revision):
+        result = store.resource_replay(epoch, identity, revision=revision)
+        assert result["training"] == "DISABLED"
+        assert result["matches_original"]
+        assert result["original_prediction"] == saved[revision]["resource_prediction"]
+        return {"coverage": result["outcome_coverage"], "reviews": [row["kind"] for row in result["reviews"]],
+                "action_revision": result["actual_action"]["revision"] if result["actual_action"] else None}
+
+    store.review(epoch, identity, "Fictional scenario description.", datetime.now(UTC).isoformat(), "synthetic")
+    synthetic_only = replay(2)
+    assert synthetic_only == {"coverage": {"a": "NO_REAL_REVIEW", "b": "UNOBSERVED"},
+                              "reviews": ["synthetic"], "action_revision": 2}
+    timestamp = datetime.now(UTC).isoformat()
+    observation = "Fictional fixture for the user-reported channel."
+    first = store.review(epoch, identity, observation, timestamp, "real")
+    assert store.review(epoch, identity, observation, timestamp, "real") == first
+    mixed = replay(2)
+    assert mixed == {"coverage": {"a": "USER_REPORTED", "b": "UNOBSERVED"},
+                     "reviews": ["synthetic", "real"], "action_revision": 2}
+    previous = replay(1)
+    assert previous == {"coverage": {"a": "UNOBSERVED", "b": "UNOBSERVED"},
+                        "reviews": [], "action_revision": None}
+    return {"synthetic_only": synthetic_only, "mixed": mixed, "previous": previous}
+
+
+def methods(root):
+    def discover(index):
+        result = discover_knowledge("判断是否违反硬约束", index=index)
+        method, = result["methods"]
+        assert method["authority"] == result["authority"] == "NONE"
+        return {"method": method["method"], "status": method["status"],
+                "source_status": method["source_status"], "frontier": [item["id"] for item in method["frontier"]]}
+
+    public = KnowledgeIndex(ROOT)
+    baseline = discover(public)
+    public_paths = [Path(item["path"]) for item in public.report()["documents"]]
+    for relative in {MANIFEST, POLICY, *public_paths}:
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        copyfile(ROOT / relative, target)
+    control = discover(KnowledgeIndex(root))
+    assert baseline == control and control["status"] == "NEEDS_SCOPE"
+    with (root / GATE).open("ab") as source:
+        source.write(b"\nFictional changed-source control.\n")
+    changed = discover(KnowledgeIndex(root))
+    assert changed["status"] == "REVIEW_REQUIRED" and changed["frontier"] == ["reviewSources"]
+    copyfile(ROOT / GATE, root / GATE)
+    restored = discover(KnowledgeIndex(root))
+    assert restored == baseline
+    return {"control": control, "changed": changed, "restored": restored}
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        print(json.dumps({"feedback": feedback(root / "personal"), "methods": methods(root / "public")},
+                         ensure_ascii=False, indent=2))

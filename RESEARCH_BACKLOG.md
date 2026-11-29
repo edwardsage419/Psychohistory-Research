@@ -16,8 +16,8 @@
 | CR06 | P1 | 自主句法到语义的连接，验证词边界与语义跨度兼容，不以单一分词排除有效解释；独立比较字级、词格和联合结构 | 待推进 |
 | CR07 | P1 | 经授权的跨会话开放事件/对象关联、时间有效性、撤回传播、历史观察和实际承诺；实际运行和回退测试 | 进行中。已复跑历史回读和修订合格链，已验证开放属性跨会话的已保存撤回、过期拒绝和回退预检，开放事件关联待验证。 [回执](platform/future_model/reports/CR04_FUSION_CHECKPOINT.md) |
 | CR08 | P1 | 从账本生成联合规划，跨日进度、任务付款与未来承诺对账、滚动重规划；共享预算和依赖见证与穷举或独立算法复算 | 进行中。已复跑当日运行及 15,876 次穷举查询，跨日及付款对账待推进。 [回执](platform/future_model/reports/CR04_FUSION_CHECKPOINT.md) |
-| CR09 | P1 | 自主知识关联、方法适用性、模型调度和可复算科学计算；优先复用近期研究，不重复五轨的独立研究 | 待推进 |
-| CR10 | P1 | 语义纠错、结果反馈、版本比较和回退；私人记录不进入云端训练，独立留出不参与开发 | 进行中。已核验更正、撤回与备份预检，结果反馈资格待验证。 [回执](platform/future_model/reports/CR07_SNAPSHOT_LIFECYCLE.md) |
+| CR09 | P1 | 自主知识关联、方法适用性、模型调度和可复算科学计算；优先复用近期研究，不重复五轨的独立研究 | 进行中。已验证 C028 来源核对转换，长驻索引和计算衔接待验。 [回执](platform/future_model/reports/CR10_FEEDBACK_METHODS.md) |
+| CR10 | P1 | 语义纠错、结果反馈、版本比较和回退；私人记录不进入云端训练，独立留出不参与开发 | 进行中。已核验更正、撤回与备份预检，已验证反馈按行动版本归属和合成回顾资格，结果纠错与跨版本配对待验证。 [回执](platform/future_model/reports/CR07_SNAPSHOT_LIFECYCLE.md) |
 | CR11 | P2 | Mac/iPhone 共享离线运行、模型格式和资源测量；真实可执行环境中验证，不以模拟器或 JS 回归冒充 Apple 真机 | 进行中。Linux 标准库入口及资源已测，Apple 构建和真机待验。 [证据](platform/future_model/reports/CR12_FROZEN_CANDIDATES.md) |
 | CR12 | P1 | 准备固定候选的独立竞争评价接口及冻结摘要；由独立验收轨持有未见数据，研发方不得读取或调参 | 独立验收待定。已固定候选、入口和开发参照，等待独立保管轨。 [冻结摘要](platform/future_model/reports/CR12_FROZEN_CANDIDATES.md) |
 

@@ -1,0 +1,59 @@
+{
+  "feedback": {
+    "synthetic_only": {
+      "coverage": {
+        "a": "NO_REAL_REVIEW",
+        "b": "UNOBSERVED"
+      },
+      "reviews": [
+        "synthetic"
+      ],
+      "action_revision": 2
+    },
+    "mixed": {
+      "coverage": {
+        "a": "USER_REPORTED",
+        "b": "UNOBSERVED"
+      },
+      "reviews": [
+        "synthetic",
+        "real"
+      ],
+      "action_revision": 2
+    },
+    "previous": {
+      "coverage": {
+        "a": "UNOBSERVED",
+        "b": "UNOBSERVED"
+      },
+      "reviews": [],
+      "action_revision": null
+    }
+  },
+  "methods": {
+    "control": {
+      "method": "c028_interval_feasibility@1.0.0",
+      "status": "NEEDS_SCOPE",
+      "source_status": "MATCHED_REFERENCE_ONLY",
+      "frontier": [
+        "scope"
+      ]
+    },
+    "changed": {
+      "method": "c028_interval_feasibility@1.0.0",
+      "status": "REVIEW_REQUIRED",
+      "source_status": "REVIEW_REQUIRED",
+      "frontier": [
+        "reviewSources"
+      ]
+    },
+    "restored": {
+      "method": "c028_interval_feasibility@1.0.0",
+      "status": "NEEDS_SCOPE",
+      "source_status": "MATCHED_REFERENCE_ONLY",
+      "frontier": [
+        "scope"
+      ]
+    }
+  }
+}
