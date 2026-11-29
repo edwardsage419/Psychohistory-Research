@@ -39,13 +39,19 @@ def gap(candidate):
     return marker[0] - head[1] + child[0] - marker[1]
 
 
+def phrase_proposals(tokens, choices):
+    tags = {(lo, hi): tag for lo, hi, tag in tokens}
+    boundaries = {0, *(end for _, end, _ in tokens)}
+    rightmost = {end: (lo, tag) for lo, end, tag in tokens}
+    return {item for item in choices if tags.get(item[0]) == "CCONJ"
+            and all(lo in boundaries and hi in rightmost and lo <= rightmost[hi][0]
+                    and rightmost[hi][1] in NOMINAL for lo, hi in item[1:])}
+
+
 def measure(rows, dictionary, markers, model):
     counts = defaultdict(Counter)
     for text, gold in rows:
         tokens = character_words(text, model)
-        tags = {(lo, hi): tag for lo, hi, tag in tokens}
-        boundaries = {0, *(end for _, end, _ in tokens)}
-        rightmost = {end: (lo, tag) for lo, end, tag in tokens}
         baseline = adjacent(text, dictionary, 2, markers=markers)
         extended = proposals(text, dictionary, markers, 4)
         if {item for item in extended if gap(item) == 0} != baseline:
@@ -53,9 +59,7 @@ def measure(rows, dictionary, markers, model):
         arms = {"adjacent": baseline}
         for limit in (1, 2, 4):
             arms[f"gap_{limit}"] = {item for item in extended if gap(item) <= limit}
-        typed = {item for item in arms["gap_2"] if tags.get(item[0]) == "CCONJ"
-                 and all(lo in boundaries and hi in rightmost and lo <= rightmost[hi][0]
-                         and rightmost[hi][1] in NOMINAL for lo, hi in item[1:])}
+        typed = phrase_proposals(tokens, arms["gap_2"])
         by_marker = defaultdict(list)
         for item in typed:
             by_marker[item[0]].append(item)
