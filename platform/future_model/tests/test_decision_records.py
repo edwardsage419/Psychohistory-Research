@@ -376,3 +376,27 @@ def test_retried_identical_review_does_not_append_twice(tmp_path):
     first = store.review(epoch, state['decision_id'], 'Fictional follow-up', observed_at, 'synthetic')
     assert store.review(epoch, state['decision_id'], 'Fictional follow-up', observed_at, 'synthetic') == first
     assert store.get(epoch, state['decision_id'])['reviews'] == [first]
+
+
+def test_saved_route_scope_requires_unique_source_even_after_one_is_withdrawn(tmp_path):
+    store = DecisionRecords(tmp_path)
+    epoch = store.grant()["epoch"]
+    state, analysis = snapshot()
+    decision_id = state["decision_id"]
+    first_id, second_id = "1" * 32, "2" * 32
+    shared = {"kind": "route_bound", "status": "USER_CONFIRMED", "evidence_kind": "fact",
+              "subject": "车站", "unit": "minute", "value": "10", "source": "虚构记录",
+              "metadata": {"channel": "user_self_report"}}
+    analysis["conversation"] = {"confirmed_sources": [
+        {**shared, "id": first_id, "field": "route_walk_max:周末:"},
+        {**shared, "id": second_id, "field": "route_walk_max:周末:任何一套都"},
+    ]}
+    store.save(epoch, state, analysis)
+
+    assert store.saved_route_by_scope(epoch, decision_id, ("车站", "周末", False))["status"] == "AMBIGUOUS_SOURCE"
+    assert store.saved_route_by_scope(epoch, decision_id, ("车站", "周末", True))["claim"]["id"] == second_id
+    assert store.saved_route_source(epoch, decision_id, second_id, withdraw=True)["status"] == "WITHDRAWN"
+    result = store.saved_route_by_scope(epoch, decision_id, ("车站", "周末", False))
+    assert result["status"] == "AMBIGUOUS_SOURCE" and "claim" not in result
+    result = store.saved_route_by_scope(epoch, decision_id, ("车站", "周末", True))
+    assert result["status"] == "WITHDRAWN" and "claim" not in result

@@ -25,7 +25,7 @@ from .decision_language import interpret
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
 from .decision_state import MAX_CONSTRAINTS, Constraint, Quantity
-from .decision_open_quantity import open_quantity_command, recall_target
+from .decision_open_quantity import open_quantity_command, recall_target, route_recall_target
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
 from .decision_resources import (
@@ -1089,18 +1089,26 @@ class ConversationHub:
         return self._saved_route(session_id, revision, epoch, decision_id, claim_id,
                                  confirmed=confirmed, session_instance=session_instance, withdraw=False)
 
+    def recall_saved_route_language(self, session_id, revision, epoch, decision_id, text, *, confirmed,
+                                    session_instance):
+        return self._saved_route(session_id, revision, epoch, decision_id, None, confirmed=confirmed,
+                                 session_instance=session_instance, withdraw=False, text=text)
+
     def withdraw_saved_route(self, session_id, revision, epoch, decision_id, claim_id, *, confirmed, session_instance):
         return self._saved_route(session_id, revision, epoch, decision_id, claim_id,
                                  confirmed=confirmed, session_instance=session_instance, withdraw=True)
 
-    def _saved_route(self, session_id, revision, epoch, decision_id, claim_id, *, confirmed, session_instance, withdraw):
+    def _saved_route(self, session_id, revision, epoch, decision_id, claim_id, *, confirmed, session_instance, withdraw, text=None):
         if confirmed is not True or self.records is None:
             raise PermissionError("请明确确认本次本地路线依据操作。")
         with self._lock:
             row = self._read(session_id, revision, session_instance)
             if not row.release:
                 raise ValueError("请在当前版本会话中操作路线依据。")
-            result = self.records.saved_route_source(epoch, decision_id, claim_id, withdraw=withdraw)
+            if text is None:
+                result = self.records.saved_route_source(epoch, decision_id, claim_id, withdraw=withdraw)
+            else:
+                result = self.records.saved_route_by_scope(epoch, decision_id, route_recall_target(text))
             return {**result, "session_instance": row.instance, "revision": row.revision}
 
     def recall_open_quantity(self, session_id, revision, epoch, decision_id, text, *, confirmed, session_instance):

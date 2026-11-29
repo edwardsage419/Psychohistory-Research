@@ -69,6 +69,28 @@ def audit_cross_session(hub, epoch, decision_id, saved_bound, earlier_backup, la
     result = call(hub, "recall_saved_route", second, **route_args)
     assert result["status"] == "HISTORICAL_READBACK" and result["authority"] == "NONE"
     assert result["claim"]["value"] == "10"
+    language_args = {key: route_args[key] for key in ("epoch", "decision_id", "confirmed")}
+
+    def query_route(text, **overrides):
+        return call(hub, "recall_saved_route_language", second, text=text, **{**language_args, **overrides})
+
+    expected_text = "查前次记录的周末到车站的步行上限。"
+    assert query_route(expected_text)["claim"]["id"] == saved_bound
+    assert query_route("查看上次记录的周末所有方案去车站的步行上限？")["claim"]["id"] == saved_bound
+    for text, status in (
+        ("查前次记录的工作日到车站的步行上限。", "NO_CONFIRMED_MATCH"),
+        ("查前次记录的周末到学校的步行上限。", "NO_CONFIRMED_MATCH"),
+        ("查前次记录的到车站的步行上限。", "NEEDS_TIME_SCOPE"),
+        ("查前次记录的周末到车站的步行上限。改为三秒。", "UNSUPPORTED_QUERY"),
+    ):
+        result = query_route(text)
+        assert result["status"] == status and result["authority"] == "NONE" and "claim" not in result
+    try:
+        query_route(expected_text, confirmed=False)
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("An unconfirmed route query exposed a saved claim")
     [other_route] = [item for item in historical
                      if item["kind"] == "route_observation" and ":工作日:" in item["field"]]
     for confirmed in (False, True):
@@ -92,7 +114,14 @@ def audit_cross_session(hub, epoch, decision_id, saved_bound, earlier_backup, la
         }
 
     verify_withdrawal()
-    recovery = audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup, verify_withdrawal)
+    assert query_route(expected_text)["status"] == "WITHDRAWN"
+
+    def verify_after_restore():
+        verify_withdrawal()
+        result = query_route(expected_text)
+        assert result["status"] == "RECOMPUTE_REQUIRED" and "claim" not in result
+
+    recovery = audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup, verify_after_restore)
     try:
         call(hub, "recall_saved_route", second, **route_args)
     except KeyError:
@@ -101,14 +130,15 @@ def audit_cross_session(hub, epoch, decision_id, saved_bound, earlier_backup, la
         raise AssertionError("Deleted record still permitted route readback")
     hub.records.revoke(epoch)
     try:
-        call(hub, "recall_saved_route", second, **route_args)
+        query_route(expected_text)
     except PermissionError:
         pass
     else:
         raise AssertionError("The revoked record epoch still permitted historical readback")
     return {"snapshot_readback": "HISTORICAL_ONLY", "new_session_route": checked["status"],
             "open_quantity_recall": recalled["status"], "save": "REFUSED",
-            "old_epoch_readback": "REFUSED", "durable_route_withdrawal": "WITHDRAWN", "restore": recovery}
+            "old_epoch_readback": "REFUSED", "durable_route_withdrawal": "WITHDRAWN", "restore": recovery,
+            "language_query_after_restore": "RECOMPUTE_REQUIRED"}
 
 
 def run(root):

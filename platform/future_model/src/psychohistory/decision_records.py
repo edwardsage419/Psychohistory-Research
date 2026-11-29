@@ -539,22 +539,33 @@ class DecisionRecords:
 
     def saved_route_source(self, epoch, decision_id, claim_id, *, withdraw=False):
         """Read or withdraw one route source under the local record grant."""
+        return self._saved_route_source(epoch, decision_id, claim_id=_decision_id(claim_id), withdraw=withdraw)
+
+    def saved_route_by_scope(self, epoch, decision_id, target):
+        return self._saved_route_source(epoch, decision_id, target=target)
+
+    def _saved_route_source(self, epoch, decision_id, *, claim_id=None, target=None, withdraw=False):
         record_key = _digest(_decision_id(decision_id))
-        claim_key = _digest(_decision_id(claim_id))
         with self._authorized(epoch, write=withdraw) as (db, _):
-            latest = self._get_record(db, decision_id, write=withdraw)["snapshots"][-1]
+            latest = _present(self._get_record(db, decision_id, write=withdraw)["snapshots"][-1])
             status = {"record_id": decision_id, "record_revision": latest["revision"], "authority": "NONE"}
-            if self._route_withdrawals_exist(db) and db.execute(
-                "SELECT 1 FROM main.route_withdrawals WHERE record_key=? AND claim_key=?", (record_key, claim_key)
-            ).fetchone():
+            if claim_id is not None and self._route_source_withdrawn(db, record_key, claim_id):
                 return {**status, "status": "WITHDRAWN"}
+            if claim_id is None:
+                if target is None:
+                    return {**status, "status": "UNSUPPORTED_QUERY"}
+                destination, timing, all_options = target
+                if timing is None:
+                    return {**status, "status": "NEEDS_TIME_SCOPE"}
+                if latest.get("analysis") is None:
+                    return {**status, "status": "RECOMPUTE_REQUIRED"}
 
             conversation = (latest.get("analysis") or {}).get("conversation")
             sources = conversation.get("confirmed_sources") if isinstance(conversation, dict) else None
             claim_fields = ("id", "field", "subject", "value", "unit", "source")
             matches = [
                 item for item in (sources if isinstance(sources, list) else ())
-                if isinstance(item, dict) and item.get("id") == claim_id
+                if isinstance(item, dict)
                 and item.get("status") == "USER_CONFIRMED" and item.get("evidence_kind") == "fact"
                 and item.get("unit") == "minute"
                 and all(isinstance(item.get(key), str) for key in claim_fields)
@@ -564,12 +575,23 @@ class DecisionRecords:
                      or (item.get("kind") in ("route_observation", "revision")
                          and item["field"].startswith("route_walk_observed:")))
             ]
+            if claim_id is None:
+                fields = {f"route_walk_max:{timing}:任何一套都"}
+                if not all_options:
+                    fields.add(f"route_walk_max:{timing}:")
+                matches = [item for item in matches if item["subject"] == destination and item["field"] in fields]
+                if len(matches) > 1:
+                    return {**status, "status": "AMBIGUOUS_SOURCE"}
+            else:
+                matches = [item for item in matches if item["id"] == claim_id]
             if len(matches) != 1:
                 if withdraw:
                     raise ValueError("请选择最新保存记录中已确认的路线依据。")
                 return {**status, "status": "NO_CONFIRMED_MATCH"}
+            claim = matches[0]
             if not withdraw:
-                claim = matches[0]
+                if claim_id is None and self._route_source_withdrawn(db, record_key, claim["id"]):
+                    return {**status, "status": "WITHDRAWN"}
                 return {**status, "status": "HISTORICAL_READBACK", "claim": {
                     key: claim[key] for key in claim_fields
                 }}
@@ -577,8 +599,14 @@ class DecisionRecords:
             db.execute("""CREATE TABLE IF NOT EXISTS main.route_withdrawals (
                 record_key TEXT NOT NULL, claim_key TEXT NOT NULL, PRIMARY KEY (record_key, claim_key)
             ) WITHOUT ROWID""")
-            db.execute("INSERT INTO main.route_withdrawals VALUES (?, ?)", (record_key, claim_key))
+            db.execute("INSERT INTO main.route_withdrawals VALUES (?, ?)", (record_key, _digest(claim_id)))
             return {**status, "status": "WITHDRAWN"}
+
+    def _route_source_withdrawn(self, db, record_key, claim_id):
+        return self._route_withdrawals_exist(db) and db.execute(
+            "SELECT 1 FROM main.route_withdrawals WHERE record_key=? AND claim_key=?",
+            (record_key, _digest(claim_id)),
+        ).fetchone() is not None
 
     @staticmethod
     def _resource_reuse_exists(db):

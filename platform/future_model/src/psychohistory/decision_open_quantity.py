@@ -121,3 +121,17 @@ def recall_target(text):
             if subject and field and subject not in _REFERENCE:
                 return subject, "open_quantity:" + field
     raise ValueError("请用对象名称和属性查询，可用「查前次记录的青榆棚的保温层厚度」。")
+
+
+_ROUTE_RECALL = re.compile(
+    r"(?:查前次记录的|查看上次记录的)(?P<timing>工作日|周末|未注明时段)?"
+    r"(?P<all_options>所有方案)?(?:到|去|离)(?P<destination>[\u4e00-\u9fff]{1,12})的步行上限[。？！?]?"
+)
+
+
+def route_recall_target(text):
+    match = _ROUTE_RECALL.fullmatch(normalize("NFC", text).strip())
+    if match is None:
+        return None
+    timing = match["timing"]
+    return match["destination"], "" if timing == "未注明时段" else timing, bool(match["all_options"])

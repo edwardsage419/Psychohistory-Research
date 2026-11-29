@@ -458,6 +458,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "stop_schedule_tracking": CloseCurrentInput,
                       "recall_open_quantity": RecallOpenQuantityRequest,
                       "recall_saved_route": SavedRouteRequest,
+                      "recall_saved_route_language": RecallOpenQuantityRequest,
                       "withdraw_saved_route": SavedRouteRequest}
 
 
