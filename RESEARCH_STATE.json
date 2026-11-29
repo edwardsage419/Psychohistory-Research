@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02",
-    "next_task": "CR02: isolate endpoint attachment ranking from segmentation",
+    "active_task": "CR01",
+    "next_task": "CR01: audit public nominal modifier attachment coverage",
     "next_actions": [
-      "Replay dependency heads with supplied token boundaries and tags.",
-      "Compare isolated and full conditional contexts before considering a syntax gate."
+      "Reuse pinned UD train/development provenance to count nominal and clausal modifier examples.",
+      "Separate qualification for syntactic supervision from decision-level obligation labels."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "4188e0d10bfcd5831acded4ad695d9fddc9b3d34",
+    "actual_head": "8c5d03a743ee476ab0b96b2f2ab7f58530272b32",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_ENDPOINT_SYNTAX.md",
-    "result": "Frozen character and lattice models both avoid one compound collision and miss all three exact modifier attachments in a seven-item authored diagnostic."
+    "evidence": "platform/future_model/reports/CR02_SUPPLIED_ATTACHMENT.md",
+    "result": "Supplied word boundaries and tags recover one of three direct attachments in both fixed models; the remaining two misses persist in full conditional context."
   }
 }
