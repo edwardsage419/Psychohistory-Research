@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: guard explicit outlet counts and preserve continuous open quantities",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze and replay the outlet-count candidate in a clean author checkout",
     "next_actions": [
-      "Reproduce named record, replacement, and immediate implicit replacement for fractional or mismatched-unit outlet counts. Require nonnegative integer item scalars only for recognized outlet-count names.",
-      "Verify valid zero, stale or unpaired confirmation, recovery of an existing fractional observation via explicit correction, and a continuous open quantity that still accepts decimals.",
-      "Re-run the read-only outlet receipts and fixed public scorer, then freeze and verify the runtime in a clean authorized checkout."
+      "Pin the v0.9 runtime commit and model, exclude both independent holdouts from the clean checkout, and reproduce the explicit and read-only outlet receipts.",
+      "Check fixed public scorer fields, prior refund receipts and development regressions; document historical readback and the fixed-source identity.",
+      "Select the next remaining public revision gap from the unchanged fixed score and source-level replay."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "7116d70392e4142bb731181a964656862ef9bf5e",
+    "actual_head": "d1ec8c5997182c30cbd7b02eec9eb6e3fe6f45d4",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_OUTLET_COUNT_REVISION_RUNTIME.md",
-    "result": "Published v0.9 source-grounded outlet count receipts. Authenticated API and offline CLI agreed on 54 cases: 10 exact links, five scope reviews, and 39 abstentions; all 15 descriptive confirmations were rejected. S04 retains unknown location and availability for the new count. Fixed public scoring and prior refund receipts were unchanged. The serial development rerun passed 1178 tests and 11 subtests after a transient empty watchdog readiness file. Named explicit fractional counts still need a scoped guard."
+    "evidence": "platform/future_model/reports/CR04_EXPLICIT_OUTLET_COUNT.md",
+    "result": "Scoped explicit named outlet counts to nonnegative whole item scalars. The API and offline CLI agreed on 13 explicit cases, 54 read-only receipts were byte-identical, 50 targeted tests passed, and a frozen-baseline fractional backup still restored as read-only."
   }
 }

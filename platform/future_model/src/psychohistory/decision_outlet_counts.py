@@ -10,8 +10,9 @@ from .decision_semantics import REPORTING_CUES, external_attribution, source_anc
 _LOCATION = r"家里|厨房|办公室|客厅|书房|前台"
 _FREE = r"空闲插座|可用插座|空插座"
 _TOTAL = r"插座总数|插座总量"
+OUTLET_COUNT_NAME = re.compile(rf"(?:{_FREE}|插座)(?:数量|数)|{_TOTAL}")
 _COUNT_LABEL = re.compile(
-    rf"(?:(?P<location>{_LOCATION})的?)?(?P<metric>(?:{_FREE})(?:数量|数)|{_TOTAL}|插座数量)"
+    rf"(?:(?P<location>{_LOCATION})的?)?(?P<metric>{OUTLET_COUNT_NAME.pattern})"
     rf"(?P<cue>刚核实是|刚核实为|改为|改成|为|是)\s*(?P<number>{_COUNT})个"
 )
 _OBSERVATION = re.compile(
@@ -27,6 +28,13 @@ _SELF_SPEAKERS = {"我", "本人", "我本人", "我自己"}
 _NOTICE = re.compile(r"(?:之前那个数字|之前的(?P<old>.+)|原来那个数字)(?:不准|有误)")
 _NOTICE_VALUE = re.compile(rf"(?P<number>{_COUNT})个")
 _NEIGHBOR = re.compile(r"[ \t]*[，,][ \t]*")
+
+
+def is_whole_item_count(quantity):
+    if quantity["kind"] != "scalar" or quantity["unit"] != "item":
+        return False
+    number = Decimal(quantity["lower"])
+    return number >= 0 and number == number.to_integral_value()
 
 
 def _reported(clause):
@@ -91,14 +99,10 @@ def _outlet_candidate(frame, text, digest, spans):
                       or scope == "conditional" and spans[start, end]):
         return None
     prop, quantity = frame.get("property"), frame.get("quantity_expression")
-    if (not prop or prop["name"]["source"] != "插座"
-            or not quantity or quantity["kind"] != "scalar" or quantity["unit"] != "item"):
+    if not prop or prop["name"]["source"] != "插座" or not quantity or not is_whole_item_count(quantity):
         return None
     value = _qualified_number(match["number"])
     if value is None or value != quantity["lower"]:
-        return None
-    number = Decimal(value)
-    if number != number.to_integral_value():
         return None
 
     metric = match["metric"]

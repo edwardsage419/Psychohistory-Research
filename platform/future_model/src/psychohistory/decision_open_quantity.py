@@ -5,6 +5,7 @@ import re
 from unicodedata import normalize
 
 from .decision_language import _COUNT, _colon_clock_matches, _lexical_candidates, _qualified_number
+from .decision_outlet_counts import OUTLET_COUNT_NAME, is_whole_item_count
 from .decision_quantities import quantity_expression
 from .decision_semantics import source_anchor
 
@@ -105,12 +106,14 @@ def open_quantity_command(text, turn, claims, *, recent_target=None):
         # Exact, scoped reference to a single reviewed quantity supplies the omitted unit.
         value = {"anchor": {"source": raw}, "unit": prior["unit"], "period": None,
                  "kind": "scalar", "lower": scalar}
-    if (not value or value["anchor"]["source"] != raw or not value["unit"]
-            or value["period"] or value["kind"] == "range"
-            or edit is not None and value["unit"] != prior["unit"]):
+    invalid_outlet_count = OUTLET_COUNT_NAME.fullmatch(name) and (not value or not is_whole_item_count(value))
+    if (not value or value["anchor"]["source"] != raw or not value["unit"] or value["period"]
+            or value["kind"] == "range" or invalid_outlet_count or edit is not None and value["unit"] != prior["unit"]):
         if edit is not None:
             edit.update(status="UNRESOLVED_VALUE", needs_value=True)
-        else:
+        if invalid_outlet_count:
+            turn["open_quantity_question"] = f"「{subject}」的「{name}」有几个？请填写非负整数，单位为「个」。"
+        elif edit is None:
             turn["open_quantity_question"] = f"「{subject}」的「{name}」要记录哪个数值和单位？"
         return []
     turn["open_quantity_target"] = (field, subject)
