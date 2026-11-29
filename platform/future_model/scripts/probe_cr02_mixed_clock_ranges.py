@@ -35,7 +35,7 @@ UNRESOLVED = re.compile(r"以前|原先|曾经|从前|并非|不是|不在|据�
 CLAUSE_END = re.compile(r"[，,。！？!?；;]")
 
 
-def ranges(text, clocks):
+def ranges(text, clocks, *, eligible=None):
     simple = []
     bounded = []
     for left, right in zip(clocks, clocks[1:]):
@@ -50,7 +50,8 @@ def ranges(text, clocks):
         suffix = text[end["end"]:following.start() if following else len(text)]
         if (values[0] < values[1] and not left["edge"] and not right["edge"]
                 and not UNRESOLVED.search(prefix) and not (following and following[0] in "？?")
-                and (suffix == "之间" or not suffix.strip() and WINDOW.search(prefix))):
+                and (suffix == "之间" or not suffix.strip() and WINDOW.search(prefix))
+                and (eligible is None or eligible(start["start"], end["end"]))):
             bounded.append(values)
     return simple, bounded
 

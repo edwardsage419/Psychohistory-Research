@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02",
-    "next_task": "CR02: evaluate cross-clause assertion eligibility for clock ranges",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze the colon-clock and label repairs without offline range heuristics",
     "next_actions": [
-      "Use existing semantic relations and report cues to compare whole-sentence and adjacent-clause eligibility.",
-      "Preserve unrelated ratios and clocks while rejecting preceding conditions, reported ranges and trailing uncertainty."
+      "Run development and host release regressions against the latest clock runtime.",
+      "Record source and model identities, fixed scorer equivalence and open multi-clause range limitations."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "07c1770e4d978091fe5f69e330f591856d78bac9",
+    "actual_head": "c366d270184a9e5c8e0c6b659e059c0b1e1e4001",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_MIXED_CLOCK_RANGES.md",
-    "result": "All 37 lexical clock anchors read back exactly. Bounded local range recognition hits 7/9 and abstains on 7/10 negatives, failing three cross-clause eligibility cases."
+    "evidence": "platform/future_model/reports/CR02_CLOCK_RANGE_SCOPE.md",
+    "result": "Adjacent scope with host relations preserves 11/13 positives and abstains on 13/14 negatives. A report spanning an intervening clause still false-triggers."
   }
 }
