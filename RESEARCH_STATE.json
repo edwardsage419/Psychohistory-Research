@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: compare conservative coordination re-ranking with bounded head candidates",
+    "next_task": "CR06: localize false coordination additions by connector and head distance",
     "next_actions": [
-      "Reuse fixed public syntax development inputs and existing candidate windows.",
-      "Measure exact connective and two-endpoint precision against top-one and path-union baselines before considering training."
+      "Break down predicate and nominal rescues by connective, original head rank and sentence position.",
+      "Compare unchanged fixed-width baselines with a small conservative score gap or distance criterion."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "76c888806693e5860697738a45aae7db11031a29",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_DURABLE_READBACK_FREEZE.md",
-    "result": "Durable open-quantity restore candidate pinned with matching executed source hashes, fixed model, release results and exact rerun on the committed checkout."
+    "actual_head": "56a5d0e9da421e379742b6d39072f75eb9f6576c",
+    "task_id": "CR06",
+    "evidence": "platform/future_model/reports/CR06_COORDINATION_RESCUE.md",
+    "result": "Top-five rescue adds 19 correct nominal pairs with 55 extra errors, while predicates gain one pair at top one and no further hits at larger width."
   }
 }
