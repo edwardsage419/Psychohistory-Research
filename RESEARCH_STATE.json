@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-11-29",
+  "repository": "edwardsage419/Psychohistory-Research",
+  "base_main": "b669944e242bc1aab283058fa94781feb949ac17",
+  "tasks": [
+    {
+      "id": "DH-001",
+      "status": "complete",
+      "evidence": "synthetic_replay",
+      "result": {
+        "models": 2048,
+        "query_matches": 86016,
+        "witnesses": 36986
+      }
+    },
+    {
+      "id": "DH-002",
+      "status": "complete",
+      "evidence": "synthetic_executed",
+      "result": {
+        "models": 7776,
+        "query_matches": 381024,
+        "witnesses": 221874,
+        "precedence_false_passes": 67708,
+        "early_cash_false_passes": 9506
+      }
+    },
+    {
+      "id": "DH-003",
+      "status": "complete",
+      "evidence": "candidate_module_executed",
+      "result": {
+        "pr": 66,
+        "continuous_time": "UNKNOWN",
+        "forecast_excluded_from_balance": true,
+        "rejected_fields": 4
+      }
+    },
+    {
+      "id": "DH-004",
+      "status": "complete",
+      "evidence": "synthetic_executed",
+      "result": {
+        "revision_matches": 20412,
+        "witnesses": 84539,
+        "naive_occupancy_cut_mismatches": 1449
+      }
+    },
+    {
+      "id": "DH-005",
+      "status": "ready"
+    },
+    {
+      "id": "ENG-VERSION",
+      "status": "blocked",
+      "reason": "本轮未指定完整工程版本任务。"
+    },
+    {
+      "id": "TRAIN",
+      "status": "blocked",
+      "reason": "v3.2 要求单独训练授权。"
+    }
+  ],
+  "sync": {
+    "strategy": "research_branch",
+    "branch": "research/autonomous-rd"
+  },
+  "candidate_ref": "1921d8236a53c58ec5133a7ccb4fcad0f2c4c42a",
+  "report": "research/decision_hub/2026-11-29-precedence-and-cash-schedule.md",
+  "reproducer": "research/decision_hub/2026-11-29-precedence-and-cash-schedule.py",
+  "next_task": "DH-005",
+  "limits": {
+    "independent_holdout": "not_run",
+    "native_end_to_end": "not_run",
+    "production_admission": "not_run",
+    "real_usage": "not_run",
+    "latest_handoff": "not_located"
+  }
+}
