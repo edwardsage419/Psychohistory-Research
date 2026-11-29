@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR01",
-    "next_task": "CR01 / CR06: expand public predicate supervision for nominal versus clausal coordination",
+    "active_task": "CR06",
+    "next_task": "CR06 / CR02: benchmark predicate classification on pinned public GSD arcs",
     "next_actions": [
-      "Identify a licensed public development slice with nominal modification and verbal coordination annotations.",
-      "Record immutable corpus hashes and de-duplication checks before deriving examples.",
-      "Separate structurally similar examples by family for follow-up predicate model comparison."
+      "Score the frozen character and lattice outputs on public development predicate and nominal arcs.",
+      "Use arc-level labels for sentences containing multiple coordination families.",
+      "Compare lexical and structural baselines without fitting to the public development slice."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "141dfd75cad3b78e5cd0897d3c74c0a927823259",
-    "task_id": "CR06/CR02",
-    "evidence": "platform/future_model/reports/CR06_COORDINATION_PREDICATES.md",
-    "result": "Full sentence character syntax matched 5/6 with 1/6 false; union matched 6/6 with 2/6 false and exact agreement matched 3/6 with none. Embedded nominal predicates remained a key error."
+    "actual_head": "62efb44adbd4de46599a92525e7b3b2ca1c68d3b",
+    "task_id": "CR01/CR06",
+    "evidence": "platform/future_model/reports/CR01_UD_COORDINATION_AUDIT.md",
+    "result": "Verified four pinned licensed source digests. Public development has 19 explicit predicate conjunction arcs, 103 nominal conjunction arcs and 179 embedded predicate arcs, with no exact sentence overlap with train."
   }
 }
