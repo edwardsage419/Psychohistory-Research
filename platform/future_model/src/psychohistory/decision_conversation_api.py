@@ -4,6 +4,7 @@ from hashlib import sha256
 import hmac
 import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter
@@ -18,7 +19,8 @@ from .decision_joint_schedule import (
 from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_feedback import FeedbackFreezeInput, FeedbackObservation
 from .decision_resources import (
-    CashEvent, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState, _cash_position,
+    CashEvent, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState,
+    _cash_position, _matches_reflected_payment, _reflected_payments,
 )
 from .decision_policy import ConditionalPolicyInput
 from .decision_parser_registry import compositional_registry
@@ -171,13 +173,14 @@ class JointScheduleInputs(InputModel):
     fixed_slots: list[Annotated[int, Field(strict=True, ge=0, le=MAX_HORIZON - 1)]] = Field(default_factory=list, max_length=MAX_HORIZON)
     tasks: list[JointScheduleTask] = Field(max_length=MAX_TASKS)
 
-    def _solve(self, budget, result, *, diagnose_budget=False):
+    def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=()):
         problem = ScheduleProblem(
             horizon=self.horizon, budget=budget, required_goals=self.required_goals,
             fixed_slots=tuple(self.fixed_slots),
             tasks=tuple(
                 ScheduleTask(task.id, tuple(
-                    ScheduleMode(mode.id, mode.release, mode.deadline, mode.duration, mode.cost, mode.goals)
+                    ScheduleMode(mode.id, mode.release, mode.deadline, mode.duration,
+                                 0 if task.id in paid_tasks else mode.cost, mode.goals)
                     for mode in task.modes
                 ), tuple(task.predecessors))
                 for task in self.tasks
@@ -220,12 +223,15 @@ class LedgerScheduleInputs(JointScheduleInputs):
     minor_unit_digits: int = Field(strict=True, ge=0, le=8)
     committed_minor: int = Field(strict=True, ge=0, le=10**12)
 
+    task_payments: dict[Key, Key] = Field(default_factory=dict, max_length=MAX_TASKS)
+
     def evaluate(self, resources, *, diagnose_budget=False):
         result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
                   "admission": "NOT_ADMITTED", "currency": self.currency}
         if not self.confirmed:
             return {**result, "status": "UNKNOWN", "reason": "SCHEDULE_SCOPE_CONFIRMATION_REQUIRED", "witness": None}
-        cash, balance = _cash_position(resources, datetime.now(UTC).date())
+        today = datetime.now(UTC).date()
+        cash, balance = _cash_position(resources, today)
         if balance is None:
             return {**result, "status": "UNKNOWN", "reason": cash["reason"], "witness": None}
         if cash["currency"] != self.currency or resources.reserve is None:
@@ -239,7 +245,25 @@ class LedgerScheduleInputs(JointScheduleInputs):
                       minor_unit_digits=self.minor_unit_digits, applied_event_ids=cash["applied_event_ids"])
         if budget < 0:
             return {**result, "status": "INFEASIBLE", "reason": "BALANCE_BELOW_RESERVE_AND_COMMITMENTS", "witness": None}
-        return self._solve(budget, result, diagnose_budget=diagnose_budget)
+        if self.task_payments:
+            task_costs = {task.id: task.modes[0].cost for task in self.tasks
+                          if len(task.modes) == 1 and task.modes[0].cost > 0}
+            payments, refunded = _reflected_payments(resources.cash)
+            applied_ids = set(cash["applied_event_ids"])
+            if len(set(self.task_payments.values())) != len(self.task_payments):
+                reason = "PAYMENT_LINKED_TWICE"
+            elif not self.task_payments.keys() <= task_costs.keys():
+                reason = "TASK_PAYMENT_SCOPE_REQUIRED"
+            elif any(payment_id not in applied_ids or not _matches_reflected_payment(
+                payments, refunded, payment_id, Decimal(task_costs[task_id]).scaleb(-self.minor_unit_digits), today,
+            ) for task_id, payment_id in self.task_payments.items()):
+                reason = "PAYMENT_RECONCILIATION_REQUIRED"
+            else:
+                reason = None
+            if reason:
+                return {**result, "status": "UNKNOWN", "reason": reason, "witness": None}
+            result["reconciled_task_payments"] = self.task_payments
+        return self._solve(budget, result, diagnose_budget=diagnose_budget, paid_tasks=self.task_payments)
 
 
 class LedgerJointScheduleRequest(CloseCurrentInput):

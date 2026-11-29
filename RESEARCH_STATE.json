@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: test native readiness for versioned progress and payment reconciliation",
+    "next_task": "CR08 / CR07: qualify explicit completion evidence and cross-day calendar projection",
     "next_actions": [
-      "Reconcile the versioned projection with existing resource and schedule request schemas.",
-      "Identify the smallest supported integration that can preserve revision, progress and cash identities.",
-      "Verify corrections and stale witness rejection through native entry points before any adoption."
+      "Use native task-payment bindings and stale-request tests as the fixed reference.",
+      "Design explicitly confirmed prior completion with time, task and session bindings.",
+      "Check payment and completion withdrawal against the verified calendar before publishing a new witness."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "cda2bf770f79f38cfd29b7873891125975e9c7a7",
-    "task_id": "CR08/CR10",
-    "evidence": "platform/future_model/reports/CR08_WITNESS_IDENTITY.md",
-    "result": "Eight-state research projection rejected all 24 earlier definitive receipts; identical placements after correction still required a new revision-bound receipt. Four targeted tests passed."
+    "actual_head": "39d8c74d360f2dd8ae75513ad9cd957e1672d6de",
+    "task_id": "CR08",
+    "evidence": "platform/future_model/reports/CR08_NATIVE_PAYMENT.md",
+    "result": "Structured native schedule accepts explicit exact task-payment identity and preserves task execution and dependencies. Corrections, refunds, wrong links, and stale revision covered."
   }
 }

@@ -51,3 +51,58 @@ def test_schedule_reuses_current_ledger_and_rejects_stale_revision(tmp_path):
         call("ledger_joint_schedule", request)
     result = call("ledger_joint_schedule", {**request, "revision": changed["revision"]})
     assert result["analysis"]["status"] == "INFEASIBLE"
+
+
+def test_ledger_schedule_reconciles_exact_payment_without_removing_predecessor(tmp_path):
+    day = datetime.now(UTC).date().isoformat()
+    hub = create_conversation_root(tmp_path)
+
+    def call(operation, view=None, **data):
+        if view:
+            data.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, data, release=True)
+
+    view = call("start", question="准备材料后提交")
+    event = {"id": "receipt", "kind": "actual_expense", "amount": "20",
+             "date": day, "source": "已核对的材料付款"}
+    view = call("update_resources", view, confirmed=True, resources={
+        "as_of": day, "reserve": "20", "cash": {
+            "currency": "CNY", "opening_balance": "80", "opening_date": day,
+            "covered_through": day, "events": [event],
+        },
+    })
+    plan = {"confirmed": True, "currency": "CNY", "minor_unit_digits": 2, "committed_minor": 0,
+            "horizon": 2, "required_goals": 1, "tasks": [
+                {"id": "prep", "modes": [
+                    {"id": "standard", "release": 0, "deadline": 1, "duration": 1, "cost": 2000, "goals": 0}]},
+                {"id": "submit", "predecessors": ["prep"], "modes": [
+                    {"id": "standard", "release": 1, "deadline": 2, "duration": 1, "cost": 3500, "goals": 1}]},
+            ]}
+    assert call("ledger_joint_schedule", view, request=plan)["analysis"]["status"] == "INFEASIBLE"
+    paid = {**plan, "task_payments": {"prep": "receipt"}}
+    request = call("ledger_joint_schedule", view, request=paid)
+    analysis = request["analysis"]
+    assert analysis["status"] == "FEASIBLE"
+    assert analysis["witness"]["cost"] == 3500
+    assert [item["task_id"] for item in analysis["witness"]["placements"]] == ["prep", "submit"]
+    assert analysis["reconciled_task_payments"] == {"prep": "receipt"}
+
+    for links, reason in [
+        ({"unknown": "receipt"}, "TASK_PAYMENT_SCOPE_REQUIRED"),
+        ({"prep": "missing"}, "PAYMENT_RECONCILIATION_REQUIRED"),
+        ({"prep": "receipt", "submit": "receipt"}, "PAYMENT_LINKED_TWICE"),
+    ]:
+        result = call("ledger_joint_schedule", view, request={**plan, "task_payments": links})["analysis"]
+        assert (result["status"], result["reason"], result["witness"]) == ("UNKNOWN", reason, None)
+
+    revised = call("record_cash_event", view, confirmed=True, corrects="receipt", event={**event, "amount": "10"})
+    with pytest.raises(ValueError):
+        call("ledger_joint_schedule", view, request=paid)
+    invalid = call("ledger_joint_schedule", revised, request=paid)
+    assert invalid["dependency_sha256"] != request["dependency_sha256"]
+    assert invalid["analysis"]["reason"] == "PAYMENT_RECONCILIATION_REQUIRED"
+    restored = call("record_cash_event", revised, confirmed=True, corrects="receipt", event=event)
+    refunded = call("record_cash_event", restored, confirmed=True, event={
+        **event, "id": "refund", "kind": "actual_refund", "refund_of": "receipt",
+    })
+    assert call("ledger_joint_schedule", refunded, request=paid)["analysis"]["reason"] == "PAYMENT_RECONCILIATION_REQUIRED"
