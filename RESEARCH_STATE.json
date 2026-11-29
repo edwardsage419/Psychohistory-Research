@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: distinguish empty-gold marker groups from missing dictionary endpoints",
+    "next_task": "CR06: compare native predicate and nominal marker evidence before dictionary attachment",
     "next_actions": [
-      "Trace exact gold marker presence and per-endpoint rejection on the pinned public and author controls.",
-      "Compare rejection opportunities for false connectors versus candidates with incomplete spans or phrase tags."
+      "Reuse fixed paths to test whether direct predicate links identify candidate groups with the wrong coordination type.",
+      "Compare retained nominal relations and rejected other structures without tuning on independent data."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "bae9a4ea1d197dd22925cce263ae50dcb4518869",
-    "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_CEDICT_PAIR_ABSTENTION.md",
-    "result": "Absolute-score abstention yields 27/61 rather than 31/83 public exact/proposed, removing 18 errors and four hits. 48 of 52 original errors had no exact candidate."
+    "actual_head": "1e99c749dae1eab7d54ab9e94c0c98104c945dfa",
+    "task_id": "CR06",
+    "evidence": "platform/future_model/reports/CR06_DICTIONARY_MARKER_GROUPS.md",
+    "result": "Of 48 public groups without exact candidates, 26 lack a nominal gold marker and 22 lack endpoints for a real marker. Offset/order is the first limit for 18 of those 22."
   }
 }
