@@ -306,9 +306,25 @@ def _plausible_choice(left: str, right: str, sentence: str) -> bool:
     )
 
 
+_DECLARED_PAIR = re.compile(
+    r"(?:我想|我)?在[「『“]?(?P<first>[^，,:：、和与]{1,100}?)[」』”]?(?:和|与)"
+    r"[「『“]?(?P<second>[^，,:：、和与]{1,100}?)[」』”]?之间选(?:一个)?$"
+)
+
+
+def _explicit_choice_pair(sentence):
+    match = _DECLARED_PAIR.fullmatch(sentence)
+    if match:
+        names = tuple(_unquote(value) for value in match.groups())
+        if all(re.fullmatch(r"[\w· -]{1,48}", name) for name in names) and names[0] != names[1]:
+            return names
+    return ()
+
+
 def _options(sentences: list[str], focus: str) -> list[str]:
     options = []
     for sentence in sentences:
+        options.extend(_explicit_choice_pair(sentence))
         labeled = _LABELED_CLAUSE.match(sentence)
         if labeled and _looks_labeled(labeled["label"]) and not scope_reference(labeled["label"]) and (
             re.fullmatch(_LABEL, labeled["label"])

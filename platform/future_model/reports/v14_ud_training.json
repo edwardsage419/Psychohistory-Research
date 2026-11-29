@@ -1,0 +1,63 @@
+{
+  "artifact_bytes": 27560,
+  "artifact_sha256": "ef72e5be89c23305a6a422e60d48f159ae4a5ba837bf6e5fcb7b30237aa67b19",
+  "dev_sentences": 500,
+  "feature_scope": "UPOS, head index, direction and distance",
+  "learning_curve": [
+    {
+      "dev": {
+        "complete_sentences": 0,
+        "nearest": 1996,
+        "oracle": 11220,
+        "tokens": 12665,
+        "top1": 4949,
+        "top3": 8926
+      },
+      "fit_seconds": 0.42961,
+      "sentences": 999,
+      "weights": 835
+    },
+    {
+      "dev": {
+        "complete_sentences": 0,
+        "nearest": 1996,
+        "oracle": 11220,
+        "tokens": 12665,
+        "top1": 4984,
+        "top3": 8935
+      },
+      "fit_seconds": 0.88331,
+      "sentences": 1998,
+      "weights": 847
+    },
+    {
+      "dev": {
+        "complete_sentences": 0,
+        "nearest": 1996,
+        "oracle": 11220,
+        "tokens": 12665,
+        "top1": 5016,
+        "top3": 8959
+      },
+      "fit_seconds": 1.7148,
+      "sentences": 3997,
+      "weights": 849
+    }
+  ],
+  "max_rss_kib": 67712,
+  "revision": "e0d85a020182e264d6384be2a59c0f4879a1cc35",
+  "source_bytes": {
+    "LICENSE.txt": 202,
+    "README.md": 3075,
+    "zh_gsd-ud-dev.conllu": 1195021,
+    "zh_gsd-ud-train.conllu": 9318330
+  },
+  "source_sha256": {
+    "LICENSE.txt": "899b1804a12ebc090b96339614eede1b64b686721b650a71430b55b5235f7f79",
+    "README.md": "f9748d8a752833c4fba6ecac6a15e1c87520c5f7ec39db73f6d84d3834e254f4",
+    "zh_gsd-ud-dev.conllu": "09374c8361400861a536ae94a1d7710e1cdd72285c32b9764d94d2d956b4ae02",
+    "zh_gsd-ud-train.conllu": "de36e605a4786edb00097165cfc0ee425ab668a2dfc1da7ce4652ba4d2585b1e"
+  },
+  "train_dev_shared_sentence_ids": 0,
+  "train_sentences": 3997
+}

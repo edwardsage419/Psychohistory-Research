@@ -7,7 +7,7 @@ import re
 from .decision_cognition import METRICS
 from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
-    _COUNT, _SENTENCE_ENDS, _WEEK, _options, _parts, _personal_choice_scope, _qualified_number,
+    _COUNT, _SENTENCE_ENDS, _WEEK, _explicit_choice_pair, _options, _parts, _personal_choice_scope, _qualified_number,
 )
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
 from .decision_semantics import MONTH, bound_operator, income_basis, occurrence
@@ -25,10 +25,6 @@ _CONCEPTS = {
 _HEAD_WORDS = r"的|那条|这条|上条|上限|下限|底线|预算|时间|时长|数值|金额|税后|税前|到手"
 _STOP = {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}
 _ROLES = {"measurement", "constraint", "strict_constraint", "revision"}
-_BETWEEN = re.compile(r"(?:我想|我)?在[「『“]?(?P<first>[^，,:：、和与]{1,100}?)[」』”]?(?:和|与)"
-                      r"[「『“]?(?P<second>[^，,:：、和与]{1,100}?)[」』”]?之间选(?:一个)?$")
-
-
 def bind_option_pairs(text, turn, prior_turns, options):
     """Record explicit pair declarations with positions, separate from UI order."""
     known = {option["label"] for option in options}
@@ -37,8 +33,7 @@ def bind_option_pairs(text, turn, prior_turns, options):
     for sentence, start in _parts(text, _SENTENCE_ENDS):
         if not _personal_choice_scope(sentence):
             continue
-        enclosed = _BETWEEN.fullmatch(sentence)
-        names = [entry.strip("「」『』“” ") for entry in enclosed.groups()] if enclosed else _options([sentence], "")
+        names = list(_explicit_choice_pair(sentence)) or _options([sentence], "")
         if len(names) >= 2 and set(names) <= known:
             declarations.append({"end": start + len(sentence), "pair": names if len(names) == 2 else None})
     turn["pair_declarations"] = declarations
@@ -157,9 +152,6 @@ def bind_edits(text, turn, claims):
             if prior["confirmed_at"]:
                 edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]], requires="withdraw_evidence")
             continue
-        if not prior["confirmed_at"]:
-            edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]], requires="review_original")
-            continue
         while tail_start < end and text[tail_start].isspace():
             tail_start += 1
         value = _qty(text, tail_start, end, frame, prior["unit"])
@@ -188,7 +180,8 @@ def bind_edits(text, turn, claims):
                 }]
             turn["obligations"].append(anchored)
         edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]],
-                    prior_source_revision=prior["source_revision"], requires="confirm_correction")
+                    prior_source_revision=prior["source_revision"],
+                    requires="confirm_correction" if prior["confirmed_at"] else "review_original")
         yield proposal, {"prior_claim_id": prior["id"], "income_basis": basis or None if concept == "income" else None}
 
 
@@ -234,10 +227,11 @@ def bind_resource_edits(turn, claims, drafts):
 
 def conflicting_edits(edits):
     """Require one unambiguous instruction per challenged ledger entry."""
-    counts = Counter(claim_id for edit in edits for claim_id in edit.get("challenged_claim_ids", ()))
+    targets = [set(edit.get("challenged_claim_ids", ())) | set(edit.get("prior_claim_ids", ())) for edit in edits]
+    counts = Counter(claim_id for ids in targets for claim_id in ids)
     sources = set()
-    for edit in edits:
-        if any(counts[claim_id] > 1 for claim_id in edit.get("challenged_claim_ids", ())):
+    for edit, ids in zip(edits, targets):
+        if any(counts[claim_id] > 1 for claim_id in ids):
             edit.pop("requires", None)
             edit.update(status="CONFLICTING_EDITS", needs_value=True)
             sources.add(edit["target"]["source"])

@@ -69,7 +69,10 @@ export type ConversationView = SessionRevision & {
     turns?: {
       alternative_parses?: {
         key: string;
-        candidates: { source: string; span: { start: number }; kind: string; parts?: { quantity?: { source: string } } }[];
+        candidates: {
+          source: string; span: { start: number }; kind: string;
+          reading?: string; parts?: Record<string, { source: string }>;
+        }[];
       }[];
     }[];
     blocking_obligations: { id: string; source: string }[];

@@ -1,40 +1,66 @@
 """User-addressed quantities that have no registered mathematical field."""
+from decimal import Decimal
 from hashlib import sha256
 import re
 from unicodedata import normalize
 
-from .decision_language import _lexical_candidates
+from .decision_language import _COUNT, _lexical_candidates, _qualified_number
 from .decision_quantities import quantity_expression
 from .decision_semantics import source_anchor
 
 
 _NAME = r"[^「」。，！？；：,?!;:\r\n]{1,80}"
 _TARGET = rf"「(?P<subject>{_NAME})」的「(?P<field>{_NAME})」"
+_BARE_TARGET = r"(?P<subject>[\w· -]{1,40}?)的(?P<field>[\w· -]{1,40}?)"
+_REFERENCE = {"前者": 0, "后者": 1, "後者": 1}
 _VALUE = r"(?P<value>[^。！!？?；;，,\r\n]{1,160})"
-_COMMANDS = {
-    "record": re.compile(rf"记录{_TARGET}为{_VALUE}"),
-    "replace": re.compile(rf"把{_TARGET}(?P<marker>改为|改成){_VALUE}"),
-    "retract": re.compile(rf"(?P<marker>撤回){_TARGET}"),
-}
+_COMMANDS = (
+    ("record", "记录{target}为" + _VALUE),
+    ("replace", "把{target}(?P<marker>改为|改成)" + _VALUE),
+    ("retract", "(?P<marker>撤回){target}"),
+)
+_PATTERNS = tuple((action, target == _BARE_TARGET, re.compile(pattern.replace("{target}", target)))
+                  for target in (_TARGET, _BARE_TARGET) for action, pattern in _COMMANDS)
+_ELLIPTIC_REPLACE = re.compile(r"(?P<marker>改成|改为)" + _VALUE)
+_ELLIPTIC_RETRACT = re.compile(r"(?P<marker>撤回)刚才那项")
 _INACTIVE = {"SUPERSEDED", "OBSOLETE", "WITHDRAWN", "DISMISSED"}
 
 
-def open_quantity_command(text, turn, claims):
-    """Resolve only an explicit object and attribute supplied in the user's own turn.
+def open_quantity_command(text, turn, claims, *, recent_target=None):
+    """Resolve a named target, declared pair reference, or immediate correction.
 
     Return None for other input, [] for a recognized command with no claim,
     or a provisional claim to be reviewed by the existing evidence host.
     """
     source = text.strip().removesuffix("。").rstrip()
-    for action, pattern in _COMMANDS.items():
+    for action, bare, pattern in _PATTERNS:
         if match := pattern.fullmatch(source):
+            subject, name = (normalize("NFC", match[key].strip()) for key in ("subject", "field"))
+            if not subject or not name:
+                return []
+            field = "open_quantity:" + name
+            reference = bare and subject in _REFERENCE
+            pair = turn.get("reference_pair")
+            if reference and (action == "record" or not pair):
+                turn["open_quantity_question"] = f"「{subject}」指哪个对象？请说明对象名称。"
+                return []
+            if reference:
+                subject = pair[_REFERENCE[subject]]
+            if bare and action != "record" and not any(c["field"] == field for c in claims):
+                return None
             break
     else:
-        return None
-    subject, name = (normalize("NFC", match[key].strip()) for key in ("subject", "field"))
-    if not subject or not name:
-        return []
-    field = "open_quantity:" + name
+        if not recent_target:
+            return None
+        if match := _ELLIPTIC_REPLACE.fullmatch(source):
+            action = "replace"
+        elif match := _ELLIPTIC_RETRACT.fullmatch(source):
+            action = "retract"
+        else:
+            return None
+        field, subject = recent_target
+        name = field.removeprefix("open_quantity:")
+        reference = True
     digest = sha256(text.encode("utf-8")).hexdigest()
     priors = [c for c in claims if c["field"] == field and c["subject"] == subject
               and c["status"] not in _INACTIVE and c["confirmed_at"]
@@ -66,6 +92,12 @@ def open_quantity_command(text, turn, claims):
 
     raw = match["value"].strip()
     value = quantity_expression(raw, 0, _lexical_candidates(raw, digest, compose=True), digest)
+    if (not value and reference and edit is not None and re.fullmatch(_COUNT, raw)
+            and (scalar := _qualified_number(raw)) is not None
+            and (prior["unit"] != "ratio" or 0 <= Decimal(scalar) <= 1)):
+        # Exact, scoped reference to a single reviewed quantity supplies the omitted unit.
+        value = {"anchor": {"source": raw}, "unit": prior["unit"], "period": None,
+                 "kind": "scalar", "lower": scalar}
     if (not value or value["anchor"]["source"] != raw or not value["unit"]
             or value["period"] or value["kind"] == "range"
             or edit is not None and value["unit"] != prior["unit"]):

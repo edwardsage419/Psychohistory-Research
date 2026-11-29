@@ -1,5 +1,8 @@
 """Same-origin, versioned conversation routes. No execution or provider authority."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from hashlib import sha256
+import hmac
+import json
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -23,6 +26,7 @@ from .decision_cognition import VERSION as COGNITION_VERSION
 from .decision_conversation import VERSION, ConversationHub
 from .decision_public_facts import PublicFactService
 from .decision_records import DecisionRecords
+from .decision_schedule_language import compile_schedule
 from .decision_service import personal_data_root
 from .decision_state import Identity, InputModel, Key, Original, Text
 from .decision_v05 import DecisionStateV05
@@ -166,7 +170,7 @@ class JointScheduleInputs(InputModel):
     fixed_slots: list[Annotated[int, Field(strict=True, ge=0, le=MAX_HORIZON - 1)]] = Field(default_factory=list, max_length=MAX_HORIZON)
     tasks: list[JointScheduleTask] = Field(max_length=MAX_TASKS)
 
-    def _solve(self, budget, result):
+    def _solve(self, budget, result, *, diagnose_budget=False):
         problem = ScheduleProblem(
             horizon=self.horizon, budget=budget, required_goals=self.required_goals,
             fixed_slots=tuple(self.fixed_slots),
@@ -183,8 +187,20 @@ class JointScheduleInputs(InputModel):
         except ScheduleSearchLimit:
             return {**result, "status": "UNKNOWN", "reason": "SEARCH_LIMIT", "witness": None}
         if witness is None:
-            return {**result, "status": "INFEASIBLE",
-                    "reason": "NO_SCHEDULE_MEETS_ALL_SUPPLIED_CONSTRAINTS", "witness": None}
+            failure = {**result, "status": "INFEASIBLE",
+                       "reason": "NO_SCHEDULE_MEETS_ALL_SUPPLIED_CONSTRAINTS", "witness": None}
+            upper = sum(max(mode.cost for mode in task.modes) for task in problem.tasks)
+            if diagnose_budget and upper > budget:
+                try:
+                    relaxed = solve_joint_schedule(replace(problem, budget=upper))
+                except ScheduleSearchLimit:
+                    return {**failure, "budget_diagnosis": "SEARCH_LIMIT"}
+                if relaxed is not None:
+                    failure.update(reason="INSUFFICIENT_BUDGET",
+                                   budget_adjustment_minor=relaxed.cost - budget)
+                else:
+                    failure["budget_diagnosis"] = "CONFLICT_EVEN_WITH_BUDGET_RELAXED"
+            return failure
         return {**result, "status": "FEASIBLE", "reason": None, "witness": asdict(witness)}
 
 
@@ -203,7 +219,7 @@ class LedgerScheduleInputs(JointScheduleInputs):
     minor_unit_digits: int = Field(strict=True, ge=0, le=8)
     committed_minor: int = Field(strict=True, ge=0, le=10**12)
 
-    def evaluate(self, resources):
+    def evaluate(self, resources, *, diagnose_budget=False):
         result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
                   "admission": "NOT_ADMITTED", "currency": self.currency}
         if not self.confirmed:
@@ -222,11 +238,37 @@ class LedgerScheduleInputs(JointScheduleInputs):
                       minor_unit_digits=self.minor_unit_digits, applied_event_ids=cash["applied_event_ids"])
         if budget < 0:
             return {**result, "status": "INFEASIBLE", "reason": "BALANCE_BELOW_RESERVE_AND_COMMITMENTS", "witness": None}
-        return self._solve(budget, result)
+        return self._solve(budget, result, diagnose_budget=diagnose_budget)
 
 
 class LedgerJointScheduleRequest(CloseCurrentInput):
     request: LedgerScheduleInputs
+
+
+class LedgerScheduleLanguage(InputModel):
+    text: Original
+    confirmed: bool = Field(default=False, strict=True)
+    proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+    def evaluate(self, resources, *, session_instance, revision, authority_generation):
+        fields, anchors, labels = compile_schedule(self.text)
+        binding = (session_instance, revision, authority_generation, self.text, fields)
+        digest = sha256(json.dumps(binding, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        proposal = {"proposal_sha256": digest, "anchors": anchors, "task_labels": labels,
+                    "schedule_clock": "RELATIVE_DAY", "task_cost_scope": "FUTURE_NOT_IN_LEDGER"}
+        if not self.confirmed:
+            return {**proposal, "request": fields, "status": "NEEDS_CONFIRMATION",
+                    "authority": "NONE", "admission": "NOT_ADMITTED"}
+        if not self.proposal_sha256 or not hmac.compare_digest(self.proposal_sha256, digest):
+            raise ValueError("排程回读已过期，请重新核对当前请求。")
+        request = LedgerScheduleInputs.model_validate({**fields, "confirmed": True})
+        return {**proposal, **request.evaluate(resources, diagnose_budget=True)}
+
+
+class LedgerScheduleLanguageRequest(CloseCurrentInput):
+    text: Original
+    confirmed: bool = Field(default=False, strict=True)
+    proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 class RecurringBenefitRequest(CloseCurrentInput):
@@ -281,7 +323,8 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
                       "record_cash_event": CashEventChangeInput,
                       "conditional_policy": ConditionalPolicyRequest,
-                      "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest}
+                       "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest,
+                      "ledger_schedule_language": LedgerScheduleLanguageRequest}
 
 
 def operation_schemas(*, current=False, release=False):
@@ -305,6 +348,11 @@ def invoke(hub, operation, request, *, current=False, release=False):
         arguments["current"] = True
         if release:
             arguments["release"] = True
+    if isinstance(validated, LedgerScheduleLanguageRequest):
+        language = LedgerScheduleLanguage(text=validated.text, confirmed=validated.confirmed,
+                                          proposal_sha256=validated.proposal_sha256)
+        return hub.ledger_schedule_language(validated.session_id, validated.revision, language,
+                                            session_instance=validated.session_instance)
     return getattr(hub, operation)(**arguments)
 
 
@@ -321,6 +369,7 @@ def current_capabilities(hub, *, release=False):
                                           "historical_review": "DESCRIPTIVE_ONLY",
                                           "joint_schedule": "NOT_ADMITTED",
                                           "ledger_joint_schedule": "NOT_ADMITTED",
+                                          "ledger_schedule_language": "READBACK_REQUIRED",
                                           "compositional_conditions": "DESCRIPTIVE_ONLY",
                                           "shared_time_language": "DESCRIPTIVE_ONLY",
                                           "contextual_evidence_revision": "CONFIRMATION_REQUIRED",
@@ -339,9 +388,14 @@ def create_conversation_root(root, *, candidate_model=None, candidate_sha256=Non
     if (candidate_model is None) != (candidate_sha256 is None):
         raise ValueError("Supply both the local candidate model path and its SHA-256")
     if candidate_model is not None:
-        from .decision_learned_language import load_model, register_candidate
+        from .decision_learned_language import register_candidate
+        from .decision_structured_language import StructuredModel, load_candidate, register_structured
 
-        register_candidate(registry, load_model(candidate_model, candidate_sha256))
+        model = load_candidate(candidate_model, candidate_sha256)
+        if isinstance(model, StructuredModel):
+            register_structured(registry, model)
+        else:
+            register_candidate(registry, model)
     return ConversationHub(records=DecisionRecords(personal_data_root(root)), release_candidate_parsers=registry)
 
 

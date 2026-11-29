@@ -510,6 +510,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
 
 
 const quantityRelationLabels: Record<string, string> = {
+  none: '待核对的陈述',
   measurement: '数值陈述',
   upper_inclusive: '上限，含边界',
   upper_strict: '上限，不含边界',
@@ -521,13 +522,19 @@ const quantityRelationLabels: Record<string, string> = {
 
 function LearnedQuantityCandidates({ view }: { view: ConversationView }) {
   const latest = view.semantic.turns?.at(-1)?.alternative_parses?.find(
-    parser => parser.key === 'learned_quantity_zh@0.13.0',
+    parser => parser.key === 'structured_zh@0.14.0' || parser.key === 'learned_quantity_zh@0.13.0',
   );
   if (!latest?.candidates.length) return null;
+  const scopeLabels: Record<string, string> = {
+    conditional: '有条件', reported: '转述', estimated: '估计', hypothetical: '假设',
+    question: '疑问', unknown: '未知',
+  };
   return <details className="conversation-details">
     <summary>实验性数量解读</summary>
     <ul>{latest.candidates.map(candidate => <li key={candidate.span.start}>
       <strong>{quantityRelationLabels[candidate.kind] ?? candidate.kind}</strong> · {candidate.source}
+      {candidate.reading && scopeLabels[candidate.reading] && <> · {scopeLabels[candidate.reading]}</>}
+      {candidate.parts?.guard && <> · {candidate.parts.guard.source}</>}
     </li>)}</ul>
   </details>;
 }
