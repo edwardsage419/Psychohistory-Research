@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: replay modifier candidate filtering on predicted tokens and tags",
+    "next_task": "CR03: measure modifier eligibility on competing nonmodifier children",
     "next_actions": [
-      "Measure exact child and head alignment with frozen character and lattice outputs.",
-      "Separate failed token alignment, POS exclusion, window reachability, and ranking errors on public development."
+      "Compare simple eligibility proxies with nonmodifier children under the same public development input.",
+      "Quantify precision and coverage before using attachment as a semantic gate."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "acdaa18a1635431edc70dd03f7e2e05d1295e650",
+    "actual_head": "9e746464b26951da19097211e844218037539e44",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_HEADS.md",
-    "result": "With gold modifier and POS, a rightward nominal gate recovers 100/179 clausal and 974/1292 nominal heads. Each family has one gold leftward attachment."
+    "evidence": "platform/future_model/reports/CR03_PREDICTED_MODIFIERS.md",
+    "result": "Predicted character spans and POS yield 62/179 clausal and 763/1292 nominal rightward head hits. Segmentation, POS, distance and ranking losses are counted separately."
   }
 }
