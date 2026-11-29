@@ -1,0 +1,278 @@
+{
+  "previous": {
+    "rows": [
+      {
+        "case": "direct",
+        "text": "如果东门关闭，步行最多十五分钟。",
+        "guard": "如果东门关闭",
+        "target_span": [
+          7,
+          15
+        ],
+        "epistemic": "ASSERTED",
+        "expected": true,
+        "native_asserted": true,
+        "bounded": true,
+        "suffix_aware": true,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "strict",
+        "text": "如果窗口开放，等待少于十分钟。",
+        "guard": "如果窗口开放",
+        "target_span": [
+          7,
+          14
+        ],
+        "epistemic": "ASSERTED",
+        "expected": true,
+        "native_asserted": true,
+        "bounded": true,
+        "suffix_aware": true,
+        "operator": "<",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "prefix_report",
+        "text": "如果下雨，维修店说等待最多十分钟。",
+        "guard": "如果下雨",
+        "target_span": [
+          5,
+          16
+        ],
+        "epistemic": "REPORTED",
+        "expected": false,
+        "native_asserted": false,
+        "bounded": false,
+        "suffix_aware": false,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "suffix_quote",
+        "text": "如果东门关闭，步行最多十五分钟只是广告文案。",
+        "guard": "如果东门关闭",
+        "target_span": [
+          7,
+          21
+        ],
+        "epistemic": "ASSERTED",
+        "expected": false,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": false,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "withdrawal",
+        "text": "若活动延迟，等待最多十分钟不再是要求。",
+        "guard": "若活动延迟",
+        "target_span": [
+          6,
+          18
+        ],
+        "epistemic": "ASSERTED",
+        "expected": false,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": false,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "narrow_scope",
+        "text": "如果开门，等待最多十分钟只适用于夜班。",
+        "guard": "如果开门",
+        "target_span": [
+          5,
+          18
+        ],
+        "epistemic": "ASSERTED",
+        "expected": false,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": false,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "suffix_report",
+        "text": "如果改走北门，等待最多十分钟是供应商的估计。",
+        "guard": "如果改走北门",
+        "target_span": [
+          7,
+          21
+        ],
+        "epistemic": "REPORTED",
+        "expected": false,
+        "native_asserted": false,
+        "bounded": false,
+        "suffix_aware": false,
+        "operator": "UNKNOWN",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "qualified_true",
+        "text": "如果叫到号，排队时间不得超过十五分钟。",
+        "guard": "如果叫到号",
+        "target_span": [
+          6,
+          18
+        ],
+        "epistemic": "ASSERTED",
+        "expected": true,
+        "native_asserted": true,
+        "bounded": true,
+        "suffix_aware": true,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "suffix_bound",
+        "text": "如果车门打开，等待十分钟以内。",
+        "guard": "如果车门打开",
+        "target_span": [
+          7,
+          14
+        ],
+        "epistemic": "ASSERTED",
+        "expected": true,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": true,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      }
+    ],
+    "scores": {
+      "native_asserted": {
+        "correct_positive": 4,
+        "false_positive": 3
+      },
+      "bounded": {
+        "correct_positive": 3,
+        "false_positive": 0
+      },
+      "suffix_aware": {
+        "correct_positive": 4,
+        "false_positive": 0
+      }
+    }
+  },
+  "suffix": {
+    "rows": [
+      {
+        "case": "inclusive_upper",
+        "text": "如果机器复位，等待十二分钟以内。",
+        "guard": "如果机器复位",
+        "target_span": [
+          7,
+          15
+        ],
+        "epistemic": "ASSERTED",
+        "expected": true,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": true,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "inclusive_lower",
+        "text": "如果复查通过，等待十分钟以上。",
+        "guard": "如果复查通过",
+        "target_span": [
+          7,
+          14
+        ],
+        "epistemic": "ASSERTED",
+        "expected": true,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": true,
+        "operator": ">=",
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "scope_tail",
+        "text": "如果打印机修好，等待十二分钟以内只适用于晚班。",
+        "guard": "如果打印机修好",
+        "target_span": [
+          8,
+          22
+        ],
+        "epistemic": "ASSERTED",
+        "expected": false,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": false,
+        "operator": null,
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "quoted_tail",
+        "text": "如果库房开门，等待十分钟以内只是告示样稿。",
+        "guard": "如果库房开门",
+        "target_span": [
+          7,
+          20
+        ],
+        "epistemic": "ASSERTED",
+        "expected": false,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": false,
+        "operator": null,
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "withdrawn_tail",
+        "text": "如果闸门打开，步行十五分钟以内这条要求作废。",
+        "guard": "如果闸门打开",
+        "target_span": [
+          7,
+          21
+        ],
+        "epistemic": "ASSERTED",
+        "expected": false,
+        "native_asserted": true,
+        "bounded": false,
+        "suffix_aware": false,
+        "operator": null,
+        "native_ledger_constraint": false
+      },
+      {
+        "case": "known_prefix",
+        "text": "如果大厅开放，排队时间不得超过二十分钟。",
+        "guard": "如果大厅开放",
+        "target_span": [
+          7,
+          19
+        ],
+        "epistemic": "ASSERTED",
+        "expected": true,
+        "native_asserted": true,
+        "bounded": true,
+        "suffix_aware": true,
+        "operator": "<=",
+        "native_ledger_constraint": false
+      }
+    ],
+    "scores": {
+      "native_asserted": {
+        "correct_positive": 3,
+        "false_positive": 3
+      },
+      "bounded": {
+        "correct_positive": 1,
+        "false_positive": 0
+      },
+      "suffix_aware": {
+        "correct_positive": 3,
+        "false_positive": 0
+      }
+    }
+  }
+}
