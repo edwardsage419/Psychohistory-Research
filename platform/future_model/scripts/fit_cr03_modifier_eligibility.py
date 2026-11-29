@@ -46,6 +46,16 @@ def rerank(proposals, predict):
         yield best
 
 
+def swap_counts(original, reordered):
+    changes = Counter()
+    for before, after in zip(original, reordered, strict=True):
+        if after[-1] != 1:
+            changes["swapped"] += 1
+            changes["gained"] += after[1] and not before[1]
+            changes["lost"] += before[1] and not after[1]
+    return dict(changes)
+
+
 def transfer_breakdown(proposals, gold, predict, threshold):
     counts = Counter()
     strata = {}
@@ -70,26 +80,32 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--transfer", action="store_true")
     mode.add_argument("--rerank", action="store_true")
+    mode.add_argument("--rank-ablation", action="store_true")
     args = parser.parse_args()
     root = args.source
     source = {name: (root / name).read_bytes() for name in HASHES}
     assert {name: sha256(raw).hexdigest() for name, raw in source.items()} == HASHES
     model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
-    top_k = 3 if args.rerank else 1
+    shortlist = args.rerank or args.rank_ablation
+    top_k = 3 if shortlist else 1
     public_train = list(sentence_proposals(source["zh_gsd-ud-train.conllu"], model, top_k=top_k))
     fit, calibration = [], []
     for row in public_train:
         bucket = int.from_bytes(sha256(row[0].encode()).digest()[:2], "big") % 5
         (calibration if bucket == 0 else fit).append(row)
-    predict = train(fit, include_rank=args.rerank)
+    predict = train(fit, include_rank=shortlist)
+    without_rank = train(fit) if args.rank_ablation else None
     public_dev = list(sentence_proposals(source["zh_gsd-ud-dev.conllu"], model, top_k=top_k))
     output = {}
     for kind in KINDS:
         cal = [item for _, _, rows in calibration for item in rows if item[0] == kind]
         dev = [item for _, _, rows in public_dev for item in rows if item[0] == kind]
         adjacent_baseline = measure(dev, lambda row: row[2] and row[-1] == 1)
-        if args.rerank:
-            fixed = measure(dev, lambda row: row[-1] == 1)
+        if shortlist:
+            original = [row for row in dev if row[-1] == 1]
+            fixed = measure(original, lambda row: True)
+            if without_rank is not None:
+                ablated = list(rerank(dev, without_rank))
             cal = list(rerank(cal, predict))
             dev = list(rerank(dev, predict))
         cal_gold = sum(label == kind for _, gold, _ in calibration for _, _, label in gold)
@@ -101,9 +117,15 @@ def main():
                         "dev_gold": sum(label == kind for _, gold, _ in public_dev for _, _, label in gold),
                         "adjacent_de": adjacent_baseline,
                         "classifier": measure(dev, lambda row: predict(row) >= threshold)}
-        if args.rerank:
+        if shortlist:
             output[kind]["fixed_top1"] = fixed
             output[kind]["reranked_top1"] = measure(dev, lambda row: True)
+        if args.rank_ablation:
+            output[kind]["rank_feature"] = swap_counts(original, dev)
+            output[kind]["without_rank"] = {
+                **swap_counts(original, ablated),
+                **measure(ablated, lambda row: True),
+            }
         if args.transfer:
             output[kind]["transfer"] = {
                 "calibration": transfer_breakdown(cal, cal_gold, predict, threshold),

@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR03",
-    "next_task": "CR03: attribute modifier reranking gains and regressions",
+    "active_task": "CR04",
+    "next_task": "CR04: replay multi-step budget replacement and scope rebinding",
     "next_actions": [
-      "Count swapped heads, recovered target arcs and discarded previously correct arcs.",
-      "Compare the impact of retaining original rank by an otherwise fixed public-train ablation."
+      "Reuse prior budget phase rebinding fixtures to test sequential replacements and stale references.",
+      "Check multiple unrelated scopes and withdrawal before changing write behavior."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "fb6f3f154f3e0181507908a8f1ded81e8bf2e8c6",
+    "actual_head": "d3ee338033bef54b593c8ca308d91ffc8d8c906b",
     "task_id": "CR03",
     "evidence": "platform/future_model/reports/CR03_MODIFIER_RERANK.md",
-    "result": "Calibrated three-candidate reranking gives 65 versus 62 clausal and 776 versus 763 nominal first-choice exact hits before thresholding."
+    "result": "Removing original rank reduces fixed-development clausal first-choice hits from 65 to 58 and nominal hits from 776 to 736, below the unchanged baseline."
   }
 }
