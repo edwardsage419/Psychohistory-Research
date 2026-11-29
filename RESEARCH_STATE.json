@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: isolate historical cue coverage for descriptive revision bindings",
+    "next_task": "CR04: compare temporal clause boundaries and quantity attachment",
     "next_actions": [
-      "Compare historical lexical cues, current-state contrasts and negated history in the frozen semantic layer.",
-      "Check whether existing history normalization can improve abstention without reducing valid current references."
+      "Test unpunctuated historical/current contrasts across walking, schedule and budget with explicit current markers.",
+      "Compare boundary recovery with a conservative abstention control before considering runtime changes."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "a3f0ed135bf756ed2712692cf4393a91394fb2fe",
+    "actual_head": "e977bcf1752301995c41f5954a85e8bbf81e928a",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_OLD_VALUE_DISTRACTORS.md",
-    "result": "Concept plus assertion filters hit 2/2 typed targets and abstain on 5/6 negatives. A historical paraphrase is mislabeled ASSERTED and still links."
+    "evidence": "platform/future_model/reports/CR04_HISTORY_SCOPE.md",
+    "result": "Frozen and naive substring rules score 5/9; a walking-specific offline prefix scores 8/9. An unpunctuated historical/current contrast remains merged."
   }
 }
