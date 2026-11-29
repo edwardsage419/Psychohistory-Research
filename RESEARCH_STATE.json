@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR09",
-    "next_task": "CR09: freeze and stress-test schedule clarification abstention",
+    "next_task": "CR09: evaluate a conservative whole-utterance schedule clarification candidate",
     "next_actions": [
-      "Replay negation, metalinguistic and completed-plan lookup controls with frozen patterns.",
-      "Verify that any narrow positive coverage can preserve native hard-limit clarification priority."
+      "Compare exact whole-utterance request coverage with mixed-clause abstention.",
+      "Measure whether a narrow candidate is ready for a clarification-only integration."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "fad1c3582d8e28b1bb9108ff790b652b0026b4ee",
+    "actual_head": "d588dc2ae1e34794e5f57cae6059774d28f628b4",
     "task_id": "CR09",
-    "evidence": "platform/future_model/reports/CR09_SCHEDULE_PREDICATES.md",
-    "result": "Six schedule predicate pairs yield 11/12 versus 6/12, with a remaining completed-plan lookup false trigger."
+    "evidence": "platform/future_model/reports/CR09_SCHEDULE_ABSTENTION.md",
+    "result": "Frozen schedule rules falsely trigger on four of nine abstention controls. Native conversation prioritizes the hard-limit question on both mixed-request controls."
   }
 }
