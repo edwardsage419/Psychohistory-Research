@@ -411,7 +411,14 @@ CURRENT_OPERATIONS = {
 }
 
 
+class DestinationBoundConfirmation(CloseCurrentInput):
+    candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    prior_claim_id: Identity | None = None
+    confirmed: bool = Field(default=False, strict=True)
+
+
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
+                      "confirm_destination_bound": DestinationBoundConfirmation,
                       "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
                       "record_cash_event": CashEventChangeInput,
                       "conditional_policy": ConditionalPolicyRequest,

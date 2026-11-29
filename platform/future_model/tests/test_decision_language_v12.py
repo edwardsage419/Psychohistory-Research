@@ -250,3 +250,41 @@ def test_destination_correction_requires_matching_explicit_time_scope():
     assert edit["time_scope"]["source"] == "周末"
     assert edit["authority"] == "NONE"
     assert not qualified["claims"] and qualified["analysis"] is None
+
+
+def test_explicit_route_confirmation_and_revision_are_session_bound(tmp_path):
+    from psychohistory.decision_conversation_api import create_conversation_root, invoke
+
+    hub = create_conversation_root(tmp_path)
+
+    def call(operation, state=None, **body):
+        if state:
+            body.update({key: state[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, body, release=True)
+
+    view = call("start", question="工作日必须离车站步行十五分钟以内。周末必须离车站步行十分钟以内。")
+    weekday, weekend = view["semantic"]["turns"][-1]["frames"]
+    assert not view["claims"]
+    with pytest.raises(PermissionError):
+        call("confirm_destination_bound", view, candidate_id=weekday["id"])
+    before = view
+    view = call("confirm_destination_bound", view, candidate_id=weekday["id"], confirmed=True)
+    with pytest.raises(ValueError):
+        call("confirm_destination_bound", before, candidate_id=weekend["id"], confirmed=True)
+    view = call("confirm_destination_bound", view, candidate_id=weekend["id"], confirmed=True)
+    weekday_claim, weekend_claim = view["claims"]
+    assert weekday_claim["field"] != weekend_claim["field"]
+    assert all(item["status"] == "USER_CONFIRMED" for item in view["claims"])
+    view = call("turn", view, text="周末车站的步行上限改为十二分钟。")
+    [edit] = view["semantic"]["turns"][-1]["destination_edit_candidates"]
+    for wrong in (None, weekday_claim["id"]):
+        with pytest.raises(ValueError):
+            call("confirm_destination_bound", view, candidate_id=edit["destination"]["id"],
+                 prior_claim_id=wrong, confirmed=True)
+    view = call("confirm_destination_bound", view, candidate_id=edit["destination"]["id"],
+                prior_claim_id=weekend_claim["id"], confirmed=True)
+    updated = view["claims"][-1]
+    assert updated["supersedes"] == weekend_claim["id"] and updated["value"] == "12"
+    assert view["claims"][0]["status"] == "USER_CONFIRMED" and view["analysis"] is None
+    view = call("withdraw_evidence", view, claim_ids=[updated["id"]], confirmed=True)
+    assert [item["status"] for item in view["claims"]] == ["USER_CONFIRMED", "SUPERSEDED", "WITHDRAWN"]

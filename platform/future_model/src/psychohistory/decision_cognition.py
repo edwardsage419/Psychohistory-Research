@@ -344,6 +344,7 @@ def link_edits(turn, prior_turns, inactive):
                     **{key: source_anchor(route[key], target["span"]["start"] + route.start(key), digest)
                        for key in ("destination", "time_scope") if route[key]},
                     "duration": duration,
+                    "target": target,
                     "prior_frame_id": previous["id"],
                     "prior_source_revision": previous["source_revision"],
                     "authority": "NONE",

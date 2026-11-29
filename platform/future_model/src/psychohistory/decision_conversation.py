@@ -601,6 +601,60 @@ class ConversationHub:
             self._compute(row)
             return self._update(row)
 
+    def confirm_destination_bound(self, session_id, revision, candidate_id, *, confirmed, session_instance,
+                                  prior_claim_id=None):
+        if confirmed is not True:
+            raise PermissionError("请明确确认目的地及步行上限的适用范围。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中确认路线依据。")
+            current = row.semantic_turns[-1]
+            frames = [frame for frame in current["frames"] if frame["id"] == candidate_id and "destination_bound" in frame]
+            edits = [edit for edit in current.get("destination_edit_candidates", ())
+                     if edit["destination"]["id"] == candidate_id]
+            if len(frames) + len(edits) != 1:
+                raise ValueError("请选择当前轮唯一的路线候选。")
+            if edits:
+                [edit] = edits
+                originals = [frame for turn in row.semantic_turns
+                             if turn["raw_turn"]["revision"] == edit["prior_source_revision"]
+                             for frame in turn["frames"] if frame["id"] == edit["prior_frame_id"]]
+                [original] = originals
+                bound = original["destination_bound"]
+                source = edit["target"]["source"]
+                duration = edit["duration"]
+                role = "revision"
+            else:
+                [original] = frames
+                bound = original["destination_bound"]
+                source, duration, role = original["source"], bound["duration"], "route_bound"
+            timing = bound.get("time_scope", {}).get("source", "")
+            scope = bound.get("scope", {}).get("source", "")
+            field = f"route_walk_max:{timing}:{scope}"
+            subject = bound["destination"]["source"]
+            active = [claim for claim in active_claims(public_claims(row))
+                      if (claim["field"], claim["subject"]) == (field, subject)]
+            metadata = {"source_identity": "current_user", "channel": "user_self_report",
+                        "scope": "source-confirmed-inclusive-upper", "version": current["version"]}
+            if edits:
+                if len(active) != 1 or active[0]["id"] != prior_claim_id:
+                    raise ValueError("请选择同一目的地和范围内仍有效的原始路线依据。")
+                metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
+            elif prior_claim_id is not None or active:
+                raise ValueError("已有同范围路线依据，请使用明确修订。")
+            old_count = len(row.ledger.entries)
+            row.ledger = draft_claims(row.ledger, [{
+                "kind": "fact", "role": role, "field": field, "subject": subject,
+                "value": duration["lower"], "unit": "minute", "source": source, "metadata": metadata,
+            }], source_revision=current["raw_turn"]["revision"])
+            if len(row.ledger.entries) != old_count + 1:
+                raise ValueError("路线依据已经提交。")
+            claim_id = row.ledger.entries[-1].claim_id
+            row.ledger = (confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
+                          if edits else confirm_claim(row.ledger, claim_id))
+            return self._revise_and_compute(row)
+
     def withdraw_evidence(self, session_id, revision, claim_ids, *, confirmed, session_instance):
         if confirmed is not True:
             raise PermissionError("请明确确认停止使用这些依据。")

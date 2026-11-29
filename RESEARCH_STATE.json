@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07 / CR04: add explicit native route evidence confirmation",
+    "next_task": "CR07 / CR04: verify persisted route evidence and destination-specific readback",
     "next_actions": [
-      "Choose an explicit current-turn selection contract for descriptive route frames.",
-      "Use the verified compound route fields and existing immutable evidence lifecycle.",
-      "Check wrong scope, stale revisions, repeats, explicit edits and no automatic calculation."
+      "Exercise saved history and restore with the new native route evidence entries.",
+      "Audit how a later session may inspect explicit route identity with local permission and current revision.",
+      "Keep generic route calculations off until separate measurement and source qualification are verified."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "ead8bdd7ce676db711a71a3eff43a269d2644859",
+    "actual_head": "821881d58f0667e53e13d3073cc542eb3d981fdb",
     "task_id": "CR07/CR04",
-    "evidence": "platform/future_model/reports/CR07_ROUTE_LEDGER.md",
-    "result": "Actual evidence ledger isolated three route identities, rejected two cross-identity corrections, and retained superseded history after withdrawal."
+    "evidence": "platform/future_model/reports/CR07_NATIVE_ROUTE_CONFIRMATION.md",
+    "result": "Native current-turn route confirmation, exact prior identity on correction and withdrawal verified; 70 targeted tests and unchanged public score."
   }
 }
