@@ -21,6 +21,7 @@ _COMMANDS = (
 )
 _PATTERNS = tuple((action, target == _BARE_TARGET, re.compile(pattern.replace("{target}", target)))
                   for target in (_TARGET, _BARE_TARGET) for action, pattern in _COMMANDS)
+_RECALL = tuple(re.compile(r"(?:查|查看)(?:前次|以前)记录的" + pattern) for pattern in (_TARGET, _BARE_TARGET))
 _ELLIPTIC_REPLACE = re.compile(r"(?P<marker>改成|改为)" + _VALUE)
 _ELLIPTIC_RETRACT = re.compile(r"(?P<marker>撤回)刚才那项")
 _INACTIVE = {"SUPERSEDED", "OBSOLETE", "WITHDRAWN", "DISMISSED"}
@@ -110,3 +111,13 @@ def open_quantity_command(text, turn, claims, *, recent_target=None):
     if edit is not None:
         edit["requires"] = "confirm_correction"
     return [{**proposed, "value": value["lower"], "unit": value["unit"]}]
+
+
+def recall_target(text):
+    source = text.strip().removesuffix("。").rstrip()
+    for pattern in _RECALL:
+        if match := pattern.fullmatch(source):
+            subject, field = (normalize("NFC", match[key].strip()) for key in ("subject", "field"))
+            if subject and field and subject not in _REFERENCE:
+                return subject, "open_quantity:" + field
+    raise ValueError("请用对象名称和属性查询，可用「查前次记录的青榆棚的保温层厚度」。")

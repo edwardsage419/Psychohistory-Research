@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 from threading import RLock
+from typing import TYPE_CHECKING
 from time import monotonic
 from uuid import uuid4
 from unicodedata import normalize
@@ -22,7 +23,7 @@ from .decision_knowledge import discover_knowledge
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import interpret
 from .decision_logic import compile_conditions, evaluate_conditions
-from .decision_open_quantity import open_quantity_command
+from .decision_open_quantity import open_quantity_command, recall_target
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
 from .decision_resources import (
@@ -35,6 +36,9 @@ from .decision_feedback import FeedbackLab
 from .decision_records import MAX_LEGACY_SESSION_IDS
 from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
 from .decision_v05 import DecisionHubV05, DecisionStateV05
+
+if TYPE_CHECKING:
+    from .decision_conversation_api import LedgerScheduleInputs
 
 VERSION = "0.8.0"
 LEGACY_VERSION = "0.7.0"
@@ -89,6 +93,24 @@ QUESTIONS = {
 
 
 @dataclass
+class TrackedSchedule:
+    request: "LedgerScheduleInputs"
+    proposal: dict
+    as_of: date
+    authority_generation: int
+    latest: dict
+
+    def recompute(self, resources):
+        result = self.request.evaluate(resources, diagnose_budget=True)
+        self.latest = {
+            "status": "TRACKING", "authority": "NONE", "analysis": {**self.proposal, **result},
+            "method_candidate": "tracked_ledger_schedule@1.0.0",
+            "dependency_sha256": _sha({"proposal": self.proposal["proposal_sha256"],
+                                       "resources": resources.model_dump(mode="json"), "result": result}),
+        }
+
+
+@dataclass
 class Conversation:
     session_id: str
     base: DecisionStateV05
@@ -116,6 +138,8 @@ class Conversation:
     knowledge: dict | None = None
     resources: ResourceState | None = None
     resource_result: dict | None = None
+    tracked_schedule: TrackedSchedule | None = None
+    schedule_pause: str | None = None
     retained_cash: tuple[date, CashState] | None = None
     reuse_authority: tuple[str, str, str] | None = None
     historical_results: list[dict] = field(default_factory=list)
@@ -280,9 +304,19 @@ class ConversationHub:
             raise ValueError("此会话已更新，请用当前版本继续。")
         return row
 
+    @staticmethod
+    def _pause_schedule(row, reason):
+        if row.tracked_schedule is not None:
+            row.tracked_schedule = None
+            row.schedule_pause = reason
+
     def _update(self, row):
         if row.reuse_authority is not None:
             self.records.resource_for_reuse(*row.reuse_authority)
+        tracked = row.tracked_schedule
+        if tracked and (tracked.as_of != datetime.now(UTC).date()
+                        or tracked.authority_generation != row.authority_generation):
+            self._pause_schedule(row, "DATE_OR_AUTHORITY_CHANGED")
         row.touched = monotonic()
         result = self._view(row)
         self._sessions[row.session_id] = row
@@ -706,6 +740,8 @@ class ConversationHub:
                         raise ValueError("引用的共用资源保持原记录，只能调整当前各方案的专用输入。")
                 elif local_cash is not None:
                     self._check_cash_lineage(local_cash, resources)
+            if resources != row.resources:
+                self._pause_schedule(row, "RESOURCE_SNAPSHOT_CHANGED")
             row.resources = resources
             row.retained_cash = local_cash if resources is None else None
             if resources is None:
@@ -736,7 +772,8 @@ class ConversationHub:
                 for field in ("opening_balance", "opening_date", "balance_includes_through")):
             raise ValueError("同一核对日期应沿用原余额口径，实际收付变动请通过交易记录核对。")
 
-    def record_cash_event(self, session_id, revision, event, *, corrects=None, confirmed, session_instance):
+    def record_cash_event(self, session_id, revision, event, *, corrects=None, confirmed, session_instance,
+                          outside_tracked_schedule=False):
         if confirmed is not True:
             raise PermissionError("请明确核对已实际发生的收付和来源。")
         with self._lock:
@@ -759,6 +796,19 @@ class ConversationHub:
                     raise ValueError("更正须保留原交易的标识、种类、日期及退款关联。")
                 events[position] = event.model_dump(mode="python")
             row.resources = ResourceState.model_validate(data)
+            tracked = row.tracked_schedule
+            if tracked is not None:
+                if tracked.as_of != datetime.now(UTC).date():
+                    self._pause_schedule(row, "DATE_OR_AUTHORITY_CHANGED")
+                elif outside_tracked_schedule:
+                    tracked.recompute(row.resources)
+                    result = tracked.latest["analysis"]
+                    if result["status"] == "UNKNOWN":
+                        self._pause_schedule(row, result["reason"])
+                    elif event.id not in result.get("applied_event_ids", ()):
+                        self._pause_schedule(row, "CASH_EVENT_OUTSIDE_LEDGER_BASIS")
+                else:
+                    self._pause_schedule(row, "CASH_SCOPE_REVIEW_REQUIRED")
             return self._revise_and_compute(row)
 
     def reuse_resources(self, session_id, revision, *, epoch, decision_id, reuse_epoch, session_instance=None):
@@ -770,8 +820,32 @@ class ConversationHub:
             if self.records is None:
                 raise PermissionError("此会话无法读取已授权的本地记录。")
             row.resources = ResourceState.model_validate(self.records.resource_for_reuse(*authority))
+            self._pause_schedule(row, "RESOURCE_SNAPSHOT_CHANGED")
             row.reuse_authority = authority
             return self._revise_and_compute(row)
+
+    def recall_open_quantity(self, session_id, revision, epoch, decision_id, text, *, confirmed, session_instance):
+        if confirmed is not True or self.records is None:
+            raise PermissionError("请明确同意读取这条本地历史记录。")
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            if not row.release:
+                raise ValueError("请在当前版本会话中查阅开放属性。")
+            subject, field = recall_target(text)
+            snapshot = self.records.get(epoch, decision_id)["snapshots"][-1]
+            conversation = (snapshot["analysis"] or {}).get("conversation")
+            previous = conversation.get("confirmed_sources") if isinstance(conversation, dict) else None
+            values = [{key: claim[key] for key in ("id", "subject", "field", "value", "unit", "source",
+                                                   "confirmed_at", "source_revision") if key in claim}
+                      for claim in (previous if isinstance(previous, list) else ())
+                      if isinstance(claim, dict) and claim.get("subject") == subject and claim.get("field") == field
+                      and claim.get("status") == "USER_CONFIRMED"
+                      and isinstance(claim.get("metadata"), dict)
+                      and claim["metadata"].get("channel") == "user_self_report"]
+            return {"status": "HISTORICAL_READBACK" if values else "NO_CONFIRMED_MATCH",
+                    "authority": "NONE", "values": values, "record_id": decision_id,
+                    "record_revision": snapshot["revision"], "record_confirmed_at": snapshot["confirmed_at"],
+                    "session_instance": row.instance, "revision": row.revision}
 
     def joint_resources(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_joint_resources)
@@ -782,10 +856,35 @@ class ConversationHub:
 
     def ledger_schedule_language(self, session_id, revision, request, *, session_instance):
         def evaluate(row, publish):
-            return publish(request.evaluate(row.resources, session_instance=session_instance, revision=revision,
-                                            authority_generation=row.authority_generation))
+            proposal, schedule = request.prepare(session_instance=session_instance, revision=revision,
+                                                 authority_generation=row.authority_generation)
+            if schedule is None:
+                return publish(proposal)
+            if not request.track:
+                return publish({**proposal, **schedule.evaluate(row.resources, diagnose_budget=True)})
+            if not row.release or row.reuse_authority is not None or row.resources.as_of != datetime.now(UTC).date():
+                raise ValueError("自动排程需要当前日期已核对的本会话账本。")
+            updated = deepcopy(row)
+            tracked = TrackedSchedule(schedule, proposal, row.resources.as_of, row.authority_generation, {})
+            tracked.recompute(row.resources)
+            if tracked.latest["analysis"]["status"] == "UNKNOWN":
+                raise ValueError("当前账本或排程仍有未知项，请核对后再启动自动重算。")
+            updated.tracked_schedule = tracked
+            updated.schedule_pause = None
+            updated.revision += 1
+            return self._update(updated)
 
         return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
+
+    def stop_schedule_tracking(self, session_id, revision, *, session_instance):
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中停止自动排程。")
+            row.tracked_schedule = None
+            row.schedule_pause = None
+            row.revision += 1
+            return self._update(row)
 
     def recurring_benefit(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_recurring_benefit)
@@ -963,6 +1062,11 @@ class ConversationHub:
     def _view(self, row):
         claims = public_claims(row)
         self._refresh_historical_results(row, claims)
+        schedule = row.tracked_schedule
+        tracking = ({**schedule.latest, "session_instance": row.instance, "revision": row.revision,
+                     "authority_generation": row.authority_generation, "as_of": schedule.as_of.isoformat()}
+                    if schedule else {"status": "PAUSED", "reason": row.schedule_pause, "authority": "NONE"}
+                    if row.schedule_pause else None)
         state = row.state if row.analysis is not None else self._project(row)
         derived = {}
         if row.release:
@@ -1004,6 +1108,7 @@ class ConversationHub:
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived},
             **({"historical_rules": row.historical_results} if row.release else {}),
             "knowledge": row.knowledge,
+            **({"tracked_schedule": tracking} if tracking else {}),
             "resources": {"state": row.resources.model_dump(mode="json"), "result": row.resource_result,
                           "reused": row.reuse_authority is not None} if row.resources is not None else None,
             "result": receipt,

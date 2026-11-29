@@ -1,0 +1,19 @@
+# Author development only. New story domains and text. Same span syntax as training.
+museum	none:estimated	[A:借展人]说，[G:若有人值夜]，[T:展期内][S:竹影厅]的[M:回运费][U:大概][O:要][Q:三百元]。
+museum	upper_inclusive:conditional	[G:倘若临时闭展]，[T:次日][S:砂岩馆]的[M:保管费][O:最多][Q:七十元]。
+museum	measurement:direct/measurement:direct	[S:灯影馆]的[M:供电时长][O:为][Q:两小时]，[S:铜门馆]的[M:布景用时][O:是][Q:三小时]。
+museum	none:reported	[A:馆方]告知，[G:要是不开东门]，[T:闭馆后][M:护栏租金][O:起码][Q:一百元]。
+festival	none:estimated	[G:如果舞台积水]，[A:场务]说，[T:到周日][S:胡桃乐队]的[M:排练费][U:也许][O:会超过][Q:五百元]。
+festival	lower_strict:direct	[S:芦笛组]的[M:试音时间][O:高过][Q:二十分钟]才肯来。
+festival	none:question	[A:主持人]问，[G:除非换大厅]，[T:雨季][S:红伞队]的[M:看台费][O:要][Q:四百元][K:吗]？
+festival	revision:direct	重新核完，把[F:后者]的[M:场地押金][R:改为][Q:七百元]。
+farm	none:hypothetical	[H:暂且假定][G:只要通了水]，[T:入秋后][S:石泉田]的[M:滴灌费][O:是][Q:四十元]。
+farm	none:estimated	[A:合作社]说，[T:明年夏天][S:东坡地]的[M:地租][U:可能][O:高于][Q:九百元]。
+farm	lower_inclusive:direct	[S:西塘地]的[M:蓄水量][O:少于][Q:十五升][N:不行]。
+farm	measurement:direct	[S:山脚水窖]的[M:深度][O:是][Q:三米半]。
+care	upper_strict:conditional	[G:万一晚班缺人]，[T:从周二起][M:调班时长][O:短于][Q:四小时]才接。
+care	none:reported	[A:值班员]说，[G:要是能腾床]，[T:二月初][S:柳桥站]的[M:陪护费][O:为][Q:一千元]。
+care	none:estimated	[T:往后两周][S:青荷站]的[M:早班补贴][U:估计][O:要][Q:六十元]。
+care	-	不急着定，白帆站那个后天再核一下。
+care	-	听他们说去年有过，我也说不准。
+care	-	第二个先留着，另外那个没到账。

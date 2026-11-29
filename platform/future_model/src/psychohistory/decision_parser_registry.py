@@ -130,7 +130,7 @@ def _ground(text, items):
     checked = []
     required = _ANCHOR_FIELDS | {"kind"}
     for item in items:
-        if not isinstance(item, dict) or not required <= set(item) <= required | {"parts", "reading"}:
+        if not isinstance(item, dict) or not required <= set(item) <= required | {"parts", "reading", "scopes"}:
             raise ValueError("Invalid candidate fields")
         kind = item["kind"]
         if not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", kind):
@@ -160,5 +160,20 @@ def _ground(text, items):
                 if not in_scope:
                     raise ValueError("Invalid part scope")
                 candidate["parts"][role] = anchor
+        if "scopes" in item:
+            scopes = item["scopes"]
+            if not isinstance(scopes, list) or len(scopes) > 6:
+                raise ValueError("Invalid composed scopes")
+            candidate["scopes"] = []
+            seen = set()
+            for scope in scopes:
+                if not isinstance(scope, dict) or set(scope) != _ANCHOR_FIELDS | {"kind"}:
+                    raise ValueError("Invalid scope fields")
+                kind = scope["kind"]
+                if (not isinstance(kind, str) or kind in seen
+                        or kind not in {"guard", "speaker", "time", "uncertainty", "question", "hypothesis"}):
+                    raise ValueError("Invalid scope kind")
+                seen.add(kind)
+                candidate["scopes"].append({"kind": kind, **_anchor(text, scope)})
         checked.append(candidate)
     return checked

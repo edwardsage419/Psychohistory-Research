@@ -1,0 +1,1102 @@
+{
+  "arms": {
+    "author_eight_passes": {
+      "author_passes": 8,
+      "factor": {
+        "complex": {
+          "hard_false_proposal": 1,
+          "hard_miss": 2,
+          "hard_wrong_boundary": 3,
+          "hard_wrong_direction": 3,
+          "required_structure_exact": 15,
+          "structure_exact_turn": 12
+        },
+        "confusion": {
+          "lower_inclusive->measurement": 3,
+          "lower_inclusive->none": 3,
+          "lower_strict->lower_inclusive": 36,
+          "lower_strict->upper_strict": 15,
+          "none->lower_inclusive": 33,
+          "preference->measurement": 18,
+          "preference->none": 18,
+          "revision->measurement": 3,
+          "revision->none": 27,
+          "revision->preference": 6,
+          "upper_inclusive->measurement": 3,
+          "upper_strict->upper_inclusive": 72
+        },
+        "synthetic": {
+          "exact": 915,
+          "hard_relation_misses": 9,
+          "positive_exact": 804,
+          "reversed_hard_direction": 15,
+          "rows": 1152,
+          "spurious_hard": 33,
+          "wrong_hard_inclusivity": 108
+        }
+      },
+      "features_by_head": [
+        1744,
+        1744,
+        1744,
+        1744,
+        1744
+      ],
+      "joint": {
+        "complex": {
+          "hard_false_proposal": 1,
+          "hard_miss": 2,
+          "hard_wrong_boundary": 2,
+          "hard_wrong_direction": 2,
+          "required_structure_exact": 17,
+          "structure_exact_turn": 14
+        },
+        "confusion": {
+          "lower_strict->lower_inclusive": 6,
+          "lower_strict->upper_inclusive": 6,
+          "none->lower_inclusive": 21,
+          "preference->measurement": 18,
+          "preference->none": 18,
+          "revision->measurement": 3,
+          "revision->none": 27,
+          "revision->preference": 6,
+          "upper_strict->lower_inclusive": 3,
+          "upper_strict->upper_inclusive": 30
+        },
+        "synthetic": {
+          "exact": 1014,
+          "hard_relation_misses": 0,
+          "positive_exact": 891,
+          "reversed_hard_direction": 9,
+          "rows": 1152,
+          "spurious_hard": 21,
+          "wrong_hard_inclusivity": 36
+        }
+      },
+      "training": {
+        "cpu_seconds": 3.2831,
+        "epoch_losses": [
+          [
+            1.1554852,
+            0.6819536,
+            0.5617131,
+            0.4924739,
+            0.5099436
+          ],
+          [
+            0.479393,
+            0.2626857,
+            0.2739384,
+            0.2087807,
+            0.2027791
+          ],
+          [
+            0.3220971,
+            0.1783189,
+            0.1999717,
+            0.1480542,
+            0.1311183
+          ],
+          [
+            0.2493733,
+            0.1396315,
+            0.162647,
+            0.1187909,
+            0.0987236
+          ],
+          [
+            0.2065089,
+            0.1166447,
+            0.1395832,
+            0.1011481,
+            0.0802776
+          ],
+          [
+            0.1780192,
+            0.101359,
+            0.1233329,
+            0.0890093,
+            0.0683897
+          ],
+          [
+            0.1577472,
+            0.0903463,
+            0.111513,
+            0.0800945,
+            0.060007
+          ],
+          [
+            0.1423826,
+            0.0820032,
+            0.1022346,
+            0.0730641,
+            0.0538066
+          ],
+          [
+            0.1304017,
+            0.0754357,
+            0.0948773,
+            0.0677545,
+            0.0490101
+          ],
+          [
+            0.1206732,
+            0.0700814,
+            0.0887552,
+            0.0632117,
+            0.0451664
+          ],
+          [
+            0.1126534,
+            0.0656733,
+            0.0836508,
+            0.0594488,
+            0.042007
+          ],
+          [
+            0.105856,
+            0.061912,
+            0.0792503,
+            0.0561586,
+            0.039358
+          ],
+          [
+            0.10007,
+            0.0586848,
+            0.0754154,
+            0.0534275,
+            0.0371004
+          ],
+          [
+            0.0950655,
+            0.0558909,
+            0.0721165,
+            0.0509966,
+            0.035153
+          ]
+        ],
+        "examples": 947,
+        "optimization_rows_per_epoch": 1528,
+        "wall_seconds": 3.3029
+      }
+    },
+    "equal_weight": {
+      "author_passes": 1,
+      "factor": {
+        "complex": {
+          "hard_false_proposal": 3,
+          "hard_miss": 3,
+          "hard_wrong_boundary": 5,
+          "hard_wrong_direction": 4,
+          "required_structure_exact": 9,
+          "structure_exact_turn": 8
+        },
+        "confusion": {
+          "lower_inclusive->measurement": 3,
+          "lower_strict->lower_inclusive": 36,
+          "lower_strict->upper_strict": 36,
+          "none->lower_inclusive": 36,
+          "none->measurement": 6,
+          "preference->measurement": 36,
+          "revision->measurement": 3,
+          "revision->none": 33,
+          "upper_inclusive->measurement": 3,
+          "upper_strict->upper_inclusive": 72
+        },
+        "synthetic": {
+          "exact": 888,
+          "hard_relation_misses": 6,
+          "positive_exact": 786,
+          "reversed_hard_direction": 36,
+          "rows": 1152,
+          "spurious_hard": 36,
+          "wrong_hard_inclusivity": 108
+        }
+      },
+      "features_by_head": [
+        1744,
+        1744,
+        1744,
+        1744,
+        1744
+      ],
+      "joint": {
+        "complex": {
+          "hard_false_proposal": 4,
+          "hard_miss": 4,
+          "hard_wrong_boundary": 1,
+          "hard_wrong_direction": 2,
+          "required_structure_exact": 12,
+          "structure_exact_turn": 11
+        },
+        "confusion": {
+          "lower_strict->lower_inclusive": 36,
+          "none->lower_inclusive": 21,
+          "none->measurement": 3,
+          "preference->measurement": 36,
+          "revision->measurement": 3,
+          "revision->none": 33,
+          "upper_strict->none": 36,
+          "upper_strict->upper_inclusive": 36
+        },
+        "synthetic": {
+          "exact": 948,
+          "hard_relation_misses": 36,
+          "positive_exact": 828,
+          "reversed_hard_direction": 0,
+          "rows": 1152,
+          "spurious_hard": 21,
+          "wrong_hard_inclusivity": 72
+        }
+      },
+      "training": {
+        "cpu_seconds": 2.2546,
+        "epoch_losses": [
+          [
+            1.4592104,
+            0.8732648,
+            0.7020707,
+            0.6163334,
+            0.4727188
+          ],
+          [
+            0.7500115,
+            0.4061989,
+            0.3917338,
+            0.2895683,
+            0.2314023
+          ],
+          [
+            0.5182954,
+            0.2799816,
+            0.2951948,
+            0.2070415,
+            0.167508
+          ],
+          [
+            0.4031353,
+            0.21949,
+            0.2444831,
+            0.166816,
+            0.1366562
+          ],
+          [
+            0.3352609,
+            0.1844471,
+            0.2117177,
+            0.1427358,
+            0.1178696
+          ],
+          [
+            0.2896767,
+            0.1605864,
+            0.1890424,
+            0.1263935,
+            0.1049869
+          ],
+          [
+            0.2574096,
+            0.1436526,
+            0.1722562,
+            0.1146239,
+            0.0954226
+          ],
+          [
+            0.2325501,
+            0.1305557,
+            0.1587685,
+            0.105346,
+            0.0878571
+          ],
+          [
+            0.2132815,
+            0.1203284,
+            0.1479721,
+            0.0980482,
+            0.0818222
+          ],
+          [
+            0.1977218,
+            0.1120601,
+            0.1389488,
+            0.0920692,
+            0.0767602
+          ],
+          [
+            0.184769,
+            0.1051007,
+            0.1313603,
+            0.0870255,
+            0.0724573
+          ],
+          [
+            0.1739002,
+            0.0992291,
+            0.1249387,
+            0.0827684,
+            0.068763
+          ],
+          [
+            0.1645738,
+            0.0941862,
+            0.1192474,
+            0.0790539,
+            0.0655239
+          ],
+          [
+            0.1564683,
+            0.0897668,
+            0.1142215,
+            0.0758029,
+            0.062677
+          ]
+        ],
+        "examples": 947,
+        "optimization_rows_per_epoch": 947,
+        "wall_seconds": 2.2583
+      }
+    },
+    "full_balanced": {
+      "author_passes": 3,
+      "factor": {
+        "complex": {
+          "hard_false_proposal": 2,
+          "hard_miss": 3,
+          "hard_wrong_boundary": 3,
+          "hard_wrong_direction": 4,
+          "required_structure_exact": 13,
+          "structure_exact_turn": 11
+        },
+        "confusion": {
+          "lower_inclusive->measurement": 3,
+          "lower_strict->lower_inclusive": 36,
+          "lower_strict->upper_strict": 30,
+          "none->lower_inclusive": 36,
+          "none->measurement": 3,
+          "preference->measurement": 33,
+          "preference->none": 3,
+          "revision->measurement": 3,
+          "revision->none": 30,
+          "revision->preference": 3,
+          "upper_inclusive->measurement": 3,
+          "upper_strict->upper_inclusive": 72
+        },
+        "synthetic": {
+          "exact": 897,
+          "hard_relation_misses": 6,
+          "positive_exact": 792,
+          "reversed_hard_direction": 30,
+          "rows": 1152,
+          "spurious_hard": 36,
+          "wrong_hard_inclusivity": 108
+        }
+      },
+      "features_by_head": [
+        1744,
+        1744,
+        1744,
+        1744,
+        1744
+      ],
+      "joint": {
+        "complex": {
+          "hard_false_proposal": 1,
+          "hard_miss": 3,
+          "hard_wrong_boundary": 1,
+          "hard_wrong_direction": 2,
+          "required_structure_exact": 16,
+          "structure_exact_turn": 14
+        },
+        "confusion": {
+          "lower_strict->lower_inclusive": 30,
+          "lower_strict->upper_inclusive": 6,
+          "none->lower_inclusive": 21,
+          "none->measurement": 3,
+          "preference->measurement": 30,
+          "preference->none": 6,
+          "revision->measurement": 3,
+          "revision->none": 30,
+          "revision->preference": 3,
+          "upper_strict->lower_inclusive": 21,
+          "upper_strict->upper_inclusive": 36
+        },
+        "synthetic": {
+          "exact": 963,
+          "hard_relation_misses": 0,
+          "positive_exact": 843,
+          "reversed_hard_direction": 27,
+          "rows": 1152,
+          "spurious_hard": 21,
+          "wrong_hard_inclusivity": 66
+        }
+      },
+      "training": {
+        "cpu_seconds": 2.585,
+        "epoch_losses": [
+          [
+            1.375617,
+            0.8204272,
+            0.6605463,
+            0.5806403,
+            0.5194374
+          ],
+          [
+            0.6606715,
+            0.3586565,
+            0.3556434,
+            0.2655378,
+            0.2513256
+          ],
+          [
+            0.4516074,
+            0.2466905,
+            0.266299,
+            0.1908938,
+            0.1765844
+          ],
+          [
+            0.351547,
+            0.1934849,
+            0.2191326,
+            0.1550462,
+            0.1393587
+          ],
+          [
+            0.2919284,
+            0.1622249,
+            0.1896432,
+            0.1332149,
+            0.116511
+          ],
+          [
+            0.2526586,
+            0.141198,
+            0.1688399,
+            0.1181275,
+            0.1009982
+          ],
+          [
+            0.2240937,
+            0.126033,
+            0.1532191,
+            0.1070464,
+            0.0896465
+          ],
+          [
+            0.2026037,
+            0.1143761,
+            0.1410918,
+            0.098472,
+            0.080918
+          ],
+          [
+            0.1857179,
+            0.1053596,
+            0.1313428,
+            0.0916485,
+            0.0740242
+          ],
+          [
+            0.1720399,
+            0.0979651,
+            0.1231634,
+            0.0859545,
+            0.0684572
+          ],
+          [
+            0.1606408,
+            0.0917621,
+            0.1161673,
+            0.081136,
+            0.0638056
+          ],
+          [
+            0.1510789,
+            0.0865823,
+            0.1103384,
+            0.0770619,
+            0.0599124
+          ],
+          [
+            0.1428068,
+            0.0820561,
+            0.1050626,
+            0.0735012,
+            0.0565064
+          ],
+          [
+            0.1357159,
+            0.0781761,
+            0.100548,
+            0.0703301,
+            0.0536072
+          ]
+        ],
+        "examples": 947,
+        "optimization_rows_per_epoch": 1113,
+        "wall_seconds": 2.5874
+      }
+    },
+    "lexical_only": {
+      "author_passes": 3,
+      "factor": {
+        "complex": {
+          "hard_false_proposal": 4,
+          "hard_miss": 3,
+          "hard_wrong_boundary": 3,
+          "hard_wrong_direction": 9,
+          "required_structure_exact": 3,
+          "structure_exact_turn": 3
+        },
+        "confusion": {
+          "lower_inclusive->measurement": 24,
+          "lower_inclusive->none": 21,
+          "lower_inclusive->upper_inclusive": 87,
+          "lower_strict->lower_inclusive": 9,
+          "lower_strict->measurement": 3,
+          "lower_strict->preference": 12,
+          "lower_strict->upper_inclusive": 33,
+          "lower_strict->upper_strict": 66,
+          "none->lower_inclusive": 33,
+          "none->measurement": 18,
+          "preference->measurement": 36,
+          "preference->none": 33,
+          "revision->measurement": 18,
+          "revision->none": 24,
+          "revision->preference": 9,
+          "revision->upper_strict": 33,
+          "upper_inclusive->measurement": 36,
+          "upper_inclusive->none": 33,
+          "upper_inclusive->preference": 3,
+          "upper_strict->lower_inclusive": 6,
+          "upper_strict->lower_strict": 30,
+          "upper_strict->none": 18,
+          "upper_strict->upper_inclusive": 54
+        },
+        "synthetic": {
+          "exact": 513,
+          "hard_relation_misses": 150,
+          "positive_exact": 420,
+          "reversed_hard_direction": 222,
+          "rows": 1152,
+          "spurious_hard": 66,
+          "wrong_hard_inclusivity": 63
+        }
+      },
+      "features_by_head": [
+        1715,
+        1715,
+        1715,
+        1715,
+        1715
+      ],
+      "joint": {
+        "complex": {
+          "hard_false_proposal": 4,
+          "hard_miss": 5,
+          "hard_wrong_boundary": 1,
+          "hard_wrong_direction": 9,
+          "required_structure_exact": 4,
+          "structure_exact_turn": 4
+        },
+        "confusion": {
+          "lower_inclusive->measurement": 24,
+          "lower_inclusive->none": 24,
+          "lower_inclusive->upper_inclusive": 9,
+          "lower_inclusive->upper_strict": 27,
+          "lower_strict->lower_inclusive": 24,
+          "lower_strict->preference": 3,
+          "lower_strict->upper_inclusive": 48,
+          "none->lower_inclusive": 3,
+          "none->measurement": 15,
+          "preference->measurement": 36,
+          "preference->none": 33,
+          "revision->lower_inclusive": 3,
+          "revision->lower_strict": 3,
+          "revision->measurement": 15,
+          "revision->none": 27,
+          "revision->preference": 6,
+          "revision->upper_inclusive": 6,
+          "revision->upper_strict": 30,
+          "upper_inclusive->measurement": 21,
+          "upper_inclusive->none": 33,
+          "upper_inclusive->preference": 21,
+          "upper_strict->lower_inclusive": 57,
+          "upper_strict->none": 15,
+          "upper_strict->upper_inclusive": 36
+        },
+        "synthetic": {
+          "exact": 633,
+          "hard_relation_misses": 141,
+          "positive_exact": 507,
+          "reversed_hard_direction": 141,
+          "rows": 1152,
+          "spurious_hard": 45,
+          "wrong_hard_inclusivity": 60
+        }
+      },
+      "training": {
+        "cpu_seconds": 2.1339,
+        "epoch_losses": [
+          [
+            1.4699799,
+            0.8882981,
+            0.6872332,
+            0.6039513,
+            0.5826945
+          ],
+          [
+            0.7807306,
+            0.4323324,
+            0.4005642,
+            0.2970386,
+            0.3022074
+          ],
+          [
+            0.5547364,
+            0.3079979,
+            0.3130426,
+            0.2208376,
+            0.2241759
+          ],
+          [
+            0.4416702,
+            0.2463929,
+            0.2657419,
+            0.1835349,
+            0.1843041
+          ],
+          [
+            0.3726705,
+            0.2090377,
+            0.2347124,
+            0.160416,
+            0.1587201
+          ],
+          [
+            0.3264945,
+            0.1836193,
+            0.2123623,
+            0.1442213,
+            0.1411221
+          ],
+          [
+            0.2925398,
+            0.165046,
+            0.195365,
+            0.1322593,
+            0.1277772
+          ],
+          [
+            0.2665654,
+            0.1505769,
+            0.1816416,
+            0.1228039,
+            0.1172942
+          ],
+          [
+            0.246088,
+            0.1392322,
+            0.1707353,
+            0.1153388,
+            0.108602
+          ],
+          [
+            0.2293368,
+            0.1299077,
+            0.1612855,
+            0.1089905,
+            0.1016747
+          ],
+          [
+            0.2152965,
+            0.1220674,
+            0.1531888,
+            0.1036203,
+            0.0957372
+          ],
+          [
+            0.2034253,
+            0.1154234,
+            0.1463571,
+            0.0990185,
+            0.0905953
+          ],
+          [
+            0.1930711,
+            0.1095931,
+            0.1401075,
+            0.0949809,
+            0.0860047
+          ],
+          [
+            0.1841783,
+            0.1046184,
+            0.1347048,
+            0.0913594,
+            0.0821284
+          ]
+        ],
+        "examples": 947,
+        "optimization_rows_per_epoch": 1113,
+        "wall_seconds": 3.0218
+      }
+    },
+    "structured_only": {
+      "author_passes": 3,
+      "factor": {
+        "complex": {
+          "hard_false_proposal": 2,
+          "hard_miss": 2,
+          "hard_wrong_boundary": 2,
+          "hard_wrong_direction": 2,
+          "required_structure_exact": 20,
+          "structure_exact_turn": 16
+        },
+        "confusion": {
+          "measurement->lower_strict": 36,
+          "none->lower_inclusive": 36,
+          "none->lower_strict": 36,
+          "preference->measurement": 36,
+          "revision->lower_strict": 36
+        },
+        "synthetic": {
+          "exact": 972,
+          "hard_relation_misses": 0,
+          "positive_exact": 900,
+          "reversed_hard_direction": 0,
+          "rows": 1152,
+          "spurious_hard": 144,
+          "wrong_hard_inclusivity": 0
+        }
+      },
+      "features_by_head": [
+        30,
+        30,
+        30,
+        30,
+        30
+      ],
+      "joint": {
+        "complex": {
+          "hard_false_proposal": 0,
+          "hard_miss": 4,
+          "hard_wrong_boundary": 1,
+          "hard_wrong_direction": 1,
+          "required_structure_exact": 20,
+          "structure_exact_turn": 17
+        },
+        "confusion": {
+          "measurement->none": 36,
+          "none->lower_inclusive": 36,
+          "preference->measurement": 36,
+          "revision->none": 36
+        },
+        "synthetic": {
+          "exact": 1008,
+          "hard_relation_misses": 0,
+          "positive_exact": 900,
+          "reversed_hard_direction": 0,
+          "rows": 1152,
+          "spurious_hard": 36,
+          "wrong_hard_inclusivity": 0
+        }
+      },
+      "training": {
+        "cpu_seconds": 0.5608,
+        "epoch_losses": [
+          [
+            1.3318707,
+            0.8378394,
+            0.7146133,
+            0.6699896,
+            0.4606744
+          ],
+          [
+            0.8323057,
+            0.5400338,
+            0.4984965,
+            0.4528009,
+            0.2666048
+          ],
+          [
+            0.7343382,
+            0.4893413,
+            0.4523191,
+            0.4108074,
+            0.2148245
+          ],
+          [
+            0.6918975,
+            0.4641518,
+            0.4265033,
+            0.3899098,
+            0.1888636
+          ],
+          [
+            0.663588,
+            0.4485824,
+            0.4144751,
+            0.3779482,
+            0.1720105
+          ],
+          [
+            0.6447354,
+            0.4360031,
+            0.4038049,
+            0.3686551,
+            0.1593975
+          ],
+          [
+            0.6326912,
+            0.4273544,
+            0.3965242,
+            0.3643293,
+            0.1494998
+          ],
+          [
+            0.6223254,
+            0.4202548,
+            0.3925062,
+            0.3594501,
+            0.1413627
+          ],
+          [
+            0.6132947,
+            0.4144715,
+            0.386617,
+            0.354309,
+            0.134578
+          ],
+          [
+            0.6067458,
+            0.4104897,
+            0.3838974,
+            0.3520203,
+            0.1289694
+          ],
+          [
+            0.5994025,
+            0.4038843,
+            0.3783059,
+            0.3468849,
+            0.1239054
+          ],
+          [
+            0.5945028,
+            0.4021173,
+            0.3768426,
+            0.3451094,
+            0.119963
+          ],
+          [
+            0.590073,
+            0.3989516,
+            0.3746644,
+            0.3441123,
+            0.1161802
+          ],
+          [
+            0.5866148,
+            0.3961553,
+            0.3726111,
+            0.3418984,
+            0.1127879
+          ]
+        ],
+        "examples": 947,
+        "optimization_rows_per_epoch": 1113,
+        "wall_seconds": 0.562
+      }
+    },
+    "two_templates": {
+      "author_passes": 3,
+      "factor": {
+        "complex": {
+          "hard_false_proposal": 1,
+          "hard_miss": 4,
+          "hard_wrong_boundary": 3,
+          "hard_wrong_direction": 2,
+          "required_structure_exact": 14,
+          "structure_exact_turn": 12
+        },
+        "confusion": {
+          "lower_inclusive->measurement": 3,
+          "lower_inclusive->preference": 6,
+          "lower_strict->lower_inclusive": 36,
+          "lower_strict->upper_strict": 30,
+          "none->lower_inclusive": 36,
+          "none->measurement": 3,
+          "preference->measurement": 36,
+          "revision->measurement": 18,
+          "upper_inclusive->measurement": 3,
+          "upper_strict->upper_inclusive": 72
+        },
+        "synthetic": {
+          "exact": 909,
+          "hard_relation_misses": 12,
+          "positive_exact": 804,
+          "reversed_hard_direction": 30,
+          "rows": 1152,
+          "spurious_hard": 36,
+          "wrong_hard_inclusivity": 108
+        }
+      },
+      "features_by_head": [
+        1012,
+        1012,
+        1012,
+        1012,
+        1012
+      ],
+      "joint": {
+        "complex": {
+          "hard_false_proposal": 0,
+          "hard_miss": 5,
+          "hard_wrong_boundary": 1,
+          "hard_wrong_direction": 1,
+          "required_structure_exact": 16,
+          "structure_exact_turn": 14
+        },
+        "confusion": {
+          "lower_strict->lower_inclusive": 3,
+          "lower_strict->measurement": 3,
+          "lower_strict->upper_inclusive": 12,
+          "none->lower_inclusive": 27,
+          "none->measurement": 3,
+          "none->upper_inclusive": 24,
+          "preference->measurement": 36,
+          "preference->none": 3,
+          "revision->measurement": 18,
+          "upper_inclusive->measurement": 3,
+          "upper_strict->lower_inclusive": 3,
+          "upper_strict->measurement": 3,
+          "upper_strict->upper_inclusive": 33
+        },
+        "synthetic": {
+          "exact": 981,
+          "hard_relation_misses": 9,
+          "positive_exact": 891,
+          "reversed_hard_direction": 15,
+          "rows": 1152,
+          "spurious_hard": 51,
+          "wrong_hard_inclusivity": 36
+        }
+      },
+      "training": {
+        "cpu_seconds": 1.06,
+        "epoch_losses": [
+          [
+            1.4813337,
+            0.90876,
+            0.6856682,
+            0.6334839,
+            0.6720022
+          ],
+          [
+            0.7895145,
+            0.4456926,
+            0.3785461,
+            0.3190894,
+            0.369898
+          ],
+          [
+            0.5540409,
+            0.3147065,
+            0.2878675,
+            0.2390571,
+            0.2773033
+          ],
+          [
+            0.438559,
+            0.2513084,
+            0.2401633,
+            0.1993649,
+            0.2282013
+          ],
+          [
+            0.3680488,
+            0.2130069,
+            0.2097644,
+            0.1742569,
+            0.1960493
+          ],
+          [
+            0.3209947,
+            0.1871011,
+            0.1879914,
+            0.1565743,
+            0.173199
+          ],
+          [
+            0.2868894,
+            0.1682028,
+            0.1718648,
+            0.1433902,
+            0.1560311
+          ],
+          [
+            0.2608246,
+            0.1537307,
+            0.1592151,
+            0.1330642,
+            0.1425307
+          ],
+          [
+            0.2399662,
+            0.1421253,
+            0.1485112,
+            0.1243765,
+            0.1316723
+          ],
+          [
+            0.2231208,
+            0.1327379,
+            0.1399691,
+            0.1174878,
+            0.1225799
+          ],
+          [
+            0.2089519,
+            0.1247913,
+            0.1325763,
+            0.1114989,
+            0.1148961
+          ],
+          [
+            0.1969371,
+            0.1179975,
+            0.1260622,
+            0.1061965,
+            0.1083316
+          ],
+          [
+            0.1865408,
+            0.1121615,
+            0.120538,
+            0.1016171,
+            0.1025754
+          ],
+          [
+            0.1774604,
+            0.106953,
+            0.1154152,
+            0.0974925,
+            0.0975437
+          ]
+        ],
+        "examples": 371,
+        "optimization_rows_per_epoch": 537,
+        "wall_seconds": 1.0609
+      }
+    }
+  },
+  "unrepresented_author_frames": [
+    "home/16",
+    "craft/40",
+    "craft/42",
+    "craft/45",
+    "craft/46"
+  ],
+  "wall_seconds": 18.189286030000062
+}
