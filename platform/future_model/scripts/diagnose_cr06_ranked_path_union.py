@@ -70,16 +70,18 @@ def coordination(nodes, markers):
 
 def predicted_coordination(words, weights):
     tags = ("ROOT", *(word[2] for word in words))
-    heads = rooted_heads(rank_heads(tags, weights))
+    scores = rank_heads(tags, weights)
+    heads = rooted_heads(scores)
     spans = {index: word[:2] for index, word in enumerate(words, 1)}
     nodes = {index: (tag, head) for index, (tag, head) in enumerate(zip(tags[1:], heads, strict=True), 1)}
     proposals = {(name, spans[marker], spans[child], spans[parent])
                  for name, marker, child, parent in coordination(nodes, (i for i in nodes if tags[i] == "CCONJ"))}
     by_span = {word[:2]: (index, tags[index], heads[index - 1]) for index, word in enumerate(words, 1)}
-    return proposals, by_span
+    return proposals, (by_span, scores)
 
 
-def count_stages(count, name, expected, path):
+def count_stages(count, name, expected, prediction):
+    path, scores = prediction
     for _, marker, child, parent in expected:
         connector, conjunct, head = (path.get(span) for span in (marker, child, parent))
         marker_pos = connector is not None and connector[1] == "CCONJ"
@@ -94,6 +96,23 @@ def count_stages(count, name, expected, path):
             f"{name}_endpoint_link": second,
             f"{name}_two_links": first and second,
         })
+        if not both_links_visible:
+            continue
+        for arc, source, target, tree_correct in (
+            ("marker", connector[0], conjunct[0], first),
+            ("endpoint", conjunct[0], head[0], second),
+        ):
+            candidates = scores[source - 1]
+            ranked = sorted(candidates, key=lambda index: (-candidates[index], index))
+            local = ranked[0] == target
+            count.update({
+                f"{name}_{arc}_in_window": target in candidates,
+                f"{name}_{arc}_local1": local,
+                f"{name}_{arc}_local3": target in ranked[:3],
+                f"{name}_{arc}_local5": target in ranked[:5],
+                f"{name}_{arc}_tree_gains": tree_correct and not local,
+                f"{name}_{arc}_tree_losses": local and not tree_correct,
+            })
 
 
 def audit_coordination(payload, character, lattice):

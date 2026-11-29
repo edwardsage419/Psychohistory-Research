@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR06",
-    "next_task": "CR06: separate local coordination ranking from tree attachment",
+    "active_task": "CR01",
+    "next_task": "CR01: audit decision obligation and cross-turn reference supervision",
     "next_actions": [
-      "Measure top-k local head recovery for the two links under fixed predicted words and tags.",
-      "Determine whether connector-aware local evidence warrants a new separate ranking comparison."
+      "Inspect existing public and fictional annotations for explicit backward references and corrections.",
+      "Separate executable authority from descriptive identity links and keep author controls out of the independent holdout."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "d16bff3acd83f60fc2d55fe0e11bf1d9b33e8bff",
+    "actual_head": "3a10e3ba77149a49be2a8385e21b65e25d8aed5f",
     "task_id": "CR06",
     "evidence": "platform/future_model/reports/CR06_RANKED_PATH_UNION.md",
-    "result": "Character path recovers all 19 predicate connector spans; only four of fourteen visible triples have both graph links and two also match endpoint POS family."
+    "result": "Local top-five endpoint heads cover 9 of 14 visible predicate and 53 of 81 visible nominal character triples. Rooted repair accounts for at most one changed correct head per type/path."
   }
 }
