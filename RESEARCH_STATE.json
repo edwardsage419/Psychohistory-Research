@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06 / CR03: compare character-distance and token-distance candidate windows",
+    "next_task": "CR06 / CR02: evaluate connective-aware candidate window expansion",
     "next_actions": [
-      "Compare recoverable exact-span arcs under fixed character-distance and token-distance windows.",
-      "Track the number of extra negatives per recovered target before fitting a new scorer.",
-      "Retain public development as diagnostic and keep runtime behavior unchanged."
+      "Compare fixed windows with selective extension across exact connective anchors.",
+      "Measure additional candidate targets and negatives, including nominal coordination controls.",
+      "Keep training and public development fixed and do not alter runtime until evidence supports it."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e283756b7940a58cb09a0880b334305da45b294b",
+    "actual_head": "053b48d7ad8f34dac4511d6ab87734db9c635656",
     "task_id": "CR06/CR03",
-    "evidence": "platform/future_model/reports/CR06_PREDICTED_HEADS.md",
-    "result": "Fixed ranker and calibration scored 125/190 with gold syntax, 67/175 under character prediction, and 21/95 under lattice prediction. Predicate exact hits fell to one and two."
+    "evidence": "platform/future_model/reports/CR06_CANDIDATE_WINDOWS.md",
+    "result": "Character six-character window kept predicate coverage while reducing negatives by 3,292 versus four tokens; wider windows added many negatives. Lattice six-token window beat the near-budget eight-character control."
   }
 }
