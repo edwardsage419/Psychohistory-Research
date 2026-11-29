@@ -13,6 +13,20 @@ from fit_cr03_modifier_eligibility import THRESHOLDS
 from psychohistory.decision_syntax_characters import character_words, load_character_model
 
 
+def sentence_candidates(text, model):
+    words = character_words(text, model)
+    baseline, (_, scores) = predicted_coordination(words, model["arcs"])
+    tags = {word[:2]: word[2] for word in words}
+    candidates = []
+    for item, rank in rescue_additions(words, baseline, scores, 5):
+        kind, connector, child, head = item
+        distance = rank[3]
+        geometry = (kind, min(distance, 5), rank[0])
+        lexical = (text[slice(*connector)], tags[child], tags[head])
+        candidates.append((item, distance, geometry, lexical))
+    return tags, baseline, candidates
+
+
 def examples(payload, model):
     for _, tokens, _ in split_sentences(payload):
         text, spans = "", {}
@@ -24,16 +38,9 @@ def examples(payload, model):
                    if relation == "cc" and head and tokens[head][3] == "conj"]
         gold = {(kind, spans[marker], spans[child], spans[parent])
                 for kind, marker, child, parent in coordination(nodes, markers)}
-        words = character_words(text, model)
-        baseline, (_, scores) = predicted_coordination(words, model["arcs"])
-        tags = {word[:2]: word[2] for word in words}
-        additions = []
-        for item, rank in rescue_additions(words, baseline, scores, 5):
-            kind, connector, child, head = item
-            distance = rank[3]
-            geometry = (kind, min(distance, 5), rank[0])
-            lexical = (text[slice(*connector)], tags[child], tags[head])
-            additions.append((kind, item in gold, distance, geometry, lexical))
+        _, baseline, candidates = sentence_candidates(text, model)
+        additions = [(item[0], item in gold, distance, geometry, lexical)
+                     for item, distance, geometry, lexical in candidates]
         size = {kind: (sum(item[0] == kind for item in gold), sum(item[0] == kind for item in baseline),
                        sum(item[0] == kind for item in baseline & gold)) for kind in KINDS}
         yield sha256(text.encode()).hexdigest(), size, additions
