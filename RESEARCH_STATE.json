@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: audit disjoint and competing budget scope rebinding",
+    "next_task": "CR04: diagnose unresolved competing phase proposal after budget rebinding",
     "next_actions": [
-      "Replay parallel stage evidence and unrelated budget provenance.",
-      "Verify that ambiguity and disconnected chains block mutation while valid state remains recoverable."
+      "Replay the combined stage proposal, budget conflict and withdrawal sequence.",
+      "Identify which clarification source blocks analysis and how its withdrawal or explicit dismissal affects the retained binding."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "9fb7a756d38c8c88af276a10450210334f338e55",
+    "actual_head": "6d39bbdebec284cefae344e2c291e84f79a4f619",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_BUDGET_CHAIN.md",
-    "result": "Explicit delayed rebinding now follows verified superseded global budget predecessors. Both sequential and delayed paths reject retired and withdrawn budget IDs."
+    "evidence": "platform/future_model/reports/CR04_BUDGET_SCOPE.md",
+    "result": "Release dispatch rejects an extra confirmed phase scope, a competing active budget, and a disconnected replacement chain. Rebinding recovers after withdrawing the isolated competing budget."
   }
 }
