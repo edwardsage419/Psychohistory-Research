@@ -108,7 +108,7 @@ def decision(case, turn, edit, frame, confirmed, policy):
     return (confirmed[0], "SOLE_ACTIVE_BUDGET") if len(confirmed) == 1 else (None, "NO_UNIQUE_ACTIVE_BUDGET")
 
 
-def replay(hub, probe):
+def replay(hub, probe, *, include_frames=False, primary_marker=None):
     case = Case(probe.label, probe.text)
     before = prepare(hub, case)
     initial = {item["id"]: item for item in before["claims"]}
@@ -116,7 +116,7 @@ def replay(hub, probe):
     [budget] = budgets
     proposed = call(hub, "turn", before, text=case.text)
     turn = proposed["semantic"]["turns"][-1]
-    [edit] = turn["edits"]
+    [edit] = [item for item in turn["edits"] if primary_marker is None or item["marker"]["source"] == primary_marker]
     frame = next((item for item in turn["frames"] if item["span"] == edit["target"]["span"]), None)
     drafted = [item for item in proposed["claims"] if item["kind"] == "revision" and
                item["value"] == "450" and budget["id"] in item["prior_ids"]]
@@ -133,6 +133,11 @@ def replay(hub, probe):
     result = {"text": case.text, "expected_target": probe.target, "installed_target": installed,
               "policies": policies, "qualifier": (frame or {}).get("qualifier"), "edit": edits(proposed, initial),
               "proposed": snapshot(proposed, initial), "after": snapshot(after, initial), "outcome": outcome}
+    if include_frames:
+        result["edit_anchor"] = {key: edit[key] for key in ("target", "marker")}
+        result["frames"] = [{key: item[key] for key in (
+            "source", "span", "scope", "concept", "subject", "ambiguous_subject", "actor", "guard", "epistemic",
+        )} for item in turn["frames"]]
     call(hub, "end", after)
     return result
 
