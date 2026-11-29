@@ -16,6 +16,7 @@ from unicodedata import normalize
 from .contracts import canonical
 from .decision_continuity import (
     bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, reviewed_edits, scope_narrowing_candidate,
+    scope_narrowing_prior,
 )
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
 from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
@@ -386,6 +387,10 @@ class ConversationHub:
             turn = {**turn, "raw_turn": raw_turn.describe(), "alternative_parses": registry.propose(raw_turn)}
         prior_claims = public_claims(row) if row.release else []
         if prior_claims and (scope_candidate := scope_narrowing_candidate(text, prior_claims, turn["raw_sha256"])):
+            scope_candidate["id"] = _sha({
+                "session_instance": row.instance, "source_revision": raw_turn.revision,
+                "scope": scope_candidate,
+            })[:24]
             turn["scope_narrowing_candidates"] = [scope_candidate]
         if row.release and turn.get("edits") and "frames" in turn:
             inactive = {(claim.get("source_revision"), claim["source"], claim["field"])
@@ -705,6 +710,34 @@ class ConversationHub:
             row.ledger = (confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
                           if prior_claim_id else confirm_claim(row.ledger, claim_id))
             return self._revise_and_compute(row)
+
+    def evaluate_scope_narrowing(self, session_id, revision, candidate_id, phase, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对本次查询使用的阶段。")
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            if not row.release:
+                raise ValueError("请在当前版本会话中查询阶段适用性。")
+            candidate = next((item for item in row.semantic_turns[-1].get("scope_narrowing_candidates", ())
+                              if item["id"] == candidate_id), None)
+            phase = phase.strip()
+            status, reason = "UNKNOWN", "CURRENT_SCOPE_CANDIDATE_REQUIRED"
+            if candidate:
+                prior = scope_narrowing_prior(candidate["field"], public_claims(row))
+                if (prior is None or prior["id"] != candidate["prior_claim_id"]
+                        or prior["source_revision"] != candidate["prior_source_revision"]):
+                    reason = "CURRENT_BASE_CONSTRAINT_REQUIRED"
+                elif phase == candidate["included"]["source"]:
+                    status, reason = "APPLIES", "EXPLICIT_INCLUDED_PHASE"
+                elif phase == candidate["excluded"]["source"]:
+                    status, reason = "EXCLUDED", "EXPLICIT_EXCLUDED_PHASE"
+                else:
+                    reason = "EXACT_PHASE_REQUIRED"
+            result = {"status": status, "reason": reason, "phase": phase, "authority": "NONE",
+                      "session_instance": row.instance, "revision": row.revision, "candidate_id": candidate_id}
+            return {**result, "dependency_sha256": _sha({
+                "result": result, "authority_generation": row.authority_generation,
+            })}
 
     def evaluate_destination_bound(self, session_id, revision, bound_claim_id, option_id, observation, *,
                                    confirmed, session_instance, observation_claim_id=None):

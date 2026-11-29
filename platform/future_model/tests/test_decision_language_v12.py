@@ -372,3 +372,41 @@ def test_phase_narrowing_candidate_keeps_confirmed_source_and_blockers():
     assert claim["id"] == original["id"] and claim["status"] == "USER_CONFIRMED"
     assert view["analysis"] is None
     assert view["semantic"]["blocking_obligations"]
+
+
+def test_phase_scope_evaluation_rejects_stale_revision_and_withdrawn_source():
+    from psychohistory.decision_conversation_api import invoke
+
+    hub = ConversationHub()
+
+    def call(operation, view=None, **params):
+        if view:
+            params.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, params, release=True)
+
+    view = call("start", question="准确率必须不低于九成。")
+    [original] = view["claims"]
+    view = call("confirm", view, claim_ids=[original["id"]])
+    view = call("turn", view, text="准确率的要求仅用于正式交付，试验阶段不套用这个底线。")
+    [proposal] = view["semantic"]["turns"][-1]["scope_narrowing_candidates"]
+
+    def evaluate(state, phase, **overrides):
+        request = {"candidate_id": proposal["id"], "phase": phase, "confirmed": True}
+        return call("evaluate_scope_narrowing", state, **{**request, **overrides})
+
+    with pytest.raises(PermissionError):
+        evaluate(view, "正式交付", confirmed=False)
+    results = [evaluate(view, phase) for phase in ("正式交付", "试验阶段", "准备阶段", "")]
+    assert [result["status"] for result in results] == ["APPLIES", "EXCLUDED", "UNKNOWN", "UNKNOWN"]
+    assert all(result["authority"] == "NONE" and result["revision"] == view["revision"] for result in results)
+    assert len({result["dependency_sha256"] for result in results}) == len(results)
+    assert evaluate(view, "正式交付") == results[0]
+    assert evaluate(view, "正式交付", candidate_id="0" * 24)["reason"] == "CURRENT_SCOPE_CANDIDATE_REQUIRED"
+    withdrawn = call("withdraw_evidence", view, claim_ids=[original["id"]], confirmed=True)
+    with pytest.raises(ValueError, match="此会话已更新"):
+        evaluate(view, "正式交付")
+    assert evaluate(withdrawn, "正式交付")["reason"] == "CURRENT_BASE_CONSTRAINT_REQUIRED"
+    assert withdrawn["analysis"] is None
+    assert withdrawn["semantic"]["blocking_obligations"]
+    advanced = call("turn", withdrawn, text="我还要核对预算。")
+    assert evaluate(advanced, "试验阶段")["reason"] == "CURRENT_SCOPE_CANDIDATE_REQUIRED"

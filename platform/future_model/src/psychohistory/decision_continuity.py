@@ -36,6 +36,17 @@ _SCOPE_NARROWING = re.compile(
 )
 
 
+def scope_narrowing_prior(field, prior_claims):
+    matching = [item for item in prior_claims if item["field"] == field and not item["subject"].strip()
+                and item["kind"] in _ROLES and item["status"] not in _STOP]
+    if len(matching) != 1:
+        return None
+    [prior] = matching
+    if prior["kind"] == "constraint" and prior["status"] == "USER_CONFIRMED" and "source_revision" in prior:
+        return prior
+    return None
+
+
 def scope_narrowing_candidate(text, prior_claims, raw_sha256):
     """Bind an explicit stage pair to a uniquely confirmed global constraint."""
     trimmed = text.strip()
@@ -43,12 +54,8 @@ def scope_narrowing_candidate(text, prior_claims, raw_sha256):
     if match is None or (match["included"], match["excluded"]) not in _SCOPE_PAIRS:
         return None
     field = _SCOPE_FIELDS[match["metric"]]
-    matching = [item for item in prior_claims if item["field"] == field and not item["subject"].strip()
-                and item["kind"] in _ROLES and item["status"] not in _STOP]
-    if len(matching) != 1:
-        return None
-    [prior] = matching
-    if prior["kind"] != "constraint" or prior["status"] != "USER_CONFIRMED" or "source_revision" not in prior:
+    prior = scope_narrowing_prior(field, prior_claims)
+    if prior is None:
         return None
     offset = len(text) - len(text.lstrip())
     return {"field": field, "prior_claim_id": prior["id"], "prior_source_revision": prior["source_revision"],
