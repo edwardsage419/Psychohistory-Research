@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: implement read-only source-bound refund candidates and prior scope review in v0.9",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze read-only refund receipts and reproduce the cash boundary",
     "next_actions": [
-      "Regress L03 and positive or conflicting controls, preserving named action, polarity, monetary unit uncertainty, and exact source revisions.",
-      "Expose descriptive refund candidates and scope-review receipts without creating cash events or widening evidence confirmation authority.",
-      "Replay authenticated API and socket-denied CLI cases and test fixed public scoring, temporary confirmation rejection, and explicitly linked actual refunds."
+      "Pin the refund runtime candidate and v0.15 model in a clean checkout with independent holdout files excluded.",
+      "Reproduce all 45 authenticated API and socket-denied CLI receipts, explicit cash controls, author refund and mixed-budget replays, and fixed scoring.",
+      "Record the descriptive coverage and unresolved prior scope separately from ledger eligibility, then prioritize the next authorized fixed public antecedent gap."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "ada61cdbae2492e628d3b40390f1a3702e8d4e9d",
+    "actual_head": "5fdf130335be1681821410aa8d541289fbd4784f",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_REFUND_FACT_REVERSAL.md",
-    "result": "Forty-one public or authored refund probes identified nine exact scope reversals and four scope-review receipts including L03; the read-only gate matched all controls, and only an explicitly confirmed refund linked to the original payment changed cash."
+    "evidence": "platform/future_model/reports/CR04_REFUND_FACT_REVERSAL_RUNTIME.md",
+    "result": "The v0.9 host exposed thirteen read-only refund revisions including L03 scope review. Forty-five API and socket-denied CLI receipts agreed, and cash changed only for explicit linked actual refunds."
   }
 }

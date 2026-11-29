@@ -249,10 +249,13 @@ def _parts(text: str, delimiters: str, *, protect_groups=False):
     group_ends = []
     for pos, char in enumerate(text):
         closed = False
-        if quote_ends and char == quote_ends[-1]:
+        single_quote = protect_groups and char == "'"
+        within_word = (single_quote and 0 < pos < len(text) - 1
+                       and all(neighbor.isascii() and neighbor.isalnum() for neighbor in (text[pos - 1], text[pos + 1])))
+        if quote_ends and char == quote_ends[-1] and not within_word:
             quote_ends.pop()
             closed = True
-        elif char in _QUOTES or char == '"':
+        elif char in _QUOTES or char == '"' or single_quote and not within_word:
             quote_ends.append(_QUOTES.get(char, char))
         if quote_ends:
             continue
