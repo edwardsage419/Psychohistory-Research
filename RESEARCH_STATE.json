@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR03",
-    "next_task": "CR03 / CR06: replay ranked heads under connective-aware candidate generation",
+    "active_task": "CR04",
+    "next_task": "CR04: re-evaluate unresolved fixed public revision chains under current host",
     "next_actions": [
-      "Train and calibrate baseline and selective expansion arms on the same public train partitions.",
-      "Evaluate separately on gold and frozen predicted syntax, including the embedded-predicate tradeoff.",
-      "Report actual ranked precision versus candidate ceiling without changing runtime admission."
+      "Replay the ten fixed public revision cases and isolate recognition, binding and readiness.",
+      "Compare current host stages against the previously frozen public revision diagnosis.",
+      "Keep the scorer fixed; prioritize a demonstrable high-frequency revision gap."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "ec00f87ef55f3e3cc42243ab5e698ecf70c7890b",
-    "task_id": "CR06/CR02",
-    "evidence": "platform/future_model/reports/CR06_CONNECTIVE_WINDOWS.md",
-    "result": "Character predicted-connective expansion regained 3/4 added predicate arcs with 2650 extra negatives versus 25760 under global expansion. Embedded predicate gains were limited."
+    "actual_head": "85ca1838910edecc595eee91739c165e1e240d53",
+    "task_id": "CR03/CR06",
+    "evidence": "platform/future_model/reports/CR03_CONNECTIVE_HEAD_RANKING.md",
+    "result": "Selective expansion improved aggregate character combined hits from 67 to 74 but recovered no extra-range correct proposals under predicted inputs. Keep runtime unchanged."
   }
 }

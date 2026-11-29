@@ -15,7 +15,7 @@ LABELS = (OTHER, *FAMILIES)
 TAGS = NOMINAL | PREDICATE
 
 
-def examples(payload, *, include=None, groups=None):
+def examples(payload, *, include=None, groups=None, extend_cc=False):
     gold_counts = Counter()
     rows = []
     for identity, tokens, _ in split_sentences(payload):
@@ -23,7 +23,7 @@ def examples(payload, *, include=None, groups=None):
             continue
         gold = {(child, head): label for child, head, _, label in gold_arcs(tokens)}
         gold_counts.update(gold.values())
-        for child, _, row in sentence_examples(tokens, gold):
+        for child, _, row in sentence_examples(tokens, gold, extend_cc=extend_cc):
             rows.append(row)
             if groups is not None:
                 groups.append((identity, child))
@@ -31,16 +31,20 @@ def examples(payload, *, include=None, groups=None):
 
 
 
-def sentence_examples(tokens, gold):
+def sentence_examples(tokens, gold, *, extend_cc=False):
+    radius = 2 * RADIUS if extend_cc else RADIUS
     for child, (form, tag, actual_head, _) in tokens.items():
         if tag not in TAGS:
             continue
-        for head in range(max(1, child - RADIUS), min(len(tokens), child + RADIUS) + 1):
+        for head in range(max(1, child - radius), min(len(tokens), child + radius) + 1):
             parent, parent_tag, _, _ = tokens[head]
             if child == head or parent_tag not in TAGS:
                 continue
             lo, hi = sorted((child, head))
             between = [tokens[i] for i in range(lo + 1, hi)]
+            extended = abs(child - head) > RADIUS
+            if extended and not any(item[1] == "CCONJ" for item in between):
+                continue
             lexical = (("child", form), ("head", parent),
                        ("connector_forms", tuple(item[0] for item in between if item[1] == "CCONJ")))
             structure = (("endpoint_pos", (tag, parent_tag)), ("offset", head - child),
@@ -48,6 +52,8 @@ def sentence_examples(tokens, gold):
                          ("has_punct", any(item[1] == "PUNCT" for item in between)))
             label = gold.get((child, head), OTHER)
             negative = "other_relation" if head == actual_head else "nonhead"
+            if extended:
+                negative = "extended"
             yield child, head, (lexical, structure, label, negative)
 
 

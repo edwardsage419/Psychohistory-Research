@@ -15,7 +15,7 @@ from psychohistory.decision_syntax_characters import character_words, load_chara
 from psychohistory.decision_syntax_zh import segment
 
 
-def predicted_examples(payload, tokenize):
+def predicted_examples(payload, tokenize, *, extend_cc=False):
     rows, groups = [], []
     total, aligned, tagged, reachable = Counter(), Counter(), Counter(), Counter()
     for identity, original, _ in split_sentences(payload):
@@ -38,7 +38,7 @@ def predicted_examples(payload, tokenize):
                 if predicted[first][1] in TAGS and predicted[second][1] in TAGS:
                     tagged[label] += 1
                 gold[first, second] = label
-        for child, _, row in sentence_examples(predicted, gold):
+        for child, _, row in sentence_examples(predicted, gold, extend_cc=extend_cc):
             rows.append(row)
             groups.append((identity, child))
             if row[2] != OTHER:
@@ -47,7 +47,7 @@ def predicted_examples(payload, tokenize):
                                  "reachable": reachable}
 
 
-def run(root):
+def run(root, *, extend_cc=False):
     source = {name: (root / name).read_bytes() for name in HASHES}
     if {name: sha256(data).hexdigest() for name, data in source.items()} != HASHES:
         raise ValueError("UD source digest differs from pinned release")
@@ -58,12 +58,12 @@ def run(root):
     fit_groups, calibration_groups, gold_groups = [], [], []
     train = source["zh_gsd-ud-train.conllu"]
     dev = source["zh_gsd-ud-dev.conllu"]
-    fit_rows, _ = examples(train, include=lambda item: not calibration_member(item), groups=fit_groups)
-    calibration_rows, _ = examples(train, include=calibration_member, groups=calibration_groups)
-    gold_rows, gold_counts = examples(dev, groups=gold_groups)
+    fit_rows, _ = examples(train, include=lambda item: not calibration_member(item), groups=fit_groups, extend_cc=extend_cc)
+    calibration_rows, _ = examples(train, include=calibration_member, groups=calibration_groups, extend_cc=extend_cc)
+    gold_rows, gold_counts = examples(dev, groups=gold_groups, extend_cc=extend_cc)
     predicted = {
-        "character": predicted_examples(dev, lambda text: character_words(text, char)),
-        "lattice": predicted_examples(dev, lambda text: segment(text, lattice)),
+        "character": predicted_examples(dev, lambda text: character_words(text, char), extend_cc=extend_cc),
+        "lattice": predicted_examples(dev, lambda text: segment(text, lattice), extend_cc=extend_cc),
     }
     assert all(arm[1] == gold_counts for arm in predicted.values())
     results = {}
@@ -79,12 +79,17 @@ def run(root):
             proposals = list(candidates(rows, groups, score, compete=True))
             results[name][arm] = {"one_head": evaluate(proposals, total, 0),
                                   "calibrated": evaluate(proposals, total, threshold)}
-    return {"model_hashes": [CHAR_HASH, LATTICE_HASH], "source_hashes": HASHES,
+            if extend_cc:
+                extended = [proposal for proposal in proposals if proposal[3] == "extended"]
+                results[name][arm]["extended_calibrated"] = evaluate(extended, total, threshold)
+    return {"extend_cc": extend_cc, "fit_pairs": len(fit_rows), "calibration_pairs": len(calibration_rows),
+            "gold_pairs": len(gold_rows), "model_hashes": [CHAR_HASH, LATTICE_HASH], "source_hashes": HASHES,
             "predicted_coverage": {name: data[3] for name, data in predicted.items()}, "scores": results}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source_dir", type=Path)
+    parser.add_argument("--extend-cc", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(run(args.source_dir), sort_keys=True, indent=2))
+    print(json.dumps(run(args.source_dir, extend_cc=args.extend_cc), sort_keys=True, indent=2))
