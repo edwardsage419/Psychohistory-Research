@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: compare named budget attribution across mixed and intervening turns",
+    "next_task": "CR04: implement uniquely identified named budget attribution in the v0.9 host",
     "next_actions": [
-      "Replay bare and budget-named or amount-qualified reports with mixed previous turns, competing edits, and intervening topics.",
-      "Compare read-only resolvers for a uniquely identifiable pending edit using exact source revisions and distinguishing text; measure false links and missed targets.",
-      "Check current confirmation eligibility, prior measurement challenges, completed history, and independent follow-up controls before proposing any host change."
+      "Regress the 32 authored cases, treating terminal or conflicting sources in the two-turn window as ambiguity evidence and preserving first-person correction eligibility.",
+      "Separate full-turn report classification from target resolution and retire only a uniquely identified actionable edit; preserve unrelated obligations, earlier challenges, and confirmed history.",
+      "Reproduce key mixed, delayed, competing, and qualified cases through authenticated API and socket-denied CLI, then compare against the fixed public scorer."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "311daaa07c5f4410a2820be550a5f218614ed6a3",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_LATER_TURN_BUDGET_FREEZE.md",
-    "result": "Clean fixed checkout reproduced public scoring, 20 authored probes, 17 API and socket-denied CLI scenarios, and three prior budget replay suites. Explicitly named reports after mixed or intervening turns still leave the prior correction confirmable."
+    "actual_head": "0504fb285cf365a93786b8c3c0776371a4863471",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_NAMED_BUDGET_ATTRIBUTION.md",
+    "result": "Thirty-two authored cases found eleven missing and one mistaken installed binding. Latest actionable alone made six false links. A read-only unique-source resolver matched twelve edited sources and preserved twenty controls."
   }
 }
