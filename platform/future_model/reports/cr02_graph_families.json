@@ -1,0 +1,536 @@
+{
+  "development": {
+    "rows": [
+      {
+        "family": "library",
+        "text": "若侧门开放，如果馆员在岗，等候最多十分钟。",
+        "gold": [
+          [
+            [
+              0,
+              5
+            ],
+            [
+              6,
+              12
+            ]
+          ],
+          [
+            [
+              6,
+              12
+            ],
+            [
+              13,
+              20
+            ]
+          ]
+        ],
+        "native": [
+          [
+            [
+              6,
+              12
+            ],
+            [
+              13,
+              20
+            ]
+          ]
+        ],
+        "frozen_adjacent": [
+          [
+            [
+              0,
+              5
+            ],
+            [
+              6,
+              12
+            ]
+          ]
+        ],
+        "qualified_chain": [
+          [
+            [
+              0,
+              5
+            ],
+            [
+              6,
+              12
+            ]
+          ],
+          [
+            [
+              6,
+              12
+            ],
+            [
+              13,
+              20
+            ]
+          ]
+        ],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "dock",
+        "text": "如果水位下降，若吊机恢复，运输距离最多三公里。",
+        "gold": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              12
+            ]
+          ],
+          [
+            [
+              7,
+              12
+            ],
+            [
+              13,
+              22
+            ]
+          ]
+        ],
+        "native": [
+          [
+            [
+              7,
+              12
+            ],
+            [
+              13,
+              22
+            ]
+          ]
+        ],
+        "frozen_adjacent": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              12
+            ]
+          ]
+        ],
+        "qualified_chain": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              12
+            ]
+          ],
+          [
+            [
+              7,
+              12
+            ],
+            [
+              13,
+              22
+            ]
+          ]
+        ],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "clinic",
+        "text": "如果窗口开放，等待最多十分钟。若临时停诊，等待最多五分钟。",
+        "gold": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              14
+            ]
+          ],
+          [
+            [
+              15,
+              20
+            ],
+            [
+              21,
+              28
+            ]
+          ]
+        ],
+        "native": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              14
+            ]
+          ],
+          [
+            [
+              15,
+              20
+            ],
+            [
+              21,
+              28
+            ]
+          ]
+        ],
+        "frozen_adjacent": [],
+        "qualified_chain": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              14
+            ]
+          ],
+          [
+            [
+              15,
+              20
+            ],
+            [
+              21,
+              28
+            ]
+          ]
+        ],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "rehearsal",
+        "text": "如果两位都到场，单次时长最多四十分钟。",
+        "gold": [
+          [
+            [
+              0,
+              7
+            ],
+            [
+              8,
+              18
+            ]
+          ]
+        ],
+        "native": [
+          [
+            [
+              0,
+              7
+            ],
+            [
+              8,
+              18
+            ]
+          ]
+        ],
+        "frozen_adjacent": [],
+        "qualified_chain": [
+          [
+            [
+              0,
+              7
+            ],
+            [
+              8,
+              18
+            ]
+          ]
+        ],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "quote",
+        "text": "场务说如果下雨，步行最多十五分钟。",
+        "gold": [],
+        "native": [],
+        "frozen_adjacent": [],
+        "qualified_chain": [],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "cancelled",
+        "text": "如果台风登陆是之前的假设，步行最多十五分钟。",
+        "gold": [],
+        "native": [
+          [
+            [
+              0,
+              12
+            ],
+            [
+              13,
+              21
+            ]
+          ]
+        ],
+        "frozen_adjacent": [
+          [
+            [
+              0,
+              12
+            ],
+            [
+              13,
+              21
+            ]
+          ]
+        ],
+        "qualified_chain": [],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "interruption",
+        "text": "如果下雨，我先问一下，步行最多十五分钟。",
+        "gold": [],
+        "native": [
+          [
+            [
+              0,
+              4
+            ],
+            [
+              5,
+              10
+            ]
+          ],
+          [
+            [
+              0,
+              4
+            ],
+            [
+              11,
+              19
+            ]
+          ]
+        ],
+        "frozen_adjacent": [],
+        "qualified_chain": [],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "alternative",
+        "text": "如果下雨，若走侧门或乘车，步行最多十五分钟。",
+        "gold": [],
+        "native": [
+          [
+            [
+              5,
+              12
+            ],
+            [
+              13,
+              21
+            ]
+          ]
+        ],
+        "frozen_adjacent": [
+          [
+            [
+              0,
+              4
+            ],
+            [
+              5,
+              12
+            ]
+          ],
+          [
+            [
+              5,
+              12
+            ],
+            [
+              13,
+              21
+            ]
+          ]
+        ],
+        "qualified_chain": [],
+        "native_constraint_claims": []
+      }
+    ],
+    "metrics": {
+      "native": {
+        "expected": 7,
+        "matched": 5,
+        "extra": 4,
+        "exact": 3
+      },
+      "frozen_adjacent": {
+        "expected": 7,
+        "matched": 2,
+        "extra": 3,
+        "exact": 2
+      },
+      "qualified_chain": {
+        "expected": 7,
+        "matched": 7,
+        "extra": 0,
+        "exact": 8
+      }
+    }
+  },
+  "stress": {
+    "rows": [
+      {
+        "family": "conditional_suffix",
+        "text": "如果机器恢复，运输距离不能超过三公里。",
+        "gold": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              18
+            ]
+          ]
+        ],
+        "native": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              18
+            ]
+          ]
+        ],
+        "frozen_adjacent": [],
+        "qualified_chain": [],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "quoted_limit_suffix",
+        "text": "如果东门关闭，步行最多十五分钟只是广告文案。",
+        "gold": [],
+        "native": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              21
+            ]
+          ]
+        ],
+        "frozen_adjacent": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              21
+            ]
+          ]
+        ],
+        "qualified_chain": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              21
+            ]
+          ]
+        ],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "implicit_guard",
+        "text": "只要交接完成，等候最多十分钟。",
+        "gold": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              14
+            ]
+          ]
+        ],
+        "native": [
+          [
+            [
+              0,
+              6
+            ],
+            [
+              7,
+              14
+            ]
+          ]
+        ],
+        "frozen_adjacent": [],
+        "qualified_chain": [],
+        "native_constraint_claims": []
+      },
+      {
+        "family": "isolated_bound",
+        "text": "单次时长最多四十分钟。",
+        "gold": [],
+        "native": [],
+        "frozen_adjacent": [],
+        "qualified_chain": [],
+        "native_constraint_claims": [
+          "单次时长最多四十分钟"
+        ]
+      }
+    ],
+    "metrics": {
+      "native": {
+        "expected": 2,
+        "matched": 2,
+        "extra": 1,
+        "exact": 3
+      },
+      "frozen_adjacent": {
+        "expected": 2,
+        "matched": 0,
+        "extra": 1,
+        "exact": 1
+      },
+      "qualified_chain": {
+        "expected": 2,
+        "matched": 0,
+        "extra": 1,
+        "exact": 1
+      }
+    }
+  }
+}

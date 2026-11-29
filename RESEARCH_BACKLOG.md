@@ -9,7 +9,7 @@
 | ID | 优先级 | 工作与可核验出口 | 初始状态 |
 | --- | --- | --- | --- |
 | CR01 | P0 | 提升有效中文决策监督密度，核验公开来源、许可、哈希；建立多主体、事件、嵌套作用域、开放指代和困难负例；报告去重及按族隔离结果 | 进行中。已增加并核验 26 条虚构样例，待核验真实公开语料并补跨轮指代边。 [回执](platform/future_model/reports/CR01_SUPERVISION_CHECKPOINT.md) |
-| CR02 | P0 | 完整结构预测与语义图；比较原文跨度、关系边、嵌套及跨句绑定；以相同生成预算比较固定 v0.14/v0.15、简单基线和新算法 | 进行中。已测原生嵌套条件缺边和跨轮修订关系，跨族及约束解码对照待验。 [图边诊断](platform/future_model/reports/CR02_GRAPH_EDGES.md) [回执](platform/future_model/reports/CR01_SUPERVISION_CHECKPOINT.md) |
+| CR02 | P0 | 完整结构预测与语义图；比较原文跨度、关系边、嵌套及跨句绑定；以相同生成预算比较固定 v0.14/v0.15、简单基线和新算法 | 进行中。已测原生嵌套条件缺边和跨轮修订关系，跨族压力对照定位断言资格漏检与误连，待独立资格判别。 [跨族结果](platform/future_model/reports/CR02_GRAPH_FAMILIES.md) [图边诊断](platform/future_model/reports/CR02_GRAPH_EDGES.md) [回执](platform/future_model/reports/CR01_SUPERVISION_CHECKPOINT.md) |
 | CR03 | P0 | 在现有明确授权的云端轻量训练范围内，比较适合 CPU 的自研模型、分解/联合学习、特征消融和受控参数实验；保存学习曲线、退步及成本 | 进行中。已实测同量替换、扩充、迭代预算和逐字独立对照，待做更完整的跨簇与结构消融。 [回执](platform/future_model/reports/CR01_SUPERVISION_CHECKPOINT.md) |
 | CR04 | P0 | 定位 v0.15 原集退步、重叠抑制与真锚点损失、硬关系漏检；固定原公开评分器，单独评价修订识别、绑定、核对及重算全生命周期 | 进行中。已复跑公开评分、定位单位边界并量化融合权衡。公开修订已分层复放，确认前置义务与绑定缺口。待做目的地限定上限和跨模块复算。 [复算](platform/future_model/reports/CR04_FUSION_CHECKPOINT.md) |
 | CR05 | P0 | 混合认知的候选生成、约束、冲突和不确定性；保留正确覆盖、误拒绝和必要追问指标，可信宿主核验证据及执行授权 | 进行中。已验证目的地候选与身份合并误放行反例，待接入受控核对。 [研究回执](platform/future_model/reports/CR05_ROUTE_IDENTITY_CHECKPOINT.md) |
