@@ -45,7 +45,7 @@ CONTINUATION_CASES = (
 )
 
 
-def trace(hub, text, *, base=BASE):
+def trace(hub, text, *, base=BASE, include_spans=False):
     before = call(hub, "start", question=base)
     state = call(hub, "turn", before, text=text)
     previous = {item["id"] for item in before["claims"]}
@@ -68,6 +68,8 @@ def trace(hub, text, *, base=BASE):
         "analysis_status": (confirmed["analysis"] or {}).get("status"),
         "feasibility": (confirmed["analysis"] or {}).get("feasibility"),
     }
+    if include_spans:
+        result["obligation_spans"] = [item["span"] for item in turn["obligations"]]
     call(hub, "end", confirmed)
     return result
 
