@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: compare budget shortfall diagnostics for fixed-calendar repayment",
+    "next_task": "CR08: expose optional budget diagnostics for read-only fixed-calendar evaluation",
     "next_actions": [
-      "Replay existing budget sensitivity calculation on paid and completed task paths.",
-      "Check whether budget shortage is distinguishable from a calendar or prerequisite conflict."
+      "Reuse existing tracking budget diagnosis and preserve default read-only responses.",
+      "Verify shortfall, calendar conflict, and unknown payment cases through release dispatch."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "45adeda1797ee30dc2dee72ae2b27eb8386df533",
+    "actual_head": "4b550ad7fd89e4f17231d3978d79e519bb82ec18",
     "task_id": "CR08",
     "evidence": "platform/future_model/reports/CR08_PAYMENT_REVIEW_RESUME.md",
-    "result": "With the same reconciled 20 CNY repayment, partial refund leaves 21 CNY and no witness; full refund leaves 40 CNY and a fresh remaining-task witness."
+    "result": "Tracking diagnosis quantifies a 1400-minor-unit shortfall and separates it from a blocked calendar slot where added funds cannot help."
   }
 }

@@ -71,18 +71,31 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
     assert partial["status"] == "INFEASIBLE" and partial["witness"] is None
     assert partial["reconciled_task_payments"] == replacement and partial["budget_minor"] == 2100
     assert repayment["id"] in partial["applied_event_ids"]
-    renewed = call(hub, "record_cash_event", renewed, event={**refund, "amount": "20"},
-                   confirmed=True, corrects=refund["id"])
     try:
         call(hub, "resume_ledger_schedule", renewed, task_payments=replacement)
     except ValueError as exc:
         assert "已记录依据" in str(exc)
     else:
         raise AssertionError("Incremental continuation accepted changed payment identity")
-    preview = call(hub, "track_ledger_schedule", renewed, request=amended_plan)["analysis"]
-    assert preview["status"] == "NEEDS_CONFIRMATION" and "witness" not in preview
-    requalified = call(hub, "track_ledger_schedule", renewed, request=amended_plan,
-                       confirmed=True, proposal_sha256=preview["proposal_sha256"])["tracked_schedule"]
+
+    def confirm_plan(view, request):
+        preview = call(hub, "track_ledger_schedule", view, request=request)["analysis"]
+        assert preview["status"] == "NEEDS_CONFIRMATION" and "witness" not in preview
+        return call(hub, "track_ledger_schedule", view, request=request,
+                    confirmed=True, proposal_sha256=preview["proposal_sha256"])
+
+    renewed = confirm_plan(renewed, amended_plan)
+    shortage = renewed["tracked_schedule"]["analysis"]
+    assert shortage["status"] == "INFEASIBLE" and shortage["witness"] is None
+    assert shortage["reason"] == "INSUFFICIENT_BUDGET" and shortage["budget_adjustment_minor"] == 1400
+    occupied = confirm_plan(renewed, {**amended_plan, "fixed_slots": [1]})
+    conflict = occupied["tracked_schedule"]["analysis"]
+    assert conflict["status"] == "INFEASIBLE" and conflict["witness"] is None
+    assert conflict["budget_diagnosis"] == "CONFLICT_EVEN_WITH_BUDGET_RELAXED"
+    assert "budget_adjustment_minor" not in conflict
+    renewed = call(hub, "record_cash_event", occupied, event={**refund, "amount": "20"},
+                   confirmed=True, corrects=refund["id"], outside_tracked_schedule=True)
+    requalified = confirm_plan(renewed, amended_plan)["tracked_schedule"]
     assert requalified["analysis"]["reconciled_task_payments"] == replacement
     assert tracing_changed(second_view["tracked_schedule"], requalified)
     assert requalified["analysis"]["status"] == "FEASIBLE" and requalified["analysis"]["budget_minor"] == 4000
@@ -108,6 +121,8 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
             "exact_repayment": "FRESH_FULL_PLAN_CONFIRMATION",
             "matched_repayment_after_partial_refund": {"status": partial["status"], "budget_minor": partial["budget_minor"],
                                                         "reason": partial["reason"], "witness": partial["witness"]},
+            "tracking_shortfall_minor": shortage["budget_adjustment_minor"],
+            "occupied_calendar_slot": conflict["budget_diagnosis"],
             "matched_repayment_after_full_refund": {"status": "FEASIBLE", "budget_minor": 4000},
             "corrected_back": "FRESH_CONFIRMATION_FROM_DRAFT", "unclassified_expense": "CASH_SCOPE_REVIEW_REQUIRED"}
 
