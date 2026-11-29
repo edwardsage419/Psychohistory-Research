@@ -53,7 +53,7 @@ def estimate(rows, lexical):
 
     weight_rows = [(key, counts[key], hits[key]) for key in sorted(counts)]
     digest = sha256(json.dumps(weight_rows, ensure_ascii=False).encode()).hexdigest()
-    return predict, digest
+    return predict, digest, counts, hits
 
 
 def score(rows, kind, accept):
@@ -75,9 +75,26 @@ def grade(row):
     return 2 * row["exact"] / (row["proposed"] + row["gold"] or 1)
 
 
+def support_breakdown(rows, kind, counts, arms):
+    buckets = {}
+    for _, _, items in rows:
+        for item in items:
+            if item[0] != kind:
+                continue
+            support = counts[item[3:]]
+            group = "0" if support == 0 else "1-2" if support <= 2 else "3-9" if support <= 9 else "10+"
+            bucket = buckets.setdefault(group, Counter())
+            bucket.update(proposed=1, exact=item[1])
+            for name, (predict, threshold) in arms.items():
+                accepted = predict(item) >= threshold
+                bucket.update({f"{name}_accepted": accepted, f"{name}_exact": accepted and item[1]})
+    return buckets
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
+    parser.add_argument("--backoff", action="store_true")
     args = parser.parse_args()
     public = {name: (args.source / name).read_bytes() for name in HASHES}
     if {name: sha256(data).hexdigest() for name, data in public.items()} != HASHES:
@@ -94,16 +111,32 @@ def main():
             "all": score(development, kind, lambda _: True),
             "distance_3": score(development, kind, lambda row: row[2] <= 3),
         }
-    for name, lexical in (("geometry", False), ("lexical", True)):
-        predict, digest = estimate(fit, lexical)
+    geometry, geometry_digest, _, _ = estimate(fit, False)
+    lexical, lexical_digest, counts, hits = estimate(fit, True)
+    models = {"geometry": (geometry, geometry_digest), "lexical": (lexical, lexical_digest)}
+    if args.backoff:
+        def hard_backoff(proposal):
+            return lexical(proposal) if counts[proposal[3:]] >= 3 else geometry(proposal)
+
+        def shrink(proposal):
+            key = proposal[3:]
+            return (hits[key] + 10 * geometry(proposal)) / (counts[key] + 10)
+
+        models.update(hard_backoff=(hard_backoff, lexical_digest), shrink=(shrink, lexical_digest))
+    decisions = {kind: {} for kind in KINDS}
+    for name, (predict, digest) in models.items():
         for kind in KINDS:
             curve = [(cutoff, score(calibration, kind, lambda row: predict(row) >= cutoff))
                      for cutoff in THRESHOLDS]
             threshold, result = max(curve, key=lambda pair: (grade(pair[1]), pair[0]))
+            decisions[kind][name] = predict, threshold
             arms[kind][name] = {
                 "weights_sha256": digest, "threshold": threshold, "calibration": result,
                 "dev": score(development, kind, lambda row: predict(row) >= threshold),
             }
+    if args.backoff:
+        for kind in KINDS:
+            arms[kind]["lexical_support"] = support_breakdown(development, kind, counts, decisions[kind])
     print(json.dumps({"source": HASHES, "model": CHAR_HASH, "fit_sentences": len(fit),
                       "calibration_sentences": len(calibration), "development_sentences": len(development),
                       "development_text_overlap": len({row[0] for row in development}
