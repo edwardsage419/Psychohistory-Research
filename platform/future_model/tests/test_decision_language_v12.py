@@ -537,3 +537,37 @@ def test_budget_example_keeps_obligation_without_option_labels(text):
     assert result["semantic"]["obligations"]
     view = ConversationHub().start(text + "我该选「方案甲」，还是「方案乙」？", release=True)
     assert [option["label"] for option in view["options"]] == ["方案甲", "方案乙"]
+
+
+@pytest.mark.parametrize(("text", "reason", "condition", "reference"), [
+    ("我要求预算500元以内，或者提供接送。", "VERIFY_EXPRESSION", None, None),
+    ("小林说预算500元以内，或者提供接送。", "VERIFY_SUBJECT", None, "小林"),
+    ("如果场地远，预算500元以内，或者提供接送。", "VERIFY_CONDITION", "如果场地远", None),
+    ("小林说如果场地远，预算500元以内，或者提供接送。", "VERIFY_SUBJECT", "如果场地远", "小林"),
+])
+def test_prefixed_budget_alternative_cannot_confirm_one_branch(text, reason, condition, reference):
+    hub = ConversationHub()
+    view = hub.start("我该选「方案甲」，还是「方案乙」？方案甲费用为四百元。方案乙费用为七百元。", release=True)
+    view = hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+    assert not any(item["field"] == "cost_max" for item in view["claims"])
+    [obligation] = view["semantic"]["turns"][-1]["obligations"]
+    assert obligation["source"] == text[:-1] and obligation["reason"] == reason
+    assert obligation["condition"] == condition and obligation["reference"] == reference
+    span = obligation["span"]
+    assert text[span["start"]:span["end"]] == obligation["source"]
+    view = hub.confirm(view["session_id"], view["revision"], accept_context=True,
+                       claim_ids=[item["id"] for item in view["claims"] if item["status"] == "PROVISIONAL"],
+                       option_ids=[item["id"] for item in view["options"]], session_instance=view["session_instance"])
+    assert view["analysis"] is None
+
+
+def test_reported_budget_alternative_preserves_same_sentence_self_reset():
+    text = "小林说预算500元以内，或者提供接送，但我要求预算600元以内。"
+    view = ConversationHub().start(text, release=True)
+    bounds = [item["value"] for item in view["claims"] if item["field"] == "cost_max"]
+    assert bounds == ["600"]
+    obligations = view["semantic"]["turns"][-1]["obligations"]
+    assert [(item["source"], item["reason"]) for item in obligations] == [
+        ("小林说预算500元以内，或者提供接送", "VERIFY_SUBJECT"),
+        ("但我要求预算600元以内", "AWAITING_CONFIRMATION"),
+    ]

@@ -683,11 +683,17 @@ _MISSING_EVIDENCE = re.compile(
 )
 _CONDITIONAL_REFUSAL = re.compile(r"(?:我(?:就|也)?|(?:那|那么|则|就)我?)(?:不(?:去|选|签|做|干|买|租|上|报名|参加|接受|考虑|换)|拒绝)")
 _OPTION_EXAMPLE_SUFFIX = re.compile(r'(?:[」』”"]|[,，]\s*这)\s*只是举例$')
+_PERSONAL_BUDGET_REQUIREMENT = r"(?:我(?:本人|自己)?|本人)\s*要求\s*"
+_BUDGET_PERIOD = r"(?:(?:本|下|每|这)(?:周|月|季度|年)\s*)?"
 _BUDGET_ALTERNATIVE = re.compile(
-    r"^(?:(?:本|下|每|这)(?:周|月|季度|年)\s*)?预算[^，,]*?(?:以内|以下)"
+    rf"(?:(?:但(?:是)?|而|不过)?\s*{_PERSONAL_BUDGET_REQUIREMENT}"
+    r"|(?P<actor>[\u4e00-\u9fff]{1,8}?)\s*(?:说|称|表示)\s*)?"
+    r"(?:(?P<condition>(?:如果|假如|若|要是)[^，,]{1,32})[,，]\s*)?"
+    rf"{_BUDGET_PERIOD}预算[^，,]*?(?:以内|以下)"
     r"\s*(?:[,，]\s*(?:或者|或(?!者|许|然))[^，,。！？!?]+"
-    r"|[,，]?\s*或(?:者)?[^。！？!?]+才考虑)$"
+    r"|[,，]?\s*或(?:者)?[^。！？!?]+才考虑)"
 )
+_BUDGET_REPORT_RESET = re.compile(rf"(?:但(?:是)?|而|不过)\s*{_PERSONAL_BUDGET_REQUIREMENT}{_BUDGET_PERIOD}预算")
 _UNSUPPORTED_LOGIC = re.compile(r"或者|要么|二者择一|至少一项|两者之一|但(?:我(?:只|还|又)|是)|除非|否则")
 _DURATION_BOUNDARY = re.compile(rf"{_COUNT}\s*(?:天|周|个月|月|小时)\s*内")
 _LEXICAL_DATE = re.compile(
@@ -1238,6 +1244,22 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
                        repair=repair)]
 
 
+def _budget_sentence_spans(text: str):
+    """Split a reported alternative from a following explicit personal budget."""
+    for sentence, start in _parts(text, _SENTENCE_ENDS):
+        for clause, offset in _parts(sentence, ",，"):
+            if offset == 0 or not _BUDGET_REPORT_RESET.match(clause):
+                continue
+            head = sentence[:offset].rstrip()[:-1].rstrip()
+            report = _BUDGET_ALTERNATIVE.fullmatch(head)
+            if report and report["actor"]:
+                yield head, start
+                yield sentence[offset:], start + offset
+                break
+        else:
+            yield sentence, start
+
+
 def interpret(text: str, focus: str | None = None, *, known_options: Iterable[str] = (), compose=False) -> dict:
     """Extract exact-source candidates. The conversation layer confirms or rejects them."""
     from .decision_cognition import METRICS, VERSION, compose_clause, other_attribution, adjacent_qualifiers
@@ -1249,9 +1271,10 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     nested_guard_candidates = []
     field, _, focus_subject = (focus or "").partition(":")
     focus_subject = focus_subject.strip()
-    sentence_spans = list(_parts(text, _SENTENCE_ENDS))
+    sentence_spans = list(_budget_sentence_spans(text) if compose else _parts(text, _SENTENCE_ENDS))
     sentences = [sentence for sentence, _ in sentence_spans]
-    budget_alternatives = {sentence for sentence in sentences if compose and _BUDGET_ALTERNATIVE.search(sentence)}
+    budget_alternatives = {sentence: match for sentence in sentences
+                           if compose and (match := _BUDGET_ALTERNATIVE.fullmatch(sentence))}
     options = _options([(sentence, start) for sentence, start in sentence_spans
                         if sentence not in budget_alternatives
                         and not (compose and _OPTION_EXAMPLE_SUFFIX.search(sentence))
@@ -1269,9 +1292,20 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     references = []
     previous_seen = False
     for sentence_index, (sentence, start) in enumerate(sentence_spans):
-        if sentence in budget_alternatives:
+        if alternative := budget_alternatives.get(sentence):
+            actor, condition = alternative.group("actor", "condition")
+            reason = "VERIFY_EXPRESSION"
+            if actor:
+                reason = "VERIFY_SUBJECT"
+                relations.append({
+                    "kind": "attribution", "authority": "NONE", "applicability": "UNKNOWN",
+                    "actor": source_anchor(actor, start + alternative.start("actor"), raw_sha256),
+                    "target": source_anchor(sentence, start, raw_sha256),
+                })
+            elif condition:
+                reason = "VERIFY_CONDITION"
             obligations.append(occurrence(sentence, start, field="constraint", subject="", hard=True,
-                                          reason="VERIFY_EXPRESSION"))
+                                          condition=condition, reason=reason, reference=actor))
             continue
         inquiry = compose and text[start + len(sentence):].lstrip().startswith(("？", "?"))
         sentence_claims = []
