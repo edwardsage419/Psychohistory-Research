@@ -21,11 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR09",
-    "next_task": "CR09: compare reflected fee eligibility across cash balance bases",
+    "next_task": "CR09: distinguish fee matching from cash inclusion in the policy receipt",
     "next_actions": [
-      "Replay fee coverage with a replayed, pre-opening, and reported-balance payment.",
-      "Contrast conditional policy and tracked schedules for refund and source-binding treatment.",
-      "Separate evidence counts and applicability from formal admission."
+      "Identify per-fee evidence for matching and cash replay independently.",
+      "Verify the receipt on historical and reported balance examples without changing established eligibility."
     ],
     "stop_reason": null
   },
@@ -107,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "109aff646dc61eae47735b0f94bab4c7e442f17e",
+    "actual_head": "eca72ec7f1bc11fb1e8b67cb3fe60817db4792d7",
     "task_id": "CR09",
-    "evidence": "platform/future_model/reports/CR09_POLICY_CASH_BASIS.md",
-    "result": "Policy receipts distinguish applied actual cash movements, unreplayed actuals, and estimates under a declared opening or reported balance basis."
+    "evidence": "platform/future_model/reports/CR09_REFLECTED_PAYMENTS.md",
+    "result": "Five equal-balance cases isolate the schedule-only replay requirement for linked payments. Both consumers abstain after positive partial refund or amount mismatch."
   }
 }
