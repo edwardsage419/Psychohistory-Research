@@ -716,6 +716,7 @@ _COUNT_PER_CYCLE = re.compile(
     rf"(?=[^，,。；;]{{0,24}}(?:{_UPPER}|{_LOWER}|允许|仅|只|限)[^，,。；;]{{0,16}}{_COUNT}\s*(?:次|回))"
 )
 _GUARD_OPENERS = re.compile(rf"前提是|如果说|如果|假如|假设|除非|若是|只要|一旦|万一|要是|只有|若|{_SHORT_GUARD}")
+_NESTED_GUARD = re.compile(r"(?:如果|若)(?!.*(?:或|只是|假设|说|否则))[^，,：:？！!?]+")
 _GUARD_CONTINUATIONS = ("并且", "而且", "同时", "或者", "且", "或", "并")
 _BRANCH_MARKER = re.compile(r"(?<![本刚曾已现早也])(?:那么|我(?:就|才|则)|就(?=不|只|得|可|必|要|能|取消)|则|才(?=会|能|可|肯))")
 _SCOPE_ONLY = re.compile(r"仅(?:适用|用于)(?:于)?(?P<scope>.+)$")
@@ -1187,6 +1188,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     raw_sha256 = sha256(text.encode("utf-8")).hexdigest()
     quantities = _lexical_candidates(text, raw_sha256, compose=compose)
     frames = []
+    nested_guard_candidates = []
     field, _, focus_subject = (focus or "").partition(":")
     focus_subject = focus_subject.strip()
     sentence_spans = list(_parts(text, _SENTENCE_ENDS))
@@ -1217,6 +1219,14 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         clause_spans = list(_parts(sentence, ",，"))
         clauses = [clause for clause, _ in clause_spans]
         condition_links = dict(_condition_relations(sentence, start, clause_spans, raw_sha256))
+        if compose and len(clauses) == 3 and all(_NESTED_GUARD.fullmatch(clause) for clause in clauses[:2]):
+            link = condition_links.get(2)
+            if link and link["guard"]["span"]["start"] == start + clause_spans[1][1] and link["guard"]["source"] == clauses[1]:
+                nested_guard_candidates.append({
+                    "outer": source_anchor(clauses[0], start + clause_spans[0][1], raw_sha256),
+                    "inner": link["guard"],
+                    "authority": "NONE",
+                })
         if compose:
             for link in condition_links.values():
                 if link["guard"]["source"].startswith("除非") and re.match(r"(?:我|本人)?才", link["target"]["source"]):
@@ -1422,6 +1432,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     semantic = {"version": VERSION if compose else SEMANTIC_VERSION,
                 "coverage": "COMPOSITIONAL_FRAMES" if compose else "BOUNDED_RULES", "outside": True,
                 **({"frames": frames[:96]} if compose else {}),
+                **({"nested_guard_candidates": nested_guard_candidates[:96]} if nested_guard_candidates else {}),
                 "span_encoding": "unicode_code_points", "raw_sha256": raw_sha256,
                 "candidates": quantities,
                 "claim_candidates": claim_candidates[:96],

@@ -159,3 +159,28 @@ def test_disjunctive_budget_stays_in_one_unresolved_scope(text):
     [item] = state["semantic"]["turns"][-1]["obligations"]
     assert item["source"] == text[:-1] and item["reason"] == "VERIFY_EXPRESSION"
     assert state["analysis"] is None
+
+
+def test_nested_guard_retains_outer_endpoint_without_authority():
+    text = "如果下雨，若车站开放，步行最多十五分钟。"
+    view = ConversationHub().start(text, release=True)
+    semantic = view["semantic"]["turns"][-1]
+    [context] = semantic["nested_guard_candidates"]
+    assert context["authority"] == "NONE"
+    for name, expected in (("outer", "如果下雨"), ("inner", "若车站开放")):
+        anchor = context[name]
+        span = anchor["span"]
+        assert text[span["start"]:span["end"]] == anchor["source"] == expected
+    [active] = [item for item in semantic["relations"] if item["kind"] == "condition"]
+    assert active["guard"] == context["inner"]
+    assert not view["claims"] and view["analysis"] is None
+
+
+@pytest.mark.parametrize("text", [
+    "如果下雨。若车站开放，步行最多十五分钟。",
+    "如果下雨，若走侧门或乘车，步行最多十五分钟。",
+    "店主说如果下雨，若车站开放，步行最多十五分钟。",
+])
+def test_nested_guard_candidate_has_bounded_scope(text):
+    view = ConversationHub().start(text, release=True)
+    assert not view["semantic"]["turns"][-1].get("nested_guard_candidates")
