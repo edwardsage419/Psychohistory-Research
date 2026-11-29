@@ -19,7 +19,7 @@
 | CR09 | P1 | 自主知识关联、方法适用性、模型调度和可复算科学计算；优先复用近期研究，不重复五轨的独立研究 | 进行中。已验证 C028 来源核对转换，结构化排程回执已标识固定候选，已复算显式双层条件的策略适用边界，开放任务方法调度待验。 [策略边界](platform/future_model/reports/CR09_NESTED_POLICY.md) [排程方法](platform/future_model/reports/CR09_CALENDAR_METHOD.md) [回执](platform/future_model/reports/CR10_FEEDBACK_METHODS.md) |
 | CR10 | P1 | 语义纠错、结果反馈、版本比较和回退；私人记录不进入云端训练，独立留出不参与开发 | 进行中。已核验更正、撤回与备份预检，已验证反馈按行动版本归属和合成回顾资格，已验证策略同范围恢复后的修订回执，真实结果纠错待验证。 [回执复放](platform/future_model/reports/CR10_POLICY_RECEIPTS.md) [回执](platform/future_model/reports/CR07_SNAPSHOT_LIFECYCLE.md) |
 | CR11 | P2 | Mac/iPhone 共享离线运行、模型格式和资源测量；真实可执行环境中验证，不以模拟器或 JS 回归冒充 Apple 真机 | 进行中。Linux 标准库入口及资源已测，Apple 构建和真机待验。 [证据](platform/future_model/reports/CR12_FROZEN_CANDIDATES.md) |
-| CR12 | P1 | 准备固定候选的独立竞争评价接口及冻结摘要；由独立验收轨持有未见数据，研发方不得读取或调参 | 独立验收待定。已固定候选、入口和开发参照，等待独立保管轨。 [冻结摘要](platform/future_model/reports/CR12_FROZEN_CANDIDATES.md) |
+| CR12 | P1 | 准备固定候选的独立竞争评价接口及冻结摘要；由独立验收轨持有未见数据，研发方不得读取或调参 | 独立验收待定。已冻结后续候选代码和权重并复跑开发回归，等待独立保管轨。 [持续候选](platform/future_model/reports/CR12_CONTINUOUS_CANDIDATE.md) [冻结摘要](platform/future_model/reports/CR12_FROZEN_CANDIDATES.md) |
 
 ## 更新规则
 

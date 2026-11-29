@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze the post-v0.15 continuous candidate and audit remaining release gates",
+    "active_task": "CR04",
+    "next_task": "CR04 / CR07: close destination-qualified antecedent and event revision gaps",
     "next_actions": [
-      "Pin latest implementation files and fixed public scorer output.",
-      "Verify candidate contracts and compare supported development regressions.",
-      "Identify remaining independently governed acceptance gates without reading held-out data."
+      "Use the frozen continuous candidate as a comparison point while preserving its identities.",
+      "Return to the fixed public revision gap, focusing on explicit event and destination identity.",
+      "Keep independent assessment and Apple hardware gates pending rather than substituting development tests."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "9c7e5fa04f09713eccf05e51d65ab54dc4033d4b",
-    "task_id": "CR10/CR09",
-    "evidence": "platform/future_model/reports/CR10_POLICY_RECEIPTS.md",
-    "result": "Native policy scope restored the same frontier but issued new inner and outer digests and rejected both preceding revisions. 14 targeted tests passed."
+    "actual_head": "a95a6ea79ccd43bcef0f7348e8f3216db2a27292",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_CONTINUOUS_CANDIDATE.md",
+    "result": "958 dev tests and 11 subtests passed; fixed public summary unchanged, including 0/10 revision links. Authenticated API/offline CLI and Web build reproduced."
   }
 }
