@@ -209,7 +209,7 @@ def _validate_exported_record(record):
     fields = {'option_id', 'observation', 'kind', 'observed_at', 'recorded_at'}
     superseded = set()
     for index, review in enumerate(reviews, 1):
-        if not isinstance(review, dict) or not fields <= set(review) <= fields | {'hindsight', 'adopted_preferences', 'supersedes_review'}:
+        if not isinstance(review, dict) or not fields <= set(review) <= fields | {'hindsight', 'adopted_preferences', 'supersedes_review', 'withdrawn_at'}:
             raise ValueError('The export contains an invalid observation')
         if review['option_id'] != chosen or review['kind'] not in ('real', 'synthetic') or (
             not isinstance(review['observation'], str) or not review['observation'].strip()
@@ -219,8 +219,12 @@ def _validate_exported_record(record):
             prior = review['supersedes_review']
             if type(prior) is not int or not 1 <= prior < index or prior in superseded or reviews[prior - 1]['kind'] != review['kind']:
                 raise ValueError('The export contains invalid review lineage')
+            if 'withdrawn_at' in reviews[prior - 1]:
+                raise ValueError('The export contains a correction of a withdrawn review')
             superseded.add(prior)
         _event_times(review['observed_at'], action['occurred_at'], _time(review['recorded_at']))
+        if 'withdrawn_at' in review and _time(review['withdrawn_at']) < _time(review['recorded_at']):
+            raise ValueError('The export contains invalid withdrawal timing')
         if 'hindsight' in review and Hindsight.model_validate(review['hindsight']).model_dump(mode='json') != review['hindsight']:
             raise ValueError('The export contains an invalid hindsight entry')
         if 'adopted_preferences' in review:
@@ -695,7 +699,7 @@ class DecisionRecords:
                 action = None
             history = record['reviews'] if action is not None else []
             superseded = _superseded_reviews(history)
-            reviews = [review for index, review in enumerate(history, 1) if index not in superseded]
+            reviews = [review for index, review in enumerate(history, 1) if index not in superseded and 'withdrawn_at' not in review]
             outcomes = {option: 'UNOBSERVED' for option in _options(snapshot['state'])}
             if action is not None:
                 outcomes[action['option_id']] = ('USER_REPORTED' if any(review['kind'] == 'real' for review in reviews)
@@ -704,7 +708,7 @@ class DecisionRecords:
                 'status': 'REPLAYED', 'decision_id': decision_id, 'revision': revision,
                 'original_prediction': original, 'replayed_prediction': replayed, 'matches_original': original == replayed,
                 'actual_action': action, 'reviews': reviews, 'outcome_coverage': outcomes, 'training': 'DISABLED',
-                **({'review_history': history} if superseded else {}),
+                **({'review_history': history} if len(reviews) != len(history) else {}),
             }
 
     def action(self, epoch, decision_id, option_id, occurred_at, revision, *, allow_v05=True):
@@ -772,11 +776,31 @@ class DecisionRecords:
             for existing in record['reviews']:
                 if all(existing.get(field) == review.get(field) for field in dedup):
                     return existing
-            if correction is not None and target in _superseded_reviews(record['reviews']):
+            if correction is not None and (
+                target in _superseded_reviews(record['reviews']) or 'withdrawn_at' in record['reviews'][target - 1]
+            ):
                 raise ValueError('Select a current review to correct')
             record['reviews'].append(review)
             self._write_record(db, record)
             return review
+
+    def withdraw_review(self, epoch, decision_id, *, review_index, action_revision, confirmed):
+        if confirmed is not True:
+            raise PermissionError('Explicit confirmation is required to withdraw a review')
+        with self._authorized(epoch, write=True) as (db, _):
+            record = self._get_record(db, decision_id, write=True)
+            action, reviews = record['action'], record['reviews']
+            if (action is None or type(action_revision) is not int or action_revision != action['revision']
+                    or type(review_index) is not int or not 1 <= review_index <= len(reviews)):
+                raise ValueError('Select a review from the actual action revision')
+            review = reviews[review_index - 1]
+            if review_index in _superseded_reviews(reviews):
+                raise ValueError('Select a current review to withdraw')
+            if 'withdrawn_at' not in review:
+                review['withdrawn_at'] = datetime.now(UTC).isoformat()
+                self._write_record(db, record)
+            return {'review_index': review_index, 'action_revision': action_revision,
+                    'withdrawn_at': review['withdrawn_at']}
 
     def preferences(self, epoch):
         with self._authorized(epoch) as (db, _):
@@ -794,7 +818,7 @@ class DecisionRecords:
             if preferences is None:
                 raise ValueError('The selected review has no current preference statement')
             if 'adopted_preferences' not in review:
-                if review_index in _superseded_reviews(record['reviews']):
+                if review_index in _superseded_reviews(record['reviews']) or 'withdrawn_at' in review:
                     raise ValueError('Select a current review to adopt preferences')
                 review['adopted_preferences'] = {
                     'version_id': uuid4().hex, 'adopted_at': datetime.now(UTC).isoformat(),

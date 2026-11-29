@@ -104,3 +104,9 @@ def test_explicit_review_correction_preserves_original_record(tmp_path):
                                              "review_index": 1, "action_revision": 1, "confirmed": True})
         assert corrected["supersedes_review"] == 1
         assert post("/record", key)["reviews"] == [original, corrected]
+        request = {**key, "review_index": 2, "action_revision": 1, "confirmed": True}
+        receipt = post("/review/withdraw", request)
+        assert post("/review/withdraw", request) == receipt
+        record = post("/record", key)
+        assert record["reviews"] == [original, {**corrected, "withdrawn_at": receipt["withdrawn_at"]}]
+        assert record["action"]["revision"] == 1

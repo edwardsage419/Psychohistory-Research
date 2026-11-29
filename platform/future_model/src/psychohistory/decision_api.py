@@ -53,6 +53,12 @@ class CorrectReviewInput(ReviewInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class WithdrawReviewInput(RecordInput):
+    review_index: int = Field(ge=1, strict=True)
+    action_revision: int = Field(ge=1, le=1_000_000, strict=True)
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class RestoreInput(Epoch):
     backup: dict
     confirm: bool = Field(default=False, strict=True)
@@ -142,6 +148,11 @@ def router(root, *, advanced=False, invalidate=None, invalidate_record=None):
             return records.correct_review(data.epoch, data.decision_id, data.observation, data.observed_at,
                                           data.kind, review_index=data.review_index,
                                           action_revision=data.action_revision, confirmed=data.confirmed)
+
+        @routes.post("/review/withdraw")
+        def withdraw_review(data: WithdrawReviewInput):
+            return records.withdraw_review(data.epoch, data.decision_id, review_index=data.review_index,
+                                           action_revision=data.action_revision, confirmed=data.confirmed)
 
     @routes.post("/export")
     def export(data: Epoch):

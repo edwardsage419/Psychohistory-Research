@@ -74,18 +74,27 @@ def feedback(root):
     assert store.resource_replay(epoch, identity, revision=1)["reviews"] == []
     assert not store.restore(epoch, before_correction)["eligible"]
 
+    before_withdrawal = store.export(epoch)
+    for index in (3, 4):
+        receipt = store.withdraw_review(epoch, identity, review_index=index, action_revision=2, confirmed=True)
+        assert store.withdraw_review(epoch, identity, review_index=index, action_revision=2, confirmed=True) == receipt
+    withdrawn = store.resource_replay(epoch, identity, revision=2)
+    assert withdrawn["outcome_coverage"] == {"a": "NO_REAL_REVIEW", "b": "UNOBSERVED"}
+    assert [item["kind"] for item in withdrawn["reviews"]] == ["synthetic"]
+    assert len(withdrawn["review_history"]) == 4 and withdrawn["actual_action"] == combined["actual_action"]
+    assert not store.restore(epoch, before_withdrawal)["eligible"]
     current = store.export(epoch)
     (store.root / "records.sqlite3").unlink()
     assert store.restore(epoch, current)["eligible"]
     assert store.restore(epoch, current, confirm=True)["decision_count"] == 1
     recovered = store.resource_replay(epoch, identity, revision=2)
-    assert recovered == combined
+    assert recovered == withdrawn
     assert store.get(epoch, identity)["snapshots"][-1]["analysis_status"] == "RECOMPUTE_REQUIRED"
     store.delete(epoch, identity)
     assert not store.restore(epoch, current)["eligible"]
     return {"synthetic_only": synthetic_only, "mixed": mixed, "previous": previous,
             "correction_appended": True, "explicit_correction_kept_original_in_history": True,
-            "prior_export": "REFUSED", "export_after_record_deletion": "REFUSED"}
+            "withdrawn_outcomes": withdrawn["outcome_coverage"], "prior_export": "REFUSED", "export_after_record_deletion": "REFUSED"}
 
 
 def methods(root):
