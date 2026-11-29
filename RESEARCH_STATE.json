@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: audit phase proposal dismissal boundaries and client discoverability",
+    "next_task": "CR04: expose explicit phase candidate dismissal in local web conversation",
     "next_actions": [
-      "Verify repeated text and candidate identities across source revisions.",
-      "Check whether native clients expose a safe candidate-specific dismissal flow."
+      "Reuse current session bindings and display exact source text for the eligible candidate.",
+      "Verify the action and refresh using the existing local web test flow."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "37a5112034ff6e222e7ef5f1f8b0f76e73d58a6f",
+    "actual_head": "73cd51278661bf5b4c83fe34ed9e5dd475008faf",
     "task_id": "CR04",
     "evidence": "platform/future_model/reports/CR04_BUDGET_SCOPE.md",
-    "result": "Explicit release dismissal clears one unresolved budget stage candidate, preserves the active scope and unrelated nested obligation, and is recorded in saved analysis."
+    "result": "Identical stage wording in separate revisions needs separate dismissals and current context confirmation. Swift and React do not expose candidate-specific dismissal."
   }
 }

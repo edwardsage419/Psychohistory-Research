@@ -72,6 +72,33 @@ def combined(hub, *, independent=False):
             "candidate_is_ledger_claim": False, "claim_dismissal": "REJECTED", "claim_withdrawal": "REJECTED"}
 
 
+def repeated(hub):
+    view, _, scope = prepare(hub, FACTS)
+    source = "预算这项底线只用于正式上线，内部试运行不适用。"
+    candidates = []
+    for _ in range(2):
+        view = call(hub, "turn", view, text=source)
+        turn = view["semantic"]["turns"][-1]
+        [candidate] = turn["scope_narrowing_candidates"]
+        candidates.append((candidate["id"], turn["raw_turn"]["revision"]))
+    (first, first_revision), (second, second_revision) = candidates
+    assert first != second and first_revision != second_revision
+    view = phase(hub, view, scope, "正式交付")
+    view = call(hub, "dismiss_scope_narrowing", view, candidate_id=first, confirmed=True)
+    assert view["analysis"] is None
+    assert view["semantic"]["dismissed_scope_candidates"] == {first: first_revision}
+    assert any(blocker["source"] in source for blocker in view["semantic"]["blocking_obligations"])
+    view = call(hub, "dismiss_scope_narrowing", view, candidate_id=second, confirmed=True)
+    assert view["semantic"]["blocking_obligations"] == []
+    assert view["analysis"] is None and not view["state"]["confirmed"]
+    view = call(hub, "confirm", view, accept_context=True)
+    assert statuses(view) == ["ACCEPT", "REJECT"]
+    assert view["semantic"]["dismissed_scope_candidates"] == {first: first_revision, second: second_revision}
+    assert active_scope(view) == scope
+    return {"distinct_revisions": True, "after_one": "BLOCKED", "after_both": "CONTEXT_CONFIRMATION_REQUIRED",
+            "after_context_confirmation": statuses(view)}
+
+
 def run(hub):
     view, original, scope = prepare(hub, FACTS)
     view = call(hub, "turn", view, text="预算这项底线只用于正式上线，内部试运行不适用。")
@@ -98,7 +125,8 @@ def run(hub):
     assert blocked["analysis"] is None and active_scope(blocked) == scope
     return {"second_phase_scope": "REJECTED", "competing_budget": "REJECTED",
             "after_competitor_withdrawal": recovered, "disconnected_chain": "REJECTED",
-            "old_phase_after_disconnected_rebind": "BLOCKED", "combined": combined(hub), "independent_blocker_preserved": combined(hub, independent=True)}
+            "old_phase_after_disconnected_rebind": "BLOCKED", "combined": combined(hub), "independent_blocker_preserved": combined(hub, independent=True),
+            "repeated": repeated(hub)}
 
 
 if __name__ == "__main__":
