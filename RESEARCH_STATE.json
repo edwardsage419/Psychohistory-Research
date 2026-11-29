@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR01",
-    "next_task": "CR01 / CR03: qualify source spans and benchmark bounded slot transfer",
+    "next_task": "CR01 / CR02: qualify range and approximate financial expressions",
     "next_actions": [
-      "Convert normalized hits into uniquely grounded original spans with conservative exclusions.",
-      "Keep exact cross-split overlaps and dialogue groups separated, and avoid private or identifier fields.",
-      "Evaluate slot supervision separately from relation and assertion skills before training candidates."
+      "Audit financial slot values for exact ranges, approximation, and comparator evidence.",
+      "Keep strict scalar duration as a saturated control and compare unsupported relations separately.",
+      "Train only after qualified incremental supervision is measured."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "c49a871024651515cab791314f4ac101cf336b4f",
+    "actual_head": "86947b4cf3163b4cc4418a2f8c8914b4cafeb4b3",
     "task_id": "CR01",
-    "evidence": "platform/future_model/reports/CR01_CROSSWOZ_SOURCE.md",
-    "result": "Checked pinned CrossWOZ train/validation and Apache license bytes. Zero identical transcripts and 349 identical normalized user texts across splits. No training."
+    "evidence": "platform/future_model/reports/CR01_CROSSWOZ_SPANS.md",
+    "result": "1,014 unique grounded train spans; v0.15 found 114/114 strict duration validation spans. No qualified validation money scalar."
   }
 }

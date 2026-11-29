@@ -1,0 +1,55 @@
+{
+  "fixed_model_sha256": "d9be4da83b893b1c6a2006bc6bb769c3549c013e2fe3f65fa0f3cdd657141fd5",
+  "shared_user_texts_excluded": 349,
+  "train": {
+    "dialogue_groups": 967,
+    "slots": {
+      "人均消费": {
+        "annotations": 3205,
+        "excluded_shared_text": 4,
+        "grounded_annotations": 1,
+        "deduplicated_spans": 1
+      },
+      "价格": {
+        "annotations": 2149,
+        "excluded_shared_text": 1
+      },
+      "游玩时间": {
+        "annotations": 3187,
+        "grounded_annotations": 1012,
+        "deduplicated_spans": 1011,
+        "excluded_shared_text": 4
+      },
+      "门票": {
+        "annotations": 3158,
+        "grounded_annotations": 2,
+        "deduplicated_spans": 2,
+        "excluded_shared_text": 6
+      }
+    }
+  },
+  "public_validation": {
+    "dialogue_groups": 110,
+    "slots": {
+      "人均消费": {
+        "annotations": 322,
+        "excluded_shared_text": 4
+      },
+      "价格": {
+        "annotations": 224,
+        "excluded_shared_text": 1
+      },
+      "游玩时间": {
+        "annotations": 329,
+        "grounded_annotations": 114,
+        "deduplicated_spans": 114,
+        "v15_exact_span": 114,
+        "excluded_shared_text": 3
+      },
+      "门票": {
+        "annotations": 314,
+        "excluded_shared_text": 6
+      }
+    }
+  }
+}
