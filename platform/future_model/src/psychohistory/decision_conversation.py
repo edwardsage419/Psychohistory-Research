@@ -40,6 +40,7 @@ from .decision_resources import (
 from .decision_semantics import SEMANTIC_VERSION, blocking_obligations
 from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
+from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
 from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
@@ -487,6 +488,9 @@ class ConversationHub:
                 previous_text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
                 previous = previous_text, row.semantic_turns[-1]["raw_turn"]
             turn.update(refund_semantics(text, turn["raw_turn"], previous=previous))
+        if row.release and "插座" in text:
+            previous_turn = row.semantic_turns[-1] if row.semantic_turns else None
+            turn.update(outlet_count_semantics(raw_text, turn, previous=previous_turn))
         prior_claims = public_claims(row) if row.release else []
         if row.release and row.semantic_turns:
             report = mixed_report.report if mixed_report else budget_report(text, turn["raw_sha256"])

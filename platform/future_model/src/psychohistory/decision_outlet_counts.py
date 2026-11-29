@@ -1,0 +1,172 @@
+"""Source-grounded outlet observations with no authority to confirm a claim."""
+
+from decimal import Decimal
+import re
+
+from .decision_language import _COUNT, _GUARD_OPENERS, _SENTENCE_ENDS, _SUFFIX_GUARD, _parts, _qualified_number
+from .decision_semantics import REPORTING_CUES, external_attribution, source_anchor
+
+
+_LOCATION = r"家里|厨房|办公室|客厅|书房|前台"
+_FREE = r"空闲插座|可用插座|空插座"
+_TOTAL = r"插座总数|插座总量"
+_COUNT_LABEL = re.compile(
+    rf"(?:(?P<location>{_LOCATION})的?)?(?P<metric>(?:{_FREE})(?:数量|数)|{_TOTAL}|插座数量)"
+    rf"(?P<cue>刚核实是|刚核实为|改为|改成|为|是)\s*(?P<number>{_COUNT})个"
+)
+_OBSERVATION = re.compile(
+    rf"(?P<location>{_LOCATION})?(?P<quantifier>一共有|一共|只有|有)\s*(?P<number>{_COUNT})个"
+    rf"(?P<metric>{_FREE}|插座)"
+)
+_REPORT = re.compile(r"^(?:(?:物业|店员|小林|客服|经理)(?:说|称|表示)|(?:据说|据称|听说))")
+_POSTPOSED_REPORT = re.compile(
+    rf"(?:这是|这话是|这条插座(?:数量)?更正是)\s*(?P<speaker>[\u4e00-\u9fff]{{1,8}}?)"
+    rf"\s*(?:{'|'.join(sorted(REPORTING_CUES))})的"
+)
+_SELF_SPEAKERS = {"我", "本人", "我本人", "我自己"}
+_NOTICE = re.compile(r"(?:之前那个数字|之前的(?P<old>.+)|原来那个数字)(?:不准|有误)")
+_NOTICE_VALUE = re.compile(rf"(?P<number>{_COUNT})个")
+_NEIGHBOR = re.compile(r"[ \t]*[，,][ \t]*")
+
+
+def _reported(clause):
+    if _REPORT.match(clause):
+        return True
+    attribution = external_attribution(clause)
+    return attribution is not None and attribution.start() == 0 and attribution["cue"] in REPORTING_CUES
+
+
+def _postposed_report(clause):
+    match = _POSTPOSED_REPORT.fullmatch(clause)
+    return match is not None and match["speaker"] not in _SELF_SPEAKERS
+
+
+def _standalone_only_count(sentence):
+    return sentence.startswith("只有") and _OBSERVATION.fullmatch(sentence) is not None
+
+
+def _asserted_sources(text, digest):
+    spans, notices = {}, []
+    preceding_dependency = False
+    sentences = list(_parts(text, _SENTENCE_ENDS, protect_groups=True))
+    for index, (sentence, start) in enumerate(sentences):
+        next_delimiter = text[start + len(sentence):].lstrip(" \t\r")[:1]
+        clauses = list(_parts(sentence, "，,", protect_groups=True))
+        only_count = _standalone_only_count(sentence)
+        guarded = not only_count and any(_GUARD_OPENERS.match(clause) or _SUFFIX_GUARD.fullmatch(clause)
+                                         for clause, _ in clauses)
+        next_sentence = sentences[index + 1][0] if index + 1 < len(sentences) else ""
+        dependent = (preceding_dependency or guarded or next_delimiter in {"？", "?"}
+                     or _SUFFIX_GUARD.fullmatch(next_sentence) or _postposed_report(next_sentence)
+                     or any(_postposed_report(clause) for clause, _ in clauses)
+                     or only_count and re.match(r"才|方可|方能", next_sentence))
+        for clause, offset in clauses:
+            dependent = dependent or _reported(clause)
+            if dependent:
+                continue
+            position = start + offset
+            spans[(position, position + len(clause))] = only_count
+            if match := _NOTICE.fullmatch(clause):
+                notices.append((source_anchor(clause, position, digest), match["old"]))
+        preceding_dependency = (len(clauses) == 1 and next_delimiter in {"；", ";", "\n"}
+                                and bool(guarded or _reported(sentence)))
+    return spans, notices
+
+
+def _outlet_candidate(frame, text, digest, spans):
+    span = frame["span"]
+    start, end = span["start"], span["end"]
+    source = frame["source"]
+    if (start, end) not in spans or source != text[start:end]:
+        return None
+    if frame["epistemic"] != "ASSERTED" or frame["actor"] or frame["guard"]:
+        return None
+    match = _COUNT_LABEL.fullmatch(source) or _OBSERVATION.fullmatch(source)
+    if not match:
+        return None
+    scope = frame["scope"]
+    words = match.groupdict()
+    cue = words.get("cue")
+    if scope and not (scope == "revision" and cue in {"改为", "改成"}
+                      or scope == "conditional" and spans[start, end]):
+        return None
+    prop, quantity = frame.get("property"), frame.get("quantity_expression")
+    if (not prop or prop["name"]["source"] != "插座"
+            or not quantity or quantity["kind"] != "scalar" or quantity["unit"] != "item"):
+        return None
+    value = _qualified_number(match["number"])
+    if value is None or value != quantity["lower"]:
+        return None
+    number = Decimal(value)
+    if number != number.to_integral_value():
+        return None
+
+    metric = match["metric"]
+    if metric.startswith(("空", "可用")):
+        availability, group = "FREE", "metric"
+    elif metric in {"插座总数", "插座总量"}:
+        availability, group = "TOTAL", "metric"
+    elif words.get("quantifier", "").startswith("一共"):
+        availability, group = "TOTAL", "quantifier"
+    else:
+        availability = group = None
+    location = match["location"]
+    return {
+        "anchor": source_anchor(source, start, digest), "location": location, "availability": availability,
+        "location_anchor": source_anchor(location, start + match.start("location"), digest) if location else None,
+        "availability_anchor": source_anchor(match[group], start + match.start(group), digest) if group else None,
+        "property": prop["name"], "quantity": quantity["anchor"], "value": value, "unit": "item", "cue": cue,
+        "authority": "NONE",
+    }
+
+
+def _link_revision(text, raw, current, notices, previous):
+    old_raw = previous["raw_turn"]
+    if (old_raw["session_instance"] != raw["session_instance"]
+            or old_raw["authority_generation"] != raw["authority_generation"]
+            or old_raw["revision"] >= raw["revision"]):
+        return None
+    notice = None
+    old_value = None
+    if notices:
+        [(notice, old_text)] = notices
+        if not _NEIGHBOR.fullmatch(text[current["anchor"]["span"]["end"]:notice["span"]["start"]]):
+            return None
+        if old_text is not None:
+            explicit = _NOTICE_VALUE.fullmatch(old_text)
+            old_value = _qualified_number(explicit["number"]) if explicit else None
+            if old_value is None:
+                return None
+    elif current["cue"] not in {"改为", "改成"}:
+        return None
+
+    dimensions = ("location", "availability")
+    possible = [old for old in previous["outlet_count_candidates"] if old["cue"] not in {"改为", "改成"}
+                and all(not old[key] or not current[key] or old[key] == current[key] for key in dimensions)]
+    if len(possible) != 1:
+        return None
+    [prior] = possible
+    if prior["value"] == current["value"] or old_value is not None and old_value != prior["value"]:
+        return None
+    exact = all(prior[key] and prior[key] == current[key] for key in dimensions)
+    if not exact and (not notice or not all(prior[key] or current[key] for key in dimensions)):
+        return None
+    return {
+        "outcome": "EXACT_SCOPE_REVISION" if exact else "PRIOR_SCOPE_REVIEW", "prior": prior, "current": current,
+        "revision_notice": notice, "prior_revision": old_raw["revision"], "source_revision": raw["revision"],
+        "authority": "NONE",
+    }
+
+
+def outlet_count_semantics(text, turn, *, previous=None):
+    """Return descriptive outlet candidates and, when grounded, their revision receipt."""
+    raw = turn["raw_turn"]
+    digest = raw["raw_sha256"]
+    spans, notices = _asserted_sources(text, digest)
+    candidates = [candidate for frame in turn.get("frames", ())
+                  if (candidate := _outlet_candidate(frame, text, digest, spans))]
+    result = {"outlet_count_candidates": candidates} if candidates else {}
+    if previous and previous.get("outlet_count_candidates") and len(candidates) == 1 and len(notices) <= 1:
+        if revision := _link_revision(text, raw, candidates[0], notices, previous):
+            result["outlet_count_revision"] = revision
+    return result
