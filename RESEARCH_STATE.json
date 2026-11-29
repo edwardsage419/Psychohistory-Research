@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03 / CR06: compare supervised coordination labels with controlled arc negatives",
+    "next_task": "CR03 / CR06: compare competing-head ranking and abstention on public relations",
     "next_actions": [
-      "Build public-train candidate pairs including nearby non-head and relation negatives.",
-      "Compare lexical and structural control arms with a small CPU classifier within existing authorization.",
-      "Keep public development for fixed comparison, preserve source hashes and no private or independent holdout access."
+      "Compare independent pair scoring with one-head competition and a training-only abstention rule.",
+      "Separate coverage limits due to radius from classification failures and false proposals.",
+      "Keep original spans, frozen public dev comparison and independent holdout boundaries."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "d3000cf720809d984811a49a75e21fd59daaeb74",
-    "task_id": "CR06/CR02",
-    "evidence": "platform/future_model/reports/CR06_PUBLIC_COORDINATION_ARCS.md",
-    "result": "On 19 explicit public predicate coordination arcs the character model recovered 16 endpoint pairs, 9 categories and 2 joint category/head cases; lattice recovered 11, 6 and 1."
+    "actual_head": "e02e3fe947169b4b7e852cb270f5b45feb41df41",
+    "task_id": "CR03/CR06",
+    "evidence": "platform/future_model/reports/CR03_PUBLIC_ARC_CLASSIFIERS.md",
+    "result": "On pinned public dev, structure scored 153/457 proposals and combined 187/2163 with controlled non-head negatives. Combined reached all 12 reachable predicate coordination arcs but proposed 793."
   }
 }
