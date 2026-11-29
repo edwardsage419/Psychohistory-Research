@@ -11,6 +11,9 @@ from verify_cr12_refund_transport import check_anchor, turn
 from verify_v14_runtime import authenticated_api, offline_cli
 
 
+LEGACY_S02_GENERIC = "01a68c5479f5a755d1de0aae58656437"
+
+
 def claim_summary(view):
     return [[claim[key] for key in ("field", "subject", "value", "status")] for claim in view["claims"]]
 
@@ -21,7 +24,7 @@ async def confirm_route(client, view, destination):
     return await client.request("confirm_destination_bound", {**bind(view), "candidate_id": frame["id"], "confirmed": True})
 
 
-async def replay(client, probe, *, confirm_prior=False):
+async def replay(client, probe, *, confirm_prior=False, expect_held=False):
     start = await client.request("start", {"question": probe.before})
     previous = start
     if confirm_prior or probe.withdraw_prior:
@@ -50,6 +53,13 @@ async def replay(client, probe, *, confirm_prior=False):
                 check_anchor(anchor, probe.change)
         await assert_rejected(client, "confirm_destination_bound", after, http_status=422,
                               candidate_id=current["target"]["id"], confirmed=True)
+        if expect_held and receipt.get("generic_draft_withheld"):
+            assert any(item["target"] == current["target"] and item["needs_target"] for item in turn(after)["edits"])
+            assert not any(claim["field"] == "duration_walk_max" and claim["source"] == current["target"]["source"]
+                           for claim in after["claims"]), probe.name
+    if confirm_prior and expect_held:
+        assert receipt["generic_draft_withheld"] is True
+        await assert_rejected(client, "confirm", after, http_status=422, claim_ids=[LEGACY_S02_GENERIC])
     retained = None
     if probe.obligation:
         uses = (*after["semantic"]["blocking_obligations"], *after["claims"])
@@ -67,13 +77,29 @@ async def replay(client, probe, *, confirm_prior=False):
     if confirm_prior:
         await assert_rejected(client, "confirm_destination_bound", after, http_status=422,
                               candidate_id=receipt["current"]["target"]["id"], confirmed=True)
-        [draft] = [item for item in ack["claims"] if item["field"] == "duration_walk_max"]
-        assert draft["status"] == "PROVISIONAL" and not draft["prior_ids"]
-        ack = await client.request("confirm", {**bind(ack), "claim_ids": [draft["id"]]})
-        assert [(item["value"], item["status"]) for item in ack["claims"]] == [
-            ("15", "USER_CONFIRMED"), ("12", "USER_CONFIRMED"),
-        ]
-        result["explicit_generic_confirmation"] = claim_summary(ack)
+        if expect_held:
+            await assert_rejected(client, "confirm", after, http_status=422, claim_ids=[LEGACY_S02_GENERIC])
+            [prior] = ack["claims"]
+            assert prior["value"] == "15" and prior["status"] == "USER_CONFIRMED"
+            named = await client.request("turn", {**bind(ack), "text": "车站的步行上限改为十二分钟。"})
+            [edit] = turn(named)["destination_edit_candidates"]
+            assert edit["prior_source_revision"] == receipt["prior_revision"]
+            ack = await client.request("confirm_destination_bound", {
+                **bind(named), "candidate_id": edit["destination"]["id"], "prior_claim_id": prior["id"], "confirmed": True,
+            })
+            assert [(item["subject"], item["value"], item["status"]) for item in ack["claims"]] == [
+                ("车站", "15", "SUPERSEDED"), ("车站", "12", "USER_CONFIRMED"),
+            ]
+            result["named_followup"] = claim_summary(ack)
+            result["generic_confirmation_rejected"] = True
+        else:
+            [draft] = [item for item in ack["claims"] if item["field"] == "duration_walk_max"]
+            assert draft["status"] == "PROVISIONAL" and not draft["prior_ids"]
+            ack = await client.request("confirm", {**bind(ack), "claim_ids": [draft["id"]]})
+            assert [(item["value"], item["status"]) for item in ack["claims"]] == [
+                ("15", "USER_CONFIRMED"), ("12", "USER_CONFIRMED"),
+            ]
+            result["explicit_generic_confirmation"] = claim_summary(ack)
     await client.request("end", bind(ack))
     return result
 
@@ -100,17 +126,25 @@ async def named_control(client):
     return claim_summary(checked)
 
 
-async def generic_control(client):
+async def generic_control(client, *, with_route=False):
     view = await client.request("start", {"question": "步行最多二十分钟。"})
     [original] = view["claims"]
     view = await client.request("confirm", {**bind(view), "claim_ids": [original["id"]]})
+    if with_route:
+        view = await client.request("turn", {**bind(view), "text": STATION})
+        view = await confirm_route(client, view, "车站")
     changed = await client.request("turn", {**bind(view), "text": EDIT})
     [draft] = [item for item in changed["claims"] if item["kind"] == "revision"]
     assert draft["prior_ids"] == [original["id"]] and "route_scope_review" not in turn(changed)
-    ack = await client.request("turn", {**bind(changed), "text": "对。"})
-    assert [(item["value"], item["status"]) for item in ack["claims"]] == [
-        ("20", "SUPERSEDED"), ("12", "USER_CONFIRMED"),
-    ]
+    expected = [("20", "SUPERSEDED"), ("12", "USER_CONFIRMED")]
+    if with_route:
+        ack = await client.request("confirm", {
+            **bind(changed), "corrections": [{"claim_id": draft["id"], "supersedes": original["id"]}],
+        })
+        expected.insert(1, ("15", "USER_CONFIRMED"))
+    else:
+        ack = await client.request("turn", {**bind(changed), "text": "对。"})
+    assert [(item["value"], item["status"]) for item in ack["claims"]] == expected
     await client.request("end", bind(ack))
     return claim_summary(ack)
 
@@ -119,16 +153,20 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
+    parser.add_argument("--expect-held", action="store_true", help="Verify the source-bound generic-draft hold.")
     args = parser.parse_args()
     public = public_probe()
     results = {}
     for transport in (authenticated_api, offline_cli):
         async with transport(args.model.resolve(), args.sha256) as client:
-            results[transport.__name__] = {
-                "cases": {probe.name: await replay(client, probe) for probe in (public, *CASES)},
-                "confirmed_s02": await replay(client, public, confirm_prior=True),
+            controls = {
+                "cases": {probe.name: await replay(client, probe, expect_held=args.expect_held) for probe in (public, *CASES)},
+                "confirmed_s02": await replay(client, public, confirm_prior=True, expect_held=args.expect_held),
                 "named_control": await named_control(client), "generic_control": await generic_control(client),
             }
+            if args.expect_held:
+                controls["generic_with_route"] = await generic_control(client, with_route=True)
+            results[transport.__name__] = controls
     assert results["authenticated_api"] == results["offline_cli"]
     print(json.dumps(results, ensure_ascii=False, indent=2, sort_keys=True))
 

@@ -572,6 +572,20 @@ class ConversationHub:
                 )]
                 raw.append({**proposal, "kind": "fact", "role": "revision",
                             "metadata": {**source_metadata, "revision_binding": binding}})
+            if review := turn.get("route_scope_review"):
+                target = review["current"]["target"]
+                duration = review["current"]["duration"]
+                scoped = [item for item in raw if not (
+                    item["field"] == "duration_walk_max" and item["role"] == "revision" and not item["subject"]
+                    and item["source"] == target["source"] and item["value"] == duration["lower"]
+                    and item["unit"] == duration["unit"] and not item["metadata"].get("revision_binding")
+                )]
+                if len(scoped) != len(raw):
+                    raw = scoped
+                    review["generic_draft_withheld"] = True
+                    for edit in turn["edits"]:
+                        if edit["target"] == target:
+                            edit.update(status="UNRESOLVED_TARGET", needs_target=True)
             drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
                                       raw_turn.revision, **historical_scope(row))
             turn["scoped_budget_spans"] = [

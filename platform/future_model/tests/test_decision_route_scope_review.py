@@ -10,6 +10,7 @@ STATION = "任何一套都必须离车站步行十五分钟以内。"
 S02_BEFORE = "看中东边和西边两套房。" + STATION
 S02_CHANGE = "步行上限改为十二分钟，其他条件保留。"
 CLINIC = "任何一套都必须离诊所步行二十分钟以内。"
+OLD_GENERIC_S02 = "01a68c5479f5a755d1de0aae58656437"
 
 
 def request(hub, operation, view=None, **body):
@@ -50,17 +51,69 @@ def test_s02_receipt_preserves_the_exact_route_without_granting_confirmation():
     assert_anchor(current["duration"]["anchor"], S02_CHANGE, "十二分钟")
     assert any(item["source"] == STATION.rstrip("。") for item in after["semantic"]["blocking_obligations"])
     assert not latest(after).get("destination_edit_candidates")
-    route, generic = after["claims"]
+    [route] = after["claims"]
     assert route["status"] == "USER_CONFIRMED" and route["value"] == "15"
-    assert generic["field"] == "duration_walk_max" and generic["status"] == "PROVISIONAL" and not generic["prior_ids"]
+    assert receipt["generic_draft_withheld"] is True
+    assert latest(after)["edits"][0]["needs_target"] and "原条件" in after["summary"]["question"]
+    with pytest.raises(ValueError, match="仅可核对本会话中显示的项目"):
+        request(hub, "confirm", after, claim_ids=[OLD_GENERIC_S02])
     with pytest.raises(ValueError, match="当前轮唯一的路线候选"):
         request(hub, "confirm_destination_bound", after, candidate_id=current["target"]["id"],
                 prior_claim_id=route["id"], confirmed=True)
     ack = request(hub, "turn", after, text="对。")
     assert "route_scope_review" not in latest(ack)
-    assert [claim["status"] for claim in ack["claims"]] == ["USER_CONFIRMED", "PROVISIONAL"]
+    assert [(claim["field"], claim["status"]) for claim in ack["claims"]] == [(route["field"], "USER_CONFIRMED")]
     with pytest.raises(ValueError, match="此会话已更新"):
         request(hub, "confirm_destination_bound", after, candidate_id=current["target"]["id"], confirmed=True)
+    with pytest.raises(ValueError, match="此会话已更新"):
+        request(hub, "confirm", after, claim_ids=[OLD_GENERIC_S02])
+
+    named = request(hub, "turn", ack, text="车站的步行上限改为十二分钟。")
+    [candidate] = latest(named)["destination_edit_candidates"]
+    assert candidate["prior_source_revision"] == receipt["prior_revision"]
+    checked = request(hub, "confirm_destination_bound", named, candidate_id=candidate["destination"]["id"],
+                      prior_claim_id=route["id"], confirmed=True)
+    assert [(item["subject"], item["value"], item["status"]) for item in checked["claims"]] == [
+        ("车站", "15", "SUPERSEDED"), ("车站", "12", "USER_CONFIRMED"),
+    ]
+
+
+def test_route_scope_hold_preserves_an_independent_budget_in_the_same_turn():
+    hub = ConversationHub()
+    before = request(hub, "start", question=S02_BEFORE)
+    after = request(hub, "turn", before, text=S02_CHANGE + "预算最多400元。")
+    assert latest(after)["route_scope_review"]["generic_draft_withheld"] is True
+    [budget] = after["claims"]
+    assert (budget["field"], budget["value"], budget["status"]) == ("cost_max", "400", "PROVISIONAL")
+    checked = request(hub, "confirm", after, claim_ids=[budget["id"]])
+    assert checked["claims"][0]["status"] == "USER_CONFIRMED"
+
+
+def test_an_established_generic_limit_can_be_revised_with_a_route_in_context():
+    hub = ConversationHub()
+    view = request(hub, "start", question="步行最多二十分钟。")
+    [original] = view["claims"]
+    view = request(hub, "confirm", view, claim_ids=[original["id"]])
+    view = request(hub, "turn", view, text=STATION)
+    [frame] = latest(view)["frames"]
+    view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    edit = request(hub, "turn", view, text=S02_CHANGE)
+    assert "route_scope_review" not in latest(edit)
+    [draft] = [item for item in edit["claims"] if item["kind"] == "revision"]
+    assert draft["prior_ids"] == [original["id"]]
+    checked = request(hub, "confirm", edit, corrections=[{"claim_id": draft["id"], "supersedes": original["id"]}])
+    assert [(item["value"], item["status"]) for item in checked["claims"]] == [
+        ("20", "SUPERSEDED"), ("15", "USER_CONFIRMED"), ("12", "USER_CONFIRMED"),
+    ]
+
+
+def test_a_direct_walk_limit_can_still_be_established_after_a_route():
+    hub = ConversationHub()
+    prior = request(hub, "start", question=STATION)
+    after = request(hub, "turn", prior, text="步行最多十二分钟。")
+    assert "route_scope_review" not in latest(after)
+    [generic] = after["claims"]
+    assert (generic["field"], generic["value"], generic["status"]) == ("duration_walk_max", "12", "PROVISIONAL")
 
 
 def test_explicit_time_selects_the_matching_prior_and_keeps_other_dimensions_unknown():
