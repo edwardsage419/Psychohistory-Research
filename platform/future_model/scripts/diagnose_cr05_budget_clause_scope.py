@@ -61,14 +61,20 @@ TRANSFER = (
 )
 
 FROZEN_HOST = "0f4facdf1f5a86e9d9412cfeb0142f76bcbac6d2"
-language = ModuleType("psychohistory._cr05_frozen_language")
-language.__file__ = decision_language.__file__
-language.__package__ = decision_language.__package__
-frozen_source = check_output([
-    "git", "show", f"{FROZEN_HOST}:platform/future_model/src/psychohistory/decision_language.py",
-], cwd=ROOT)
-exec(compile(frozen_source, language.__file__, "exec"), vars(language))
 
+
+def load_frozen_language(revision):
+    module = ModuleType(f"psychohistory._cr05_language_{revision[:8]}")
+    module.__file__ = decision_language.__file__
+    module.__package__ = decision_language.__package__
+    source = check_output([
+        "git", "show", f"{revision}:platform/future_model/src/psychohistory/decision_language.py",
+    ], cwd=ROOT)
+    exec(compile(source, module.__file__, "exec"), vars(module))
+    return module
+
+
+language = load_frozen_language(FROZEN_HOST)
 CURRENT_ALTERNATIVE = language._BUDGET_ALTERNATIVE
 CURRENT_SPANS = language._budget_sentence_spans
 PREPOSED_ALTERNATIVE = re.compile(
@@ -136,17 +142,18 @@ def clause_spans(text, *, explicit_only, use_current_spans=True):
         yield sentence, start
 
 
-def replay(cases, *, installed=False):
+def replay(cases, *, interpreter=language.interpret, include_context=False):
     with ExitStack() as contexts:
-        if not installed:
-            contexts.enter_context(patch.object(decision_conversation, "interpret", language.interpret))
-            contexts.enter_context(patch.object(decision_conversation_math, "interpret", language.interpret))
+        if interpreter is not None:
+            contexts.enter_context(patch.object(decision_conversation, "interpret", interpreter))
+            contexts.enter_context(patch.object(decision_conversation_math, "interpret", interpreter))
         root = contexts.enter_context(TemporaryDirectory())
         hub = create_conversation_root(Path(root), candidate_model=ROOT / "models/v15_sequence_zh.json",
                                        candidate_sha256=DIGEST)
-        if not installed:
-            hub._parse = language.interpret
-        return {name: trace(hub, text, base=CONTINUATION_BASE, include_spans=True) for name, text in cases}
+        if interpreter is not None:
+            hub._parse = interpreter
+        return {name: trace(hub, text, base=CONTINUATION_BASE, include_spans=True, include_context=include_context)
+                for name, text in cases}
 
 
 def score(rows, cases):

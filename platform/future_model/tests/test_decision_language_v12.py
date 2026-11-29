@@ -614,3 +614,58 @@ def test_budget_alternative_retains_prior_written_contract_obligation():
     ]
     for item in obligations:
         assert text[item["span"]["start"]:item["span"]["end"]] == item["source"]
+
+
+@pytest.mark.parametrize("leading", ["必须取得纸质发票", "必须签书面合同，必须核实退款"])
+def test_interior_budget_alternative_keeps_independent_prior_obligations(leading):
+    alternative = "预算500元以内，或者提供接送"
+    text = f"{leading}，{alternative}。"
+    view = ConversationHub().start(text, release=True)
+    assert not any(item["field"] in {"cost", "cost_max"} for item in view["claims"])
+    obligations = view["semantic"]["turns"][-1]["obligations"]
+    assert [(item["source"], item["reason"]) for item in obligations] == [
+        *((source, "VERIFY_BOUND") for source in leading.split("，")),
+        (alternative, "VERIFY_EXPRESSION"),
+    ]
+
+
+@pytest.mark.parametrize(("actor", "reporting_cue"), [(None, ""), ("中介", "说"), ("小林", "说"), ("小林", "转述")])
+def test_interior_budget_alternative_retains_guarded_reset_and_exact_relation(actor, reporting_cue):
+    alternative = "预算500元以内，或者提供接送，但我要求预算600元以内"
+    guard = f"{actor}{reporting_cue}如果场地远" if actor else "如果场地远"
+    text = f"🧭。{guard}，必须核实退款，{alternative}。"
+    view = ConversationHub().start(text, release=True)
+    assert not any(item["field"] in {"cost", "cost_max"} for item in view["claims"])
+    turn = view["semantic"]["turns"][-1]
+    assert any(item["source"] == "必须核实退款" for item in turn["obligations"])
+    [obligation] = [item for item in turn["obligations"] if item["source"] == alternative]
+    assert obligation["condition"] == guard and obligation["reference"] == actor
+    [link] = [item for item in turn["relations"] if item["kind"] == "condition" and item["target"]["source"] == alternative]
+    assert link["guard"]["source"] == guard and link["authority"] == "NONE"
+    for anchor in (link["guard"], link["target"]):
+        assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"]
+    if actor:
+        [report] = [item for item in turn["relations"] if item["kind"] == "attribution" and
+                    item["target"]["source"] == alternative]
+        anchor = report["actor"]
+        assert anchor["source"] == actor and text[anchor["span"]["start"]:anchor["span"]["end"]] == actor
+
+
+def test_interior_budget_alternative_can_confirm_independent_reset():
+    hub = ConversationHub()
+    text = "必须取得纸质发票，预算500元以内，或者提供接送，但我要求预算600元以内。"
+    view = hub.start(text, release=True)
+    [bound] = [item for item in view["claims"] if item["field"] == "cost_max"]
+    assert bound["value"] == "600"
+    confirmed = hub.confirm(view["session_id"], view["revision"], claim_ids=[bound["id"]],
+                            session_instance=view["session_instance"])
+    assert next(item for item in confirmed["claims"] if item["id"] == bound["id"])["status"] == "USER_CONFIRMED"
+    assert confirmed["analysis"] is None
+
+
+def test_direct_budget_alternative_does_not_detach_reset_from_condition():
+    text = "如果场地远，预算500元以内，或者提供接送，但我要求预算600元以内。"
+    view = ConversationHub().start(text, release=True)
+    assert not any(item["field"] == "cost_max" for item in view["claims"])
+    [obligation] = view["semantic"]["turns"][-1]["obligations"]
+    assert obligation["source"] == text[:-1] and obligation["condition"] == "如果场地远"

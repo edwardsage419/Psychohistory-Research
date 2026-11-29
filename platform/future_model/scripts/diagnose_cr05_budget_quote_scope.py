@@ -134,7 +134,7 @@ def main():
     ):
         baseline = replay(cases)
     if args.release:
-        candidate = replay(cases, installed=True)
+        candidate = replay(cases, interpreter=None)
     else:
         with patch.object(language, "_BUDGET_ALTERNATIVE", QuoteAwareGuard()), patch.object(
             language, "_budget_sentence_spans", quote_aware_spans

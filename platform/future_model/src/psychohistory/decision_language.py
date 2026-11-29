@@ -5,6 +5,7 @@ import unicodedata
 from collections.abc import Iterable
 from decimal import Decimal
 from hashlib import sha256
+from typing import NamedTuple
 
 from .decision_quantities import RANGE_CONNECTOR, currency_unit, quantity_edges
 from .decision_semantics import (
@@ -708,7 +709,10 @@ _INDEPENDENT_BUDGET = re.compile(
     rf"(?:但(?:是)?|而|不过)\s*{_PERSONAL_BUDGET_REQUIREMENT}{_BUDGET_PERIOD}预算\s*"
     rf"(?:{_COUNT}\s*(?:{CNY})\s*(?:以内|以下)|(?P<bound>{COMPARATORS.pattern})\s*{_COUNT}\s*(?:{CNY}))"
 )
-_WRITTEN_CONTRACT_REQUIREMENT = re.compile(r"(?:(?:我|本人)\s*)?(?:必须|务必)\s*签(?:订|署)?书面合同")
+_BUDGET_LEADING_REPORT = re.compile(
+    rf"(?P<actor>[\u4e00-\u9fff]{{1,8}}?)\s*(?:{'|'.join(sorted(REPORTING_CUES))})"
+    r"\s*[:：]?\s*(?=如果|假如|若|要是|必须|务必)"
+)
 _UNSUPPORTED_LOGIC = re.compile(r"或者|要么|二者择一|至少一项|两者之一|但(?:我(?:只|还|又)|是)|除非|否则")
 _DURATION_BOUNDARY = re.compile(rf"{_COUNT}\s*(?:天|周|个月|月|小时)\s*内")
 _LEXICAL_DATE = re.compile(
@@ -1287,32 +1291,70 @@ def _budget_alternative(sentence: str) -> tuple[re.Match, int] | None:
     return None
 
 
-def _budget_sentence_spans(text: str):
+class _BudgetScope(NamedTuple):
+    actor: dict | None = None
+    guard: dict | None = None
+    inherited_polarity: str | None = None
+
+
+def _leading_budget_scope(sentence, start, clauses, index, digest, other_attribution):
+    condition = dict(_condition_relations(sentence, start, clauses, digest)).get(index)
+    actor = reported_guard = None
+    for clause, offset in clauses[:index]:
+        if _REPORT_RESET.match(clause):
+            actor = reported_guard = None
+        if _GUARD_OPENERS.match(clause):
+            continue
+        attribution = external_attribution(clause) or other_attribution(clause)
+        report = _BUDGET_LEADING_REPORT.match(clause)
+        reporter = attribution if attribution and attribution["cue"] in REPORTING_CUES else report
+        if reporter:
+            actor = source_anchor(reporter["actor"], start + offset + reporter.start("actor"), digest)
+            reported_guard = None
+            if report and _GUARD_OPENERS.match(clause[report.end():]):
+                reported_guard = source_anchor(clause, start + offset, digest)
+    if condition:
+        return _BudgetScope(actor, condition["guard"], condition["polarity"])
+    return _BudgetScope(actor, reported_guard, "when_true" if reported_guard else None)
+
+
+def _budget_match_anchor(match, group, start, digest):
+    value = match[group]
+    return source_anchor(value, start + match.start(group), digest) if value else None
+
+
+def _budget_sentence_spans(text: str, digest: str, other_attribution):
     """Keep a budget alternative together unless its continuation states an independent budget."""
     for sentence, start in _parts(text, _SENTENCE_ENDS):
         if "预算" not in sentence:
             yield sentence, start, None
             continue
         detected = _budget_alternative(sentence)
+        leading_scope = _BudgetScope()
         if detected is None:
-            clauses = iter(_parts(sentence, ",，"))
-            first, first_offset = next(clauses)
-            if _WRITTEN_CONTRACT_REQUIREMENT.fullmatch(first) and (second := next(clauses, None)):
-                _, offset = second
-                if detected := _budget_alternative(sentence[offset:]):
-                    yield first, start + first_offset, None
+            clauses = list(_parts(sentence, ",，"))
+            for index, (clause, offset) in enumerate(clauses[1:], 1):
+                if "预算" in clause and (detected := _budget_alternative(sentence[offset:])):
+                    leading_scope = _leading_budget_scope(sentence, start, clauses, index, digest, other_attribution)
+                    yield sentence[:offset].rstrip()[:-1].rstrip(), start, None
                     sentence, start = sentence[offset:], start + offset
+                    break
         if detected is None:
             yield sentence, start, None
             continue
         match, offset = detected
+        scope = _BudgetScope(
+            _budget_match_anchor(match, "actor", start, digest) or leading_scope.actor,
+            leading_scope.guard or _budget_match_anchor(match, "condition", start, digest),
+            leading_scope.inherited_polarity,
+        )
         continuation = sentence[offset:]
         reset = _INDEPENDENT_BUDGET.fullmatch(continuation)
-        if reset and (not reset["bound"] or comparison(reset["bound"]) in {"<", "<="}):
-            yield sentence[:offset].rstrip()[:-1].rstrip(), start, match
+        if not scope.guard and reset and (not reset["bound"] or comparison(reset["bound"]) in {"<", "<="}):
+            yield sentence[:offset].rstrip()[:-1].rstrip(), start, scope
             yield continuation, start + offset, None
         else:
-            yield sentence, start, match
+            yield sentence, start, scope
 
 
 def interpret(text: str, focus: str | None = None, *, known_options: Iterable[str] = (), compose=False) -> dict:
@@ -1326,7 +1368,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     nested_guard_candidates = []
     field, _, focus_subject = (focus or "").partition(":")
     focus_subject = focus_subject.strip()
-    sentence_spans = list(_budget_sentence_spans(text) if compose else
+    sentence_spans = list(_budget_sentence_spans(text, raw_sha256, other_attribution) if compose else
                           ((sentence, start, None) for sentence, start in _parts(text, _SENTENCE_ENDS)))
     options = _options([(sentence, start) for sentence, start, budget_alternative in sentence_spans
                         if budget_alternative is None
@@ -1346,19 +1388,22 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     previous_seen = False
     for sentence_index, (sentence, start, alternative) in enumerate(sentence_spans):
         if alternative is not None:
-            actor, condition = alternative.group("actor", "condition")
+            actor, guard, inherited_polarity = alternative
+            target = source_anchor(sentence, start, raw_sha256)
             reason = "VERIFY_EXPRESSION"
             if actor:
                 reason = "VERIFY_SUBJECT"
                 relations.append({
                     "kind": "attribution", "authority": "NONE", "applicability": "UNKNOWN",
-                    "actor": source_anchor(actor, start + alternative.start("actor"), raw_sha256),
-                    "target": source_anchor(sentence, start, raw_sha256),
+                    "actor": actor, "target": target,
                 })
-            elif condition:
+            elif guard:
                 reason = "VERIFY_CONDITION"
+            if guard and inherited_polarity:
+                relations.append(_condition_link(guard, target, inherited_polarity))
             obligations.append(occurrence(sentence, start, field="constraint", subject="", hard=True,
-                                          condition=condition, reason=reason, reference=actor))
+                                          condition=guard["source"] if guard else None, reason=reason,
+                                          reference=actor["source"] if actor else None))
             continue
         inquiry = compose and text[start + len(sentence):].lstrip().startswith(("？", "?"))
         sentence_claims = []

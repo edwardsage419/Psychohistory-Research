@@ -1,18 +1,14 @@
 """Compare interior budget protection with and without inherited clause scope."""
+import argparse
 from dataclasses import dataclass
 from functools import partial
 import json
-from pathlib import Path
 import re
-from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from psychohistory import decision_language as language
-
-from diagnose_cr04_revisions import DIGEST, ROOT, create_conversation_root
-from diagnose_cr05_budget_clause_scope import CONTROLS, TRANSFER
+from diagnose_cr05_budget_clause_scope import CONTROLS, TRANSFER, load_frozen_language, replay
 from diagnose_cr05_budget_quote_scope import NEW_CONTROLS
-from diagnose_cr05_reported_budget_alternatives import CASES, CONTINUATION_BASE, CONTINUATION_CASES, trace
+from diagnose_cr05_reported_budget_alternatives import CASES, CONTINUATION_CASES
 
 
 ALT = "预算500元以内，或者提供接送"
@@ -22,6 +18,7 @@ CONTRACT = "必须签书面合同"
 REFUND = "必须核实退款"
 GUARD = "如果场地远"
 REPORT = "中介说必须签书面合同"
+language = load_frozen_language("7933d58e7ec80f2d6d8cfabee03f2161535e615d")
 ORIGINAL_SPANS = language._budget_sentence_spans
 REPORT_PREFIX = re.compile(
     r"(?P<actor>[\u4e00-\u9fff]{1,8}?)\s*(?:说|称|表示)\s*[:：]?\s*"
@@ -146,14 +143,6 @@ def leading_spans(text, *, retain_scope, recognize_reports=False):
             yield sentence, start, None
 
 
-def replay(cases):
-    with TemporaryDirectory() as root:
-        hub = create_conversation_root(Path(root), candidate_model=ROOT / "models/v15_sequence_zh.json",
-                                       candidate_sha256=DIGEST)
-        return {name: trace(hub, text, base=CONTINUATION_BASE, include_spans=True, include_context=True)
-                for name, text in cases}
-
-
 def metrics(rows):
     results = {key: [] for key in ("unexpected_amount", "missing_bound", "missing_alternative", "missing_prior",
                                     "lost_context", "invalid_spans")}
@@ -183,18 +172,24 @@ def metrics(rows):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true", help="Compare the installed host with the frozen baseline")
+    args = parser.parse_args()
     probes = [(probe.name, probe.text + "。") for probe in PROBES]
     historical = [(f"prior/{case.name}", case.text + "。") for case in (*CONTROLS, *TRANSFER, *NEW_CONTROLS)]
     historical += [(f"original/{name}", text) for name, text in CASES]
     historical += [(f"continuation/{name}", text) for name, text in CONTINUATION_CASES]
     cases = probes + historical
-    arms = {"installed": replay(cases)}
-    for name, retain_scope, recognize_reports in (
-        ("split", False, False), ("retain_scope", True, False), ("retain_reported_guards", True, True),
-    ):
-        with patch.object(language, "_budget_sentence_spans", partial(leading_spans, retain_scope=retain_scope,
-                                                                     recognize_reports=recognize_reports)):
-            arms[name] = replay(cases)
+    arms = {"installed": replay(cases, interpreter=language.interpret, include_context=True)}
+    if args.release:
+        arms["release"] = replay(cases, interpreter=None, include_context=True)
+    else:
+        for name, retain_scope, recognize_reports in (
+            ("split", False, False), ("retain_scope", True, False), ("retain_reported_guards", True, True),
+        ):
+            with patch.object(language, "_budget_sentence_spans", partial(leading_spans, retain_scope=retain_scope,
+                                                                         recognize_reports=recognize_reports)):
+                arms[name] = replay(cases, interpreter=language.interpret, include_context=True)
     summary = {name: {**metrics(rows), "changed_historical": [key for key, _ in historical
                                                               if rows[key] != arms["installed"][key]]}
                for name, rows in arms.items()}
