@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: compare temporal clause boundaries and quantity attachment",
+    "active_task": "CR09",
+    "next_task": "CR09: trace clock anchors through separated history and current schedule inputs",
     "next_actions": [
-      "Test unpunctuated historical/current contrasts across walking, schedule and budget with explicit current markers.",
-      "Compare boundary recovery with a conservative abstention control before considering runtime changes."
+      "Inspect clock candidates and schedule request eligibility in the punctuated and unpunctuated branches.",
+      "Compare quantity frames, schedule-specific anchors and accepted user constraints without changing the host."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e977bcf1752301995c41f5954a85e8bbf81e928a",
+    "actual_head": "8ba10325cc64374c3e6642e4d95b9f43f1bd31bb",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_HISTORY_SCOPE.md",
-    "result": "Frozen and naive substring rules score 5/9; a walking-specific offline prefix scores 8/9. An unpunctuated historical/current contrast remains merged."
+    "evidence": "platform/future_model/reports/CR04_TEMPORAL_BOUNDARIES.md",
+    "result": "Guarded offline punctuation identifies 4/6 boundaries and preserves 3/3 single clauses. Oracle punctuation creates two schedule frames with empty quantity arrays."
   }
 }
