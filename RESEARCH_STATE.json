@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: compare source-bound outlet counts and availability scope on fixed public S04",
+    "next_task": "CR04: implement descriptive outlet count candidates and source-bound scope review in v0.9",
     "next_actions": [
-      "Replay fixed S04 and authored controls for free versus total outlets, exact location, discrete units, conflicting old values, and source attribution.",
-      "Compare descriptive antecedent and replacement binding with the existing explicit open-quantity correction route; keep ambiguous availability scoped as review-only.",
-      "Check current and stale confirmation, independent conditions and comparison obligations, and the unchanged fixed public scorer before modifying runtime."
+      "Expose descriptive outlet counts with exact source occurrence, location, free-versus-total scope, and nonnegative integer item units.",
+      "Preserve unknown dimensions in the read-only scope receipt, verify the ambiguity of 只有, and replay competing numeric references and independent obligations through both local entry points.",
+      "Verify current and stale confirmation boundaries and fixed public scoring, then scope the explicit fractional outlet-count guard separately from continuous quantities."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "c9436e68d724614fb8a5b350f535cbabbe137eba",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_REFUND_FACT_REVERSAL_FREEZE.md",
-    "result": "Clean fixed checkout reproduced 45 dual-transport refund receipts, the linked actual cash boundary, prior budget replays and fixed public scoring. S04 still lacks a scoped antecedent; the explicit open-quantity route verifies exact location and availability."
+    "actual_head": "5539d5a0d87d9526e24a81939f200866a3c268a4",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_OUTLET_COUNT_REVISION.md",
+    "result": "Reproduced 44 outlet-count replays byte for byte against the frozen runtime. Source-bound matching hit 14 of 15 intended links with no false links in 29 controls. S04 needs review for missing location and availability scope. One prior-only 只有 sentence was tagged conditional, and explicit confirmation still accepts 1.5 outlets. Fixed public scores were unchanged and 234 targeted tests passed."
   }
 }
