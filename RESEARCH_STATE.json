@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_date": "2026-11-29",
-  "status": "prepared_not_started",
+  "status": "in_progress",
   "repository": "edwardsage419/Psychohistory-Research",
   "delivery_branch": "codex/continuous-research",
   "formal_main_at_preparation": "b669944e242bc1aab283058fa94781feb949ac17",
@@ -17,15 +17,15 @@
   },
   "execution": {
     "mode": "continuous_goal_when_supported_or_authorized_session",
-    "session_started": false,
-    "goal_activation_verified": false,
+    "session_started": true,
+    "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": null,
-    "next_task": "CR01 / CR02 / CR03: select highest-value qualified experiment after startup checks",
+    "active_task": "CR04",
+    "next_task": "CR01 / CR02: build isolated fictional families around unit binding, nested scope, and revisions",
     "next_actions": [
-      "Verify HEAD, current main, v3.2, active owner authorization, available CPU/time/network and research delta.",
-      "Read AGENTS.md and RESEARCH_BACKLOG.md; reconcile with current candidate and avoid overlap.",
-      "Choose a qualified experiment, execute, measure, update the checkpoint and continue within authorized scope."
+      "Use CR04 measured failure modes to prepare family-isolated fictional supervision and hard negatives.",
+      "Compare aliasing, explicit units, scope, and edit targets without modifying the fixed public scorer.",
+      "Run equal-data CPU comparisons and audit revision lifecycle on authorized author development fixtures."
     ],
     "stop_reason": null
   },
@@ -91,8 +91,7 @@
   },
   "blockers": [
     "Independent evaluation pending; do not inspect holdout.",
-    "Apple native inference and hardware verification not run.",
-    "Current Codex session and Goal/automation availability not verified."
+    "Apple native inference and hardware verification not run."
   ],
   "checkpoint_policy": {
     "update_on": "substantive_result_or_safe_pause",
@@ -106,5 +105,12 @@
       "stop_reason"
     ],
     "keep_secrets_out": true
+  },
+  "latest_research_checkpoint": {
+    "base_head": "1eb82d477dd82a7402cac28ffae8aba22b09f9fa",
+    "verified_main": "b669944e242bc1aab283058fa94781feb949ac17",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_FUSION_CHECKPOINT.md",
+    "result": "Fixed public metrics and v0.15 weights reproduced; unit-boundary ablation restores the lost span without restoring its relation."
   }
 }
