@@ -73,8 +73,27 @@ def predicted_coordination(words, weights):
     heads = rooted_heads(rank_heads(tags, weights))
     spans = {index: word[:2] for index, word in enumerate(words, 1)}
     nodes = {index: (tag, head) for index, (tag, head) in enumerate(zip(tags[1:], heads, strict=True), 1)}
-    return {(name, spans[marker], spans[child], spans[parent])
-            for name, marker, child, parent in coordination(nodes, (i for i in nodes if tags[i] == "CCONJ"))}
+    proposals = {(name, spans[marker], spans[child], spans[parent])
+                 for name, marker, child, parent in coordination(nodes, (i for i in nodes if tags[i] == "CCONJ"))}
+    by_span = {word[:2]: (index, tags[index], heads[index - 1]) for index, word in enumerate(words, 1)}
+    return proposals, by_span
+
+
+def count_stages(count, name, expected, path):
+    for _, marker, child, parent in expected:
+        connector, conjunct, head = (path.get(span) for span in (marker, child, parent))
+        marker_pos = connector is not None and connector[1] == "CCONJ"
+        both_links_visible = bool(marker_pos and conjunct and head)
+        first = bool(both_links_visible and connector[2] == conjunct[0])
+        second = bool(both_links_visible and conjunct[2] == head[0])
+        count.update({
+            f"{name}_marker_span": connector is not None,
+            f"{name}_marker_pos": marker_pos,
+            f"{name}_three_spans_with_marker_pos": both_links_visible,
+            f"{name}_marker_link": first,
+            f"{name}_endpoint_link": second,
+            f"{name}_two_links": first and second,
+        })
 
 
 def audit_coordination(payload, character, lattice):
@@ -89,10 +108,13 @@ def audit_coordination(payload, character, lattice):
                    if relation == "cc" and head and tokens[head][3] == "conj"]
         gold = {(name, spans[marker], spans[child], spans[parent])
                 for name, marker, child, parent in coordination(nodes, markers)}
-        first = predicted_coordination(character_words(text, character), character["arcs"])
-        second = predicted_coordination(segment(text, lattice), lattice["arcs"])
+        first, first_path = predicted_coordination(character_words(text, character), character["arcs"])
+        second, second_path = predicted_coordination(segment(text, lattice), lattice["arcs"])
         for kind, count in counts.items():
-            count["gold"] += sum(item[0] == kind for item in gold)
+            expected = {item for item in gold if item[0] == kind}
+            count["gold"] += len(expected)
+            count_stages(count, "character", expected, first_path)
+            count_stages(count, "lattice", expected, second_path)
             for name, proposals in (("character", first), ("lattice", second),
                                     ("intersection", first & second), ("union", first | second)):
                 candidates = {item for item in proposals if item[0] == kind}
