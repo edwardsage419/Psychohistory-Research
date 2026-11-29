@@ -1242,8 +1242,13 @@ class ConversationHub:
             row.resources = ResourceState.model_validate(data)
             tracked = row.tracked_schedule
             if tracked is not None:
+                linked_payments = tracked.request.task_payments.values()
                 if tracked.as_of != datetime.now(UTC).date():
                     self._pause_schedule(row, "DATE_OR_AUTHORITY_CHANGED")
+                elif event.id in linked_payments or event.refund_of in linked_payments:
+                    result = tracked.request.evaluate(row.resources)
+                    reason = result["reason"] if result["status"] == "UNKNOWN" else "LINKED_PAYMENT_REVIEW_REQUIRED"
+                    self._pause_schedule(row, reason)
                 elif outside_tracked_schedule:
                     tracked.recompute(row.resources)
                     result = tracked.latest["analysis"]

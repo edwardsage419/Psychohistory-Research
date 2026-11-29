@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08 / CR10: prioritize known schedule payment identity over outside-plan flags",
+    "next_task": "CR08 / CR10: compare witness-free recovery after linked payment re-review",
     "next_actions": [
-      "Prevent known linked payment or refund edits from being treated as ordinary outside-plan cash changes.",
-      "Preserve reconciliation failures and invalidate the live witness on source-only corrections.",
-      "Replay explicit restart after correction and keep unrelated qualified expenses automatic."
+      "Distinguish recoverable same-amount source review from unresolved amount changes and refunds.",
+      "Evaluate retaining a witness-free fixed plan under the same local authority after linked payment pauses.",
+      "Require a fresh receipt and complete reconciliation before generating any new witness."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "52cba390f22eab69a35b4474976fae7019c3608b",
+    "actual_head": "af83399a8be34bd0b7838b0704a1a9aba5a90c5d",
     "task_id": "CR08/CR10",
-    "evidence": "platform/future_model/reports/CR08_RESUMED_PAYMENT_CHANGES.md",
-    "result": "Restored tracking invalidated witnesses after amount change, refund and ambiguous expense. A linked source-only edit tagged outside still restarted computation, revealing a payment-identity qualification gap."
+    "evidence": "platform/future_model/reports/CR08_LINKED_PAYMENT_GUARD.md",
+    "result": "Known linked payment and refund identities now override outside-plan flags. Same-amount source changes pause and require fresh review; reconciliation errors stay blocked."
   }
 }

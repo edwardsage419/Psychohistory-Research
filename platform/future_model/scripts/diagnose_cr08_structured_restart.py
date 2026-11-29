@@ -24,14 +24,18 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
     source_edit = {**payment, "source": "虚构付款来源已复核"}
     reviewed = call(hub, "record_cash_event", first_view, event=source_edit, confirmed=True,
                     corrects=payment["id"], outside_tracked_schedule=True)
+    def check_pause(view, reason):
+        assert view["tracked_schedule"] == {"status": "PAUSED", "reason": reason, "authority": "NONE"}
+        assert "schedule_resume_draft" not in view
+
+    check_pause(reviewed, "LINKED_PAYMENT_REVIEW_REQUIRED")
+    preview = call(hub, "track_ledger_schedule", reviewed, request=plan)["analysis"]
+    reviewed = call(hub, "track_ledger_schedule", reviewed, request=plan, confirmed=True,
+                    proposal_sha256=preview["proposal_sha256"])
     assert reviewed["tracked_schedule"]["analysis"]["status"] == "FEASIBLE"
     assert tracing_changed(basis, reviewed["tracked_schedule"])
     amended = call(hub, "record_cash_event", reviewed, event={**source_edit, "amount": "19"}, confirmed=True,
                    corrects=payment["id"], outside_tracked_schedule=True)
-
-    def check_pause(view, reason):
-        assert view["tracked_schedule"] == {"status": "PAUSED", "reason": reason, "authority": "NONE"}
-        assert "schedule_resume_draft" not in view
 
     check_pause(amended, "PAYMENT_RECONCILIATION_REQUIRED")
     assert call(hub, "ledger_joint_schedule", amended, request=plan)["analysis"]["witness"] is None
@@ -53,7 +57,7 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
                  "source": "虚构未归属支出"}
     paused = call(hub, "record_cash_event", restarted, event=ambiguous, confirmed=True)
     check_pause(paused, "CASH_SCOPE_REVIEW_REQUIRED")
-    return {"source_only_edit": "UPDATED_WITNESS", "amount_edit": "PAYMENT_RECONCILIATION_REQUIRED",
+    return {"source_only_edit": "LINKED_PAYMENT_REVIEW_REQUIRED", "amount_edit": "PAYMENT_RECONCILIATION_REQUIRED",
             "partial_refund": "PAYMENT_RECONCILIATION_REQUIRED",
             "corrected_back": "EXPLICIT_RESTART_REQUIRED", "unclassified_expense": "CASH_SCOPE_REVIEW_REQUIRED"}
 
