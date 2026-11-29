@@ -139,6 +139,27 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
             "corrected_back": "FRESH_CONFIRMATION_FROM_DRAFT", "unclassified_expense": "CASH_SCOPE_REVIEW_REQUIRED"}
 
 
+def audit_search_limit(hub, view):
+    tasks = [{"id": f"prep{i}", "modes": [
+        {"id": f"mode{mode}", "release": 0, "deadline": 12, "duration": 1, "cost": 0, "goals": 0}
+        for mode in range(4)]} for i in range(5)]
+    tasks.append({"id": "finish", "predecessors": [task["id"] for task in tasks],
+                  "modes": [{"id": "regular", "release": 0, "deadline": 12, "duration": 1,
+                             "cost": 0, "goals": 1}]})
+    query = {"confirmed": True, "currency": "CNY", "minor_unit_digits": 2, "committed_minor": 0,
+             "horizon": 12, "required_goals": 1, "tasks": tasks}
+    result = call(hub, "ledger_joint_schedule", view, request=query, diagnose_budget=True)["analysis"]
+    assert (result["status"], result["reason"], result["witness"]) == ("UNKNOWN", "SEARCH_LIMIT", None)
+    assert "budget_adjustment_minor" not in result
+    costly = [{**task, "modes": [{**mode, "cost": 10000} for mode in task["modes"]]} for task in tasks]
+    relaxed = call(hub, "ledger_joint_schedule", view, request={**query, "tasks": costly},
+                   diagnose_budget=True)["analysis"]
+    assert relaxed["status"] == "INFEASIBLE" and relaxed["witness"] is None
+    assert relaxed["budget_diagnosis"] == "SEARCH_LIMIT" and "budget_adjustment_minor" not in relaxed
+    return {"main_search": result["status"], "relaxed_budget_search": relaxed["budget_diagnosis"],
+            "original_budget_status": relaxed["status"]}
+
+
 def run(root):
     hub = create_conversation_root(root)
     first = DAY_ONE.date().isoformat()
@@ -164,6 +185,7 @@ def run(root):
         fixed_clock(clock, DAY_ONE)
         original = call(hub, "start", question="跟踪固定日历中的准备与提交")
         ready = update(hub, original, DAY_ONE.date(), [payment])
+        search_limit = audit_search_limit(hub, ready)
         old_digest = draft(ready, request)
         first_view = call(hub, "track_ledger_schedule", ready, request=request,
                           confirmed=True, proposal_sha256=old_digest)
@@ -209,8 +231,10 @@ def run(root):
             raise AssertionError("Continuation changed an existing payment identity")
         expect_refused(hub, first_view, request=request, confirmed=True, proposal_sha256=old_digest)
         expect_refused(hub, refreshed, request=request, confirmed=True, proposal_sha256=old_digest)
-        no_completion = call(hub, "ledger_joint_schedule", refreshed, request=request)["analysis"]
+        no_completion = call(hub, "ledger_joint_schedule", refreshed, request=request, diagnose_budget=True)["analysis"]
         assert no_completion["status"] == "INFEASIBLE" and no_completion["witness"] is None
+        assert "budget_adjustment_minor" not in no_completion
+        assert no_completion["budget_minor"] >= 3500
         unproven = {**request, "task_completed_on": {"prep": second}}
         expect_refused(hub, refreshed, request=unproven, confirmed=True, proposal_sha256=draft(refreshed, unproven))
         with_wrong_day = call(hub, "resume_ledger_schedule", refreshed,
@@ -251,7 +275,7 @@ def run(root):
     return {"payment_lifecycle": payment_lifecycle, "incremental_payment_and_completion": "FEASIBLE", "missing_payment_link": "UNKNOWN",
             "witness_free_resume_draft": True, "date_pause": paused["tracked_schedule"]["reason"],
             "old_date_revision_and_proposal": "REFUSED", "current_day_completion": "REFUSED",
-            "without_completion": no_completion["status"],
+            "without_completion": no_completion["status"], "search_limit": search_limit,
             "resumed": {"status": result["status"], "budget_minor": result["budget_minor"],
                         "calendar_start": first, "remaining_calendar_start": second,
                         "witness_tasks": ["submit"], "fresh_dependency": True}}

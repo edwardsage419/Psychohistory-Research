@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR08",
-    "next_task": "CR08: audit opt-in diagnostics at known constraints and solver limits",
+    "active_task": "CR05",
+    "next_task": "CR05: audit open budget disjunction with temporal scope",
     "next_actions": [
-      "Compare budget-tight, budget-already-sufficient, and invalid predecessor controls.",
-      "Check the bounded solver and verify that unknown states do not imply infeasibility."
+      "Replay prior budget alternatives with different periods and mixed temporal clauses.",
+      "Measure false hard proposals, retained correct bounds, and useful clarification."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "66fc49a365caf8a82ece4f55cc16be569e46c51f",
+    "actual_head": "4989e074cd33ec1427df33b881e5fff390570f65",
     "task_id": "CR08",
     "evidence": "platform/future_model/reports/CR08_PAYMENT_REVIEW_RESUME.md",
-    "result": "Read-only structural scheduling can opt into budget diagnostics and distinguishes 1400-minor-unit cash shortfall, calendar conflict, and unresolved payment without starting tracking."
+    "result": "Real bounded search distinguishes main solver UNKNOWN from budget relaxation SEARCH_LIMIT after established infeasibility. Sufficient cash cannot replace expired prerequisite evidence."
   }
 }
