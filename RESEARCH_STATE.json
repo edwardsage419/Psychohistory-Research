@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR08",
-    "next_task": "CR08 / CR09: validate combined replay and keep method scope grounded",
+    "active_task": "CR09",
+    "next_task": "CR09 / CR12: audit native scheduling method references and add reproducible capability boundaries",
     "next_actions": [
-      "Replay dated windows with recorded payments and explicit completion across more than one simulated day.",
-      "Check absolute date interpretation, occupancy, expiry, and residual goals against an independent reference.",
-      "Keep date-anchored receipt eligibility separate from background tracking."
+      "Trace scheduling results to the registered method references and execution scope.",
+      "Verify source currency and admission status from native entry points and freeze an updated candidate summary.",
+      "Continue other qualified CR items without accessing independent holdout."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "22707c67a4a97b49418a1942087b309a6ec9f03b",
+    "actual_head": "a9ad1c534318d73c469c3a22eeaac8ac07fff632",
     "task_id": "CR08",
-    "evidence": "platform/future_model/reports/CR08_CALENDAR_ANCHOR.md",
-    "result": "Structured schedules can anchor windows to dates and project remaining occupied slots and deadlines without postponing them. 14 regressions passed."
+    "evidence": "platform/future_model/reports/CR08_CALENDAR_REPLAY.md",
+    "result": "Native 15-case three-day replay matched independent absolute-slot enumeration and bound all queries to distinct digests."
   }
 }

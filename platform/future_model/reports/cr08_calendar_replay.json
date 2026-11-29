@@ -1,0 +1,211 @@
+{
+  "cases": [
+    {
+      "day": 0,
+      "fixed_days": [],
+      "prep_completed": false,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "prep",
+          0
+        ],
+        [
+          "submit",
+          1
+        ]
+      ]
+    },
+    {
+      "day": 0,
+      "fixed_days": [
+        1
+      ],
+      "prep_completed": false,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "prep",
+          0
+        ],
+        [
+          "submit",
+          2
+        ]
+      ]
+    },
+    {
+      "day": 0,
+      "fixed_days": [
+        2,
+        3
+      ],
+      "prep_completed": false,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "prep",
+          0
+        ],
+        [
+          "submit",
+          1
+        ]
+      ]
+    },
+    {
+      "day": 1,
+      "fixed_days": [],
+      "prep_completed": false,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "prep",
+          1
+        ],
+        [
+          "submit",
+          2
+        ]
+      ]
+    },
+    {
+      "day": 1,
+      "fixed_days": [],
+      "prep_completed": true,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "submit",
+          1
+        ]
+      ]
+    },
+    {
+      "day": 1,
+      "fixed_days": [
+        1
+      ],
+      "prep_completed": false,
+      "expected_feasible": false,
+      "status": "INFEASIBLE",
+      "absolute_starts": []
+    },
+    {
+      "day": 1,
+      "fixed_days": [
+        1
+      ],
+      "prep_completed": true,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "submit",
+          2
+        ]
+      ]
+    },
+    {
+      "day": 1,
+      "fixed_days": [
+        2,
+        3
+      ],
+      "prep_completed": false,
+      "expected_feasible": false,
+      "status": "INFEASIBLE",
+      "absolute_starts": []
+    },
+    {
+      "day": 1,
+      "fixed_days": [
+        2,
+        3
+      ],
+      "prep_completed": true,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "submit",
+          1
+        ]
+      ]
+    },
+    {
+      "day": 2,
+      "fixed_days": [],
+      "prep_completed": false,
+      "expected_feasible": false,
+      "status": "INFEASIBLE",
+      "absolute_starts": []
+    },
+    {
+      "day": 2,
+      "fixed_days": [],
+      "prep_completed": true,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "submit",
+          2
+        ]
+      ]
+    },
+    {
+      "day": 2,
+      "fixed_days": [
+        1
+      ],
+      "prep_completed": false,
+      "expected_feasible": false,
+      "status": "INFEASIBLE",
+      "absolute_starts": []
+    },
+    {
+      "day": 2,
+      "fixed_days": [
+        1
+      ],
+      "prep_completed": true,
+      "expected_feasible": true,
+      "status": "FEASIBLE",
+      "absolute_starts": [
+        [
+          "submit",
+          2
+        ]
+      ]
+    },
+    {
+      "day": 2,
+      "fixed_days": [
+        2,
+        3
+      ],
+      "prep_completed": false,
+      "expected_feasible": false,
+      "status": "INFEASIBLE",
+      "absolute_starts": []
+    },
+    {
+      "day": 2,
+      "fixed_days": [
+        2,
+        3
+      ],
+      "prep_completed": true,
+      "expected_feasible": false,
+      "status": "INFEASIBLE",
+      "absolute_starts": []
+    }
+  ],
+  "matched": 15
+}
