@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "updated_date": "2026-11-29",
+  "status": "prepared_not_started",
+  "repository": "edwardsage419/Psychohistory-Research",
+  "delivery_branch": "codex/continuous-research",
+  "formal_main_at_preparation": "b669944e242bc1aab283058fa94781feb949ac17",
+  "last_development_checkpoint": {
+    "version": "v0.15",
+    "draft_pr": 70,
+    "commit": "cea84bca34ef4c2271a4159b27b8689f678960dc",
+    "report": "platform/future_model/reports/V15_CANDIDATE.md",
+    "admission": "NOT_ADMITTED",
+    "independent_evaluation": "NOT_RUN",
+    "apple_hardware": "NOT_RUN",
+    "evidence_status": "repository_report_verified_not_independently_reproduced"
+  },
+  "execution": {
+    "mode": "continuous_goal_when_supported_or_authorized_session",
+    "session_started": false,
+    "goal_activation_verified": false,
+    "automatic_resume_configured": false,
+    "active_task": null,
+    "next_task": "CR01 / CR02 / CR03: select highest-value qualified experiment after startup checks",
+    "next_actions": [
+      "Verify HEAD, current main, v3.2, active owner authorization, available CPU/time/network and research delta.",
+      "Read AGENTS.md and RESEARCH_BACKLOG.md; reconcile with current candidate and avoid overlap.",
+      "Choose a qualified experiment, execute, measure, update the checkpoint and continue within authorized scope."
+    ],
+    "stop_reason": null
+  },
+  "authorization": {
+    "continuous_work": "within_owner_approved_scope_only",
+    "cloud_training": "existing_authorized_project_owned_lightweight_training_only",
+    "cost": "zero_additional_cost",
+    "private_records_cloud_training": false,
+    "independent_holdout_access": false,
+    "third_party_pretrained_weights": false,
+    "merge_main": false,
+    "production_activation": false,
+    "deployment": false,
+    "auto_recharge": false,
+    "new_major_version_requires_owner": true
+  },
+  "baselines": {
+    "v015_synthetic_exact": [
+      1041,
+      1152
+    ],
+    "v014_synthetic_exact": [
+      1080,
+      1152
+    ],
+    "v015_complex_frames": [
+      20,
+      43
+    ],
+    "v014_complex_frames": [
+      21,
+      43
+    ],
+    "v015_composed_frames": [
+      9,
+      16
+    ],
+    "v015_multi_scope": [
+      5,
+      10
+    ],
+    "fixed_revision_chain": [
+      0,
+      10
+    ],
+    "fixed_number_unit": [
+      10,
+      23
+    ],
+    "fixed_hard_obligation": [
+      19,
+      27
+    ],
+    "syntax_word_pos_f1": 0.81,
+    "syntax_complete_tree": [
+      4,
+      500
+    ],
+    "syntax_semantic_span_compatibility": [
+      70,
+      93
+    ]
+  },
+  "blockers": [
+    "Independent evaluation pending; do not inspect holdout.",
+    "Apple native inference and hardware verification not run.",
+    "Current Codex session and Goal/automation availability not verified."
+  ],
+  "checkpoint_policy": {
+    "update_on": "substantive_result_or_safe_pause",
+    "record": [
+      "actual_head",
+      "task_id",
+      "experiment_identity",
+      "measured_result",
+      "remaining_defects",
+      "next_action",
+      "stop_reason"
+    ],
+    "keep_secrets_out": true
+  }
+}
