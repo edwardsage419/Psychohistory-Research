@@ -42,8 +42,8 @@ from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
-from .decision_route_scope import later_walk_edit_attribution, route_revision_context, walk_report_reference_spans
-from .decision_tardiness import tardiness_semantics
+from .decision_route_scope import _source_matches, later_walk_edit_attribution, route_revision_context, walk_report_reference_spans
+from .decision_tardiness import TARDINESS_FIELD, tardiness_confirmation_candidate, tardiness_semantics, tardiness_subject
 from .decision_vendor_quotes import vendor_quote_semantics
 from .decision_walk_conditions import apply_walk_revision_conditions
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
@@ -543,7 +543,9 @@ class ConversationHub:
             turn.update(outlet_count_semantics(raw_text, turn, previous=previous_turn))
         if row.release and "迟到" in text:
             previous_turn = row.semantic_turns[-1] if row.semantic_turns else None
-            turn.update(tardiness_semantics(text, turn["raw_turn"], self._clock().astimezone(UTC).date(), previous=previous_turn))
+            active = {item["id"] for item in active_claims(prior_claims) if item["field"] == TARDINESS_FIELD}
+            turn.update(tardiness_semantics(text, turn["raw_turn"], self._clock().astimezone(UTC).date(),
+                                           previous=previous_turn, active_claim_ids=active))
         if row.release and row.semantic_turns:
             report = mixed_report.report if mixed_report else budget_report(text, turn["raw_sha256"])
         else:
@@ -902,6 +904,89 @@ class ConversationHub:
     def _destination_observation_key(option_id, observation):
         scope = "任何一套都" if observation.all_options else ""
         return f"route_walk_observed:{option_id}:{observation.time_scope}:{scope}", observation.destination
+
+    @staticmethod
+    def _tardiness_source(row, observation, notice):
+        messages = (item["text"] for item in row.dialogue if item["role"] == "user")
+        for text, turn in zip(messages, row.semantic_turns, strict=True):
+            raw = turn["raw_turn"]
+            if raw["revision"] != observation["source_revision"]:
+                continue
+            if raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation:
+                break
+            digest = raw["raw_sha256"]
+            anchors = (notice, observation["period"], observation["selected_mode"], observation["amount"], observation["observation"])
+            if sha256(text.encode()).hexdigest() != digest or any(
+                not _source_matches(text, anchor, digest) for anchor in anchors if anchor
+            ):
+                break
+            start = min(anchor["span"]["start"] for anchor in anchors if anchor)
+            end = observation["observation"]["span"]["end"]
+            if 0 < end - start <= 400:
+                return text[start:end], digest
+            break
+        raise ValueError("无法核对这条迟到记录的原文来源。")
+
+    def confirm_tardiness_observation(self, session_id, revision, candidate_id, source_revision, *,
+                                      confirmed, session_instance, prior_claim_id=None):
+        if confirmed is not True:
+            raise PermissionError("请明确确认迟到天数、通勤方式及记录月份。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中确认历史观察。")
+            turn = row.semantic_turns[-1]
+            observation, prior, notice = tardiness_confirmation_candidate(turn, candidate_id, source_revision)
+            scope = prior or observation
+            subject = tardiness_subject(scope["month"], scope["mode"])
+            claims = [item for item in public_claims(row)
+                      if (item["field"], item["subject"]) == (TARDINESS_FIELD, subject)]
+            live = [item for item in claims if item["confirmed_at"] and item["status"] not in {"SUPERSEDED", "WITHDRAWN"}]
+            if any(item["source_revision"] == source_revision
+                   and ((item.get("metadata") or {}).get("tardiness") or {}).get("candidate_id") == candidate_id
+                   for item in claims):
+                raise ValueError("这条原文已经使用，请重新陈述新的历史观察或更正。")
+            if any(item["status"] == "PROVISIONAL" for item in claims):
+                raise ValueError("请先处理同月份和通勤方式的待核对记录。")
+            if prior:
+                if len(live) != 1 or live[0]["id"] != prior_claim_id or live[0]["status"] != "USER_CONFIRMED":
+                    raise ValueError("请选择同月份和通勤方式中仍有效的已核对原记录。")
+                [original] = live
+                basis = (original.get("metadata") or {}).get("tardiness")
+                if (not basis or basis["candidate_id"] != prior["observation"]["id"]
+                        or original["source_revision"] != prior["source_revision"]):
+                    raise ValueError("请选择回执指向的原记录。")
+            elif live or prior_claim_id is not None:
+                raise ValueError("请核对同一范围已有的原记录并明确更正。")
+            else:
+                basis = {"basis_candidate_id": candidate_id, "basis_source_revision": source_revision}
+            source, digest = self._tardiness_source(row, observation, notice)
+            metadata = {"channel": "user_self_report", "source_identity": "current_user", "version": turn["version"],
+                        "tardiness": {"candidate_id": candidate_id, "source_sha256": digest,
+                                      "basis_candidate_id": basis["basis_candidate_id"],
+                                      "basis_source_revision": basis["basis_source_revision"],
+                                      "month": scope["month"], "mode": scope["mode"]}}
+            if prior:
+                metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
+            old_count = len(row.ledger.entries)
+            row.ledger = draft_claims(row.ledger, [{
+                "kind": "fact", "role": "revision" if prior else "open_quantity", "field": TARDINESS_FIELD,
+                "subject": subject, "value": observation["value"], "unit": "day", "source": source, "metadata": metadata,
+            }], dismissed=row.dismissed, source_revision=source_revision)
+            if len(row.ledger.entries) != old_count + 1:
+                raise ValueError("这条历史观察已经提交。")
+            claim_id = row.ledger.entries[-1].claim_id
+            if prior:
+                row.ledger = confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
+                selected = {**observation, "month": scope["month"], "mode": scope["mode"],
+                            "period": observation["period"] or scope["period"],
+                            "selected_mode": observation["selected_mode"] or scope["selected_mode"],
+                            "scope_source_revision": (source_revision if observation["period"] else
+                                                      scope.get("scope_source_revision", scope["source_revision"]))}
+                turn["confirmed_tardiness_correction"] = {"claim_id": claim_id, "observation": selected}
+            else:
+                row.ledger = confirm_claim(row.ledger, claim_id)
+            return self._revise_and_compute(row)
 
     @staticmethod
     def _destination_observation_value(interval):

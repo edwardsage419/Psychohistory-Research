@@ -35,13 +35,39 @@ _NAMED_RELAY = re.compile(
 )
 _UNVERIFIED = re.compile(r"(?:但|不过)?(?:尚未|仍未|还未|还没|没|没有|无法|不能)(?:核实|确认)(?:过)?")
 _HYPOTHESIS = re.compile(
-    r"(?:但|不过)?(?:这(?:个)?(?:只是|仅是|是)|只是)(?:个)?(?:估计|猜测|假设|示例|传闻)|仅供举例|例如|举例|作为示例"
+    r"(?:但|不过)?(?:(?:这(?:个)?|以上)(?:只是|仅是|是)|只是)(?:个)?(?:估计|猜测|假设|示例|传闻)|仅供举例|例如|举例|作为示例"
 )
+_PARTIAL_MONTH = re.compile(
+    rf"(?:但|不过)?(?:(?:只|仅)(?:统计|包含|算了?)|(?:这|以上)?只是)(?:本月|当月)?"
+    rf"(?:上半月|下半月|前半月|后半月|第{_COUNT}周)(?:的)?(?:数据|记录)?"
+)
+_NOT_SELF_REPORT = re.compile(r"(?:但|不过)?(?:这|以上)?(?:并)?不是(?:我|我自己|本人)的(?:数据|记录|经历)")
 _CIVIL_MONTH = re.compile(r"[0-9０-９]{1,2}|[一二三四五六七八九]|十[一二]?")
 _WEAK_BOUNDARY = {"；", ";", "\n"}
 _MEASURES = ((_DAYS, "LATE_DAYS"), (_LABELLED_DAYS, "LATE_DAYS"), (_DURATION, "LATE_DURATION"),
              (_OCCURRENCES, "LATE_OCCURRENCES"), (_POSTPOSED_OCCURRENCES, "LATE_OCCURRENCES"))
 _DURATION_UNITS = {"天": "day", "小时": "hour", "分钟": "minute"}
+_MODE_LABELS = {mode: next(label for label, key in _MODES.items() if key == mode) for mode in set(_MODES.values())}
+TARDINESS_FIELD = "open_quantity:迟到天数"
+_SUBJECT = re.compile(rf"(?P<month>[0-9]{{4}}-(?:0[1-9]|1[0-2]))(?:{'|'.join(sorted(_MODE_LABELS.values()))})")
+
+
+def tardiness_subject(month, mode):
+    return month + _MODE_LABELS[mode]
+
+
+def named_tardiness_month(field, subject):
+    if field == TARDINESS_FIELD and (match := _SUBJECT.fullmatch(subject)):
+        return match["month"]
+    return None
+
+
+def calendar_tardiness_days(month, value, unit):
+    year, number = map(int, month.split("-"))
+    if not year or unit != "day":
+        return False
+    days = Decimal(value)
+    return 0 <= days <= monthrange(year, number)[1] and days == days.to_integral_value()
 
 
 @dataclass(frozen=True)
@@ -65,7 +91,8 @@ def _reported(text):
 
 def _dependent_suffix(text):
     return bool(_SUFFIX_GUARD.fullmatch(text) or _is_report(_POSTPOSED_REPORT.fullmatch(text))
-                or _is_report(_NAMED_RELAY.fullmatch(text)) or _UNVERIFIED.fullmatch(text) or _HYPOTHESIS.fullmatch(text))
+                or _is_report(_NAMED_RELAY.fullmatch(text)) or _UNVERIFIED.fullmatch(text) or _HYPOTHESIS.fullmatch(text)
+                or _PARTIAL_MONTH.fullmatch(text) or _NOT_SELF_REPORT.fullmatch(text))
 
 
 def _clauses(text):
@@ -147,14 +174,36 @@ def _valid_days(item, today):
     return 0 <= value <= limit and value == value.to_integral_value()
 
 
-def _predecessors(previous, raw):
+def _predecessors(previous, raw, active_claim_ids):
     if previous is None:
         return ()
     prior = previous["raw_turn"]
     if (prior["session_instance"] != raw["session_instance"] or prior["authority_generation"] != raw["authority_generation"]
             or prior["turn_index"] + 1 != raw["turn_index"] or prior["revision"] >= raw["revision"]):
         return ()
-    return previous.get("historical_tardiness_observations", ())
+    observations = tuple(previous.get("historical_tardiness_observations", ()))
+    committed = previous.get("confirmed_tardiness_correction")
+    if committed and committed["claim_id"] in active_claim_ids:
+        return (*observations, committed["observation"])
+    return observations
+
+
+def tardiness_confirmation_candidate(turn, candidate_id, source_revision):
+    def identity(observation):
+        return observation["observation"]["id"], observation["source_revision"]
+
+    key = (candidate_id, source_revision)
+    candidates = [(item, None, None) for item in turn.get("historical_tardiness_observations", ()) if identity(item) == key]
+    correction = turn.get("historical_tardiness_revision")
+    if correction and correction["outcome"] in {"EXACT_SCOPE_REVISION", "PRIOR_SCOPE_REVIEW"}:
+        current, prior = correction["current"], correction["prior"]
+        if identity(current) == key:
+            candidates.append((current, prior, correction["notice"]))
+        if "scope_source_revision" not in prior and identity(prior) == key:
+            candidates.append((prior, None, None))
+    if len(candidates) != 1:
+        raise ValueError("请选择当前回执中的迟到天数及其来源修订。")
+    return candidates[0]
 
 
 def _stated_commute_scopes(sources, today):
@@ -208,12 +257,12 @@ def _competing_measure(sources, index, raw):
     return False
 
 
-def tardiness_semantics(text, raw, today, *, previous=None):
+def tardiness_semantics(text, raw, today, *, previous=None, active_claim_ids=()):
     """Keep sourced history available for review without producing executable claims."""
     observations, revisions = [], []
     revision_notices = 0
     sources = list(_clauses(text))
-    predecessors = _predecessors(previous, raw)
+    predecessors = _predecessors(previous, raw, active_claim_ids)
     stated_scopes = _stated_commute_scopes(sources, today)
     for index, head in enumerate(sources[:-1]):
         notice_match = _NOTICE.fullmatch(head.text)

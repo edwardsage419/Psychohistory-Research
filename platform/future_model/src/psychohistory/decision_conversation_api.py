@@ -438,6 +438,10 @@ class DestinationBoundConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class TardinessObservationConfirmation(DestinationBoundConfirmation):
+    source_revision: int = Field(ge=1, strict=True)
+
+
 class DestinationObservation(InputModel):
     destination: str = Field(pattern=r"^[\u4e00-\u9fff]{1,12}$")
     time_scope: Literal["", "工作日", "周末"] = ""
@@ -491,6 +495,7 @@ class DestinationObservationRecord(CloseCurrentInput):
 
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
                       "confirm_destination_bound": DestinationBoundConfirmation,
+                      "confirm_tardiness_observation": TardinessObservationConfirmation,
                       "evaluate_destination_bound": DestinationBoundEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
                       "confirm_scope_narrowing": ScopeNarrowingConfirmation,

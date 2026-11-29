@@ -17,6 +17,7 @@ from .contracts import canonical
 from .decision_history import HistoricalBinding, HistoricalUse
 from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound
 from .decision_state import Identity, InputModel, Kind, Text, TextLine
+from .decision_tardiness import TARDINESS_FIELD, calendar_tardiness_days, tardiness_subject
 
 ClaimOrigin = Literal['USER', 'LOCAL_MODEL', 'RULES']
 Purpose = Literal['save', 'personalization', 'research', 'training']
@@ -66,6 +67,15 @@ class ScopeNarrowingBinding(_Frozen):
     excluded: Text
 
 
+class TardinessBinding(_Frozen):
+    candidate_id: str = Field(pattern=r'^[a-f0-9]{24}$')
+    source_sha256: Digest
+    basis_candidate_id: str = Field(pattern=r'^[a-f0-9]{24}$')
+    basis_source_revision: int = Field(ge=1, strict=True)
+    month: str = Field(pattern=r'^[0-9]{4}-(?:0[1-9]|1[0-2])$')
+    mode: Literal['BICYCLE', 'BUS', 'SUBWAY', 'WALK', 'CAR']
+
+
 class SourceMetadata(_Frozen):
     version: Text | None = None
     observed_at: Text | None = None
@@ -78,6 +88,7 @@ class SourceMetadata(_Frozen):
     revision_binding: RevisionBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     history: HistoricalBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     scope_narrowing: ScopeNarrowingBinding | None = Field(default=None, exclude_if=lambda value: value is None)
+    tardiness: TardinessBinding | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ClaimInput(_Frozen):
@@ -100,6 +111,13 @@ class ClaimInput(_Frozen):
             or not bound_operator(self.field, self.role, self.source, self.operator)
         ):
             raise ValueError('The typed comparison does not match the claim')
+        if self.metadata and (binding := self.metadata.tardiness):
+            if (self.kind != 'fact' or self.field != TARDINESS_FIELD
+                    or self.subject != tardiness_subject(binding.month, binding.mode)
+                    or self.role not in {'open_quantity', 'revision'} or self.metadata.channel != 'user_self_report'
+                    or not self.value.isascii() or not self.value.isdecimal() or len(self.value) > 2
+                    or not calendar_tardiness_days(binding.month, self.value, self.unit)):
+                raise ValueError('A tardiness observation requires the exact month, mode and count of days')
         return self
 
     def content_sha256(self):
@@ -185,6 +203,11 @@ def _validate_correction(candidate, prior):
         raise ValueError('A correction must identify prior confirmed evidence about the same field and subject')
     old = prior.claim.metadata or SourceMetadata()
     new = candidate.claim.metadata or SourceMetadata()
+    if old.tardiness or new.tardiness:
+        if (not old.tardiness or not new.tardiness or
+                (old.tardiness.basis_candidate_id, old.tardiness.basis_source_revision) !=
+                (new.tardiness.basis_candidate_id, new.tardiness.basis_source_revision)):
+            raise ValueError('A tardiness correction must retain the exact original observation source')
     same_identity = old.source_identity == new.source_identity
     # A proposal cannot carry a proof. The correction can earn its own proof
     # after confirmation, but it cannot replace a separately verified quote.
@@ -231,6 +254,13 @@ class EvidenceLedger(_Frozen):
                     entry.source_revision and entry.withdrawn_revision <= entry.source_revision):
                 raise ValueError('Evidence withdrawal must advance its conversation revision')
             binding = entry.claim.metadata.revision_binding if entry.claim.metadata else None
+            tardiness = entry.claim.metadata.tardiness if entry.claim.metadata else None
+            if tardiness and (not entry.source_revision or
+                    (binding is None and (entry.claim.role != 'open_quantity' or
+                        tardiness.basis_source_revision != entry.source_revision or
+                        tardiness.basis_candidate_id != tardiness.candidate_id)) or
+                    (binding is not None and tardiness.basis_source_revision >= entry.source_revision)):
+                raise ValueError('A tardiness entry must retain the original and current source revisions')
             if binding is not None:
                 original = seen.get(binding.prior_claim_id)
                 if (original is None or entry.claim.role != 'revision' or not entry.source_revision

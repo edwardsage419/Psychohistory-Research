@@ -8,6 +8,7 @@ from .decision_language import _COUNT, _colon_clock_matches, _lexical_candidates
 from .decision_outlet_counts import OUTLET_COUNT_NAME, is_whole_item_count
 from .decision_quantities import quantity_expression
 from .decision_semantics import source_anchor
+from .decision_tardiness import calendar_tardiness_days, named_tardiness_month
 
 
 _NAME = r"[^「」。，！？；：,?!;:\r\n]{1,80}"
@@ -73,6 +74,9 @@ def open_quantity_command(text, turn, claims, *, recent_target=None):
     priors = [c for c in claims if c["field"] == field and c["subject"] == subject
               and c["status"] not in _INACTIVE and c["confirmed_at"]
               and c.get("metadata", {}).get("channel") == "user_self_report"]
+    if action == "replace" and any(c["metadata"].get("tardiness") for c in priors):
+        turn["open_quantity_question"] = "请从迟到天数的历史回执核对新值及其原记录。"
+        return []
     proposed = {"kind": "fact", "role": "open_quantity", "field": field, "subject": subject, "source": source}
     edit = None
     if action != "record":
@@ -107,12 +111,18 @@ def open_quantity_command(text, turn, claims, *, recent_target=None):
         value = {"anchor": {"source": raw}, "unit": prior["unit"], "period": None,
                  "kind": "scalar", "lower": scalar}
     invalid_outlet_count = OUTLET_COUNT_NAME.fullmatch(name) and (not value or not is_whole_item_count(value))
+    month = named_tardiness_month(field, subject)
+    invalid_tardiness_days = month and (not value or value["kind"] != "scalar"
+                                        or not calendar_tardiness_days(month, value["lower"], value["unit"]))
     if (not value or value["anchor"]["source"] != raw or not value["unit"] or value["period"]
-            or value["kind"] == "range" or invalid_outlet_count or edit is not None and value["unit"] != prior["unit"]):
+            or value["kind"] == "range" or invalid_outlet_count or invalid_tardiness_days
+            or edit is not None and value["unit"] != prior["unit"]):
         if edit is not None:
             edit.update(status="UNRESOLVED_VALUE", needs_value=True)
         if invalid_outlet_count:
             turn["open_quantity_question"] = f"「{subject}」的「{name}」有几个？请填写非负整数，单位为「个」。"
+        elif invalid_tardiness_days:
+            turn["open_quantity_question"] = f"请填写 {month} 内可成立的整天数，单位为「天」。"
         elif edit is None:
             turn["open_quantity_question"] = f"「{subject}」的「{name}」要记录哪个数值和单位？"
         return []
