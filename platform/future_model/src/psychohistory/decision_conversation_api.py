@@ -324,6 +324,11 @@ class LedgerJointScheduleRequest(CloseCurrentInput):
     request: StructuredLedgerScheduleInputs
 
 
+class TrackLedgerScheduleRequest(LedgerJointScheduleRequest):
+    confirmed: bool = Field(default=False, strict=True)
+    proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
 class LedgerScheduleLanguage(InputModel):
     track: bool = Field(default=False, strict=True)
     text: Original
@@ -483,6 +488,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "conditional_policy": ConditionalPolicyRequest,
                        "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest,
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
+                      "track_ledger_schedule": TrackLedgerScheduleRequest,
                       "stop_schedule_tracking": CloseCurrentInput,
                       "recall_open_quantity": RecallOpenQuantityRequest,
                       "recall_saved_route": SavedRouteRequest,

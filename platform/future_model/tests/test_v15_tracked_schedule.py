@@ -1,4 +1,5 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
 
 import pytest
 
@@ -70,3 +71,69 @@ def test_same_day_expense_outside_opening_basis_never_republishes_old_witness(tm
     assert state["tracked_schedule"] == {
         "status": "PAUSED", "reason": "CASH_EVENT_OUTSIDE_LEDGER_BASIS", "authority": "NONE",
     }
+
+
+def test_structured_tracking_binds_current_resources_payments_completion_and_confirmation(tmp_path):
+    hub = create_conversation_root(tmp_path)
+
+    def call(operation, view=None, **fields):
+        if view:
+            fields.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, fields, release=True)
+
+    now = datetime.now(UTC).date()
+    yesterday = (now - timedelta(days=1)).isoformat()
+    today = now.isoformat()
+    payment = {"id": "prep-paid", "kind": "actual_expense", "amount": "20",
+               "date": yesterday, "source": "虚构准备款"}
+    state = call("start", question="安排提交")
+    state = call("update_resources", state, confirmed=True, resources={
+        "as_of": today, "reserve": "20",
+        "cash": {"currency": "CNY", "opening_balance": "80", "opening_date": yesterday,
+                 "covered_through": today, "events": [payment]},
+    })
+    request = {"confirmed": True, "currency": "CNY", "minor_unit_digits": 2, "committed_minor": 0,
+               "horizon": 2, "required_goals": 1, "calendar_start": yesterday,
+               "task_payments": {"prep": payment["id"]}, "task_completed_on": {"prep": yesterday}, "tasks": [
+                   {"id": "prep", "modes": [{"id": "regular", "release": 0, "deadline": 1,
+                                             "duration": 1, "cost": 2000, "goals": 0}]},
+                   {"id": "submit", "predecessors": ["prep"], "modes": [
+                       {"id": "regular", "release": 1, "deadline": 2, "duration": 1, "cost": 3500, "goals": 1}]},
+               ]}
+    draft = call("track_ledger_schedule", state, request=request)["analysis"]
+    assert draft["status"] == "NEEDS_CONFIRMATION" and "witness" not in draft
+    digest = draft["proposal_sha256"]
+    with pytest.raises(ValueError):
+        call("track_ledger_schedule", state, request={**request, "committed_minor": 1},
+             confirmed=True, proposal_sha256=digest)
+    with pytest.raises(PermissionError):
+        call("track_ledger_schedule", state, request={**request, "confirmed": False})
+    unresolved = {**request, "task_payments": {"prep": "missing"}}
+    unresolved_draft = call("track_ledger_schedule", state, request=unresolved)["analysis"]
+    with pytest.raises(ValueError, match="未知"):
+        call("track_ledger_schedule", state, request=unresolved, confirmed=True,
+             proposal_sha256=unresolved_draft["proposal_sha256"])
+    tracked = call("track_ledger_schedule", state, request=request, confirmed=True, proposal_sha256=digest)
+    start = tracked["tracked_schedule"]
+    assert start["analysis"]["status"] == "FEASIBLE"
+    assert [item["task_id"] for item in start["analysis"]["witness"]["placements"]] == ["submit"]
+    assert start["analysis"]["reconciled_task_completion"] == {"prep": yesterday}
+    with pytest.raises(ValueError):
+        call("track_ledger_schedule", tracked, request=request, confirmed=True, proposal_sha256=digest)
+    expense = {"id": "extra", "kind": "actual_expense", "amount": "3", "date": today,
+               "source": "虚构计划外付款"}
+    tracked = call("record_cash_event", tracked, event=expense, confirmed=True, outside_tracked_schedule=True)
+    assert tracked["tracked_schedule"]["analysis"]["budget_minor"] == 3700
+    assert tracked["tracked_schedule"]["dependency_sha256"] != start["dependency_sha256"]
+    paused = call("record_cash_event", tracked, event={**expense, "id": "unlinked"}, confirmed=True)
+    assert paused["tracked_schedule"] == {"status": "PAUSED", "reason": "CASH_SCOPE_REVIEW_REQUIRED",
+                                          "authority": "NONE"}
+
+    class NextDay(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return (datetime.now(UTC) + timedelta(days=1)).astimezone(tz)
+
+    with patch("psychohistory.decision_conversation.datetime", NextDay):
+        with pytest.raises(ValueError, match="时点已变化"):
+            call("track_ledger_schedule", paused, request=request)

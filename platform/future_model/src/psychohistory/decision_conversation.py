@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from hashlib import sha256
+from hmac import compare_digest
 import json
 from pathlib import Path
 import re
@@ -1310,6 +1311,44 @@ class ConversationHub:
         return self._resource_query(session_id, revision, request, session_instance,
                                     lambda resources, schedule: schedule.evaluate(resources))
 
+    @staticmethod
+    def _require_tracking_resources(row):
+        if not row.release or row.reuse_authority is not None or row.resources.as_of != datetime.now(UTC).date():
+            raise ValueError("自动排程需要当前日期已核对的本会话账本。")
+
+    def _start_schedule_tracking(self, row, schedule, proposal):
+        self._require_tracking_resources(row)
+        updated = deepcopy(row)
+        tracked = TrackedSchedule(schedule, proposal, row.resources.as_of, row.authority_generation, {})
+        tracked.recompute(row.resources)
+        if tracked.latest["analysis"]["status"] == "UNKNOWN":
+            raise ValueError("当前账本或排程仍有未知项，请核对后再启动自动重算。")
+        updated.tracked_schedule = tracked
+        updated.schedule_pause = None
+        updated.revision += 1
+        return self._update(updated)
+
+    def track_ledger_schedule(self, session_id, revision, request, *, confirmed, proposal_sha256, session_instance):
+        def evaluate(row, publish):
+            self._require_tracking_resources(row)
+            if not request.confirmed:
+                raise PermissionError("请先核对时间窗口、任务、付款和完成依据。")
+            fields = request.model_dump(mode="json")
+            proposal = {"tracking_scope": "SAME_DAY_OUTSIDE_SCHEDULE_CASH",
+                        "schedule_origin": "STRUCTURED", "request": fields}
+            digest = _sha({"proposal": proposal, "session_instance": row.instance, "revision": row.revision,
+                           "authority_generation": row.authority_generation,
+                           "resources": row.resources.model_dump(mode="json")})
+            proposal["proposal_sha256"] = digest
+            if not confirmed:
+                return publish({**proposal, "status": "NEEDS_CONFIRMATION",
+                                "authority": "NONE", "admission": "NOT_ADMITTED"})
+            if not proposal_sha256 or not compare_digest(proposal_sha256, digest):
+                raise ValueError("排程回读已过期，请重新核对当前请求。")
+            return self._start_schedule_tracking(row, request, proposal)
+
+        return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
+
     def ledger_schedule_language(self, session_id, revision, request, *, session_instance):
         def evaluate(row, publish):
             proposal, schedule = request.prepare(session_instance=session_instance, revision=revision,
@@ -1318,17 +1357,7 @@ class ConversationHub:
                 return publish(proposal)
             if not request.track:
                 return publish({**proposal, **schedule.evaluate(row.resources, diagnose_budget=True)})
-            if not row.release or row.reuse_authority is not None or row.resources.as_of != datetime.now(UTC).date():
-                raise ValueError("自动排程需要当前日期已核对的本会话账本。")
-            updated = deepcopy(row)
-            tracked = TrackedSchedule(schedule, proposal, row.resources.as_of, row.authority_generation, {})
-            tracked.recompute(row.resources)
-            if tracked.latest["analysis"]["status"] == "UNKNOWN":
-                raise ValueError("当前账本或排程仍有未知项，请核对后再启动自动重算。")
-            updated.tracked_schedule = tracked
-            updated.schedule_pause = None
-            updated.revision += 1
-            return self._update(updated)
+            return self._start_schedule_tracking(row, schedule, proposal)
 
         return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
 

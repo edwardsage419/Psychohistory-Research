@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: add explicitly confirmed structured schedules to same-day tracking",
+    "next_task": "CR08: verify explicit next-day restart of structured tracking using the same calendar identity",
     "next_actions": [
-      "Reuse fixed calendar, payment and completion validation for structured tracking opt-in.",
-      "Require current ledger, explicit tracking approval and a revision-bound proposal.",
-      "Retain rollover and cash-scope pauses before enabling any next-day continuation."
+      "Replay a tracked plan through date invalidation and review a new day-two ledger.",
+      "Require newly confirmed completion and retained payment identities before starting residual tracking.",
+      "Verify that the old proposal, witness and session revision cannot authorize a new tracking run."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "aff0586fa2ba4a5f524d63f4307a5f417893385f",
+    "actual_head": "b33a09c8f044b12a1c6ce08c656b75da5f7552d9",
     "task_id": "CR08",
-    "evidence": "platform/future_model/reports/CR08_TRACKING_ROLLOVER.md",
-    "result": "Old day, old proposal, and unlinked payment cannot republish a tracking witness. Day-two structured completion reduces the plan to the residual task, while language-only tracking stays paused."
+    "evidence": "platform/future_model/reports/CR08_STRUCTURED_TRACKING.md",
+    "result": "Structured day-local tracking admits a reviewed plan with verified payment and completion links. Outside cash recomputes, unlinked expenses pause, and stale or altered requests are rejected."
   }
 }
