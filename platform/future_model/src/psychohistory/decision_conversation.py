@@ -1085,6 +1085,24 @@ class ConversationHub:
             row.reuse_authority = authority
             return self._revise_and_compute(row)
 
+    def recall_saved_route(self, session_id, revision, epoch, decision_id, claim_id, *, confirmed, session_instance):
+        return self._saved_route(session_id, revision, epoch, decision_id, claim_id,
+                                 confirmed=confirmed, session_instance=session_instance, withdraw=False)
+
+    def withdraw_saved_route(self, session_id, revision, epoch, decision_id, claim_id, *, confirmed, session_instance):
+        return self._saved_route(session_id, revision, epoch, decision_id, claim_id,
+                                 confirmed=confirmed, session_instance=session_instance, withdraw=True)
+
+    def _saved_route(self, session_id, revision, epoch, decision_id, claim_id, *, confirmed, session_instance, withdraw):
+        if confirmed is not True or self.records is None:
+            raise PermissionError("请明确确认本次本地路线依据操作。")
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            if not row.release:
+                raise ValueError("请在当前版本会话中操作路线依据。")
+            result = self.records.saved_route_source(epoch, decision_id, claim_id, withdraw=withdraw)
+            return {**result, "session_instance": row.instance, "revision": row.revision}
+
     def recall_open_quantity(self, session_id, revision, epoch, decision_id, text, *, confirmed, session_instance):
         if confirmed is not True or self.records is None:
             raise PermissionError("请明确同意读取这条本地历史记录。")

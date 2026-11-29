@@ -466,6 +466,8 @@ class DecisionRecords:
             db.execute('UPDATE main.history SET revision=0, events=0, deleted=1, content_hash=NULL')
             if self._resource_reuse_exists(db):
                 db.execute('DELETE FROM main.resource_reuse')
+            if self._route_withdrawals_exist(db):
+                db.execute('DELETE FROM main.route_withdrawals')
             db.execute('UPDATE main.consent SET epoch=NULL, signing_key=NULL')
         return {'authorized': False, 'epoch': None, 'scope': 'local_store', 'external_backups': _EXTERNAL_BACKUPS}
 
@@ -528,6 +530,55 @@ class DecisionRecords:
     def get(self, epoch, decision_id):
         with self._authorized(epoch) as (db, _):
             return self._render(self._get_record(db, decision_id))
+
+    @staticmethod
+    def _route_withdrawals_exist(db):
+        return db.execute(
+            "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='route_withdrawals'"
+        ).fetchone() is not None
+
+    def saved_route_source(self, epoch, decision_id, claim_id, *, withdraw=False):
+        """Read or withdraw one route source under the local record grant."""
+        record_key = _digest(_decision_id(decision_id))
+        claim_key = _digest(_decision_id(claim_id))
+        with self._authorized(epoch, write=withdraw) as (db, _):
+            latest = self._get_record(db, decision_id, write=withdraw)["snapshots"][-1]
+            status = {"record_id": decision_id, "record_revision": latest["revision"], "authority": "NONE"}
+            if self._route_withdrawals_exist(db) and db.execute(
+                "SELECT 1 FROM main.route_withdrawals WHERE record_key=? AND claim_key=?", (record_key, claim_key)
+            ).fetchone():
+                return {**status, "status": "WITHDRAWN"}
+
+            conversation = (latest.get("analysis") or {}).get("conversation")
+            sources = conversation.get("confirmed_sources") if isinstance(conversation, dict) else None
+            claim_fields = ("id", "field", "subject", "value", "unit", "source")
+            matches = [
+                item for item in (sources if isinstance(sources, list) else ())
+                if isinstance(item, dict) and item.get("id") == claim_id
+                and item.get("status") == "USER_CONFIRMED" and item.get("evidence_kind") == "fact"
+                and item.get("unit") == "minute"
+                and all(isinstance(item.get(key), str) for key in claim_fields)
+                and isinstance(item.get("metadata"), dict)
+                and item["metadata"].get("channel") == "user_self_report"
+                and ((item.get("kind") in ("route_bound", "revision") and item["field"].startswith("route_walk_max:"))
+                     or (item.get("kind") in ("route_observation", "revision")
+                         and item["field"].startswith("route_walk_observed:")))
+            ]
+            if len(matches) != 1:
+                if withdraw:
+                    raise ValueError("请选择最新保存记录中已确认的路线依据。")
+                return {**status, "status": "NO_CONFIRMED_MATCH"}
+            if not withdraw:
+                claim = matches[0]
+                return {**status, "status": "HISTORICAL_READBACK", "claim": {
+                    key: claim[key] for key in claim_fields
+                }}
+
+            db.execute("""CREATE TABLE IF NOT EXISTS main.route_withdrawals (
+                record_key TEXT NOT NULL, claim_key TEXT NOT NULL, PRIMARY KEY (record_key, claim_key)
+            ) WITHOUT ROWID""")
+            db.execute("INSERT INTO main.route_withdrawals VALUES (?, ?)", (record_key, claim_key))
+            return {**status, "status": "WITHDRAWN"}
 
     @staticmethod
     def _resource_reuse_exists(db):
@@ -701,6 +752,8 @@ class DecisionRecords:
             if self._content(db, write=True):
                 db.execute('DELETE FROM personal.records WHERE decision_id=?', (decision_id,))
             self._remove_resource_reuse(db, decision_id)
+            if self._route_withdrawals_exist(db):
+                db.execute("DELETE FROM main.route_withdrawals WHERE record_key=?", (_digest(decision_id),))
             db.execute('UPDATE main.history SET revision=0,events=0,deleted=1,content_hash=NULL WHERE identity=?',
                        (_digest(decision_id),))
         return {'decision_id': decision_id, 'deleted': True, 'external_backups': _EXTERNAL_BACKUPS}

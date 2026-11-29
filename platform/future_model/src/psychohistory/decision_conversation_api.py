@@ -411,6 +411,13 @@ CURRENT_OPERATIONS = {
 }
 
 
+class SavedRouteRequest(CloseCurrentInput):
+    epoch: EpochToken
+    decision_id: Identity
+    claim_id: Identity
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class DestinationBoundConfirmation(CloseCurrentInput):
     candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
     prior_claim_id: Identity | None = None
@@ -449,7 +456,9 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                        "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest,
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
                       "stop_schedule_tracking": CloseCurrentInput,
-                      "recall_open_quantity": RecallOpenQuantityRequest}
+                      "recall_open_quantity": RecallOpenQuantityRequest,
+                      "recall_saved_route": SavedRouteRequest,
+                      "withdraw_saved_route": SavedRouteRequest}
 
 
 def operation_schemas(*, current=False, release=False):

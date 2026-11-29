@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from diagnose_cr04_revisions import call, create_conversation_root
 
 
-def audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup):
+def audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup, verify_withdrawal):
     """Simulate content loss in the temporary store while retaining the consent ledger."""
     records = hub.records
     assert records.restore(epoch, earlier_backup)["eligible"] is False
@@ -21,6 +21,7 @@ def audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup):
                for item in snapshots)
     [route] = [item for item in snapshots[-1]["state"]["constraints"] if item["id"].startswith("talk-route-")]
     assert route["threshold"] == "10"
+    verify_withdrawal()
     records.delete(epoch, decision_id)
     assert records.restore(epoch, latest_backup)["eligible"] is False
     return {"older_revision_preview": "REFUSED", "current_revision_preview_after_withdrawal": "ELIGIBLE",
@@ -64,17 +65,50 @@ def audit_cross_session(hub, epoch, decision_id, saved_bound, earlier_backup, la
         assert "完成当前分析" in str(exc)
     else:
         raise AssertionError("A historical route claim unexpectedly cleared the new session's save gate")
-    recovery = audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup)
+    route_args = {"epoch": epoch, "decision_id": decision_id, "claim_id": saved_bound, "confirmed": True}
+    result = call(hub, "recall_saved_route", second, **route_args)
+    assert result["status"] == "HISTORICAL_READBACK" and result["authority"] == "NONE"
+    assert result["claim"]["value"] == "10"
+    [other_route] = [item for item in historical
+                     if item["kind"] == "route_observation" and ":工作日:" in item["field"]]
+    for confirmed in (False, True):
+        try:
+            call(hub, "withdraw_saved_route", second, **{**route_args, "confirmed": confirmed,
+                                                        "claim_id": saved_bound if not confirmed else "0" * 32})
+        except (PermissionError, ValueError):
+            pass
+        else:
+            raise AssertionError("Unconfirmed or unknown saved route was withdrawn")
+    assert call(hub, "recall_saved_route", second, **route_args)["status"] == "HISTORICAL_READBACK"
+    for _ in range(2):
+        assert call(hub, "withdraw_saved_route", second, **route_args)["status"] == "WITHDRAWN"
+    assert call(hub, "recall_saved_route", second, **{**route_args, "claim_id": other_route["id"]})[
+        "status"] == "HISTORICAL_READBACK"
+
+    def verify_withdrawal():
+        assert call(hub, "recall_saved_route", second, **route_args) == {
+            "status": "WITHDRAWN", "authority": "NONE", "record_id": decision_id,
+            "record_revision": 3, "session_instance": second["session_instance"], "revision": second["revision"],
+        }
+
+    verify_withdrawal()
+    recovery = audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup, verify_withdrawal)
+    try:
+        call(hub, "recall_saved_route", second, **route_args)
+    except KeyError:
+        pass
+    else:
+        raise AssertionError("Deleted record still permitted route readback")
     hub.records.revoke(epoch)
     try:
-        hub.records.get(epoch, decision_id)
+        call(hub, "recall_saved_route", second, **route_args)
     except PermissionError:
         pass
     else:
         raise AssertionError("The revoked record epoch still permitted historical readback")
     return {"snapshot_readback": "HISTORICAL_ONLY", "new_session_route": checked["status"],
             "open_quantity_recall": recalled["status"], "save": "REFUSED",
-            "old_epoch_readback": "REFUSED", "restore": recovery}
+            "old_epoch_readback": "REFUSED", "durable_route_withdrawal": "WITHDRAWN", "restore": recovery}
 
 
 def run(root):

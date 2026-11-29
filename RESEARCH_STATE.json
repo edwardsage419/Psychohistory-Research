@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: prototype record-scoped route withdrawal and purpose-checked readback",
+    "next_task": "CR07: verify scoped natural-language route readback on durable withdrawal",
     "next_actions": [
-      "Bind a confirmed saved-source withdrawal to its record and claim under existing local authorization.",
-      "Check persisted withdrawal during purpose-scoped historical readback, including after content recovery.",
-      "Verify record deletion, grant revocation, and unrelated evidence preservation."
+      "Measure natural Chinese requests that specify destination and timing against exact source selection.",
+      "Require explicit confirmation and return ambiguity when identity is incomplete.",
+      "Verify that restored records never expose a withdrawn route through the new readback path."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "cdcced30c1ecc52b06af68c96161833140d74199",
+    "actual_head": "80a48e377e235f41dcc7b86c5ae9876858f52230",
     "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_ROUTE_WITHDRAWAL_RESTORE.md",
-    "result": "Restore refused the older revision and the deleted record. The currently saved backup stayed eligible after live claim withdrawal and recovered structured route inputs without derived analysis."
+    "evidence": "platform/future_model/reports/CR07_DURABLE_ROUTE_WITHDRAWAL.md",
+    "result": "Record-scoped route withdrawal survived content recovery under the same local consent ledger; the dedicated readback suppressed the withdrawn source and preserved unrelated route sources before recovery."
   }
 }
