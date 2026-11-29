@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: diagnose unresolved competing phase proposal after budget rebinding",
+    "next_task": "CR04: design explicit dismissal of one unresolved phase proposal",
     "next_actions": [
-      "Replay the combined stage proposal, budget conflict and withdrawal sequence.",
-      "Identify which clarification source blocks analysis and how its withdrawal or explicit dismissal affects the retained binding."
+      "Bind dismissal to a current session revision and an exact source candidate, preserving active phase evidence.",
+      "Verify recovery with unrelated obligations and stale dismissal requests."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "6d39bbdebec284cefae344e2c291e84f79a4f619",
+    "actual_head": "5fce053fca9b181cdbabb43d9ab5f10eb4501fe2",
     "task_id": "CR04",
     "evidence": "platform/future_model/reports/CR04_BUDGET_SCOPE.md",
-    "result": "Release dispatch rejects an extra confirmed phase scope, a competing active budget, and a disconnected replacement chain. Rebinding recovers after withdrawing the isolated competing budget."
+    "result": "The competing phase sentence alone blocks combined analysis with VERIFY_SUBJECT. Candidate and blocker IDs are outside the evidence claim dismissal and withdrawal contracts."
   }
 }
