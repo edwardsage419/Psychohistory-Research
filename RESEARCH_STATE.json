@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: test lexicon candidates with contextual nominal eligibility",
+    "next_task": "CR06: decompose dictionary coordination coverage by script and adjacency",
     "next_actions": [
-      "Compare the fixed dictionary’s local adjacency with source-anchored POS and phrase-role safeguards.",
-      "Measure spurious suggestions on existing public development controls before considering an integrated lexicon."
+      "Compare the fixed dictionary’s simplified, traditional, and union headwords at exact spans.",
+      "Separate missing connective, nonadjacent endpoints, and headword coverage before rerunning context filtering."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "375a165ec5b3199ce4bb167b0e5718d9b3101fba",
-    "task_id": "CR01",
-    "evidence": "platform/future_model/reports/CR01_CEDICT_SPAN_AUDIT.md",
-    "result": "Pinned CC-CEDICT covers 17/20 author endpoints and 7/10 pairs. Two-character adjacency gives 7/8 exact proposals and retains one false relation."
+    "actual_head": "e355c1b436eaa48bc35cf7d767607d8a1ffe7f1e",
+    "task_id": "CR06",
+    "evidence": "platform/future_model/reports/CR06_CEDICT_CONTEXT.md",
+    "result": "Phrase POS retains 3 exact public links and reduces false suggestions from 19 to 5, but retains only 4 of 7 exact author links."
   }
 }
