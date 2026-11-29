@@ -1,0 +1,118 @@
+{
+  "cases": [
+    {
+      "case": "tour",
+      "text": "票价：八十元以下才考虑。",
+      "expected": "<=",
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "training",
+      "text": "费用 六百元 以内 才考虑。",
+      "expected": "<=",
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "freelance",
+      "text": "补贴两百元以上才考虑。",
+      "expected": ">=",
+      "operators": [
+        ">="
+      ],
+      "ledger_constraints": []
+    },
+    {
+      "case": "workshop",
+      "text": "预算500元以内才考虑。",
+      "expected": "<=",
+      "operators": [
+        "<="
+      ],
+      "ledger_constraints": [
+        {
+          "kind": "constraint",
+          "field": "cost_max",
+          "status": "PROVISIONAL"
+        }
+      ]
+    },
+    {
+      "case": "paraphrase",
+      "text": "价格三百元以内我才会考虑。",
+      "expected": "<=",
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "open_metric",
+      "text": "押金五百元以内才考虑。",
+      "expected": "<=",
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "alternative",
+      "text": "价格三百元以内或者提供接送才考虑。",
+      "expected": null,
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "question",
+      "text": "票价八十元以下才考虑吗？",
+      "expected": null,
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "approximation",
+      "text": "费用大概六百元以内才考虑。",
+      "expected": null,
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "attribution",
+      "text": "师傅说费用六百元以内才考虑。",
+      "expected": null,
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "condition",
+      "text": "如果能换时间，费用六百元以内才考虑。",
+      "expected": null,
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "time_qualifier",
+      "text": "费用六百元以内才考虑，但只适用于周末。",
+      "expected": null,
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "quote",
+      "text": "费用六百元以内才考虑只是广告语。",
+      "expected": null,
+      "operators": [],
+      "ledger_constraints": []
+    },
+    {
+      "case": "withdrawal",
+      "text": "费用六百元以内才考虑这条已取消。",
+      "expected": null,
+      "operators": [],
+      "ledger_constraints": []
+    }
+  ],
+  "metrics": {
+    "positive_matches": 2,
+    "positives": 6,
+    "false_candidates": 0,
+    "negatives": 8
+  }
+}

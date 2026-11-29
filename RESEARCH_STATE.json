@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02 / CR03: assess graph-label transfer on qualified author clauses",
+    "next_task": "CR02 / CR05: isolate tokenization and lexical head effects in qualified bounds",
     "next_actions": [
-      "Measure the new descriptive bound on additional author families and public scope controls.",
-      "Separate comparator, qualification and native claim labels in model comparison.",
-      "Preserve the original public scorer and the independent holdout boundary."
+      "Compare original-source head normalization and open-metric abstention separately.",
+      "Check legacy budget claim qualification under explicit negation and alternate branches.",
+      "Maintain original-span, native ledger and independent-evaluation boundaries."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "f5a7a480beed3f3f13aa11be6daa6c4dff022a26",
-    "task_id": "CR05",
-    "evidence": "platform/future_model/reports/CR05_QUALIFIED_BOUND.md",
-    "result": "Original clause frames carry qualified postfix bounds with source anchors and no authority. Existing projection and prior diagnostic unchanged; 42 targeted regressions passed."
+    "actual_head": "c5a14efc39ae69444651bec68ff28e5d300590fa",
+    "task_id": "CR05/CR02",
+    "evidence": "platform/future_model/reports/CR05_QUALIFIED_BOUND_TRANSFER.md",
+    "result": "Two of six transfer positives, zero of eight false candidates. Legacy provisional budget constraint unchanged under ablation. 39 regressions passed."
   }
 }
