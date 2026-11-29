@@ -342,6 +342,129 @@ def test_cross_sentence_reported_withdrawal_cannot_withdraw_the_budget():
     assert [(item["id"], item["status"]) for item in view["claims"]] == [(budget, "USER_CONFIRMED")]
 
 
+def _budget_turn(hub, view, text):
+    return hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+
+
+@pytest.mark.parametrize("report", [
+    "这是小林说的。",
+    "  这条预算更正是小林转述的。 ",
+    "这只是小林的建议。",
+    "这个改动来自小林的转述。",
+])
+def test_later_budget_attribution_retires_only_the_identified_pending_correction(report):
+    from types import SimpleNamespace
+
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    proposed = _budget_turn(hub, view, "预算上限改为450元。")
+    original_turn = proposed["semantic"]["turns"][-1]
+    [draft] = [item for item in proposed["claims"] if item["kind"] == "revision"]
+    checked = _budget_turn(hub, proposed, report)
+    assert [(item["id"], item["status"]) for item in checked["claims"]] == [
+        (budget, "USER_CONFIRMED"), (draft["id"], "DISMISSED"),
+    ]
+    assert checked["semantic"]["turns"][-2] == original_turn
+    turn = checked["semantic"]["turns"][-1]
+    relation = turn["budget_edit_attribution"]
+    assert not turn["edits"] and relation["authority"] == "NONE"
+    assert relation["target_revision"] == proposed["revision"]
+    assert relation["target"] == original_turn["edits"][0]["target"]
+    assert relation["evidence_id"] == budget and relation["draft_id"] == draft["id"]
+    actor = relation["actor"]
+    assert report[actor["span"]["start"]:actor["span"]["end"]] == actor["source"] == "小林"
+    assert [item["source"] for item in checked["semantic"]["blocking_obligations"]] == [
+        "小林说预算500元以内，或者提供接送",
+    ]
+    with pytest.raises(ValueError, match="仅可确认待核对"):
+        hub.confirm(checked["session_id"], checked["revision"],
+                    corrections=[SimpleNamespace(claim_id=draft["id"], supersedes=budget)],
+                    session_instance=checked["session_instance"])
+
+
+@pytest.mark.parametrize("report", ["这是小林说的。", "这只是小林的建议。", "这个改动来自小林的转述。"])
+def test_later_budget_attribution_releases_withdrawal_challenge_and_preserves_explicit_authority(report):
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    proposed = _budget_turn(hub, view, "取消预算上限。")
+    assert proposed["summary"]["focus"] == f"confirm_withdrawal:{budget}"
+    checked = _budget_turn(hub, proposed, report)
+    assert checked["summary"]["focus"] != f"confirm_withdrawal:{budget}"
+    assert checked["semantic"]["turns"][-1]["budget_edit_attribution"]["evidence_id"] == budget
+    checked = _budget_turn(hub, checked, "对。")
+    assert [(item["id"], item["status"]) for item in checked["claims"]] == [(budget, "USER_CONFIRMED")]
+    withdrawn = hub.withdraw_evidence(checked["session_id"], checked["revision"], [budget],
+                                      confirmed=True, session_instance=checked["session_instance"])
+    assert [(item["id"], item["status"]) for item in withdrawn["claims"]] == [(budget, "WITHDRAWN")]
+
+
+def test_later_budget_attribution_preserves_earlier_challenge_and_obsolete_draft():
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = _budget_turn(hub, view, "预算上限改为480元。")
+    view = _budget_turn(hub, view, "预算上限改为450元。")
+    checked = _budget_turn(hub, view, "这是小林说的。")
+    assert [(item["value"], item["status"]) for item in checked["claims"]] == [
+        ("600", "UNKNOWN"), ("480", "OBSOLETE"), ("450", "DISMISSED"),
+    ]
+    assert {item["source"] for item in checked["semantic"]["blocking_obligations"]} >= {"预算上限改为480元"}
+    assert "预算上限改为450元" not in {
+        item["source"] for item in checked["semantic"]["blocking_obligations"]
+    }
+
+
+@pytest.mark.parametrize("report", [
+    "小林说要签合同。", "这是我说的。", "“这是小林说的。”是例句。", "这是小林记录的。", "这是小林没说的。",
+])
+def test_independent_later_turn_preserves_pending_budget_correction(report):
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = _budget_turn(hub, view, "预算上限改为450元。")
+    checked = _budget_turn(hub, view, report)
+    assert "budget_edit_attribution" not in checked["semantic"]["turns"][-1]
+    [draft] = [item for item in checked["claims"] if item["kind"] == "revision"]
+    assert draft["status"] == "PROVISIONAL" and draft["prior_ids"] == [budget]
+
+
+def test_later_report_after_mixed_edit_turn_does_not_guess_a_target():
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = _budget_turn(hub, view, "预算上限改为450元。合同要签字。")
+    checked = _budget_turn(hub, view, "这是小林说的。")
+    assert "budget_edit_attribution" not in checked["semantic"]["turns"][-1]
+    [draft] = [item for item in checked["claims"] if item["kind"] == "revision"]
+    assert draft["status"] == "PROVISIONAL" and draft["prior_ids"] == [budget]
+
+
+def test_later_named_report_preserves_a_completed_budget_correction():
+    from types import SimpleNamespace
+
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    proposed = _budget_turn(hub, view, "预算上限改为450元。")
+    [draft] = [item for item in proposed["claims"] if item["kind"] == "revision"]
+    confirmed = hub.confirm(proposed["session_id"], proposed["revision"],
+                            corrections=[SimpleNamespace(claim_id=draft["id"], supersedes=budget)],
+                            session_instance=proposed["session_instance"])
+    checked = _budget_turn(hub, confirmed, "这条预算更正是小林转述的。")
+    assert checked["claims"] == confirmed["claims"]
+    assert not checked["semantic"]["turns"][-1]["edits"]
+    assert "budget_edit_attribution" not in checked["semantic"]["turns"][-1]
+
+
+def test_fresh_budget_correction_can_repeat_text_after_attributed_draft_is_retired():
+    from types import SimpleNamespace
+
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    edit = "预算上限改为450元。"
+    view = _budget_turn(hub, view, edit)
+    view = _budget_turn(hub, view, "这是小林说的。")
+    view = _budget_turn(hub, view, edit)
+    retired, fresh = [item for item in view["claims"] if item["kind"] == "revision"]
+    assert retired["status"] == "DISMISSED" and fresh["status"] == "PROVISIONAL"
+    assert retired["id"] != fresh["id"] and retired["source_revision"] < fresh["source_revision"]
+    result = hub.confirm(view["session_id"], view["revision"],
+                         corrections=[SimpleNamespace(claim_id=fresh["id"], supersedes=budget)],
+                         session_instance=view["session_instance"])
+    assert [(item["value"], item["status"]) for item in result["claims"]] == [
+        ("600", "SUPERSEDED"), ("450", "DISMISSED"), ("450", "USER_CONFIRMED"),
+    ]
+
+
 @pytest.mark.parametrize("text", [
     "预算500元以内或者提供接送才考虑。",
     "预算500元以内，或者提供接送才考虑。",

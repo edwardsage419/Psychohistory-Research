@@ -29,11 +29,30 @@ CROSS_SENTENCE_CASES = (
     ("following_turn_report", "预算上限改为450元。", "observe"),
     ("following_turn_independent", "预算上限改为450元。", "replacement"),
 )
-FOLLOW_UPS = {"following_turn_report": "这是小林说的。", "following_turn_independent": "小林说要签合同。"}
+LATER_TURN_CASES = (
+    ("following_turn_named_report", "预算上限改为450元。", "retired_edit"),
+    ("following_turn_reported_withdrawal", "取消预算上限。", "retired_edit"),
+)
+FOLLOW_UPS = {
+    "following_turn_report": "这是小林说的。",
+    "following_turn_independent": "小林说要签合同。",
+    "following_turn_named_report": "这条预算更正是小林转述的。",
+    "following_turn_reported_withdrawal": "这是小林说的。",
+}
 
 
 def screening(view):
     return [item["status"] for item in (view["analysis"] or {}).get("feasibility", ())]
+
+
+async def assert_rejected(client, op, view, *, http_status, **data):
+    response = await client.client.post(f"{client.prefix}/{op}", json={
+        **bind(view), "session_instance": view["session_instance"], **data,
+    })
+    if response.status_code == 200:
+        assert response.json()["status"] == "REJECTED", op
+    else:
+        assert response.status_code == http_status, op
 
 
 async def replay(transport, model, digest, cases):
@@ -50,7 +69,8 @@ async def replay(transport, model, digest, cases):
                 "option_ids": [item["id"] for item in proposed["options"]],
             })
             before_screening = screening(confirmed)
-            edit = await client.request("turn", {**bind(confirmed), "text": text})
+            proposed_edit = await client.request("turn", {**bind(confirmed), "text": text})
+            edit = proposed_edit
             follow_up = FOLLOW_UPS.get(name)
             if follow_up:
                 edit = await client.request("turn", {**bind(edit), "text": follow_up})
@@ -59,6 +79,22 @@ async def replay(transport, model, digest, cases):
             final = edit
             if expectation == "withdrawal":
                 assert not drafts
+                final = await client.request("turn", {**bind(edit), "text": "对。"})
+            elif expectation == "retired_edit":
+                assert not drafts, name
+                turn = edit["semantic"]["turns"][-1]
+                attribution = turn["budget_edit_attribution"]
+                assert not turn["edits"] and attribution["authority"] == "NONE", name
+                assert attribution["target_revision"] == proposed_edit["revision"], name
+                assert attribution["evidence_id"] == prior["id"], name
+                if draft_id := attribution["draft_id"]:
+                    correction = [{"claim_id": draft_id, "supersedes": prior["id"]}]
+                    await assert_rejected(client, "confirm", proposed_edit, http_status=422, corrections=correction)
+                    await assert_rejected(client, "confirm", edit, http_status=422, corrections=correction)
+                else:
+                    assert proposed_edit["summary"]["focus"] == f"confirm_withdrawal:{prior['id']}"
+                    assert edit["summary"]["focus"] != proposed_edit["summary"]["focus"]
+                    await assert_rejected(client, "withdraw_evidence", edit, http_status=403, claim_ids=[prior["id"]])
                 final = await client.request("turn", {**bind(edit), "text": "对。"})
             elif expectation in {"bound_replacement", "replacement"} or expectation == "observe" and drafts:
                 [draft] = drafts
@@ -81,6 +117,7 @@ async def replay(transport, model, digest, cases):
             [old] = [item for item in final["claims"] if item["id"] == prior["id"]]
             replacement = [item["value"] for item in final["claims"] if item["supersedes"] == prior["id"]]
             expected_status = {"withheld": "USER_CONFIRMED", "withheld_withdrawal": "USER_CONFIRMED", "withdrawal": "WITHDRAWN",
+                               "retired_edit": "USER_CONFIRMED",
                                "bound_replacement": "SUPERSEDED", "replacement": "SUPERSEDED"}
             if expectation != "observe":
                 assert old["status"] == expected_status[expectation], name
@@ -91,6 +128,9 @@ async def replay(transport, model, digest, cases):
                               "screening_before": before_screening, "screening_after": screening(final)}
             if follow_up:
                 receipts[name]["pending_after_follow_up"] = [item["value"] for item in drafts]
+            if expectation == "retired_edit":
+                receipts[name]["attributed_operation"] = attribution["operation"]
+                receipts[name]["unqualified_confirmation_rejected"] = True
             await client.request("end", bind(final))
     return receipts
 
@@ -100,11 +140,15 @@ async def main():
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
     parser.add_argument("--cross-sentence", action="store_true", help="Check same-turn attribution and observe later-turn limits")
+    parser.add_argument("--later-turn", action="store_true", help="Verify source-bound attribution across turns")
     args = parser.parse_args()
     cases = CASES
-    if args.cross_sentence:
+    if args.cross_sentence or args.later_turn:
         cases = (*((name, text, "withheld" if name == "cross_sentence_report" else expected)
                    for name, text, expected in CASES), *CROSS_SENTENCE_CASES)
+    if args.later_turn:
+        cases = (*((name, text, "retired_edit" if name == "following_turn_report" else expected)
+                   for name, text, expected in cases), *LATER_TURN_CASES)
     outcomes = {transport.__name__: await replay(transport, args.model.resolve(), args.sha256, cases)
                 for transport in (authenticated_api, offline_cli)}
     assert outcomes["authenticated_api"] == outcomes["offline_cli"]

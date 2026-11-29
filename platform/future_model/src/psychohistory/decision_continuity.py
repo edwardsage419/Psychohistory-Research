@@ -63,6 +63,18 @@ _POSTPOSED_BUDGET_REPORT = re.compile(
 _SELF_SPEAKERS = {"我", "本人", "我本人", "我自己"}
 
 
+def later_budget_report(text, raw_sha256):
+    source = text.strip().rstrip("。！!").strip()
+    match = _POSTPOSED_BUDGET_REPORT.fullmatch(source)
+    if not match:
+        return None
+    speaker = match[match.lastgroup]
+    if speaker in _SELF_SPEAKERS or (match.lastgroup == "actor" and speaker.endswith(("没", "没有", "不", "未"))):
+        return None
+    offset = len(text) - len(text.lstrip())
+    return source_anchor(speaker, offset + match.start(match.lastgroup), raw_sha256)
+
+
 _SCOPE_FIELDS = {"准确率": "accuracy_min", "预算": "cost_max", "步行上限": "duration_walk_max"}
 _SCOPE_PAIRS = {("正式交付", "试验阶段"), ("正式上线", "内部试运行"), ("正式验收", "预演阶段")}
 _SCOPE_NARROWING = re.compile(

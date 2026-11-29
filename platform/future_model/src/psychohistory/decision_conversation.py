@@ -16,7 +16,7 @@ from unicodedata import normalize
 
 from .contracts import canonical
 from .decision_continuity import (
-    bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, prepare_budget_edits,
+    bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, later_budget_report, prepare_budget_edits,
     reviewed_edits, scope_narrowing_candidate,
     scope_narrowing_prior,
 )
@@ -131,7 +131,7 @@ class Conversation:
     authority_generation: int = 0
     cancel_nonce: str | None = None
     ledger: EvidenceLedger = field(default_factory=EvidenceLedger)
-    measurement_challenges: dict[tuple[str, str], int] = field(default_factory=dict)
+    measurement_challenges: dict[tuple[str, str], list[int]] = field(default_factory=dict)
     options: dict[str, dict] = field(default_factory=dict)
     dialogue: list[dict] = field(default_factory=list)
     dismissed: set[str] = field(default_factory=set)
@@ -175,6 +175,10 @@ def public_claims(row):
     previous = {i: group["active_claim_ids"] for group in trace["groups"] for i in group["provisional_claim_ids"]}
     entries = trace["entries"]
     retired = row.dismissed | {entry["claim_id"] for entry in entries if entry["status"] in {"SUPERSEDED", "WITHDRAWN"}}
+    attributed = {}
+    for turn in row.semantic_turns:
+        if attribution := turn.get("budget_edit_attribution"):
+            attributed.setdefault(attribution["evidence_id"], set()).add(attribution["target_revision"])
     claims = []
     for entry in entries:
         claim_id = entry["claim_id"]
@@ -184,19 +188,24 @@ def public_claims(row):
         state = "DISMISSED" if claim_id in row.dismissed else entry["status"]
         if state == "USER_CONFIRMED" and statuses.get(claim_id) in {"CONFLICT", "INCOMPARABLE", "UNKNOWN"}:
             state = statuses[claim_id]
-        challenge = row.measurement_challenges.get((record["field"], record["subject"]))
-        if challenge and challenge > (entry.get("source_revision") or 0) and state == "USER_CONFIRMED":
+        challenges = row.measurement_challenges.get((record["field"], record["subject"]), ())
+        source_revision = entry.get("source_revision") or 0
+        # Attribution removes a specific challenge from the original, without reviving obsolete drafts.
+        challenge = challenges[-1] if challenges else 0
+        if state == "USER_CONFIRMED" and any(
+            revision > source_revision and revision not in attributed.get(claim_id, ()) for revision in challenges
+        ):
             state = "UNKNOWN"
         prior_ids = previous.get(claim_id, [])
         binding = (record.get("metadata") or {}).get("revision_binding")
         if binding and state == "PROVISIONAL":
             prior = binding["prior_claim_id"]
-            if prior in retired or challenge and challenge > (entry.get("source_revision") or 0):
+            if prior in retired or challenge > source_revision:
                 state, prior_ids = "OBSOLETE", []
             else:
                 prior_ids = [prior]
         elif (state == "PROVISIONAL" and record["kind"] == "open_quantity"
-              and challenge and challenge > (entry.get("source_revision") or 0)):
+              and challenge > source_revision):
             state, prior_ids = "OBSOLETE", []
         claims.append({"id": claim_id, **record, "status": state, "prior_ids": prior_ids,
                        "supersedes": entry["supersedes"], "recorded_at": entry["recorded_at"],
@@ -204,6 +213,40 @@ def public_claims(row):
                        **{key: entry[key] for key in ("source_revision", "withdrawn_at", "withdrawn_revision", "historical_uses")
                           if key in entry}})
     return claims
+
+
+def pending_budget_attribution(row, actor, claims):
+    previous = row.semantic_turns[-1]
+    raw = previous["raw_turn"]
+    edits = previous.get("edits", ())
+    if len(edits) != 1 or raw["revision"] != row.revision or raw["authority_generation"] != row.authority_generation:
+        return None
+    [edit] = edits
+    operation = edit.get("requires")
+    if operation not in {"confirm_correction", "withdraw_evidence"}:
+        return None
+    [prior_id] = edit["prior_claim_ids"]
+    prior = next((item for item in claims if item["id"] == prior_id), None)
+    if not prior or prior["field"] != "cost_max" or not prior["confirmed_at"]:
+        return None
+    # A bare demonstrative cannot select among independent statements in the previous turn.
+    previous_text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
+    target = edit["target"]
+    if previous_text.strip().rstrip("。！!").strip() != target["source"]:
+        return None
+    if operation == "withdraw_evidence":
+        if row.focus != f"confirm_withdrawal:{prior_id}":
+            return None
+        draft_id = None
+    else:
+        drafts = [item for item in claims if item["status"] == "PROVISIONAL" and item["field"] == "cost_max"
+                  and item["source_revision"] == raw["revision"] and item["source"] == target["source"]
+                  and item["prior_ids"] == [prior_id]]
+        if len(drafts) != 1:
+            return None
+        draft_id = drafts[0]["id"]
+    return {"actor": actor, "target": target, "target_revision": raw["revision"], "operation": operation,
+            "evidence_id": prior_id, "draft_id": draft_id, "authority": "NONE"}
 
 
 def active_claims(claims):
@@ -405,6 +448,21 @@ class ConversationHub:
             registry = self.release_candidate_parsers if row.release else self.candidate_parsers
             turn = {**turn, "raw_turn": raw_turn.describe(), "alternative_parses": registry.propose(raw_turn)}
         prior_claims = public_claims(row) if row.release else []
+        if row.release and row.semantic_turns and (actor := later_budget_report(text, turn["raw_sha256"])):
+            if attribution := pending_budget_attribution(row, actor, prior_claims):
+                if draft_id := attribution["draft_id"]:
+                    row.dismissed.add(draft_id)
+                turn["budget_edit_attribution"] = attribution
+            # An isolated attribution supplies no measurement or independent edit.
+            for key in ("frames", "candidates", "claim_candidates", "relations", "edits", "references",
+                        "obligations", "unknowns"):
+                turn[key] = []
+            turn["clarification"] = None
+            bind_option_pairs(text, turn, row.semantic_turns, row.options.values())
+            row.cutoff = datetime.now(UTC).isoformat()
+            row.semantic_turns.append(turn)
+            row.dialogue.append({"role": "user", "text": text})
+            return
         if prior_claims and (scope_candidate := scope_narrowing_candidate(text, prior_claims, turn["raw_sha256"])):
             scope_candidate["id"] = _sha({
                 "session_instance": row.instance, "source_revision": raw_turn.revision,
@@ -489,7 +547,8 @@ class ConversationHub:
             if any(relation["kind"] == "condition" for relation in turn.get("relations", ())):
                 turn["condition_rules"] = compile_conditions(turn, row.options.values(), text=text, reference_pair=turn["reference_pair"])
         if row.release:
-            row.measurement_challenges.update(dict.fromkeys(challenge_keys, raw_turn.revision))
+            for key in challenge_keys:
+                row.measurement_challenges.setdefault(key, []).append(raw_turn.revision)
         obsolete = {item["id"] for item in prior_claims if item["status"] == "OBSOLETE" or (
             item["status"] == "PROVISIONAL" and (item["field"], item["subject"]) in challenge_keys
             and (item["kind"] == "open_quantity" or (item.get("metadata") or {}).get("revision_binding")))}
@@ -1107,6 +1166,8 @@ class ConversationHub:
         spans = {turn["raw_turn"]["revision"]: list(turn["scoped_budget_spans"]) for turn in row.semantic_turns
                  if turn.get("scoped_budget_spans")}
         for turn in row.semantic_turns:
+            if attribution := turn.get("budget_edit_attribution"):
+                spans.setdefault(attribution["target_revision"], []).append(attribution["target"]["span"])
             for candidate in turn.get("scope_narrowing_candidates", ()):
                 revision = turn["raw_turn"]["revision"]
                 if row.dismissed_scope_candidates.get(candidate["id"]) == revision:
