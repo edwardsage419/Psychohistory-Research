@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02 / CR05: compare branch-local eligibility against global marker filtering",
+    "next_task": "CR02 / CR05: compare epistemic predicates and coordination marker scope",
     "next_actions": [
-      "Separate result-subject detection from attribution, quoted spans and epistemic modality.",
-      "Compare against the frozen 14-case transfer baseline and a separate author control set.",
-      "Keep descriptive coordination outside the decision gate unless separately confirmed."
+      "Probe terms such as 估计 in both epistemic and action senses.",
+      "Compare explicit 以及 with embedded nominal lists and mixed coordination.",
+      "Quantify false positives before any runtime integration."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "8d401fe4eb08b7e1315366c36e0c9002faa2685d",
+    "actual_head": "844e647e8139f31f16a3a88b15d349826b66e3fb",
     "task_id": "CR02/CR05",
-    "evidence": "platform/future_model/reports/CR02_COORDINATED_TRANSFER.md",
-    "result": "Frozen coordination matched 3/8 transfer positives and had 5/6 false proposals on abstention. Branch subject and attribution qualification failed independently; no claims or analysis were emitted by the native host."
+    "evidence": "platform/future_model/reports/CR02_BRANCH_ELIGIBILITY.md",
+    "result": "Branch-local qualification reached 8/8 exact and 0/6 false on transfer; new author controls yielded 4/5 exact and 1/4 false, isolating unsupported coordination and an epistemic predicate."
   }
 }
