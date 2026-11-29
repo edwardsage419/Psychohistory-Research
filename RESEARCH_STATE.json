@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: refresh the frozen candidate after CR09 clock attribution fixes",
+    "active_task": "CR02",
+    "next_task": "CR02: probe preservation of clock anchors in multi-clock semantic clauses",
     "next_actions": [
-      "Run eligible development regressions and offline release checks against the changed source.",
-      "Record new runtime source fingerprints and public scorer equivalence for independent custody."
+      "Use frozen clock evidence to test same-clause multi-clock ranges and alternatives.",
+      "Distinguish supported clock bounds from revisions and compare conservative abstention without altering the frozen candidate."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e98777948f9fd511c69fe06db1885017a5e658f5",
-    "task_id": "CR09",
-    "evidence": "platform/future_model/reports/CR09_CONDITIONAL_SPEAKER.md",
-    "result": "Explicit chair conditional reporting carries attribution across the comma while self and sentence resets preserve direct bounds. 100 regressions pass and fixed public diagnostics match."
+    "actual_head": "1df7d930b805e1b93728dd2d381a7c14be052659",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_CLOCK_ATTRIBUTION_FREEZE.md",
+    "result": "CR09 runtime frozen at 1df7d930; 999 development tests plus 11 subtests, fixed public equivalence, offline CLI, Web and packaged JS checks passed."
   }
 }
