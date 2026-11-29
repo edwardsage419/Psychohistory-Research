@@ -21,16 +21,25 @@ CASES = (
     ("standalone_correction", "预算上限改为450元。", "replacement"),
     ("cross_sentence_report", "预算上限改为450元。这是小林说的。", "observe"),
 )
+CROSS_SENTENCE_CASES = (
+    ("cross_sentence_exact_old", "预算上限原来是600元。改为450元。", "bound_replacement"),
+    ("cross_sentence_wrong_old", "之前预算是500元。这次预算上限改为450元。", "withheld"),
+    ("nominal_report", "预算上限改为450元。这条预算更正是小林转述的。", "withheld"),
+    ("reported_withdrawal", "取消预算上限。这是小林说的。", "withheld_withdrawal"),
+    ("following_turn_report", "预算上限改为450元。", "observe"),
+    ("following_turn_independent", "预算上限改为450元。", "replacement"),
+)
+FOLLOW_UPS = {"following_turn_report": "这是小林说的。", "following_turn_independent": "小林说要签合同。"}
 
 
 def screening(view):
     return [item["status"] for item in (view["analysis"] or {}).get("feasibility", ())]
 
 
-async def replay(transport, model, digest):
+async def replay(transport, model, digest, cases):
     receipts = {}
     async with transport(model, digest) as client:
-        for name, text, expectation in CASES:
+        for name, text, expectation in cases:
             initial = await client.request("start", {"question": BASE})
             setup = "预算600元以内。" if name == "standalone_correction" else SETUP
             proposed = await client.request("turn", {**bind(initial), "text": setup})
@@ -42,7 +51,11 @@ async def replay(transport, model, digest):
             })
             before_screening = screening(confirmed)
             edit = await client.request("turn", {**bind(confirmed), "text": text})
-            drafts = [item for item in edit["claims"] if item["id"] not in initial_ids and item["kind"] == "revision"]
+            follow_up = FOLLOW_UPS.get(name)
+            if follow_up:
+                edit = await client.request("turn", {**bind(edit), "text": follow_up})
+            drafts = [item for item in edit["claims"] if item["id"] not in initial_ids and
+                      item["kind"] == "revision" and item["status"] == "PROVISIONAL"]
             final = edit
             if expectation == "withdrawal":
                 assert not drafts
@@ -56,15 +69,18 @@ async def replay(transport, model, digest):
                     "corrections": [{"claim_id": draft["id"], "supersedes": prior["id"]}]})
             else:
                 assert not drafts, name
-                if expectation == "withheld":
+                if expectation in {"withheld", "withheld_withdrawal"}:
                     assert not any(item["id"] not in initial_ids and item["field"] == "cost_max" and
                                    item["kind"] in {"constraint", "strict_constraint"} for item in edit["claims"])
                     [operation] = edit["semantic"]["turns"][-1]["edits"]
                     assert not operation.get("prior_ids") and not operation.get("prior_claim_ids")
+                    if expectation == "withheld_withdrawal":
+                        assert not operation.get("requires")
+                        final = await client.request("turn", {**bind(edit), "text": "对。"})
 
             [old] = [item for item in final["claims"] if item["id"] == prior["id"]]
             replacement = [item["value"] for item in final["claims"] if item["supersedes"] == prior["id"]]
-            expected_status = {"withheld": "USER_CONFIRMED", "withdrawal": "WITHDRAWN",
+            expected_status = {"withheld": "USER_CONFIRMED", "withheld_withdrawal": "USER_CONFIRMED", "withdrawal": "WITHDRAWN",
                                "bound_replacement": "SUPERSEDED", "replacement": "SUPERSEDED"}
             if expectation != "observe":
                 assert old["status"] == expected_status[expectation], name
@@ -73,6 +89,8 @@ async def replay(transport, model, digest):
                 assert before_screening == ["ACCEPT", "ACCEPT"] and screening(final) == ["ACCEPT", "REJECT"]
             receipts[name] = {"expected": expectation, "original_status": old["status"], "replacement": replacement,
                               "screening_before": before_screening, "screening_after": screening(final)}
+            if follow_up:
+                receipts[name]["pending_after_follow_up"] = [item["value"] for item in drafts]
             await client.request("end", bind(final))
     return receipts
 
@@ -81,8 +99,13 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
+    parser.add_argument("--cross-sentence", action="store_true", help="Check same-turn attribution and observe later-turn limits")
     args = parser.parse_args()
-    outcomes = {transport.__name__: await replay(transport, args.model.resolve(), args.sha256)
+    cases = CASES
+    if args.cross_sentence:
+        cases = (*((name, text, "withheld" if name == "cross_sentence_report" else expected)
+                   for name, text, expected in CASES), *CROSS_SENTENCE_CASES)
+    outcomes = {transport.__name__: await replay(transport, args.model.resolve(), args.sha256, cases)
                 for transport in (authenticated_api, offline_cli)}
     assert outcomes["authenticated_api"] == outcomes["offline_cli"]
     print(json.dumps(outcomes, ensure_ascii=False, sort_keys=True, indent=2))

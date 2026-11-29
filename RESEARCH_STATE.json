@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze the guarded cross-sentence budget candidate with the separate-turn limitation",
+    "active_task": "CR04",
+    "next_task": "CR04: trace later-turn attribution and pending budget edit eligibility",
     "next_actions": [
-      "Pin the new candidate source and reproduce fixed public scoring and authorized development regressions from clean source.",
-      "Verify same-turn cross-sentence corrections and withdrawals across authenticated API and socket-denied CLI.",
-      "Record separate-turn attribution after a pending edit as an explicit unresolved boundary before subsequent CR04 work."
+      "Compare a later-turn attribution with independent statements, first-person continuations and already-confirmed edits.",
+      "Measure affected pending corrections or withdrawals under explicit confirmation and short acknowledgment, with source revision and rollback boundaries.",
+      "Compare bounded pending-edit protection without granting authority to the attribution turn or rewriting confirmed history."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "93551039c8b433654edb56e6f788a5758d9d9b4b",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_CROSS_SENTENCE_BUDGET_RUNTIME.md",
-    "result": "The host matched all 27 same-turn cross-sentence probes, removed 12 mismatches and restored one exact elliptic continuation. Prior replays and public fields matched. A following-turn attribution can still leave a pending edit confirmable."
+    "actual_head": "a86991899b0b8cd3c0d754b8ac369c6dda27d709",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_CROSS_SENTENCE_BUDGET_FREEZE.md",
+    "result": "Clean source reproduced public scoring and historical budget replays. Fifteen API and socket-denied CLI correction outcomes matched, including the confirmed later-turn attribution defect."
   }
 }
