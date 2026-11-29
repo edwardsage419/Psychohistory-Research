@@ -686,16 +686,29 @@ _OPTION_EXAMPLE_SUFFIX = re.compile(r'(?:[」』”"]|[,，]\s*这)\s*只是举�
 _PERSONAL_BUDGET_REQUIREMENT = r"(?:我(?:本人|自己)?|本人)\s*要求\s*"
 _BUDGET_PERIOD = r"(?:(?:本|下|每|这)(?:周|月|季度|年)\s*)?"
 _BUDGET_CLAUSE_CHAR = r"(?:[^，,。！？!?]|(?<=\d)[,，](?=\d))"
-_BUDGET_OR = r"[,，]?\s*(?:或者|或(?!者|许|然))"
-_BUDGET_ALTERNATIVE = re.compile(
+_BUDGET_OR = r"(?:或者|或(?!者|许|然))"
+_BUDGET_SCOPE_PREFIX = (
     r"(?:(?P<actor>[\u4e00-\u9fff]{1,8}?)\s*(?:说|称|表示)\s*[:：]?\s*)?"
     rf"(?:(?:但(?:是)?|而|不过)?\s*{_PERSONAL_BUDGET_REQUIREMENT})?"
     rf"(?:(?P<condition>(?:如果|假如|若|要是)[^，,]{{1,32}})[,，]\s*(?:{_PERSONAL_BUDGET_REQUIREMENT})?)?"
-    rf"{_BUDGET_PERIOD}预算{_BUDGET_CLAUSE_CHAR}*?(?:以内|以下)\s*"
-    rf"(?:{_BUDGET_OR}{_BUDGET_CLAUSE_CHAR}+(?:[,，]\s*(?:其他|其它|其余)(?:的)?(?:条件|要求)(?:不变|保留|照旧))?"
+)
+_BUDGET_ALTERNATIVE = re.compile(
+    rf"{_BUDGET_SCOPE_PREFIX}{_BUDGET_PERIOD}预算{_BUDGET_CLAUSE_CHAR}*?(?:以内|以下)\s*"
+    rf"(?:[,，]?\s*{_BUDGET_OR}{_BUDGET_CLAUSE_CHAR}+(?:[,，]\s*(?:其他|其它|其余)(?:的)?(?:条件|要求)(?:不变|保留|照旧))?"
     r"|[,，]?\s*或(?:者)?[^。！？!?]+才考虑)"
 )
-_BUDGET_REPORT_RESET = re.compile(rf"(?:但(?:是)?|而|不过)\s*{_PERSONAL_BUDGET_REQUIREMENT}{_BUDGET_PERIOD}预算")
+_NUMERIC_BUDGET_HEAD = re.compile(
+    rf"{_BUDGET_SCOPE_PREFIX}(?P<paired>要么\s*)?{_BUDGET_PERIOD}(?:总)?预算\s*"
+    rf"(?:(?P<bound>{COMPARATORS.pattern})\s*(?:(?:为|是)\s*)?{_COUNT}\s*(?:{CNY})?\s*(?:以内|以下)?"
+    rf"|{_COUNT}\s*(?:{CNY})?\s*(?:以内|以下))"
+)
+_BUDGET_OR_BRANCH = re.compile(rf"{_BUDGET_OR}\s*\S")
+_BUDGET_PAIRED_BRANCH = re.compile(r"(?:、\s*)?要么\s*\S")
+_INDEPENDENT_BUDGET = re.compile(
+    rf"(?:但(?:是)?|而|不过)\s*{_PERSONAL_BUDGET_REQUIREMENT}{_BUDGET_PERIOD}预算\s*"
+    rf"(?:{_COUNT}\s*(?:{CNY})\s*(?:以内|以下)|(?P<bound>{COMPARATORS.pattern})\s*{_COUNT}\s*(?:{CNY}))"
+)
+_WRITTEN_CONTRACT_REQUIREMENT = re.compile(r"(?:(?:我|本人)\s*)?(?:必须|务必)\s*签(?:订|署)?书面合同")
 _UNSUPPORTED_LOGIC = re.compile(r"或者|要么|二者择一|至少一项|两者之一|但(?:我(?:只|还|又)|是)|除非|否则")
 _DURATION_BOUNDARY = re.compile(rf"{_COUNT}\s*(?:天|周|个月|月|小时)\s*内")
 _LEXICAL_DATE = re.compile(
@@ -1246,20 +1259,60 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
                        repair=repair)]
 
 
+def _budget_alternative(sentence: str) -> tuple[re.Match, int] | None:
+    """Find an alternative and the start of its first non-branch continuation."""
+    end = len(sentence)
+    if match := _BUDGET_ALTERNATIVE.fullmatch(sentence):
+        return match, end
+
+    clauses = list(_parts(sentence, ",，"))
+    # An optional guard, a budget, and the first branch occupy at most three clauses.
+    for index, (clause, offset) in enumerate(clauses[:3]):
+        if match := _BUDGET_ALTERNATIVE.fullmatch(sentence[:offset + len(clause)]):
+            continuation = next((pos for branch, pos in clauses[index + 1:]
+                                 if not _BUDGET_OR_BRANCH.match(branch)), end)
+            return match, continuation
+
+    for index, (clause, offset) in enumerate(clauses[:2]):
+        head = sentence[:offset + len(clause)]
+        match = _NUMERIC_BUDGET_HEAD.match(head)
+        if not match or (match["bound"] and comparison(match["bound"]) not in {"<", "<="}):
+            continue
+        marker = _BUDGET_PAIRED_BRANCH if match["paired"] else _BUDGET_OR_BRANCH
+        inline = head[match.end():].strip()
+        branch_index = index if inline else index + 1
+        if branch_index < len(clauses) and marker.match(inline or clauses[branch_index][0]):
+            continuation = next((pos for branch, pos in clauses[branch_index + 1:] if not marker.match(branch)), end)
+            return match, continuation
+    return None
+
+
 def _budget_sentence_spans(text: str):
-    """Split a reported alternative from a following explicit personal budget."""
+    """Keep a budget alternative together unless its continuation states an independent budget."""
     for sentence, start in _parts(text, _SENTENCE_ENDS):
-        for clause, offset in _parts(sentence, ",，"):
-            if offset == 0 or not _BUDGET_REPORT_RESET.match(clause):
-                continue
-            head = sentence[:offset].rstrip()[:-1].rstrip()
-            report = _BUDGET_ALTERNATIVE.fullmatch(head)
-            if report and report["actor"]:
-                yield head, start
-                yield sentence[offset:], start + offset
-                break
+        if "预算" not in sentence:
+            yield sentence, start, None
+            continue
+        detected = _budget_alternative(sentence)
+        if detected is None:
+            clauses = iter(_parts(sentence, ",，"))
+            first, first_offset = next(clauses)
+            if _WRITTEN_CONTRACT_REQUIREMENT.fullmatch(first) and (second := next(clauses, None)):
+                _, offset = second
+                if detected := _budget_alternative(sentence[offset:]):
+                    yield first, start + first_offset, None
+                    sentence, start = sentence[offset:], start + offset
+        if detected is None:
+            yield sentence, start, None
+            continue
+        match, offset = detected
+        continuation = sentence[offset:]
+        reset = _INDEPENDENT_BUDGET.fullmatch(continuation)
+        if reset and (not reset["bound"] or comparison(reset["bound"]) in {"<", "<="}):
+            yield sentence[:offset].rstrip()[:-1].rstrip(), start, match
+            yield continuation, start + offset, None
         else:
-            yield sentence, start
+            yield sentence, start, match
 
 
 def interpret(text: str, focus: str | None = None, *, known_options: Iterable[str] = (), compose=False) -> dict:
@@ -1273,19 +1326,17 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     nested_guard_candidates = []
     field, _, focus_subject = (focus or "").partition(":")
     focus_subject = focus_subject.strip()
-    sentence_spans = list(_budget_sentence_spans(text) if compose else _parts(text, _SENTENCE_ENDS))
-    sentences = [sentence for sentence, _ in sentence_spans]
-    budget_alternatives = {sentence: match for sentence in sentences
-                           if compose and (match := _BUDGET_ALTERNATIVE.fullmatch(sentence))}
-    options = _options([(sentence, start) for sentence, start in sentence_spans
-                        if sentence not in budget_alternatives
+    sentence_spans = list(_budget_sentence_spans(text) if compose else
+                          ((sentence, start, None) for sentence, start in _parts(text, _SENTENCE_ENDS)))
+    options = _options([(sentence, start) for sentence, start, budget_alternative in sentence_spans
+                        if budget_alternative is None
                         and not (compose and _OPTION_EXAMPLE_SUFFIX.search(sentence))
                         and _personal_choice_scope(sentence, start, clock_separators)], field, clock_separators)
     option_order = tuple(dict.fromkeys((*known_options, *options)))
     aliases = _option_aliases(option_order)
     contextual_focus = ((field, focus_subject) if compose and field in METRICS
-                        and focus_subject in option_order and len(sentences) == 1
-                        and len(_clauses(sentences[0])) == 1 else None)
+                        and focus_subject in option_order and len(sentence_spans) == 1
+                        and len(_clauses(sentence_spans[0][0])) == 1 else None)
     claims = []
     claim_candidates = []
     obligations = []
@@ -1293,8 +1344,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     edits = []
     references = []
     previous_seen = False
-    for sentence_index, (sentence, start) in enumerate(sentence_spans):
-        if alternative := budget_alternatives.get(sentence):
+    for sentence_index, (sentence, start, alternative) in enumerate(sentence_spans):
+        if alternative is not None:
             actor, condition = alternative.group("actor", "condition")
             reason = "VERIFY_EXPRESSION"
             if actor:
@@ -1329,7 +1380,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 if link["guard"]["source"].startswith("除非") and re.match(r"(?:我|本人)?才", link["target"]["source"]):
                     link["polarity"] = "when_true"
         if clauses and not condition_links and sentence_index + 1 < len(sentence_spans):
-            suffix, suffix_start = sentence_spans[sentence_index + 1]
+            suffix, suffix_start, _ = sentence_spans[sentence_index + 1]
             target, target_start = clause_spans[-1]
             if (_SUFFIX_GUARD.fullmatch(suffix) and len(_clauses(suffix)) == 1
                     and (comparison(target) or _HARD_SIGNAL.search(target))):
@@ -1508,7 +1559,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
             claims.extend(local)
             if local and (start := text.find(option)) >= 0:
                 claim_candidates.extend(_claim_candidate(item, start) for item in local)
-    if len(sentences) == 1 and not relations and not references and not scope_reference(text) and not any(
+    if len(sentence_spans) == 1 and not relations and not references and not scope_reference(text) and not any(
         item["field"] == field for item in claims
     ):
         focused = _focus_answer(text.strip(), field, focus_subject)

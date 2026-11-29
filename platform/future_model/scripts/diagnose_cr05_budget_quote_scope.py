@@ -1,4 +1,5 @@
 """Replay a quote-aware budget scope candidate without changing the installed host."""
+import argparse
 from functools import partial
 import json
 import re
@@ -120,6 +121,9 @@ def quote_aware_spans(text):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true", help="Replay the installed host in place of the shadow guard")
+    args = parser.parse_args()
     authored = [(case.name, case.text + "。") for case in (*CONTROLS, *TRANSFER, *NEW_CONTROLS, *LEADING_BOUNDARIES)]
     historical = [(f"original/{name}", text) for name, text in CASES] + [
         (f"continuation/{name}", text) for name, text in CONTINUATION_CASES
@@ -129,10 +133,13 @@ def main():
         language, "_budget_sentence_spans", partial(clause_spans, explicit_only=True, use_current_spans=False)
     ):
         baseline = replay(cases)
-    with patch.object(language, "_BUDGET_ALTERNATIVE", QuoteAwareGuard()), patch.object(
-        language, "_budget_sentence_spans", quote_aware_spans
-    ):
-        candidate = replay(cases)
+    if args.release:
+        candidate = replay(cases, installed=True)
+    else:
+        with patch.object(language, "_BUDGET_ALTERNATIVE", QuoteAwareGuard()), patch.object(
+            language, "_budget_sentence_spans", quote_aware_spans
+        ):
+            candidate = replay(cases)
 
     metrics = {}
     for arm, rows in (("checked_reset", baseline), ("quote_aware", candidate)):

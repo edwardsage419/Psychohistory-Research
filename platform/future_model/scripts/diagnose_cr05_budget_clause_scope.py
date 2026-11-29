@@ -1,12 +1,15 @@
 """Compare whole-sentence and clause-level budget guards on authored controls."""
+from contextlib import ExitStack
 from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
+from subprocess import check_output
 from tempfile import TemporaryDirectory
+from types import ModuleType
 from unittest.mock import patch
 
-from psychohistory import decision_language as language
+from psychohistory import decision_conversation, decision_conversation_math, decision_language
 from psychohistory.decision_semantics import CNY, COMPARATORS, comparison
 
 from diagnose_cr04_revisions import DIGEST, ROOT, create_conversation_root
@@ -56,6 +59,15 @@ TRANSFER = (
     Case("reported_preposed_reset", "小林说" + ALTERNATIVE + "，但我要求预算不超过600元", "600",
          "小林说" + ALTERNATIVE),
 )
+
+FROZEN_HOST = "0f4facdf1f5a86e9d9412cfeb0142f76bcbac6d2"
+language = ModuleType("psychohistory._cr05_frozen_language")
+language.__file__ = decision_language.__file__
+language.__package__ = decision_language.__package__
+frozen_source = check_output([
+    "git", "show", f"{FROZEN_HOST}:platform/future_model/src/psychohistory/decision_language.py",
+], cwd=ROOT)
+exec(compile(frozen_source, language.__file__, "exec"), vars(language))
 
 CURRENT_ALTERNATIVE = language._BUDGET_ALTERNATIVE
 CURRENT_SPANS = language._budget_sentence_spans
@@ -124,10 +136,16 @@ def clause_spans(text, *, explicit_only, use_current_spans=True):
         yield sentence, start
 
 
-def replay(cases):
-    with TemporaryDirectory() as root:
+def replay(cases, *, installed=False):
+    with ExitStack() as contexts:
+        if not installed:
+            contexts.enter_context(patch.object(decision_conversation, "interpret", language.interpret))
+            contexts.enter_context(patch.object(decision_conversation_math, "interpret", language.interpret))
+        root = contexts.enter_context(TemporaryDirectory())
         hub = create_conversation_root(Path(root), candidate_model=ROOT / "models/v15_sequence_zh.json",
                                        candidate_sha256=DIGEST)
+        if not installed:
+            hub._parse = language.interpret
         return {name: trace(hub, text, base=CONTINUATION_BASE, include_spans=True) for name, text in cases}
 
 

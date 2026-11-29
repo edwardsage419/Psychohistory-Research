@@ -552,6 +552,14 @@ def test_budget_example_keeps_obligation_without_option_labels(text):
     ("如果场地远，我要求预算500元以内，或者提供接送。", "VERIFY_CONDITION", "如果场地远", None),
     ("小林说如果场地远，我要求预算500元以内，或者提供接送。", "VERIFY_SUBJECT", "如果场地远", "小林"),
     ("预算500元以内，或许有接送才考虑。", "VERIFY_EXPRESSION", None, None),
+    ("预算500元以内，或者提供接送，或者报销车费。", "VERIFY_EXPRESSION", None, None),
+    ("预算500元以内，或者提供接送，然后比较两家。", "VERIFY_EXPRESSION", None, None),
+    ("总预算上限为500元，或者采用‘提供接送，报销车费’方案。", "VERIFY_EXPRESSION", None, None),
+    ("预算最多500元以内，或者采用‘接送，报销’方案。", "VERIFY_EXPRESSION", None, None),
+    ("要么预算500元以内、要么提供接送。", "VERIFY_EXPRESSION", None, None),
+    ("小林说预算不超过500元，或者承诺‘提供接送。也能报销车费。’。", "VERIFY_SUBJECT", None, "小林"),
+    ("如果场地远，预算≤500元，或者提供接送。", "VERIFY_CONDITION", "如果场地远", None),
+    ("小林说预算500元以内，或者提供接送，但我要求预算600元以内，前提是可以退款。", "VERIFY_SUBJECT", None, "小林"),
 ])
 def test_prefixed_budget_alternative_cannot_confirm_one_branch(text, reason, condition, reference):
     hub = ConversationHub()
@@ -570,13 +578,39 @@ def test_prefixed_budget_alternative_cannot_confirm_one_branch(text, reason, con
     assert view["analysis"] is None
 
 
-def test_reported_budget_alternative_preserves_same_sentence_self_reset():
-    text = "小林说预算500元以内，或者提供接送，但我要求预算600元以内。"
-    view = ConversationHub().start(text, release=True)
-    bounds = [item["value"] for item in view["claims"] if item["field"] == "cost_max"]
-    assert bounds == ["600"]
+@pytest.mark.parametrize(("alternative", "reset", "reason"), [
+    ("小林说预算500元以内，或者提供接送", "但我要求预算600元以内", "VERIFY_SUBJECT"),
+    ("小林说预算500元以内，或者提供接送", "但我要求预算不超过600元", "VERIFY_SUBJECT"),
+    ("预算500元以内，或者提供接送，或者报销车费", "但我要求预算600元以内", "VERIFY_EXPRESSION"),
+    ("要么总预算500元以内，要么提供接送", "但我要求预算600元以内", "VERIFY_EXPRESSION"),
+])
+def test_same_sentence_budget_alternative_preserves_independent_budget(alternative, reset, reason):
+    hub = ConversationHub()
+    text = f"{alternative}，{reset}。"
+    view = hub.start(text, release=True)
+    [bound] = [item for item in view["claims"] if item["field"] == "cost_max"]
+    assert bound["value"] == "600"
     obligations = view["semantic"]["turns"][-1]["obligations"]
     assert [(item["source"], item["reason"]) for item in obligations] == [
-        ("小林说预算500元以内，或者提供接送", "VERIFY_SUBJECT"),
-        ("但我要求预算600元以内", "AWAITING_CONFIRMATION"),
+        (alternative, reason),
+        (reset, "AWAITING_CONFIRMATION"),
     ]
+    for item in obligations:
+        assert text[item["span"]["start"]:item["span"]["end"]] == item["source"]
+    confirmed = hub.confirm(view["session_id"], view["revision"], claim_ids=[bound["id"]],
+                            session_instance=view["session_instance"])
+    assert next(item for item in confirmed["claims"] if item["id"] == bound["id"])["status"] == "USER_CONFIRMED"
+    assert confirmed["analysis"] is None
+
+
+def test_budget_alternative_retains_prior_written_contract_obligation():
+    text = '我务必签署书面合同，总预算500元以内，或者采用“接送，报销”方案。'
+    view = ConversationHub().start(text, release=True)
+    assert not any(item["field"] in {"cost", "cost_max"} for item in view["claims"])
+    obligations = view["semantic"]["turns"][-1]["obligations"]
+    assert [(item["source"], item["reason"]) for item in obligations] == [
+        ("我务必签署书面合同", "VERIFY_BOUND"),
+        ('总预算500元以内，或者采用“接送，报销”方案', "VERIFY_EXPRESSION"),
+    ]
+    for item in obligations:
+        assert text[item["span"]["start"]:item["span"]["end"]] == item["source"]
