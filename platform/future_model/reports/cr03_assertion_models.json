@@ -1,0 +1,157 @@
+{
+  "training_sha256": "63f00bdd5082465cf51faaf157b1aae586a20ce91f2f7dcf4be4b6e6d09859d1",
+  "train_rows": 12,
+  "train_families": 3,
+  "arms": {
+    "nb_text": {
+      "sha256": "bfe4ab0662f2dd831160ebb8c65cc63aba8262d7eab1c44c32196454e7b4f9c6",
+      "parameters": 336,
+      "fit_cpu_seconds": 0.00046276600000005885,
+      "development": {
+        "assertion": {
+          "positives": 4,
+          "negatives": 5,
+          "matched_positive": 4,
+          "false_candidate": 2
+        },
+        "suffix": {
+          "positives": 3,
+          "negatives": 3,
+          "matched_positive": 3,
+          "false_candidate": 1
+        },
+        "graph_stress": {
+          "positives": 2,
+          "negatives": 1,
+          "matched_positive": 2,
+          "false_candidate": 1
+        }
+      }
+    },
+    "perceptron_1_text": {
+      "sha256": "ef5ac05905d64ded39da0eebb46ba59f4bea81fb97ff87ad0d7dc22bed42cc1c",
+      "parameters": 321,
+      "fit_cpu_seconds": 0.0002334039999999371,
+      "development": {
+        "assertion": {
+          "positives": 4,
+          "negatives": 5,
+          "matched_positive": 4,
+          "false_candidate": 5
+        },
+        "suffix": {
+          "positives": 3,
+          "negatives": 3,
+          "matched_positive": 3,
+          "false_candidate": 2
+        },
+        "graph_stress": {
+          "positives": 2,
+          "negatives": 1,
+          "matched_positive": 2,
+          "false_candidate": 1
+        }
+      }
+    },
+    "perceptron_4_text": {
+      "sha256": "f6adf5f91509be7f6730f4049941f0724a2b512264c9241615c0f517a9429b21",
+      "parameters": 336,
+      "fit_cpu_seconds": 0.0003931969999999563,
+      "development": {
+        "assertion": {
+          "positives": 4,
+          "negatives": 5,
+          "matched_positive": 4,
+          "false_candidate": 1
+        },
+        "suffix": {
+          "positives": 3,
+          "negatives": 3,
+          "matched_positive": 3,
+          "false_candidate": 0
+        },
+        "graph_stress": {
+          "positives": 2,
+          "negatives": 1,
+          "matched_positive": 1,
+          "false_candidate": 1
+        }
+      }
+    },
+    "nb_graph": {
+      "sha256": "8f647e51b1e5650704028de39d2663290bc75ff626cc3c1c2f14cd5f18fa2d22",
+      "parameters": 343,
+      "fit_cpu_seconds": 0.0002868220000000754,
+      "development": {
+        "assertion": {
+          "positives": 4,
+          "negatives": 5,
+          "matched_positive": 4,
+          "false_candidate": 2
+        },
+        "suffix": {
+          "positives": 3,
+          "negatives": 3,
+          "matched_positive": 3,
+          "false_candidate": 1
+        },
+        "graph_stress": {
+          "positives": 2,
+          "negatives": 1,
+          "matched_positive": 2,
+          "false_candidate": 1
+        }
+      }
+    },
+    "perceptron_1_graph": {
+      "sha256": "5cee27d3a0d2b0c829543b99ea36a0080aed232a1bd4f26b560e5549c8e4c412",
+      "parameters": 279,
+      "fit_cpu_seconds": 0.0002575510000000225,
+      "development": {
+        "assertion": {
+          "positives": 4,
+          "negatives": 5,
+          "matched_positive": 4,
+          "false_candidate": 1
+        },
+        "suffix": {
+          "positives": 3,
+          "negatives": 3,
+          "matched_positive": 3,
+          "false_candidate": 0
+        },
+        "graph_stress": {
+          "positives": 2,
+          "negatives": 1,
+          "matched_positive": 1,
+          "false_candidate": 1
+        }
+      }
+    },
+    "perceptron_4_graph": {
+      "sha256": "5cee27d3a0d2b0c829543b99ea36a0080aed232a1bd4f26b560e5549c8e4c412",
+      "parameters": 279,
+      "fit_cpu_seconds": 0.000630255000000024,
+      "development": {
+        "assertion": {
+          "positives": 4,
+          "negatives": 5,
+          "matched_positive": 4,
+          "false_candidate": 1
+        },
+        "suffix": {
+          "positives": 3,
+          "negatives": 3,
+          "matched_positive": 3,
+          "false_candidate": 0
+        },
+        "graph_stress": {
+          "positives": 2,
+          "negatives": 1,
+          "matched_positive": 1,
+          "false_candidate": 1
+        }
+      }
+    }
+  }
+}
