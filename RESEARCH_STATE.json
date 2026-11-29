@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR09",
-    "next_task": "CR09: trace clock anchors through separated history and current schedule inputs",
+    "next_task": "CR09: evaluate reported schedule obligation eligibility across speaker forms",
     "next_actions": [
-      "Inspect clock candidates and schedule request eligibility in the punctuated and unpunctuated branches.",
-      "Compare quantity frames, schedule-specific anchors and accepted user constraints without changing the host."
+      "Compare open role nouns, first-person commands and reported clauses with identical clock bounds.",
+      "Trace report detection and obligation generation to identify a bounded candidate repair."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "8ba10325cc64374c3e6642e4d95b9f43f1bd31bb",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_TEMPORAL_BOUNDARIES.md",
-    "result": "Guarded offline punctuation identifies 4/6 boundaries and preserves 3/3 single clauses. Oracle punctuation creates two schedule frames with empty quantity arrays."
+    "actual_head": "3b9e328b8ed107458bfd7f02a26c38bcbcb49b27",
+    "task_id": "CR09",
+    "evidence": "platform/future_model/reports/CR09_CLOCK_HISTORY.md",
+    "result": "Clock candidates survive unpunctuated contrasts but frame attachment requires one clock per clause. An unrecognized speaker yields an asserted hard-bound obligation."
   }
 }
