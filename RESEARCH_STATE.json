@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: compare modifier reranking on the top-three shortlist",
+    "next_task": "CR03: attribute modifier reranking gains and regressions",
     "next_actions": [
-      "Fit only on pinned public training candidates and calibrate within training.",
-      "Compare fixed local ranking and shortlist reranking under identical typed-arc scoring."
+      "Count swapped heads, recovered target arcs and discarded previously correct arcs.",
+      "Compare the impact of retaining original rank by an otherwise fixed public-train ablation."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "5919ec9bd89c03abcedcb8823b763b8f5c848eb8",
+    "actual_head": "fb6f3f154f3e0181507908a8f1ded81e8bf2e8c6",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_SHORTLISTS.md",
-    "result": "Top three candidates cover 103/179 clausal and 943/1292 nominal arcs, but add substantial off-target candidates."
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_RERANK.md",
+    "result": "Calibrated three-candidate reranking gives 65 versus 62 clausal and 776 versus 763 nominal first-choice exact hits before thresholding."
   }
 }
