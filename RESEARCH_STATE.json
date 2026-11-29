@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR01",
-    "next_task": "CR01: audit a licensed external lexicon for decision span coverage",
+    "active_task": "CR06",
+    "next_task": "CR06: test lexicon candidates with contextual nominal eligibility",
     "next_actions": [
-      "Verify public license, provenance and a fixed artifact identity before use.",
-      "Count exact nominal and ambiguity coverage against a non-author-curated baseline, without injecting terms or integrating a runtime lexicon."
+      "Compare the fixed dictionary’s local adjacency with source-anchored POS and phrase-role safeguards.",
+      "Measure spurious suggestions on existing public development controls before considering an integrated lexicon."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "9ef6b21a9362340865c3b8766ddc12e090ef7a5d",
-    "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_OPEN_LATTICE_TRANSFER.md",
-    "result": "Public-only morphology opens 2/20 author endpoints with no exact relation gains and reduces fixed public joint span-UPOS F1."
+    "actual_head": "375a165ec5b3199ce4bb167b0e5718d9b3101fba",
+    "task_id": "CR01",
+    "evidence": "platform/future_model/reports/CR01_CEDICT_SPAN_AUDIT.md",
+    "result": "Pinned CC-CEDICT covers 17/20 author endpoints and 7/10 pairs. Two-character adjacency gives 7/8 exact proposals and retains one false relation."
   }
 }
