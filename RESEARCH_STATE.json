@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: verify union endpoints on compatible full token paths",
+    "next_task": "CR06: measure modifier and coordination distance on combined token paths",
     "next_actions": [
-      "Treat predicted word spans as edges and require a full source-covering path through both endpoints.",
-      "Quantify remaining mixed-path gains and coverage lost to incompatible tag alternatives."
+      "Compute the shortest token bridge for source-covering paths through aligned headings.",
+      "Compare single-path and joint-path reachable arcs within the fixed candidate radius."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "bba19f1859d5ee506f5f5b023f9f27b7318d43fe",
+    "actual_head": "9ddf4c3d0dd8065569f00cfa1e2f1ee6362614ea",
     "task_id": "CR06",
     "evidence": "platform/future_model/reports/CR06_UNION_SPANS.md",
-    "result": "Cross-model union raises compatible coverage on nominal coordination and modifiers, but adds no compatible predicate coordination arcs."
+    "result": "Every union endpoint pair in four pinned public families has a complete token path. A synthetic disconnected control verifies that the bridge test can reject incompatible pairs."
   }
 }

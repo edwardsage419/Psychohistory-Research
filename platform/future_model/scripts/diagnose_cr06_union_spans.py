@@ -13,6 +13,19 @@ from psychohistory.decision_syntax_characters import character_words, load_chara
 from psychohistory.decision_syntax_zh import segment
 
 
+def reachable_offsets(paths, size):
+    outgoing = defaultdict(set)
+    for path in paths:
+        for start, stop in path:
+            outgoing[start].add(stop)
+    reachable = [set() for _ in range(size + 1)]
+    for start in range(size, -1, -1):
+        reachable[start].add(start)
+        for stop in outgoing[start]:
+            reachable[start].update(reachable[stop])
+    return reachable
+
+
 def audit(payload, segmenters):
     stats = defaultdict(Counter)
     for _, tokens, _ in split_sentences(payload):
@@ -27,6 +40,7 @@ def audit(payload, segmenters):
             spans[index] = (len(text), len(text) + len(form))
             text += form
         paths = [{(start, stop): tag for start, stop, tag in tokenize(text)} for tokenize in segmenters]
+        reachable = reachable_offsets(paths, len(text))
         for child, head, explicit, expected in arcs:
             count = stats[expected]
             count["total"] += 1
@@ -42,10 +56,14 @@ def audit(payload, segmenters):
             cross = list(product(*(set(items) for items in zip(*pairs, strict=True))))
             union = any(left and right for left, right in cross)
             union_pos = any(compatible(left, right) for left, right in cross)
+            first, second = sorted((spans[child], spans[head]))
+            # Each endpoint belongs to an original full path, so only the bridge is uncertain.
+            joint_path = second[0] in reachable[first[1]] if union else False
             count.update(character_spans=single[0], lattice_spans=single[1],
                          either_path_spans=any(single), union_spans=union,
                          character_pos=single_pos[0], lattice_pos=single_pos[1],
                          either_path_pos=any(single_pos), union_pos=union_pos,
+                         joint_path_spans=joint_path, joint_path_pos=joint_path and union_pos,
                          ambiguous_family=union_pos and any(
                              left and right and not compatible(left, right) for left, right in cross
                          ))
@@ -61,6 +79,8 @@ def main():
     assert sha256(lattice_raw).hexdigest() == LATTICE_HASH
     lattice = json.loads(lattice_raw)
     character = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
+    assert 3 not in reachable_offsets(({(0, 1), (1, 4)}, {(0, 3), (3, 4)}), 4)[1]
+    assert 2 in reachable_offsets(({(0, 1), (1, 2), (2, 4)}, {(0, 2), (2, 3), (3, 4)}), 4)[1]
     stats = audit(raw, (lambda text: character_words(text, character), lambda text: segment(text, lattice)))
     print(json.dumps({"model_sha256": [CHAR_HASH, LATTICE_HASH], "scores": stats}, indent=2, sort_keys=True))
 
