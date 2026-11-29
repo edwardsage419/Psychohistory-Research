@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07",
-    "next_task": "CR07: audit display of restored read-only phase evidence",
+    "active_task": "CR08",
+    "next_task": "CR08: audit reconciliation after a linked refund",
     "next_actions": [
-      "Inspect local Web history and backup preview contracts for phase audit display.",
-      "Check that recomputation state and archived stage provenance remain distinguishable."
+      "Replay the outstanding refund cases with matching and mismatched replacement payments.",
+      "Check which recovery paths retain pause and which can produce a fresh witness."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "a7760d2cf16f52da18531ff6c27f5a1a0fcae6ce",
+    "actual_head": "8bff18748644f22d61535ac3e2251549dc8a7371",
     "task_id": "CR07",
     "evidence": "platform/future_model/reports/CR07_PHASE_BACKUP.md",
-    "result": "One mixed 1.3.0 backup restores phase audit, resource and legacy snapshots together. Both valid earlier formats passed preview at their own checkpoints."
+    "result": "Local Web history reads restored stage and dismissal metadata while presenting recompute status separately. Chromium verifies read-only behavior."
   }
 }

@@ -269,6 +269,15 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
         <h4>事前确认与版本</h4>
         {record.snapshots.map(snapshot => <details className="decision-snapshot" key={snapshot.revision}><summary>修订 {snapshot.revision} · {formatTime(snapshot.confirmed_at)}</summary>
           <dl className="decision-value-grid"><div><dt>时限</dt><dd>{snapshot.state.deadline}</dd></div><div><dt>方案</dt><dd>{snapshot.state.options.map(item => item.label).join('、')}</dd></div><div><dt>分析</dt><dd>{snapshot.analysis ? `中枢 ${snapshot.analysis.hub_version}` : '恢复后需要重新计算'}</dd></div>{(snapshot.state.intended_option_id || snapshot.state.plan_note) && <div><dt>事前计划</dt><dd>{snapshot.state.options.find(item => item.id === snapshot.state.intended_option_id)?.label}{snapshot.state.plan_note && ` · ${snapshot.state.plan_note}`}</dd></div>}</dl>
+          {snapshot.phase_audit && <section aria-label="历史阶段核对">
+            <h5>历史阶段核对</h5>
+            {snapshot.phase_audit.scope_phase && <p>保存时确认的阶段：{snapshot.phase_audit.scope_phase.phase}</p>}
+            {snapshot.phase_audit.dismissed_scope_candidates && <ul>
+              {Object.entries(snapshot.phase_audit.dismissed_scope_candidates)
+                .sort(([, first], [, second]) => first - second)
+                .map(([candidate, revision]) => <li key={candidate}>已略过原文修订 {revision} 的阶段表述</li>)}
+            </ul>}
+          </section>}
           <details><summary>查看确认内容与分析记录</summary><pre>{JSON.stringify({ state: snapshot.state, analysis: snapshot.analysis }, null, 2)}</pre></details>
         </details>)}
         <h4>实际行动</h4>

@@ -83,7 +83,14 @@ export type Consent = { authorized: boolean; epoch: string | null };
 export type HistoryItem = { decision_id: string; question: string; revision: number };
 export type DecisionRecord = {
   decision_id: string;
-  snapshots: { decision_id: string; revision: number; state: DecisionState; analysis: Analysis | null; confirmed_at: string; resource_state?: unknown }[];
+  snapshots: {
+    decision_id: string; revision: number; state: DecisionState; analysis: Analysis | null;
+    confirmed_at: string; resource_state?: unknown;
+    phase_audit?: {
+      scope_phase?: { scope_claim_id: string; phase: string };
+      dismissed_scope_candidates?: Record<string, number>;
+    };
+  }[];
   action: { option_id: string; occurred_at: string; recorded_at: string; revision: number; coverage: unknown } | null;
   reviews: { option_id: string; observation: string; observed_at: string; kind: string; recorded_at: string; hindsight?: { evidence: string | null; process_quality?: string | null; current_preferences: PreferenceSnapshot | null }; adopted_preferences?: PreferenceVersion }[];
 };
