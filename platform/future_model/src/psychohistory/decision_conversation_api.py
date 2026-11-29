@@ -14,12 +14,12 @@ from .decision_api import EpochToken
 from .decision_candidates import default_candidate_registry
 from .decision_joint_schedule import (
     MAX_GOALS, MAX_HORIZON, MAX_MODES_PER_TASK, MAX_TASKS,
-    ScheduleMode, ScheduleProblem, ScheduleSearchLimit, ScheduleTask, solve_joint_schedule,
+    ScheduleMode, ScheduleProblem, ScheduleSearchLimit, ScheduleTask, _ordered_tasks, _validate, solve_joint_schedule,
 )
 from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_feedback import FeedbackFreezeInput, FeedbackObservation
 from .decision_resources import (
-    CashEvent, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState,
+    CashEvent, CivilDate, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState,
     _cash_position, _matches_reflected_payment, _reflected_payments,
 )
 from .decision_policy import ConditionalPolicyInput
@@ -173,7 +173,7 @@ class JointScheduleInputs(InputModel):
     fixed_slots: list[Annotated[int, Field(strict=True, ge=0, le=MAX_HORIZON - 1)]] = Field(default_factory=list, max_length=MAX_HORIZON)
     tasks: list[JointScheduleTask] = Field(max_length=MAX_TASKS)
 
-    def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=()):
+    def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=(), completed_tasks=()):
         problem = ScheduleProblem(
             horizon=self.horizon, budget=budget, required_goals=self.required_goals,
             fixed_slots=tuple(self.fixed_slots),
@@ -186,6 +186,19 @@ class JointScheduleInputs(InputModel):
                 for task in self.tasks
             ),
         )
+        completed_goals = 0
+        if completed_tasks:
+            _validate(problem)
+            _ordered_tasks(problem.tasks)
+            remaining = []
+            for task in problem.tasks:
+                if task.task_id in completed_tasks:
+                    completed_goals |= task.modes[0].goals
+                else:
+                    remaining.append(replace(task, predecessors=tuple(
+                        predecessor for predecessor in task.predecessors if predecessor not in completed_tasks
+                    )))
+            problem = replace(problem, tasks=tuple(remaining), required_goals=problem.required_goals & ~completed_goals)
         try:
             witness = solve_joint_schedule(problem)
         except ScheduleSearchLimit:
@@ -205,6 +218,8 @@ class JointScheduleInputs(InputModel):
                 else:
                     failure["budget_diagnosis"] = "CONFLICT_EVEN_WITH_BUDGET_RELAXED"
             return failure
+        if completed_goals:
+            witness = replace(witness, covered_goals=witness.covered_goals | completed_goals)
         return {**result, "status": "FEASIBLE", "reason": None, "witness": asdict(witness)}
 
 
@@ -224,6 +239,7 @@ class LedgerScheduleInputs(JointScheduleInputs):
     committed_minor: int = Field(strict=True, ge=0, le=10**12)
 
     task_payments: dict[Key, Key] = Field(default_factory=dict, max_length=MAX_TASKS)
+    task_completed_on: dict[Key, CivilDate] = Field(default_factory=dict, max_length=MAX_TASKS)
 
     def evaluate(self, resources, *, diagnose_budget=False):
         result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
@@ -263,7 +279,20 @@ class LedgerScheduleInputs(JointScheduleInputs):
             if reason:
                 return {**result, "status": "UNKNOWN", "reason": reason, "witness": None}
             result["reconciled_task_payments"] = self.task_payments
-        return self._solve(budget, result, diagnose_budget=diagnose_budget, paid_tasks=self.task_payments)
+        if self.task_completed_on:
+            tasks = {task.id: task for task in self.tasks}
+            completed = self.task_completed_on
+            if any(task_id not in tasks or when >= today or len(tasks[task_id].modes) != 1
+                   or any(predecessor not in completed or completed[predecessor] >= when
+                          for predecessor in tasks[task_id].predecessors)
+                   for task_id, when in completed.items()):
+                return {**result, "status": "UNKNOWN", "reason": "TASK_COMPLETION_SCOPE_REQUIRED", "witness": None}
+            if any(tasks[task_id].modes[0].cost and task_id not in self.task_payments for task_id in completed):
+                return {**result, "status": "UNKNOWN", "reason": "TASK_COMPLETION_RECONCILIATION_REQUIRED",
+                        "witness": None}
+            result["reconciled_task_completion"] = {task_id: when.isoformat() for task_id, when in completed.items()}
+        return self._solve(budget, result, diagnose_budget=diagnose_budget,
+                           paid_tasks=self.task_payments, completed_tasks=self.task_completed_on)
 
 
 class LedgerJointScheduleRequest(CloseCurrentInput):

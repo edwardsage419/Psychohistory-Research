@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -87,6 +87,29 @@ def test_ledger_schedule_reconciles_exact_payment_without_removing_predecessor(t
     assert [item["task_id"] for item in analysis["witness"]["placements"]] == ["prep", "submit"]
     assert analysis["reconciled_task_payments"] == {"prep": "receipt"}
 
+    yesterday = (datetime.fromisoformat(day) - timedelta(days=1)).date().isoformat()
+    completed = {**paid, "task_completed_on": {"prep": yesterday}}
+    residual = call("ledger_joint_schedule", view, request=completed)
+    assert residual["analysis"]["status"] == "FEASIBLE"
+    assert residual["analysis"]["witness"]["cost"] == 3500
+    assert [item["task_id"] for item in residual["analysis"]["witness"]["placements"]] == ["submit"]
+    assert residual["dependency_sha256"] != request["dependency_sha256"]
+    assert call("ledger_joint_schedule", view, request={**completed, "task_payments": {}})["analysis"][
+        "reason"] == "TASK_COMPLETION_RECONCILIATION_REQUIRED"
+    for completion in ({"prep": day}, {"unknown": yesterday}, {"submit": yesterday}):
+        rejected = call("ledger_joint_schedule", view, request={**paid, "task_completed_on": completion})
+        assert rejected["analysis"]["reason"] == "TASK_COMPLETION_SCOPE_REQUIRED"
+
+    zero_cost_submit = {**plan["tasks"][1], "modes": [{**plan["tasks"][1]["modes"][0], "cost": 0}]}
+    whole_plan = {**paid, "tasks": [plan["tasks"][0], zero_cost_submit]}
+    same_day = {**whole_plan, "task_completed_on": {"prep": yesterday, "submit": yesterday}}
+    assert call("ledger_joint_schedule", view, request=same_day)["analysis"]["reason"] == "TASK_COMPLETION_SCOPE_REQUIRED"
+    earlier = (datetime.fromisoformat(yesterday) - timedelta(days=1)).date().isoformat()
+    historical = {**whole_plan, "task_completed_on": {"prep": earlier, "submit": yesterday}}
+    result = call("ledger_joint_schedule", view, request=historical)["analysis"]
+    assert result["status"] == "FEASIBLE"
+    assert result["witness"] == {"cost": 0, "covered_goals": 1, "placements": ()}
+
     for links, reason in [
         ({"unknown": "receipt"}, "TASK_PAYMENT_SCOPE_REQUIRED"),
         ({"prep": "missing"}, "PAYMENT_RECONCILIATION_REQUIRED"),
@@ -105,4 +128,6 @@ def test_ledger_schedule_reconciles_exact_payment_without_removing_predecessor(t
     refunded = call("record_cash_event", restored, confirmed=True, event={
         **event, "id": "refund", "kind": "actual_refund", "refund_of": "receipt",
     })
-    assert call("ledger_joint_schedule", refunded, request=paid)["analysis"]["reason"] == "PAYMENT_RECONCILIATION_REQUIRED"
+    for submitted in (paid, completed):
+        assert call("ledger_joint_schedule", refunded, request=submitted)["analysis"][
+            "reason"] == "PAYMENT_RECONCILIATION_REQUIRED"
