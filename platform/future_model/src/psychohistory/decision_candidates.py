@@ -40,6 +40,26 @@ class ResearchCandidate:
         }
 
 
+CALENDAR_LEDGER_SCHEDULE = ResearchCandidate(
+    candidate_id="calendar_ledger_schedule", version="1.0.0", title="已核对账本的固定日历剩余排程",
+    evidence="SYNTHETIC_ENGINE_CANDIDATE",
+    sources=(
+        CandidateSource("research/decision_hub/2026-11-29-window-occupancy-commitment-schedule.md",
+                        "bda1a0b7eb9a4491a94525dd486083c228d44cb1"),
+        CandidateSource("research/decision_hub/2026-11-29-rolling-suffix-dependency-cache.md",
+                        "8f24f0113a1adb902f132105fdf4851a96d1c084"),
+    ),
+    applicability="已核对的单币种账本、任务图和有限离散窗口。完成与付款须分别核对。",
+    inputs="余额、储备、未来承诺、固定占用、任务前置关系，以及可选的原日历、实付身份和完成日期。",
+    outputs="剩余可行见证、已知不可行或待核对。日期窗口按原期限投影。",
+    formula="扣除储备和未支付承诺，保留当前可用窗口及依赖，求满足目标的最小未来任务成本。",
+    failure_example="若将付款当成完成，会跳过必要前置任务。若顺延旧窗口，会错误放行过期任务。",
+    baseline="绝对日期槽位枚举，独立核对付款和前置完成。",
+    replay="platform/future_model/scripts/diagnose_cr08_calendar_replay.py",
+    missing_admission=("独立竞争评价", "真实账本和事件验证", "原生设备预算"),
+)
+
+
 class CandidateRegistry:
     """Store metadata by exact identity, including superseded versions."""
 
@@ -216,6 +236,7 @@ _BUILTINS = (
         replay="psychohistory.decision_resources.evaluate_recurring_benefit",
         missing_admission=(*_ADMISSION, "实际账本连接及更广时段和任务覆盖"),
     ),
+    CALENDAR_LEDGER_SCHEDULE,
     ResearchCandidate(
         candidate_id="tracked_ledger_schedule", version="1.0.0", title="已核对账本变动后的联合排程",
         evidence="SYNTHETIC_ENGINE_CANDIDATE",

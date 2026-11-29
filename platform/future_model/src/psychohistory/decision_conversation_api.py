@@ -11,7 +11,7 @@ from fastapi import APIRouter
 from pydantic import Field
 
 from .decision_api import EpochToken
-from .decision_candidates import default_candidate_registry
+from .decision_candidates import CALENDAR_LEDGER_SCHEDULE, default_candidate_registry
 from .decision_joint_schedule import (
     MAX_GOALS, MAX_HORIZON, MAX_MODES_PER_TASK, MAX_TASKS,
     ScheduleMode, ScheduleProblem, ScheduleSearchLimit, ScheduleTask, _ordered_tasks, _validate, solve_joint_schedule,
@@ -314,8 +314,14 @@ class LedgerScheduleInputs(JointScheduleInputs):
                            completed_tasks=self.task_completed_on, elapsed_days=elapsed_days)
 
 
+class StructuredLedgerScheduleInputs(LedgerScheduleInputs):
+    def evaluate(self, resources, *, diagnose_budget=False):
+        return {**super().evaluate(resources, diagnose_budget=diagnose_budget),
+                "research_candidate": CALENDAR_LEDGER_SCHEDULE.key}
+
+
 class LedgerJointScheduleRequest(CloseCurrentInput):
-    request: LedgerScheduleInputs
+    request: StructuredLedgerScheduleInputs
 
 
 class LedgerScheduleLanguage(InputModel):

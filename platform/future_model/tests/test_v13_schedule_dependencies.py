@@ -83,6 +83,12 @@ def test_ledger_schedule_reconciles_exact_payment_without_removing_predecessor(t
     request = call("ledger_joint_schedule", view, request=paid)
     analysis = request["analysis"]
     assert analysis["status"] == "FEASIBLE"
+    from psychohistory.decision_candidates import default_candidate_registry
+
+    candidate = default_candidate_registry().get(analysis["research_candidate"])
+    assert candidate.key == "calendar_ledger_schedule@1.0.0"
+    assert candidate.describe()["admission"] == analysis["admission"] == "NOT_ADMITTED"
+    assert analysis["authority"] == "NONE"
     assert analysis["witness"]["cost"] == 3500
     assert [item["task_id"] for item in analysis["witness"]["placements"]] == ["prep", "submit"]
     assert analysis["reconciled_task_payments"] == {"prep": "receipt"}
