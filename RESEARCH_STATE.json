@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: measure modifier eligibility on competing nonmodifier children",
+    "next_task": "CR03: evaluate modifier arc classification with training-only calibration",
     "next_actions": [
-      "Compare simple eligibility proxies with nonmodifier children under the same public development input.",
-      "Quantify precision and coverage before using attachment as a semantic gate."
+      "Compare simple marker baselines and lightweight structured scoring against nonmodifier pairs.",
+      "Use pinned public training and development only and report exact typed arc precision and recall."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "9e746464b26951da19097211e844218037539e44",
+    "actual_head": "c416f5c6cf02960f8818bd1f25637b070e60aba1",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_PREDICTED_MODIFIERS.md",
-    "result": "Predicted character spans and POS yield 62/179 clausal and 763/1292 nominal rightward head hits. Segmentation, POS, distance and ranking losses are counted separately."
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_ELIGIBILITY.md",
+    "result": "Predicted-token eligibility using adjacent 的 yields 40/175 clausal and 111/315 nominal exact proposals on pinned public development."
   }
 }
