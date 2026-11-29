@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR10",
-    "next_task": "CR10: audit outcome feedback correction and replay across saved revisions",
+    "next_task": "CR10: prototype explicit outcome review correction lineage",
     "next_actions": [
-      "Replay the existing local decision action and feedback authorization lifecycle against current code.",
-      "Compare what edits, withdrawal, backup recovery and revision binding do to saved outcome evidence.",
-      "Select a small recoverable feedback correction gap without using private data or changing admission."
+      "Bind explicit correction to a saved review and the actual action revision.",
+      "Keep historical reviews readable while preventing superseded observations from counting as current outcomes.",
+      "Verify authorized restore, old-format compatibility, and no training admission."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "9bb7c150e86ce012d1fa98c49e3090c2fd004113",
-    "task_id": "CR08/CR10",
-    "evidence": "platform/future_model/reports/CR08_PAYMENT_REVIEW_RESUME.md",
-    "result": "Linked payment pauses now retain a witness-free draft. Corrected consistent payments can resume under a fresh receipt; amount mismatches and refunds still return unconfirmable UNKNOWN."
+    "actual_head": "43a2c625d705476cfbd6980e61886a12362fb02f",
+    "task_id": "CR10",
+    "evidence": "platform/future_model/reports/CR10_OUTCOME_CORRECTION_REPLAY.md",
+    "result": "Append-only outcome correction did not supersede original feedback. Both reports recovered under their action revision; stale and deleted record exports were rejected."
   }
 }

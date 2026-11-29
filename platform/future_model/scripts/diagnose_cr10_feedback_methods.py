@@ -47,7 +47,27 @@ def feedback(root):
     previous = replay(1)
     assert previous == {"coverage": {"a": "UNOBSERVED", "b": "UNOBSERVED"},
                         "reviews": [], "action_revision": None}
-    return {"synthetic_only": synthetic_only, "mixed": mixed, "previous": previous}
+    before_correction = store.export(epoch)
+    revised = store.review(epoch, identity, "Fictional correction: the earlier report was reversed.",
+                           datetime.now(UTC).isoformat(), "real")
+    combined = store.resource_replay(epoch, identity, revision=2)
+    assert combined["reviews"][-2:] == [first, revised]
+    assert combined["outcome_coverage"] == {"a": "USER_REPORTED", "b": "UNOBSERVED"}
+    assert store.resource_replay(epoch, identity, revision=1)["reviews"] == []
+    assert not store.restore(epoch, before_correction)["eligible"]
+
+    current = store.export(epoch)
+    (store.root / "records.sqlite3").unlink()
+    assert store.restore(epoch, current)["eligible"]
+    assert store.restore(epoch, current, confirm=True)["decision_count"] == 1
+    recovered = store.resource_replay(epoch, identity, revision=2)
+    assert recovered == combined
+    assert store.get(epoch, identity)["snapshots"][-1]["analysis_status"] == "RECOMPUTE_REQUIRED"
+    store.delete(epoch, identity)
+    assert not store.restore(epoch, current)["eligible"]
+    return {"synthetic_only": synthetic_only, "mixed": mixed, "previous": previous,
+            "correction_appended": True, "both_real_reviews_recovered": True,
+            "prior_export": "REFUSED", "export_after_record_deletion": "REFUSED"}
 
 
 def methods(root):
