@@ -89,3 +89,20 @@ def test_negative_readback_dismisses_interpretation_and_keeps_evidence_disputed(
                for row in dismissed["semantic"]["reviewed_edits"])
     later = turn(hub, dismissed, "对")
     assert not any(c["supersedes"] == prior_id for c in later["claims"])
+
+
+@pytest.mark.parametrize("new_text", [
+    "备考计划的占用改为200小时。",
+    "备考计划的占用改为3小时。备考计划的占用改为2小时。",
+])
+def test_unclear_new_resource_edit_cannot_commit_earlier_value(new_text):
+    hub = ConversationHub()
+    view = confirm(hub, hub.start(
+        "我每周有10小时可支配时间。备考计划每周需要4小时。", release=True))
+    pending = turn(hub, view, "备考计划的占用改为3小时。")
+    [draft] = [c for c in pending["claims"] if c["kind"] == "revision"]
+    unclear = turn(hub, pending, new_text)
+    assert next(c for c in unclear["claims"] if c["id"] == draft["id"])["status"] == "OBSOLETE"
+    assert "新数值和单位" in unclear["summary"]["question"]
+    answered = turn(hub, unclear, "对。")
+    assert not any(c["supersedes"] for c in answered["claims"])

@@ -70,6 +70,18 @@ def _candidate(clause):
     return None
 
 
+def resource_edit_identity(source):
+    """Recognize a demand target independently of the proposed amount."""
+    match = _REVISION.fullmatch(source)
+    if not match:
+        return None
+    try:
+        period = _period(match["period"])
+    except ValueError:
+        period = None
+    return normalize("NFC", match["label"]), period
+
+
 def _scope_label(period):
     return "每周" if period == "week" else period
 

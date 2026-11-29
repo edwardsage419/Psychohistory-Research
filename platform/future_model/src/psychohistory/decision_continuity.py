@@ -1,5 +1,6 @@
 """Resolve grounded edit expressions against immutable conversational evidence."""
 
+from collections import Counter
 from decimal import Decimal
 import re
 
@@ -8,6 +9,7 @@ from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
     _COUNT, _SENTENCE_ENDS, _WEEK, _options, _parts, _personal_choice_scope, _qualified_number,
 )
+from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
 from .decision_semantics import MONTH, bound_operator, income_basis, occurrence
 
 
@@ -192,27 +194,41 @@ def bind_edits(text, turn, claims):
 
 def bind_resource_edits(turn, claims, drafts):
     """Attach parsed resource replacements to one earlier, confirmed ledger entry."""
+    replacements = {}
     for draft in drafts:
-        if draft["role"] != "revision":
+        if draft["role"] == "revision":
+            replacements[draft["source"]] = draft
+        else:
             yield draft
+
+    targets = []
+    counts = Counter()
+    for edit in turn.get("edits", ()):
+        source = edit["target"]["source"]
+        identity = resource_edit_identity(source) if edit["operation"] == "replace" else None
+        if identity is None:
             continue
-        edits = [edit for edit in turn.get("edits", ()) if edit["operation"] == "replace"
-                 and edit["target"]["source"] == draft["source"]]
-        if len(edits) != 1:
-            continue
-        [edit] = edits
-        priors = [item for item in claims if item["field"] == draft["field"]
-                  and item["subject"] == draft["subject"] and item["unit"] == draft["unit"]
+        subject, period = identity
+        priors = [item for item in claims if item["field"].startswith(DEMAND)
+                  and (period is None or item["field"] == DEMAND + period)
+                  and item["subject"] == subject and item["unit"] == UNIT
                   and item["status"] not in _STOP and item["confirmed_at"]
                   and item.get("source_revision") is not None and item["evidence_kind"] == "fact"
                   and (item.get("metadata") or {}).get("channel") == "user_self_report"]
         ids = [item["id"] for item in priors]
         edit["challenged_claim_ids"] = ids
+        counts.update(ids)
+        targets.append((edit, replacements.get(source), priors, ids))
+
+    for edit, draft, priors, ids in targets:
         if len(priors) != 1:
             edit.update(status="AMBIGUOUS_TARGET" if priors else "UNRESOLVED_TARGET",
                         possible_claims=ids, needs_target=True)
             continue
         [prior] = priors
+        if counts[prior["id"]] > 1 or draft is None or draft["field"] != prior["field"]:
+            edit.update(status="UNRESOLVED_VALUE", prior_claim_ids=ids, needs_value=True)
+            continue
         metadata = {**draft["metadata"], "revision_binding": {"prior_claim_id": prior["id"]}}
         if metadata.get("scope") is None:
             metadata["scope"] = prior["metadata"].get("scope")
