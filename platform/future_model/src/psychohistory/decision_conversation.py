@@ -16,7 +16,7 @@ from unicodedata import normalize
 
 from .contracts import canonical
 from .decision_continuity import (
-    bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, later_budget_report, prepare_budget_edits,
+    bind_edits, bind_option_pairs, bind_resource_edits, budget_report, conflicting_edits, prepare_budget_edits,
     reviewed_edits, scope_narrowing_candidate,
     scope_narrowing_prior,
 )
@@ -177,7 +177,8 @@ def public_claims(row):
     retired = row.dismissed | {entry["claim_id"] for entry in entries if entry["status"] in {"SUPERSEDED", "WITHDRAWN"}}
     attributed = {}
     for turn in row.semantic_turns:
-        if attribution := turn.get("budget_edit_attribution"):
+        attribution = turn.get("budget_edit_attribution")
+        if attribution and attribution.get("clears_measurement_challenge", True):
             attributed.setdefault(attribution["evidence_id"], set()).add(attribution["target_revision"])
     claims = []
     for entry in entries:
@@ -215,38 +216,69 @@ def public_claims(row):
     return claims
 
 
-def pending_budget_attribution(row, actor, claims):
-    previous = row.semantic_turns[-1]
-    raw = previous["raw_turn"]
-    edits = previous.get("edits", ())
-    if len(edits) != 1 or raw["revision"] != row.revision or raw["authority_generation"] != row.authority_generation:
+def _budget_attribution_sources(turn, claims, report):
+    revision = turn["raw_turn"]["revision"]
+    priors = {item["id"]: item for item in claims if item["field"] == "cost_max" and item["confirmed_at"]}
+    for edit in turn.get("edits", ()):
+        operation = edit.get("requires")
+        if edit["status"] == "CONFLICTING_EDITS":
+            operation = {"replace": "confirm_correction", "retract": "withdraw_evidence"}.get(edit["operation"])
+        if operation not in {"confirm_correction", "withdraw_evidence"} or report.operation not in {None, operation}:
+            continue
+        ids = edit.get("prior_claim_ids", ())
+        if len(ids) != 1 or (prior := priors.get(ids[0])) is None:
+            continue
+        draft = None
+        if edit.get("requires") == "confirm_correction":
+            drafts = [
+                item for item in claims if item["field"] == "cost_max" and item.get("source_revision") == revision
+                and item["source"] == edit["target"]["source"]
+                and ((item.get("metadata") or {}).get("revision_binding") or {}).get("prior_claim_id") == prior["id"]
+            ]
+            if len(drafts) == 1:
+                [draft] = drafts
+                if report.amount is not None and (draft["unit"] != "yuan" or evidence_number(draft) != report.amount):
+                    continue
+        yield turn, edit, prior, draft
+
+
+def pending_budget_attribution(row, report, claims):
+    if not report.third_party:
         return None
-    [edit] = edits
-    operation = edit.get("requires")
-    if operation not in {"confirm_correction", "withdraw_evidence"}:
+    recent_turns = row.semantic_turns[-2:] if report.operation else row.semantic_turns[-1:]
+    sources = [
+        source for turn in recent_turns
+        if turn["raw_turn"]["session_instance"] == row.instance
+        and turn["raw_turn"]["authority_generation"] == row.authority_generation
+        for source in _budget_attribution_sources(turn, claims, report)
+    ]
+    if len(sources) != 1:
         return None
-    [prior_id] = edit["prior_claim_ids"]
-    prior = next((item for item in claims if item["id"] == prior_id), None)
-    if not prior or prior["field"] != "cost_max" or not prior["confirmed_at"]:
-        return None
-    # A bare demonstrative cannot select among independent statements in the previous turn.
-    previous_text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
+    [(turn, edit, prior, draft)] = sources
+    latest = recent_turns[-1]
+    revision = turn["raw_turn"]["revision"]
+    latest_text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
     target = edit["target"]
-    if previous_text.strip().rstrip("。！!").strip() != target["source"]:
+    if report.operation is None and (len(latest["edits"]) != 1 or revision != row.revision
+                                     or latest_text.strip().rstrip("。！!").strip() != target["source"]):
         return None
+    if turn is not latest and ("预算" in latest_text or any(frame["concept"] == "cost" for frame in latest["frames"])):
+        return None
+    prior_id = prior["id"]
+    operation = edit.get("requires")
     if operation == "withdraw_evidence":
-        if row.focus != f"confirm_withdrawal:{prior_id}":
+        if revision != row.revision or row.focus != f"confirm_withdrawal:{prior_id}":
             return None
-        draft_id = None
-    else:
-        drafts = [item for item in claims if item["status"] == "PROVISIONAL" and item["field"] == "cost_max"
-                  and item["source_revision"] == raw["revision"] and item["source"] == target["source"]
-                  and item["prior_ids"] == [prior_id]]
-        if len(drafts) != 1:
-            return None
-        draft_id = drafts[0]["id"]
-    return {"actor": actor, "target": target, "target_revision": raw["revision"], "operation": operation,
-            "evidence_id": prior_id, "draft_id": draft_id, "authority": "NONE"}
+    elif not draft or draft["status"] != "PROVISIONAL" or draft["prior_ids"] != [prior_id]:
+        return None
+    key = (prior["field"], prior["subject"])
+    independent_challenge = turn.get("open_quantity_target") == key or any(
+        frame.get("challenges_measurement") and (frame["concept"], frame["subject"]) == key
+        and frame["span"] != target["span"] for frame in turn.get("frames", ())
+    ) or any(other is not edit and prior_id in other.get("challenged_claim_ids", ()) for other in turn["edits"])
+    return {"actor": report.actor, "target": target, "target_revision": revision, "operation": operation,
+            "evidence_id": prior_id, "draft_id": draft["id"] if draft else None, "authority": "NONE",
+            "clears_measurement_challenge": not independent_challenge}
 
 
 def active_claims(claims):
@@ -448,8 +480,8 @@ class ConversationHub:
             registry = self.release_candidate_parsers if row.release else self.candidate_parsers
             turn = {**turn, "raw_turn": raw_turn.describe(), "alternative_parses": registry.propose(raw_turn)}
         prior_claims = public_claims(row) if row.release else []
-        if row.release and row.semantic_turns and (actor := later_budget_report(text, turn["raw_sha256"])):
-            if attribution := pending_budget_attribution(row, actor, prior_claims):
+        if row.release and row.semantic_turns and (report := budget_report(text, turn["raw_sha256"])):
+            if attribution := pending_budget_attribution(row, report, prior_claims):
                 if draft_id := attribution["draft_id"]:
                     row.dismissed.add(draft_id)
                 turn["budget_edit_attribution"] = attribution

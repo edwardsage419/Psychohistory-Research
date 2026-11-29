@@ -33,12 +33,31 @@ LATER_TURN_CASES = (
     ("following_turn_named_report", "预算上限改为450元。", "retired_edit"),
     ("following_turn_reported_withdrawal", "取消预算上限。", "retired_edit"),
 )
+NAMED_TURN_CASES = (
+    ("mixed_named", "预算上限改为450元。合同要签字。", "retired_edit"),
+    ("delayed_qualified", "预算上限改为450元。", "retired_edit"),
+    ("first_person_named", "预算上限改为450元。合同要签字。", "replacement"),
+    ("ambiguous_named", "预算上限改为450元。", "replacement"),
+    ("distinct_amount_named", "预算上限改为450元。", "retired_edit"),
+    ("same_amount_named", "预算上限改为450元。", "replacement"),
+    ("mixed_withdrawal", "取消预算上限。合同要签字。", "retired_edit"),
+    ("mixed_walk_obligation", "预算上限改为450元。步行时间要少于30分钟。", "retired_edit"),
+)
 FOLLOW_UPS = {
-    "following_turn_report": "这是小林说的。",
-    "following_turn_independent": "小林说要签合同。",
-    "following_turn_named_report": "这条预算更正是小林转述的。",
-    "following_turn_reported_withdrawal": "这是小林说的。",
+    "following_turn_report": ("这是小林说的。",),
+    "following_turn_independent": ("小林说要签合同。",),
+    "following_turn_named_report": ("这条预算更正是小林转述的。",),
+    "following_turn_reported_withdrawal": ("这是小林说的。",),
+    "mixed_named": ("这条预算更正是小林转述的。",),
+    "delayed_qualified": ("合同要签字。", "450元那条预算更正是小林转述的。"),
+    "first_person_named": ("这条预算更正是我说的。",),
+    "ambiguous_named": ("预算上限改为480元。", "这条预算更正是小林转述的。"),
+    "distinct_amount_named": ("预算上限改为480元。", "480元那条预算更正是小林转述的。"),
+    "same_amount_named": ("预算上限改为450元。", "450元那条预算更正是小林转述的。"),
+    "mixed_withdrawal": ("这条预算撤回是小林转述的。",),
+    "mixed_walk_obligation": ("这条预算更正是小林转述的。",),
 }
+RETAINED_BLOCKERS = {"distinct_amount_named": "预算上限改为450元", "mixed_walk_obligation": "步行时间要少于30分钟"}
 
 
 def screening(view):
@@ -69,11 +88,13 @@ async def replay(transport, model, digest, cases):
                 "option_ids": [item["id"] for item in proposed["options"]],
             })
             before_screening = screening(confirmed)
-            proposed_edit = await client.request("turn", {**bind(confirmed), "text": text})
-            edit = proposed_edit
-            follow_up = FOLLOW_UPS.get(name)
-            if follow_up:
+            edit = await client.request("turn", {**bind(confirmed), "text": text})
+            source_views = []
+            follow_ups = FOLLOW_UPS.get(name, ())
+            for follow_up in follow_ups:
+                source_views.append(edit)
                 edit = await client.request("turn", {**bind(edit), "text": follow_up})
+            replacement_value = "480" if name == "ambiguous_named" else "450"
             drafts = [item for item in edit["claims"] if item["id"] not in initial_ids and
                       item["kind"] == "revision" and item["status"] == "PROVISIONAL"]
             final = edit
@@ -85,8 +106,13 @@ async def replay(transport, model, digest, cases):
                 turn = edit["semantic"]["turns"][-1]
                 attribution = turn["budget_edit_attribution"]
                 assert not turn["edits"] and attribution["authority"] == "NONE", name
+                proposed_edit = source_views[-1 if name == "distinct_amount_named" else 0]
                 assert attribution["target_revision"] == proposed_edit["revision"], name
+                [source_edit] = proposed_edit["semantic"]["turns"][-1]["edits"]
+                assert attribution["target"] == source_edit["target"], name
                 assert attribution["evidence_id"] == prior["id"], name
+                if source := RETAINED_BLOCKERS.get(name):
+                    assert source in {item["source"] for item in edit["semantic"]["blocking_obligations"]}, name
                 if draft_id := attribution["draft_id"]:
                     correction = [{"claim_id": draft_id, "supersedes": prior["id"]}]
                     await assert_rejected(client, "confirm", proposed_edit, http_status=422, corrections=correction)
@@ -98,7 +124,10 @@ async def replay(transport, model, digest, cases):
                 final = await client.request("turn", {**bind(edit), "text": "对。"})
             elif expectation in {"bound_replacement", "replacement"} or expectation == "observe" and drafts:
                 [draft] = drafts
-                assert prior["id"] in draft["prior_ids"] and draft["value"] == "450", name
+                assert prior["id"] in draft["prior_ids"] and draft["value"] == replacement_value, name
+                if name in {"first_person_named", "ambiguous_named", "same_amount_named"}:
+                    turn = edit["semantic"]["turns"][-1]
+                    assert "budget_edit_attribution" not in turn and not turn["edits"], name
                 if expectation == "bound_replacement":
                     assert draft["metadata"]["revision_binding"]["prior_claim_id"] == prior["id"]
                 final = await client.request("confirm", {**bind(edit), "accept_context": True,
@@ -120,13 +149,14 @@ async def replay(transport, model, digest, cases):
                                "retired_edit": "USER_CONFIRMED",
                                "bound_replacement": "SUPERSEDED", "replacement": "SUPERSEDED"}
             if expectation != "observe":
-                assert old["status"] == expected_status[expectation], name
-                assert replacement == (["450"] if old["status"] == "SUPERSEDED" else []), name
+                original_status = "UNKNOWN" if name == "distinct_amount_named" else expected_status[expectation]
+                assert old["status"] == original_status, name
+                assert replacement == ([replacement_value] if old["status"] == "SUPERSEDED" else []), name
             if name == "standalone_correction":
                 assert before_screening == ["ACCEPT", "ACCEPT"] and screening(final) == ["ACCEPT", "REJECT"]
             receipts[name] = {"expected": expectation, "original_status": old["status"], "replacement": replacement,
                               "screening_before": before_screening, "screening_after": screening(final)}
-            if follow_up:
+            if follow_ups:
                 receipts[name]["pending_after_follow_up"] = [item["value"] for item in drafts]
             if expectation == "retired_edit":
                 receipts[name]["attributed_operation"] = attribution["operation"]
@@ -141,14 +171,17 @@ async def main():
     parser.add_argument("sha256")
     parser.add_argument("--cross-sentence", action="store_true", help="Check same-turn attribution and observe later-turn limits")
     parser.add_argument("--later-turn", action="store_true", help="Verify source-bound attribution across turns")
+    parser.add_argument("--named-turn", action="store_true", help="Verify named and amount-qualified attribution across turns")
     args = parser.parse_args()
     cases = CASES
-    if args.cross_sentence or args.later_turn:
+    if args.cross_sentence or args.later_turn or args.named_turn:
         cases = (*((name, text, "withheld" if name == "cross_sentence_report" else expected)
                    for name, text, expected in CASES), *CROSS_SENTENCE_CASES)
-    if args.later_turn:
+    if args.later_turn or args.named_turn:
         cases = (*((name, text, "retired_edit" if name == "following_turn_report" else expected)
                    for name, text, expected in cases), *LATER_TURN_CASES)
+    if args.named_turn:
+        cases = (*cases, *NAMED_TURN_CASES)
     outcomes = {transport.__name__: await replay(transport, args.model.resolve(), args.sha256, cases)
                 for transport in (authenticated_api, offline_cli)}
     assert outcomes["authenticated_api"] == outcomes["offline_cli"]

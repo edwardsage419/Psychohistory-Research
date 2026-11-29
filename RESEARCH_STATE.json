@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: implement uniquely identified named budget attribution in the v0.9 host",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze named budget attribution with its mixed-turn and competition checks",
     "next_actions": [
-      "Regress the 32 authored cases, treating terminal or conflicting sources in the two-turn window as ambiguity evidence and preserving first-person correction eligibility.",
-      "Separate full-turn report classification from target resolution and retire only a uniquely identified actionable edit; preserve unrelated obligations, earlier challenges, and confirmed history.",
-      "Reproduce key mixed, delayed, competing, and qualified cases through authenticated API and socket-denied CLI, then compare against the fixed public scorer."
+      "Pin the named-attribution runtime HEAD and fixed v0.15 model in a clean source checkout without independent holdout files.",
+      "Reproduce the 32 authored and 25 API/offline receipts, fixed public scoring, and prior budget edit replay suites.",
+      "Record the exact grammar, remaining mixed-report and window limitations, and select the next authorized research gap."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "0504fb285cf365a93786b8c3c0776371a4863471",
+    "actual_head": "23eb9bf26c9a671e1ccad04e8e10b3f7b20b2cdf",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_NAMED_BUDGET_ATTRIBUTION.md",
-    "result": "Thirty-two authored cases found eleven missing and one mistaken installed binding. Latest actionable alone made six false links. A read-only unique-source resolver matched twelve edited sources and preserved twenty controls."
+    "evidence": "platform/future_model/reports/CR04_NAMED_BUDGET_ATTRIBUTION_RUNTIME.md",
+    "result": "The installed host matched 32 authored source decisions, rejecting all previously confirmable attributed corrections and retaining independent obligations and earlier challenges. Twenty-five API and socket-denied CLI receipts matched."
   }
 }

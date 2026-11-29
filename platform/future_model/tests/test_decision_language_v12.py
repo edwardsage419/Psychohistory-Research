@@ -465,6 +465,86 @@ def test_fresh_budget_correction_can_repeat_text_after_attributed_draft_is_retir
     ]
 
 
+@pytest.mark.parametrize(("source", "intervening", "report", "retained"), [
+    ("预算上限改为450元。合同要签字。", "", "这条预算更正是小林转述的。", ""),
+    ("合同要签字。预算上限改为450元。", "", "那条450元的预算更正是小林说的。", ""),
+    ("预算上限改为450元。", "合同要签字。", "  450元那条预算更正是小林转述的。 ", ""),
+    ("预算上限改为450元。步行时间要少于30分钟。", "", "这条预算更正是小林转述的。", "步行时间要少于30分钟"),
+    ("预算上限改为450元。预算还没确定。", "", "这条预算更正是小林转述的。", "预算还没确定"),
+    ("预算上限原来是600元。改为450元。", "", "这条预算更正是小林转述的。", "预算上限原来是600元"),
+])
+def test_named_attribution_removes_only_the_grounded_budget_edit_span(source, intervening, report, retained):
+    hub, view, original = _confirmed_budget_edit_fixture()
+    proposed = _budget_turn(hub, view, source)
+    [edit] = proposed["semantic"]["turns"][-1]["edits"]
+    [draft] = [claim for claim in proposed["claims"] if claim["kind"] == "revision"]
+    before = _budget_turn(hub, proposed, intervening) if intervening else proposed
+    after = _budget_turn(hub, before, report)
+    turn = after["semantic"]["turns"][-1]
+    receipt = turn["budget_edit_attribution"]
+    assert receipt["target_revision"] == proposed["revision"] and receipt["target"] == edit["target"]
+    assert receipt["draft_id"] == draft["id"] and receipt["authority"] == "NONE"
+    actor = receipt["actor"]
+    assert report[actor["span"]["start"]:actor["span"]["end"]] == actor["source"] == "小林"
+    status = {claim["id"]: claim["status"] for claim in after["claims"]}
+    assert status[original] == "USER_CONFIRMED" and status[draft["id"]] == "DISMISSED"
+    blockers = {obligation["source"] for obligation in after["semantic"]["blocking_obligations"]}
+    assert not turn["edits"] and edit["target"]["source"] not in blockers
+    assert not retained or retained in blockers
+
+
+@pytest.mark.parametrize(("older", "newer", "report", "dismissed"), [
+    ("450", "480", "这条预算更正是小林转述的。", False),
+    ("450", "480", "480元那条预算更正是小林转述的。", True),
+    ("450", "480", "450元那条预算更正是小林转述的。", False),
+    ("450", "450", "450元那条预算更正是小林转述的。", False),
+])
+def test_named_attribution_checks_older_budget_sources_before_using_the_active_draft(older, newer, report, dismissed):
+    hub, view, original = _confirmed_budget_edit_fixture()
+    view = _budget_turn(hub, view, f"预算上限改为{older}元。")
+    view = _budget_turn(hub, view, f"预算上限改为{newer}元。")
+    checked = _budget_turn(hub, view, report)
+    assert [(item["value"], item["status"]) for item in checked["claims"]] == [
+        ("600", "UNKNOWN"), (older, "OBSOLETE"), (newer, "DISMISSED" if dismissed else "PROVISIONAL"),
+    ]
+    assert ("budget_edit_attribution" in checked["semantic"]["turns"][-1]) is dismissed
+    assert any(item["source"] == f"预算上限改为{older}元。"[:-1]
+               for item in checked["semantic"]["blocking_obligations"])
+
+
+@pytest.mark.parametrize(("steps", "report"), [
+    (("预算上限改为450元。合同要签字。",), "这条预算更正是我说的。"),
+    (("预算上限改为450元。", "合同预算是多少？"), "那条预算更正是小林说的。"),
+    (("预算上限改为450元。预算上限改为480元。", "预算上限改为450元。"),
+     "450元那条预算更正是小林转述的。"),
+])
+def test_unbound_named_attribution_adds_no_edit_and_preserves_current_eligibility(steps, report):
+    hub, view, original = _confirmed_budget_edit_fixture()
+    for text in steps:
+        view = _budget_turn(hub, view, text)
+    checked = _budget_turn(hub, view, report)
+    turn = checked["semantic"]["turns"][-1]
+    assert "budget_edit_attribution" not in turn and not turn["edits"]
+    [draft] = [item for item in checked["claims"] if item["kind"] == "revision"]
+    assert draft["status"] == "PROVISIONAL" and draft["prior_ids"] == [original]
+
+
+@pytest.mark.parametrize("intervening", ["", "合同要签字。"])
+def test_named_withdrawal_attribution_requires_current_withdrawal_focus(intervening):
+    hub, view, original = _confirmed_budget_edit_fixture()
+    view = _budget_turn(hub, view, "取消预算上限。合同要签字。")
+    assert view["summary"]["focus"] == f"confirm_withdrawal:{original}"
+    if intervening:
+        view = _budget_turn(hub, view, intervening)
+    checked = _budget_turn(hub, view, "这条预算撤回是小林转述的。")
+    turn = checked["semantic"]["turns"][-1]
+    assert not turn["edits"] and ("budget_edit_attribution" in turn) is (not intervening)
+    checked = _budget_turn(hub, checked, "对。")
+    assert [(claim["id"], claim["status"]) for claim in checked["claims"]] == [
+        (original, "UNKNOWN" if intervening else "USER_CONFIRMED"),
+    ]
+
+
 @pytest.mark.parametrize("text", [
     "预算500元以内或者提供接送才考虑。",
     "预算500元以内，或者提供接送才考虑。",

@@ -61,6 +61,35 @@ _POSTPOSED_BUDGET_REPORT = re.compile(
     r"|这个(?:改动|更正)来自\s*(?P<source_actor>[\u4e00-\u9fff]{1,8}?)\s*的转述)"
 )
 _SELF_SPEAKERS = {"我", "本人", "我本人", "我自己"}
+_REPORT_AMOUNT = r"[1-9][0-9]{0,5}(?:\.[0-9]{1,2})?"
+_NAMED_BUDGET_REPORT = re.compile(
+    rf"(?:(?:这条|那条)(?:(?P<inner>{_REPORT_AMOUNT})元的)?|(?P<prefix>{_REPORT_AMOUNT})元(?:这条|那条))"
+    r"预算(?P<operation>更正|撤回)是\s*(?P<speaker>[\u4e00-\u9fff]{1,8}?)\s*(?:说|转述)的"
+)
+
+
+class BudgetReport(NamedTuple):
+    actor: dict
+    third_party: bool
+    operation: str | None = None
+    amount: Decimal | None = None
+
+
+def budget_report(text, raw_sha256):
+    source = text.strip().rstrip("。！!").strip()
+    if match := _NAMED_BUDGET_REPORT.fullmatch(source):
+        amount = match["inner"] or match["prefix"]
+        operation = "confirm_correction" if match["operation"] == "更正" else "withdraw_evidence"
+        if amount and operation == "withdraw_evidence":
+            return None
+        speaker = match["speaker"]
+        offset = len(text) - len(text.lstrip())
+        actor = source_anchor(speaker, offset + match.start("speaker"), raw_sha256)
+        third_party = speaker not in _SELF_SPEAKERS and not speaker.endswith(("没", "没有", "不", "未"))
+        return BudgetReport(actor, third_party, operation, Decimal(amount) if amount else None)
+    if actor := later_budget_report(text, raw_sha256):
+        return BudgetReport(actor, third_party=True)
+    return None
 
 
 def later_budget_report(text, raw_sha256):
