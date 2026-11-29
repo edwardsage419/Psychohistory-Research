@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: replay fixed modifier head ranking on public development tokens",
+    "next_task": "CR03: compare nominal candidate filtering and attachment direction",
     "next_actions": [
-      "Separate candidate distance from local ranking and rooted-tree selection.",
-      "Use only pinned public train/development and compare with a simple nearest-nominal baseline."
+      "Compare shared ranker with a nominal-only search and rightward baselines on the fixed public development split.",
+      "Break out dependent 的 and distance to isolate remaining ranking errors."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "2713646ca1f0acc56d6de3d4c3d748d7e7ca4117",
-    "task_id": "CR01",
-    "evidence": "platform/future_model/reports/CR01_UD_MODIFIERS.md",
-    "result": "Pinned public UD development includes 179 clausal and 1,292 nominal modifier arcs; the 12-token window excludes 16 and 10 respectively."
+    "actual_head": "535cced54b1a3742529a4fb034c8b9f24d61c4d9",
+    "task_id": "CR03",
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_HEADS.md",
+    "result": "Fixed shared arc weights pick 48/179 clausal and 855/1292 nominal heads locally; the rooted tree retains or recovers 45 and 848 respectively."
   }
 }
