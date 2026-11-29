@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR10",
-    "next_task": "CR10: compare multi-revision resource feedback with restored phase audit",
+    "active_task": "CR11",
+    "next_task": "CR11: audit current offline Apple runtime coverage on supported local hosts",
     "next_actions": [
-      "Include a prior snapshot and exercise both action revision and non-action revision feedback views.",
-      "Verify that withdrawal removes eligibility without discarding archived phase evidence."
+      "Check locally available build and execution tools without assuming Apple SDK or hardware.",
+      "Verify current offline JavaScript regression and record exact gaps for the Apple host."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "5f6eb9119c7d2d4a93ecab8eb42a43b36ebbcf74",
+    "actual_head": "011361dc65c43c37068418f763b878c7103c3060",
     "task_id": "CR10",
     "evidence": "platform/future_model/reports/CR10_RESTORED_PHASE_FEEDBACK.md",
-    "result": "Cold-restored phase history retains audit and recompute status through actual-action and feedback correction. A second restore preserves exact action and review attribution."
+    "result": "Two restored revisions retain independent phase audits; the actual-action revision alone sees feedback and withdrawal. Both predictions replay exactly."
   }
 }
