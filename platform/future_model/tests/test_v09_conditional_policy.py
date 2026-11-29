@@ -354,17 +354,29 @@ def test_policy_cash_basis_distinguishes_replayed_and_unapplied_events():
         {"id": "estimate", "kind": "estimated_income", "amount": 100, "date": SECOND, "source": "fictional"},
     ]
     reported = resources(cash=4, events=events).model_dump(mode="python")
-    result = query(sample(), ResourceState.model_validate(reported))
+    data = sample(fees=[{"id": "fa", "amount": 1, "reflected_payment_id": "today"},
+                        {"id": "fb", "amount": 1, "reflected_payment_id": "earlier"}])
+    result = query(data, ResourceState.model_validate(reported))
     assert result["cash_basis"] == {
         "kind": "REPORTED_BALANCE", "anchor_date": FIRST, "applied_event_ids": [],
         "unreplayed_actual_event_ids": ["earlier", "today"], "estimated_event_ids": ["estimate"],
     }
     assert result["opening_balance"] == "4.00"
+    assert result["fee_payment_evidence"][0] == {
+        "fee_id": "fa", "world": "x", "payment_id": "today", "match": "MATCHED", "cash_replayed": False,
+    }
     replayed = {**reported, "cash": {**reported["cash"], "balance_includes_through": None,
                                   "opening_date": FIRST, "covered_through": FIRST}}
-    result = query(sample(), ResourceState.model_validate(replayed))
+    result = query(data, ResourceState.model_validate(replayed))
     assert result["cash_basis"] == {
         "kind": "REPLAYED_OPENING_BALANCE", "anchor_date": FIRST, "applied_event_ids": ["today"],
         "unreplayed_actual_event_ids": ["earlier"], "estimated_event_ids": ["estimate"],
     }
     assert result["opening_balance"] == "3.00"
+
+    assert result["fee_payment_evidence"][:2] == [
+        {"fee_id": "fa", "world": "x", "payment_id": "today", "match": "MATCHED",
+         "cash_replayed": True},
+        {"fee_id": "fb", "world": "x", "payment_id": "earlier", "match": "RECONCILIATION_REQUIRED",
+         "cash_replayed": False},
+    ]

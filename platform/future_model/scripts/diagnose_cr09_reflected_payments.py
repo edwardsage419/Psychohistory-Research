@@ -47,7 +47,8 @@ def main():
             scheduled = schedule.evaluate(state)
         rows.append({
             "case": name,
-            "cash_basis": result.get("cash_basis"),
+            "cash_basis": result["cash_basis"],
+            "fee_payment_evidence": result["fee_payment_evidence"],
             "policy_status": result["status"],
             "policy_worst_cash": [row["worst_cash"] for row in result.get("frontier", [])],
             "schedule_budget_minor": scheduled.get("budget_minor"),

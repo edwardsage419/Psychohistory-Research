@@ -169,9 +169,10 @@ def _combine(branches, witness):
                        witness({key: row.policy for key, row in zip(branches, outcomes)}))
 
 
-def _fee_table(state, request, parameters, today):
+def _fee_table(state, request, parameters, today, applied_event_ids):
     payments, refunded = _reflected_payments(state.cash)
-    amounts, dependencies, missing = {}, [], []
+    amounts, dependencies, missing, payment_evidence = {}, [], [], []
+    applied = set(applied_event_ids)
     for world in request.worlds:
         amounts[world.id] = {}
         for fee in request.fees:
@@ -187,16 +188,23 @@ def _fee_table(state, request, parameters, today):
                 dependencies.append({"fee_id": fee.id, "world": world.id, **{
                     field: value for field, value in asdict(parameter).items() if field not in {"value", "scope"}
                 }})
-            if fee.reflected_payment_id is not None and amount is not None:
-                if _matches_reflected_payment(payments, refunded, fee.reflected_payment_id, amount, today):
-                    amount = Decimal(0)
-                else:
-                    amount = None
-                    reason = "PAYMENT_RECONCILIATION_REQUIRED"
+            payment_id = fee.reflected_payment_id
+            if payment_id is not None:
+                match = "FEE_AMOUNT_UNAVAILABLE"
+                if amount is not None:
+                    if _matches_reflected_payment(payments, refunded, payment_id, amount, today):
+                        amount = Decimal(0)
+                        match = "MATCHED"
+                    else:
+                        amount = None
+                        reason = "PAYMENT_RECONCILIATION_REQUIRED"
+                        match = "RECONCILIATION_REQUIRED"
+                payment_evidence.append({"fee_id": fee.id, "world": world.id, "payment_id": payment_id,
+                                         "match": match, "cash_replayed": payment_id in payments and payment_id in applied})
             if amount is None:
                 missing.append({"fee_id": fee.id, "world": world.id, "reason": reason})
             amounts[world.id][fee.id] = amount
-    return amounts, dependencies, missing
+    return amounts, dependencies, missing, payment_evidence
 
 
 def _capacity_checker(state, request, today):
@@ -361,7 +369,8 @@ def evaluate_conditional_policy(state: ResourceState, request: ConditionalPolicy
         bindings and fact_cache is not None
     ) else None
     params = dict(source_snapshot.parameters) if source_snapshot is not None else {}
-    amounts, dependencies, missing = _fee_table(state, request, params, today)
+    applied = position["applied_event_ids"]
+    amounts, dependencies, missing, payment_evidence = _fee_table(state, request, params, today, applied)
     capacity = _capacity_checker(state, request, today)
     known, baseline = _solve(request, amounts, balance, state.reserve, capacity, optimistic=False)
     optimistic, relaxed_baseline = _solve(request, amounts, balance, state.reserve, capacity, optimistic=True)
@@ -370,7 +379,6 @@ def evaluate_conditional_policy(state: ResourceState, request: ConditionalPolicy
     receipt = _digest([CANDIDATE, scope.model_dump(mode="json"), request.model_dump(mode="json"),
                        state.model_dump(mode="json"), source_snapshot.receipt_sha256 if source_snapshot else None])
 
-    applied = position["applied_event_ids"]
     cash = state.cash
     cash_basis = {
         "kind": "REPLAYED_OPENING_BALANCE" if cash.opening_date is not None else "REPORTED_BALANCE",
@@ -382,6 +390,7 @@ def evaluate_conditional_policy(state: ResourceState, request: ConditionalPolicy
 
     def publish_result():
         return finish(status, modeled_status=modeled_status, cash_basis=cash_basis,
+                      fee_payment_evidence=payment_evidence,
                       opening_balance=position["balance"], reserve=_money(state.reserve),
                       frontier=[{**row.point, "policy": row.policy} for row in known],
                       optimistic_bounds=[row.point for row in optimistic],

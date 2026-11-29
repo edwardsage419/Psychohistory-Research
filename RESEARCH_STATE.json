@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR09",
-    "next_task": "CR09: distinguish fee matching from cash inclusion in the policy receipt",
+    "next_task": "CR09: audit open-task method applicability",
     "next_actions": [
-      "Identify per-fee evidence for matching and cash replay independently.",
-      "Verify the receipt on historical and reported balance examples without changing established eligibility."
+      "Replay candidate selection with incomplete task, cost, and conditional scope.",
+      "Check that unsupported requests abstain before producing decisive outputs."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "eca72ec7f1bc11fb1e8b67cb3fe60817db4792d7",
+    "actual_head": "85a75c61bfdefe1f5a93608e22ddf28b453fd6ee",
     "task_id": "CR09",
     "evidence": "platform/future_model/reports/CR09_REFLECTED_PAYMENTS.md",
-    "result": "Five equal-balance cases isolate the schedule-only replay requirement for linked payments. Both consumers abstain after positive partial refund or amount mismatch."
+    "result": "Conditional policy receipts expose each linked fee's match and cash replay evidence separately without changing eligibility."
   }
 }
