@@ -59,7 +59,7 @@ def scope_narrowing_candidate(text, prior_claims, raw_sha256):
         return None
     offset = len(text) - len(text.lstrip())
     return {"field": field, "prior_claim_id": prior["id"], "prior_source_revision": prior["source_revision"],
-            "authority": "NONE",
+            "authority": "NONE", "target": source_anchor(trimmed, offset, raw_sha256),
             **{key: source_anchor(match[key], offset + match.start(key), raw_sha256)
                for key in ("metric", "included", "excluded")}}
 

@@ -133,6 +133,7 @@ class Conversation:
     revision: int = 1
     saved_revision: int = 0
     context_confirmed: bool = False
+    scope_phase: tuple[str, str] | None = None
     overrides: DecisionStateV05 | None = None
     state: DecisionStateV05 | None = None
     analysis: dict | None = None
@@ -498,6 +499,7 @@ class ConversationHub:
         # A short answer to the exact pending claim is the only narrow exception.
         if not (target and short_yes):
             snapshot.context_confirmed = False
+        snapshot.scope_phase = None
         self._ingest(snapshot, text, reading, use_local_model)
         current_turn = snapshot.semantic_turns[-1]
         if was_confirmed and len(current_turn.get("edits", ())) == 1:
@@ -751,6 +753,44 @@ class ConversationHub:
             row.ledger = confirm_claim(row.ledger, row.ledger.entries[-1].claim_id)
             return self._revise_and_compute(row)
 
+    def confirm_scope_phase(self, session_id, revision, scope_claim_id, phase, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对当前适用阶段。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release or not any(
+                claim["id"] == scope_claim_id and claim["kind"] == "scope_narrowing"
+                and claim["field"] == "scope_narrowing:cost_max" for claim in active_claims(public_claims(row))
+            ):
+                raise ValueError("请选择当前已确认的阶段更正。")
+            row.scope_phase = (scope_claim_id, phase.strip())
+            return self._revise_and_compute(row)
+
+    @staticmethod
+    def _scope_projection(row, claims, active):
+        if row.scope_phase is None:
+            return None
+        scope_id, phase = row.scope_phase
+        scope = next((item for item in active if item["id"] == scope_id and item["kind"] == "scope_narrowing"
+                      and item["field"] == "scope_narrowing:cost_max"), None)
+        if scope is None:
+            return None
+        binding = scope["metadata"]["scope_narrowing"]
+        if phase not in {scope["value"], binding["excluded"]}:
+            return None
+        prior = scope_narrowing_prior("cost_max", claims)
+        if (prior is None or prior["id"] != binding["prior_claim_id"]
+                or prior["source_revision"] != binding["prior_source_revision"]):
+            return None
+        candidates = [candidate for turn in row.semantic_turns
+                      if turn["raw_turn"]["revision"] == scope["source_revision"]
+                      for candidate in turn.get("scope_narrowing_candidates", ())
+                      if candidate["id"] == binding["candidate_id"]]
+        if len(candidates) != 1:
+            return None
+        [candidate] = candidates
+        return scope["source_revision"], candidate["target"]["span"], prior["id"] if phase == binding["excluded"] else None
+
     def evaluate_scope_narrowing(self, session_id, revision, candidate_id, phase, *, confirmed, session_instance):
         if confirmed is not True:
             raise PermissionError("请明确核对本次查询使用的阶段。")
@@ -1001,6 +1041,12 @@ class ConversationHub:
                                     "reason": "VERIFY_CONDITION", "matches": []})
         chosen = row.base.model_copy(update={"revision": row.saved_revision + 1})
         active = active_claims(claims)
+        scope = self._scope_projection(row, claims, active)
+        if scope:
+            revision, span, excluded_id = scope
+            spans.setdefault(revision, []).append(span)
+            if excluded_id:
+                active = [claim for claim in active if claim["id"] != excluded_id]
         routes = self._confirmed_route_constraints(row, claims, active)
         if routes:
             preliminary = build_state(chosen, row.options.values(), active, ready=False, overrides=row.overrides)
@@ -1346,6 +1392,9 @@ class ConversationHub:
                     historical_rules=[rule for rule in row.historical_results
                                       if rule["status"] not in {"PROVISIONAL", "DISMISSED"}],
                 )
+            if row.scope_phase is not None:
+                scope_id, phase = row.scope_phase
+                analysis["conversation"]["scope_phase"] = {"scope_claim_id": scope_id, "phase": phase}
             resource_arguments = {"resource_state": row.resources} if row.resources is not None else {}
             saved = self.records.save(epoch, row.state.model_dump(mode="json"), analysis, **resource_arguments)
             row.saved_revision = row.state.revision
@@ -1470,6 +1519,8 @@ class ConversationHub:
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived},
             **({"historical_rules": row.historical_results} if row.release else {}),
+            **({"scope_phase": {"scope_claim_id": row.scope_phase[0], "phase": row.scope_phase[1]}}
+               if row.scope_phase is not None else {}),
             "knowledge": row.knowledge,
             **({"tracked_schedule": tracking} if tracking else {}),
             "resources": {"state": row.resources.model_dump(mode="json"), "result": row.resource_result,
@@ -1517,6 +1568,7 @@ def result_receipt(row, state, claims, *, purpose="temporary_analysis", summary=
     semantic_hash = _sha(row.semantic_turns)
     dependency_hash = _sha({"state": state.model_dump(mode="json"), "claims": claims,
                             "blocking_obligations": row.blockers,
+                            **({"scope_phase": row.scope_phase} if row.scope_phase is not None else {}),
                             **({"derived": derived} if derived else {}),
                             "knowledge": row.knowledge,
                             "resources": row.resources.model_dump(mode="json") if row.resources is not None else None,

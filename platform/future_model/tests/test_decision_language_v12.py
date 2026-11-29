@@ -455,3 +455,61 @@ def test_confirmed_phase_scope_records_lineage_without_releasing_gate():
     assert withdrawn["claims"][-1]["status"] == "WITHDRAWN"
     assert withdrawn["claims"][-2]["status"] == "USER_CONFIRMED"
     assert withdrawn["analysis"] is None and withdrawn["semantic"]["blocking_obligations"]
+
+
+def test_phase_projection_applies_budget_only_in_confirmed_included_phase(tmp_path):
+    from psychohistory.decision_conversation_api import invoke
+
+    from psychohistory.decision_records import DecisionRecords
+
+    hub = ConversationHub(records=DecisionRecords(tmp_path))
+
+    def call(operation, view=None, **params):
+        if view:
+            params.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, params, release=True)
+
+    view = call("start", question=(
+        "我该选「方案甲」，还是「方案乙」？方案甲费用为四百元。方案乙费用为六百元。预算五百元以内。"
+    ))
+    [original] = [item for item in view["claims"] if item["field"] == "cost_max"]
+    view = call("confirm", view, claim_ids=[item["id"] for item in view["claims"]],
+                option_ids=[item["id"] for item in view["options"]], accept_context=True)
+    view = call("turn", view, text="预算这项底线只用于正式交付，试验阶段不适用。")
+    [proposal] = view["semantic"]["turns"][-1]["scope_narrowing_candidates"]
+    view = call("confirm_scope_narrowing", view, candidate_id=proposal["id"],
+                prior_claim_id=original["id"], confirmed=True)
+    view = call("confirm", view, accept_context=True)
+    scope_id = view["claims"][-1]["id"]
+    assert view["analysis"] is None
+
+    def set_phase(state, phase):
+        return call("confirm_scope_phase", state, scope_claim_id=scope_id, phase=phase, confirmed=True)
+
+    with pytest.raises(PermissionError):
+        call("confirm_scope_phase", view, scope_claim_id=scope_id, phase="正式交付")
+    included = set_phase(view, "正式交付")
+    assert [item["status"] for item in included["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+    excluded = set_phase(included, "试验阶段")
+    assert [item["status"] for item in excluded["analysis"]["feasibility"]] == ["ACCEPT", "ACCEPT"]
+    epoch = hub.records.grant()["epoch"]
+    saved = call("save", excluded, epoch=epoch, save_confirmed=True)
+    [snapshot] = hub.records.get(epoch, saved["decision_id"])["snapshots"]
+    assert snapshot["analysis"]["conversation"]["scope_phase"] == {"scope_claim_id": scope_id, "phase": "试验阶段"}
+    bases = snapshot["analysis"]["conversation"]["confirmed_sources"]
+    assert {original["id"], scope_id} <= {item["id"] for item in bases}
+    unknown = set_phase(excluded, "准备阶段")
+    with pytest.raises(ValueError, match="完成当前分析"):
+        call("save", unknown, epoch=epoch, save_confirmed=True)
+    with pytest.raises(ValueError, match="此会话已更新"):
+        call("save", excluded, epoch=epoch, save_confirmed=True)
+    assert unknown["analysis"] is None and unknown["semantic"]["blocking_obligations"]
+    excluded = set_phase(unknown, "试验阶段")
+    unrelated = call("turn", excluded, text="必须拿到单位盖章。")
+    unrelated = call("confirm", unrelated, accept_context=True)
+    blocked = set_phase(unrelated, "试验阶段")
+    assert blocked["analysis"] is None
+    assert [item["source"] for item in blocked["semantic"]["blocking_obligations"]] == ["必须拿到单位盖章"]
+    withdrawn = call("withdraw_evidence", blocked, claim_ids=[scope_id], confirmed=True)
+    assert withdrawn["analysis"] is None
+    assert len(withdrawn["semantic"]["blocking_obligations"]) > 1
