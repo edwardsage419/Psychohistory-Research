@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR09",
-    "next_task": "CR09: validate first-person scope safeguards for open clock speaker rules",
+    "next_task": "CR09: trace cross-clause schedule attribution and missing first-person bounds",
     "next_actions": [
-      "Reuse the existing first-person reset and test direct demands after reported clauses.",
-      "Keep an explicit test for embedded first-person modifiers and quantify remaining false suppression before runtime integration."
+      "Compare frame and obligation traces for the two residual failures.",
+      "Test whether carrying an explicitly anchored reporting clause through one adjacent conditional frame preserves unrelated direct constraints."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "530b91c03ca8a2efd78af9919a71bb6b283fd347",
+    "actual_head": "3b99e5ec65af8fdb48e0798bfbe40ba70882bb03",
     "task_id": "CR09",
-    "evidence": "platform/future_model/reports/CR09_CLOCK_SPEAKER_RULES.md",
-    "result": "On 16 author examples, frozen scores 9, role list 12 and open speaker rule 14. The open rule wrongly suppresses two current first-person bounds."
+    "evidence": "platform/future_model/reports/CR09_CLOCK_SELF_SCOPE.md",
+    "result": "First-person guards improve offline projection from 16/21 to 19/21; residual failures are missing base evidence and cross-clause reporting scope."
   }
 }
