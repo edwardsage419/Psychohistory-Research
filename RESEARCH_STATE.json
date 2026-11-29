@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: verify saved recall and withdrawal for clock-bearing event names",
+    "next_task": "CR07: audit durable open-quantity readback across restore",
     "next_actions": [
-      "Use two confirmed event instances in a temporary persisted workspace.",
-      "Check exact recall, missing identity, withdrawal and restoration through the existing saved-record entry points."
+      "Inspect existing snapshot audit and consent schemas for a non-executable source projection.",
+      "Verify that a narrow readback projection can retain live historical items without recreating analysis or restoring withdrawn items."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "5ee0b21da5c004aae1b5b2debffec7a8020063b6",
+    "actual_head": "bbd9ec9d6f82c881b0e2d0d9eb1422cbdf304fa4",
     "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_COLON_EVENT_NAMES.md",
-    "result": "Quoted event subjects accept valid colon clocks while exact identity and invalid delimiters remain checked. 113 related tests and the fixed public replay pass."
+    "evidence": "platform/future_model/reports/CR07_EVENT_CLOCK_RESTORE.md",
+    "result": "Exact saved readback and withdrawal isolation work. Current backup restore strips analysis and also loses authorized readback for the remaining active open quantity."
   }
 }
