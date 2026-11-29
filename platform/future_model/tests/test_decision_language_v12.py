@@ -288,3 +288,43 @@ def test_explicit_route_confirmation_and_revision_are_session_bound(tmp_path):
     assert view["claims"][0]["status"] == "USER_CONFIRMED" and view["analysis"] is None
     view = call("withdraw_evidence", view, claim_ids=[updated["id"]], confirmed=True)
     assert [item["status"] for item in view["claims"]] == ["USER_CONFIRMED", "SUPERSEDED", "WITHDRAWN"]
+
+
+def test_scoped_route_screen_uses_confirmed_bound_and_current_option(tmp_path):
+    from psychohistory.decision_conversation_api import create_conversation_root, invoke
+
+    hub = create_conversation_root(tmp_path)
+
+    def call(operation, state=None, **body):
+        if state:
+            body.update({key: state[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, body, release=True)
+
+    view = call("start", question="我该选「方案甲」还是「方案乙」？周末必须离车站步行十分钟以内。")
+    [frame] = [item for item in view["semantic"]["turns"][-1]["frames"] if "destination_bound" in item]
+    view = call("confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    option_id = view["options"][0]["id"]
+    view = call("confirm", view, option_ids=[option_id])
+    [claim] = view["claims"]
+    observation = {"destination": "车站", "time_scope": "周末",
+                   "interval": {"lower": "9", "upper": "10", "unit": "minute",
+                                "kind": "fact", "source": "周末实测步行区间"}}
+    fields = {"bound_claim_id": claim["id"], "option_id": option_id, "observation": observation}
+    with pytest.raises(PermissionError):
+        call("evaluate_destination_bound", view, **fields)
+    result = call("evaluate_destination_bound", view, confirmed=True, **fields)
+    assert result["status"] == "CERTAIN_PASS" and result["authority"] == "NONE"
+    assert result["revision"] == view["revision"] and view["analysis"] is None
+    for changes in ({"time_scope": "工作日"}, {"destination": "诊所"}, {"all_options": True}):
+        wrong = {**fields, "observation": {**observation, **changes}}
+        assert call("evaluate_destination_bound", view, confirmed=True, **wrong)["status"] == "UNKNOWN"
+    assert result["bound"]["value"] == "10"
+    for lower, upper, status in (("10", "11", "POSSIBLE"), ("11", "12", "CERTAIN_FAIL")):
+        changed = {**observation, "interval": {**observation["interval"], "lower": lower, "upper": upper}}
+        replay = call("evaluate_destination_bound", view, confirmed=True, **{**fields, "observation": changed})
+        assert replay["status"] == status and replay["dependency_sha256"] != result["dependency_sha256"]
+    old = view
+    view = call("withdraw_evidence", view, claim_ids=[claim["id"]], confirmed=True)
+    assert call("evaluate_destination_bound", view, confirmed=True, **fields)["status"] == "UNKNOWN"
+    with pytest.raises(ValueError):
+        call("evaluate_destination_bound", old, confirmed=True, **fields)

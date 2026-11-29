@@ -23,6 +23,8 @@ from .decision_knowledge import discover_knowledge
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import interpret
 from .decision_logic import compile_conditions, evaluate_conditions
+from .decision_feasibility import check_constraint
+from .decision_state import Constraint
 from .decision_open_quantity import open_quantity_command, recall_target
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
@@ -654,6 +656,43 @@ class ConversationHub:
             row.ledger = (confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
                           if edits else confirm_claim(row.ledger, claim_id))
             return self._revise_and_compute(row)
+
+    def evaluate_destination_bound(self, session_id, revision, bound_claim_id, option_id, observation, *,
+                                   confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对方案及路线观测的原始依据。")
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            if not row.release:
+                raise ValueError("请在当前版本会话中核对路线。")
+            scope = "任何一套都" if observation.all_options else ""
+            field = f"route_walk_max:{observation.time_scope}:{scope}"
+            bound = next((claim for claim in active_claims(public_claims(row))
+                          if claim["id"] == bound_claim_id and claim["field"] == field
+                          and claim["subject"] == observation.destination and claim["unit"] == "minute"), None)
+            option = row.options.get(option_id)
+            interval = observation.interval
+            if option is None or option["status"] != "CONFIRMED":
+                status, reason = "UNKNOWN", "OPTION_CONFIRMATION_REQUIRED"
+            elif bound is None:
+                status, reason = "UNKNOWN", "ROUTE_SCOPE_REQUIRED"
+            elif interval.kind != "fact" or interval.horizon is not None or (
+                    interval.lower is not None and interval.lower < 0):
+                status, reason = "UNKNOWN", "ROUTE_OBSERVATION_REQUIRED"
+            else:
+                constraint = Constraint(id="route", label=bound["subject"], threshold=bound["value"],
+                                        operator="<=", unit=bound["unit"], source=bound["source"])
+                status, reason = check_constraint(constraint, interval, None)
+            result = {"status": status, "reason": reason, "authority": "NONE", "admission": "NOT_ADMITTED",
+                      "session_instance": row.instance, "revision": row.revision,
+                      "bound_claim_id": bound_claim_id, "option_id": option_id,
+                      "observation": observation.model_dump(mode="json")}
+            if bound:
+                result["bound"] = {"operator": "<=", "value": bound["value"], "unit": bound["unit"], "source": bound["source"]}
+            return {**result, "dependency_sha256": _sha({
+                "result": result,
+                "authority_generation": row.authority_generation,
+            })}
 
     def withdraw_evidence(self, session_id, revision, claim_ids, *, confirmed, session_instance):
         if confirmed is not True:

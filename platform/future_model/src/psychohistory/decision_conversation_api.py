@@ -5,7 +5,7 @@ import hmac
 import json
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter
 from pydantic import Field
@@ -30,7 +30,7 @@ from .decision_public_facts import PublicFactService
 from .decision_records import DecisionRecords
 from .decision_schedule_language import compile_schedule
 from .decision_service import personal_data_root
-from .decision_state import Identity, InputModel, Key, Original, Text
+from .decision_state import Identity, InputModel, Key, Original, Quantity, Text
 from .decision_v05 import DecisionStateV05
 
 PREFIX = "/api/v7/decisions"
@@ -417,8 +417,23 @@ class DestinationBoundConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class DestinationObservation(InputModel):
+    destination: str = Field(pattern=r"^[\u4e00-\u9fff]{1,12}$")
+    time_scope: Literal["", "工作日", "周末"] = ""
+    all_options: bool = Field(default=False, strict=True)
+    interval: Quantity
+
+
+class DestinationBoundEvaluation(CloseCurrentInput):
+    bound_claim_id: Identity
+    option_id: Key
+    observation: DestinationObservation
+    confirmed: bool = Field(default=False, strict=True)
+
+
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
                       "confirm_destination_bound": DestinationBoundConfirmation,
+                      "evaluate_destination_bound": DestinationBoundEvaluation,
                       "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
                       "record_cash_event": CashEventChangeInput,
                       "conditional_policy": ConditionalPolicyRequest,

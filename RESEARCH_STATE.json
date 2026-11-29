@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07 / CR08: bind explicit route observations to a candidate option and source",
+    "next_task": "CR07 / CR10: qualify persistent option-route observations and receipt invalidation",
     "next_actions": [
-      "Choose exact option, route, and time identities for a current-session observation.",
-      "Reuse C028 with an explicit confirmation and return a descriptive receipt.",
-      "Verify missing, revoked and mixed-source data never clear the full-decision gate."
+      "Use native route scope screening as a descriptive verification control.",
+      "Examine how an observation may be corrected or withdrawn without reviving a stale result.",
+      "Preserve full-decision gate and local authorization boundaries."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "8dcf0992a61e242ec0e93be1aa15ba7db538d429",
+    "actual_head": "c60db4db9b2ab13c1485a07b9c6820db06aa37b9",
     "task_id": "CR07/CR04",
-    "evidence": "platform/future_model/reports/CR07_ROUTE_SCREENING.md",
-    "result": "135 identity/state/interval cases matched independent enumeration; no native screen activation."
+    "evidence": "platform/future_model/reports/CR07_NATIVE_ROUTE_SCREEN.md",
+    "result": "Native read-only route evaluation compares confirmed exact scoped bounds to supplied observations. 67 tests passed, including interval outcomes and withdrawal."
   }
 }
