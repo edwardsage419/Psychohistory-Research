@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR01",
-    "next_task": "CR01: audit public nominal modifier attachment coverage",
+    "active_task": "CR03",
+    "next_task": "CR03: replay fixed modifier head ranking on public development tokens",
     "next_actions": [
-      "Reuse pinned UD train/development provenance to count nominal and clausal modifier examples.",
-      "Separate qualification for syntactic supervision from decision-level obligation labels."
+      "Separate candidate distance from local ranking and rooted-tree selection.",
+      "Use only pinned public train/development and compare with a simple nearest-nominal baseline."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "8c5d03a743ee476ab0b96b2f2ab7f58530272b32",
-    "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_SUPPLIED_ATTACHMENT.md",
-    "result": "Supplied word boundaries and tags recover one of three direct attachments in both fixed models; the remaining two misses persist in full conditional context."
+    "actual_head": "2713646ca1f0acc56d6de3d4c3d748d7e7ca4117",
+    "task_id": "CR01",
+    "evidence": "platform/future_model/reports/CR01_UD_MODIFIERS.md",
+    "result": "Pinned public UD development includes 179 clausal and 1,292 nominal modifier arcs; the 12-token window excludes 16 and 10 respectively."
   }
 }
