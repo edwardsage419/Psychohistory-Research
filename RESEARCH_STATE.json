@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR01",
-    "next_task": "CR01 / CR03: verify a licensed public corpus with useful Chinese decision supervision",
+    "next_task": "CR01 / CR03: qualify source spans and benchmark bounded slot transfer",
     "next_actions": [
-      "Read prior source rejections and choose an unrepeated corpus candidate.",
-      "Check upstream split, data licence and observed hash before any use.",
-      "Preserve fictional negatives and author family separation in downstream comparisons."
+      "Convert normalized hits into uniquely grounded original spans with conservative exclusions.",
+      "Keep exact cross-split overlaps and dialogue groups separated, and avoid private or identifier fields.",
+      "Evaluate slot supervision separately from relation and assertion skills before training candidates."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "1bb489be1fa06788d4ffc8ce25f1e42ad3290813",
-    "task_id": "CR09/CR12",
-    "evidence": "platform/future_model/reports/CR09_CALENDAR_METHOD.md",
-    "result": "Structured schedule receipt links a registered versioned candidate with checked source blobs and unchanged no-authority and non-admission status. 29 regressions passed."
+    "actual_head": "c49a871024651515cab791314f4ac101cf336b4f",
+    "task_id": "CR01",
+    "evidence": "platform/future_model/reports/CR01_CROSSWOZ_SOURCE.md",
+    "result": "Checked pinned CrossWOZ train/validation and Apache license bytes. Zero identical transcripts and 349 identical normalized user texts across splits. No training."
   }
 }

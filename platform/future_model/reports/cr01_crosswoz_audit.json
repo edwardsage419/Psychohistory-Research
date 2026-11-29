@@ -1,0 +1,65 @@
+{
+  "files_sha256": {
+    "train.json.zip": "b81f6a0845011bb4593d21dd58e2d76af4dd5d52e300ecc68cb8dee17ccc3cf8",
+    "val.json.zip": "b2b717990f6f0a1c98daaf5dc465e61d42f7de69c0d31e88e674275b1f34c94c",
+    "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "train": {
+    "dialogues": 5012,
+    "unique_transcripts": 5012,
+    "user_turns": 42346,
+    "unique_user_texts": 35451,
+    "slots": {
+      "人均消费": {
+        "annotations": 3205,
+        "unique_literal_hits": 3057
+      },
+      "价格": {
+        "annotations": 2149,
+        "unique_literal_hits": 2038
+      },
+      "游玩时间": {
+        "annotations": 3187,
+        "unique_literal_hits": 2809
+      },
+      "评分": {
+        "annotations": 8533,
+        "unique_literal_hits": 8224
+      },
+      "门票": {
+        "annotations": 3158,
+        "unique_literal_hits": 2904
+      }
+    }
+  },
+  "public_validation": {
+    "dialogues": 500,
+    "unique_transcripts": 500,
+    "user_turns": 4229,
+    "unique_user_texts": 3807,
+    "slots": {
+      "人均消费": {
+        "annotations": 322,
+        "unique_literal_hits": 305
+      },
+      "价格": {
+        "annotations": 224,
+        "unique_literal_hits": 211
+      },
+      "游玩时间": {
+        "annotations": 329,
+        "unique_literal_hits": 289
+      },
+      "评分": {
+        "annotations": 838,
+        "unique_literal_hits": 809
+      },
+      "门票": {
+        "annotations": 314,
+        "unique_literal_hits": 288
+      }
+    }
+  },
+  "cross_split_identical_transcripts": 0,
+  "cross_split_identical_user_texts": 349
+}
