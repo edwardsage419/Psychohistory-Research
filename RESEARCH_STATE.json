@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08 / CR07: test cross-day schedule and payment identity boundaries",
+    "next_task": "CR08: evaluate exact task-payment identity and remaining commitment projection",
     "next_actions": [
-      "Locate the current daily schedule and confirmed payment interfaces.",
-      "Exercise rollover and exact schedule-payment reconciliation with separate author controls.",
-      "Verify unsupported cases pause or remain unknown without reusing stale witnesses."
+      "Use fixed rollover and manual residual plan receipts as controls.",
+      "Compare task completion and payment reconciliation using explicit stable identities and adversarial payment cases.",
+      "Verify no double counting and retain reserved cash and dependency checks."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "fa09dab9fd044fc874ed06323580b3daad1cbf4d",
-    "task_id": "CR05",
-    "evidence": "platform/future_model/reports/CR05_SUFFIX_ASSERTION.md",
-    "result": "Suffix-aware qualification recovered all seven positive author cases with no false promotions among eight negative cases. Qualified time information still needs an explicit relation."
+    "actual_head": "1382133562367884d5f7b24e130c01047462352f",
+    "task_id": "CR08",
+    "evidence": "platform/future_model/reports/CR08_ROLLOVER_RECONCILIATION.md",
+    "result": "Native tracking paused for unclassified payment and day rollover. Manual remaining plan restored feasibility; automatic task reconciliation is pending."
   }
 }
