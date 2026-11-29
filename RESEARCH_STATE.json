@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: compare token-boundary and attachment evidence for endpoint eligibility",
+    "next_task": "CR02: isolate endpoint attachment ranking from segmentation",
     "next_actions": [
-      "Probe lexical collisions for temporal markers and attachment of 的 inside objects.",
-      "Reuse available tokenization and dependency diagnostics before adding endpoint rules."
+      "Replay dependency heads with supplied token boundaries and tags.",
+      "Compare isolated and full conditional contexts before considering a syntax gate."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "8116f7d5324f2f0592ba471b89a6ed943967079f",
+    "actual_head": "4188e0d10bfcd5831acded4ad695d9fddc9b3d34",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_ENDPOINT_CONTEXT.md",
-    "result": "Fourteen context controls reduce ambiguous proposals from three to zero at equal aggregate action recovery, with errors from substring marker collisions and nominal attachment."
+    "evidence": "platform/future_model/reports/CR02_ENDPOINT_SYNTAX.md",
+    "result": "Frozen character and lattice models both avoid one compound collision and miss all three exact modifier attachments in a seven-item authored diagnostic."
   }
 }
