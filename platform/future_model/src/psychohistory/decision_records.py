@@ -28,6 +28,9 @@ _V05_WORKFLOW = '0.5.0'
 _V05_BACKUP_VERSION = '1.1.0'
 _RESOURCE_BACKUP_VERSION = '1.2.0'
 _PHASE_AUDIT_BACKUP_VERSION = '1.3.0'
+_OPEN_QUANTITY_BACKUP_VERSION = '1.4.0'
+_OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
+_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -102,8 +105,11 @@ def _valid_analysis(state, analysis):
     )
 
 
-def _present(snapshot):
-    public = {key: value for key, value in snapshot.items() if key != 'analysis_hash'}
+def _present(snapshot, *, include_open_quantity_sources=False):
+    hidden = {'analysis_hash'}
+    if not include_open_quantity_sources:
+        hidden.add('open_quantity_sources')
+    public = {key: value for key, value in snapshot.items() if key not in hidden}
     analysis = public['analysis']
     try:
         valid = _valid_analysis(public['state'], analysis) and snapshot.get('analysis_hash') == _digest(analysis)
@@ -123,7 +129,7 @@ def _record_digest(record):
         'decision_id': record['decision_id'], 'action': record['action'], 'reviews': record['reviews'],
         'snapshots': [
             {field: snapshot[field] for field in ('decision_id', 'revision', 'state', 'confirmed_at')}
-            | {field: snapshot[field] for field in _RESOURCE_FIELDS | {'phase_audit'} if field in snapshot}
+            | {field: snapshot[field] for field in _RESOURCE_FIELDS | _SNAPSHOT_AUDITS if field in snapshot}
             for snapshot in record['snapshots']
         ],
     })
@@ -155,6 +161,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('open_quantity_sources' in snapshot for record in records for snapshot in record['snapshots']):
+        return _OPEN_QUANTITY_BACKUP_VERSION
     if any('phase_audit' in snapshot for record in records for snapshot in record['snapshots']):
         return _PHASE_AUDIT_BACKUP_VERSION
     if any('resource_state' in snapshot for record in records for snapshot in record['snapshots']):
@@ -192,6 +200,37 @@ def _check_phase_audit(audit):
             raise ValueError('Invalid dismissed phase candidate audit')
 
 
+def open_quantity_receipts(analysis):
+    conversation = (analysis or {}).get('conversation')
+    claims = conversation.get('confirmed_sources') if isinstance(conversation, dict) else None
+    return [
+        {key: item[key] for key in _OPEN_QUANTITY_FIELDS if key in item}
+        for item in (claims if isinstance(claims, list) else ())
+        if isinstance(item, dict) and isinstance(item.get('field'), str)
+        and item['field'].startswith('open_quantity:') and item.get('status') == 'USER_CONFIRMED'
+        and isinstance(item.get('metadata'), dict) and item['metadata'].get('channel') == 'user_self_report'
+    ]
+
+
+def _check_open_quantity_receipts(receipts):
+    required = set(_OPEN_QUANTITY_FIELDS[:-1])
+    if not isinstance(receipts, list) or not receipts:
+        raise ValueError('Invalid open quantity sources')
+    seen = set()
+    for source in receipts:
+        if (not isinstance(source, dict) or set(source) - {'source_revision'} != required
+                or not all(isinstance(source[key], str) and source[key].strip() for key in required)
+                or not source['field'].startswith('open_quantity:') or source['field'] == 'open_quantity:'
+                or ('source_revision' in source
+                    and (type(source['source_revision']) is not int or source['source_revision'] < 1))):
+            raise ValueError('Invalid confirmed open quantity source')
+        identity = _decision_id(source['id'])
+        if identity in seen:
+            raise ValueError('Duplicate open quantity source')
+        seen.add(identity)
+        _time(source['confirmed_at'])
+
+
 def _validate_exported_record(record):
     if not isinstance(record, dict) or set(record) != {'decision_id', 'snapshots', 'action', 'reviews'}:
         raise ValueError('The export contains an invalid decision record')
@@ -203,7 +242,7 @@ def _validate_exported_record(record):
         base_fields = {
             'decision_id', 'revision', 'state', 'analysis', 'analysis_status', 'confirmed_at',
         }
-        if not isinstance(snapshot, dict) or set(snapshot) - {'phase_audit'} not in (base_fields, base_fields | _RESOURCE_FIELDS):
+        if not isinstance(snapshot, dict) or set(snapshot) - _SNAPSHOT_AUDITS not in (base_fields, base_fields | _RESOURCE_FIELDS):
             raise ValueError('The export contains an invalid decision snapshot')
         if _state_identity(snapshot['state']) != (decision_id, revision) or (
             snapshot['decision_id'], snapshot['revision']
@@ -213,6 +252,8 @@ def _validate_exported_record(record):
         _time(snapshot['confirmed_at'])
         if 'phase_audit' in snapshot:
             _check_phase_audit(snapshot['phase_audit'])
+        if 'open_quantity_sources' in snapshot:
+            _check_open_quantity_receipts(snapshot['open_quantity_sources'])
         if 'resource_state' in snapshot:
             _check_resource(snapshot['resource_state'], snapshot['state'])
             if not isinstance(snapshot['resource_prediction'], dict):
@@ -464,8 +505,9 @@ class DecisionRecords:
         return self._verify_record(record, history)
 
     @staticmethod
-    def _render(record):
-        return {**record, 'snapshots': [_present(item) for item in record['snapshots']]}
+    def _render(record, *, include_open_quantity_sources=False):
+        return {**record, 'snapshots': [_present(item, include_open_quantity_sources=include_open_quantity_sources)
+                                        for item in record['snapshots']]}
 
     def _all(self, db, *, write=False):
         expected = {key: tuple(history) for key, *history in db.execute(
@@ -509,7 +551,7 @@ class DecisionRecords:
             db.execute('UPDATE main.consent SET epoch=NULL, signing_key=NULL')
         return {'authorized': False, 'epoch': None, 'scope': 'local_store', 'external_backups': _EXTERNAL_BACKUPS}
 
-    def save(self, epoch, state, analysis, *, resource_state=None, phase_audit=None):
+    def save(self, epoch, state, analysis, *, resource_state=None, phase_audit=None, open_quantity_sources=None):
         with self._authorized(epoch, write=True) as (db, _):
             state = json.loads(canonical(state))
             analysis = json.loads(canonical(analysis))
@@ -519,6 +561,11 @@ class DecisionRecords:
             if phase_audit is not None:
                 _check_phase_audit(phase_audit)
                 phase_audit = json.loads(canonical(phase_audit))
+            if open_quantity_sources is not None:
+                _check_open_quantity_receipts(open_quantity_sources)
+                if open_quantity_sources != open_quantity_receipts(analysis):
+                    raise ValueError('Open quantity sources do not match the saved analysis')
+                open_quantity_sources = json.loads(canonical(open_quantity_sources))
             resource = _check_resource(resource_state, state) if resource_state is not None else None
             resource_data = resource.model_dump(mode='json') if resource is not None else None
             history = self._history(db, decision_id)
@@ -539,7 +586,9 @@ class DecisionRecords:
                 if revision <= history[0]:
                     existing = record['snapshots'][revision - 1]
                     if (state == existing['state'] and existing.get('resource_state') == resource_data
-                            and existing.get('phase_audit') == phase_audit):
+                            and existing.get('phase_audit') == phase_audit
+                            and ('open_quantity_sources' not in existing
+                                 or existing['open_quantity_sources'] == open_quantity_sources)):
                         return _present(existing)
                     raise ValueError('A saved revision cannot be replaced')
                 if record['action'] is not None:
@@ -559,6 +608,8 @@ class DecisionRecords:
                 snapshot['resource_prediction'] = evaluate_resources(resource)
             if phase_audit is not None:
                 snapshot['phase_audit'] = phase_audit
+            if open_quantity_sources:
+                snapshot['open_quantity_sources'] = open_quantity_sources
             record['snapshots'].append(snapshot)
             self._write_record(db, record)
             self._remove_resource_reuse(db, decision_id)
@@ -574,6 +625,18 @@ class DecisionRecords:
     def get(self, epoch, decision_id):
         with self._authorized(epoch) as (db, _):
             return self._render(self._get_record(db, decision_id))
+
+    def saved_open_quantity(self, epoch, decision_id, subject, field):
+        """Read an exact open quantity under the current local record grant."""
+        with self._authorized(epoch) as (db, _):
+            latest = self._get_record(db, decision_id)['snapshots'][-1]
+            sources = latest.get('open_quantity_sources')
+            if sources is None:
+                sources = open_quantity_receipts(_present(latest)['analysis'])
+            values = [item for item in sources if item.get('subject') == subject and item.get('field') == field]
+            return {'status': 'HISTORICAL_READBACK' if values else 'NO_CONFIRMED_MATCH',
+                    'authority': 'NONE', 'values': values, 'record_id': decision_id,
+                    'record_revision': latest['revision']}
 
     @staticmethod
     def _route_withdrawals_exist(db):
@@ -874,7 +937,7 @@ class DecisionRecords:
 
     def export(self, epoch):
         with self._authorized(epoch) as (db, key):
-            records = [self._render(record) for record in self._all(db)]
+            records = [self._render(record, include_open_quantity_sources=True) for record in self._all(db)]
             version = _backup_version(records)
             coverage = {**_COVERAGE, 'analysis': all(
                 item['analysis'] is not None for record in records for item in record['snapshots']
@@ -883,8 +946,10 @@ class DecisionRecords:
                 coverage.update(plans=True, hindsight=True, preference_versions=True)
             if any('resource_state' in item for record in records for item in record['snapshots']):
                 coverage.update(resource_snapshots=True, resource_predictions=True)
-            if version == _PHASE_AUDIT_BACKUP_VERSION:
+            if any('phase_audit' in item for record in records for item in record['snapshots']):
                 coverage['phase_audit'] = True
+            if version == _OPEN_QUANTITY_BACKUP_VERSION:
+                coverage['open_quantity_sources'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -899,6 +964,7 @@ class DecisionRecords:
     def _restore_records(self, db, epoch, key, backup):
         if not isinstance(backup, dict) or backup.get('backup_version') not in (
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
+            _OPEN_QUANTITY_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

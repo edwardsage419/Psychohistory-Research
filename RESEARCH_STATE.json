@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07",
-    "next_task": "CR07: persist minimal read-only open-quantity sources for authenticated restore",
+    "active_task": "CR12",
+    "next_task": "CR12: pin the durable open-quantity restore candidate for handoff",
     "next_actions": [
-      "Use a failing restore regression for the surviving source and the withdrawn peer.",
-      "Bind validated source summaries to snapshot digest and backup format while preserving legacy restore and recomputation policies."
+      "Verify checked-in runtime fingerprints against the completed release checks and prior frozen model.",
+      "Record the versioned backup coverage and remaining independent and Apple validation gates."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "77bdd220af20d69d33d17349b1704de5b68647a5",
+    "actual_head": "6049541ad74a1c8860457a2553eea5f9823f1b2e",
     "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_OPEN_SOURCE_AUDIT.md",
-    "result": "The latest authenticated backup contains one active open source only in analysis. Re-export after restoration loses both active source and history, establishing the need for a scoped durable projection."
+    "evidence": "platform/future_model/reports/CR07_DURABLE_OPEN_READBACK.md",
+    "result": "Backup 1.4 retains authenticated active open-source readback through two restores while withdrawn peers and revoked access remain unavailable. 1019 tests plus 11 subtests and release checks passed."
   }
 }

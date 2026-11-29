@@ -39,7 +39,7 @@ from .decision_resources import (
 from .decision_semantics import SEMANTIC_VERSION, blocking_obligations
 from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
-from .decision_records import MAX_LEGACY_SESSION_IDS
+from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
 from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
 from .decision_v05 import DecisionHubV05, DecisionStateV05
 
@@ -1350,20 +1350,7 @@ class ConversationHub:
             if not row.release:
                 raise ValueError("请在当前版本会话中查阅开放属性。")
             subject, field = recall_target(text)
-            snapshot = self.records.get(epoch, decision_id)["snapshots"][-1]
-            conversation = (snapshot["analysis"] or {}).get("conversation")
-            previous = conversation.get("confirmed_sources") if isinstance(conversation, dict) else None
-            values = [{key: claim[key] for key in ("id", "subject", "field", "value", "unit", "source",
-                                                   "confirmed_at", "source_revision") if key in claim}
-                      for claim in (previous if isinstance(previous, list) else ())
-                      if isinstance(claim, dict) and claim.get("subject") == subject and claim.get("field") == field
-                      and claim.get("status") == "USER_CONFIRMED"
-                      and isinstance(claim.get("metadata"), dict)
-                      and claim["metadata"].get("channel") == "user_self_report"]
-            return {"status": "HISTORICAL_READBACK" if values else "NO_CONFIRMED_MATCH",
-                    "authority": "NONE", "values": values, "record_id": decision_id,
-                    "record_revision": snapshot["revision"], "record_confirmed_at": snapshot["confirmed_at"],
-                    "session_instance": row.instance, "revision": row.revision}
+            return self.records.saved_open_quantity(epoch, decision_id, subject, field)
 
     def joint_resources(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_joint_resources)
@@ -1572,7 +1559,9 @@ class ConversationHub:
             phase_audit = {key: analysis["conversation"][key] for key in ("scope_phase", "dismissed_scope_candidates")
                            if key in analysis["conversation"]}
             resource_arguments = {"resource_state": row.resources} if row.resources is not None else {}
+            open_sources = open_quantity_receipts(analysis) if row.release else []
             saved = self.records.save(epoch, row.state.model_dump(mode="json"), analysis,
+                                      open_quantity_sources=open_sources or None,
                                       **({"phase_audit": phase_audit} if phase_audit else {}), **resource_arguments)
             row.saved_revision = row.state.revision
             return saved
