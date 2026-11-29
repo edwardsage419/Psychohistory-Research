@@ -3,16 +3,21 @@
 from decimal import Decimal
 import re
 
-from .decision_semantics import comparison, comparison_modality, occurrence, source_anchor
+from .decision_quantities import quantity_expression
+from .decision_semantics import (
+    COMPARATORS, EXACT_COMPARATORS, comparison, comparison_modality, occurrence, source_anchor,
+)
 
 
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 # Dimension and activity identity both have to match at the native gate.
 METRICS = {
     "duration_walk": ("步行时间", "minute", "分钟", "步行|走路"),
     "duration_wait": ("等待时间", "minute", "分钟", "等待|等候|排队|候车"),
     "duration_travel": ("通勤时间", "minute", "分钟", "通勤|路程耗时|路上耗时"),
     "duration_session": ("单次活动时长", "minute", "分钟", "单次时长|每场时长|单场时长"),
+    "transport_distance": ("运输距离", "meter", "米", "运输距离|运送距离"),
+    "parcel_mass": ("包裹重量", "gram", "克", "包裹重量|包裹质量|包裹重"),
     "accuracy": ("准确率", "ratio", "比例（0 到 1）", "准确率|准确度"),
 }
 _METRIC_WORD = re.compile("|".join(f"(?P<{key}>{words})" for key, (_, _, _, words) in METRICS.items()))
@@ -23,7 +28,7 @@ _CONCEPT_WORD = re.compile(
     r"|(?P<refund>退款|退钱|退费|退不了)|(?P<delay>迟到|延误|延期)"
     r"|(?P<retention>保存|留存|保留原文)|(?P<training>训练)|(?P<deadline>截止|期限|最晚)"
 )
-_HARD_MODAL = re.compile(r"必须|务必|得(?=在|能)|须(?=在|能|有|达到)|不得|不能|不可以|不允许|绝不|只接受|不要|别(?=替|把|让|保存|留)")
+_HARD_MODAL = re.compile(r"必须|务必|不许|不准|严禁|得(?=在|能)|须(?=在|能|有|达到)|不得|不能|不可以|不允许|绝不|只接受|不要|别(?=替|把|让|保存|留)")
 _EPISTEMIC_MARKERS = (
     ("UNKNOWN", re.compile(r"尚未|还没|未核实|不知道|不清楚|未知|没谱")),
     ("COUNTERFACTUAL", re.compile(r"本来会|假如当初|如果当初|要是当时")),
@@ -52,7 +57,6 @@ _EXPLICIT_CEILING = re.compile(r"上限|最多|至多|顶多|封顶|只能|可�
 _COMPARISON_SYMBOL = re.compile(r"[<>＜＞≤≥=＝]+")
 _SYMBOLS = re.compile(r"[<>＜＞](?:[=＝])?|[≤≥]")
 _POST_BOUND = re.compile(r"^\s*(以内|以下|以上|内)(?:\s|$)")
-_TIME_FACTOR = {"minute": Decimal(1), "hour": Decimal(60)}
 _DIRECTION = {"<": "_max", "<=": "_max", ">": "_min", ">=": "_min"}
 
 
@@ -89,45 +93,23 @@ def _typed_measure(frame, content, content_start, hit, edit):
             or frame["ambiguous_subject"] or frame.get("qualifier")
             or edit and edit["operation"] != "replace"):
         return None
-    quantities = frame["quantities"]
-    if len(quantities) == 2:
-        interval = quantities[0].get("interval")
-        if not interval or interval != quantities[1].get("interval") or frame["operator"]:
-            return None
-        quanta = interval["span"]
-    elif len(quantities) == 1:
-        q = quantities[0]
-        if q.get("interval") or not q["unit_anchor"]:
-            return None
-        anchor = q["unit_anchor"]["span"]
-        quanta = {"start": min(q["span"]["start"], anchor["start"]),
-                  "end": max(q["span"]["end"], anchor["end"])}
-    else:
-        return None
+    expression = frame.get("quantity_expression")
     _, expected_unit, _, _ = METRICS[frame["concept"]]
-    converted = []
-    for q in quantities:
-        unit = q["unit"]
-        period = q["period_anchor"]
-        same_metric_period = (hit is not None and q["period"] == "event" and frame["concept"] == "duration_session" and period
-                              and hit.start() <= period["span"]["start"] - content_start
-                              and period["span"]["end"] - content_start <= hit.end())
-        if q["reading"] not in {"LITERAL", "DURATION"} or (period and not same_metric_period):
+    if not expression or expression["unit"] != expected_unit:
+        return None
+    quanta = expression["anchor"]["span"]
+    if expression["kind"] == "range" and frame["operator"]:
+        return None
+    if expression["period"]:
+        if (hit is None or expression["period"] != "event" or frame["concept"] != "duration_session"
+                or any(not hit.start() <= q["period_anchor"]["span"]["start"] - content_start
+                       or not q["period_anchor"]["span"]["end"] - content_start <= hit.end()
+                       for q in frame["quantities"])):
             return None
-        number = Decimal(q["value"])
-        if expected_unit == "ratio":
-            if "ratio" not in q or not 0 <= Decimal(q["ratio"]) <= 1:
-                return None
-            value = Decimal(q["ratio"])
-        elif unit in _TIME_FACTOR:
-            value = number * _TIME_FACTOR[unit]
-        elif unit == "second" and number.scaleb(-number.as_tuple().exponent) % 3 == 0:
-            value = number / 60
-        else:
-            return None
-        if not 0 <= value <= 10**8 or value.normalize().as_tuple().exponent < -8:
-            return None
-        converted.append(format(value.normalize(), "f"))
+    low, high = expression["lower"], expression["upper"]
+    if not 0 <= Decimal(low) <= Decimal(high) <= 10**8:
+        return None
+    value = f"{low}..{high}" if expression["kind"] == "range" else low
     quantity_token = (quanta["start"] - content_start, quanta["end"] - content_start)
     if hit is None:
         # An elliptical answer must consist entirely of the quantity still requested.
@@ -156,18 +138,51 @@ def _typed_measure(frame, content, content_start, hit, edit):
         field = frame["concept"] + _DIRECTION[operator]
     else:
         return None
-    result = {"kind": role, "field": field, "subject": subject, "value": "..".join(converted),
+    result = {"kind": role, "field": field, "subject": subject, "value": value,
               "unit": expected_unit, "source": frame["source"]}
     if operator:
         result["operator"] = operator
     return result
 
 
+def _exact_relation(prefix):
+    prefix = prefix.rstrip()
+    matches = list(EXACT_COMPARATORS.finditer(prefix))
+    return matches[0] if len(matches) == 1 and matches[0].end() == len(prefix) else None
+
+
+def _property_relation(content, offset, expression, concept, operator, digest):
+    """Capture explicitly named properties without registering them as metrics."""
+    if concept:
+        start, end = concept.span()
+    else:
+        quantity = expression["anchor"]["span"]
+        before = content[:quantity["start"] - offset].rstrip()
+        after = content[quantity["end"] - offset:].strip()
+        if after and not (operator in _DIRECTION and _POST_BOUND.fullmatch(after)):
+            return None
+        comparator = COMPARATORS.search(before) or _exact_relation(before)
+        if comparator and comparator.end() == len(before):
+            label = re.sub(r"(?:必须|务必|应当|需要)\s*$", "", before[:comparator.start()]).strip()
+        elif operator in _DIRECTION and after:
+            label = re.sub(r"(?:必须|务必|应当|需要)\s*$", "", before).strip()
+        else:
+            label = re.sub(r"(?:为|是|[:：=＝])\s*$", "", before).strip()
+            if label == before:
+                return None
+        if not re.fullmatch(r"[^\W\d_][\w·-]{0,39}", label):
+            return None
+        start = before.find(label)
+        end = start + len(label)
+    return {"name": source_anchor(content[start:end], offset + start, digest),
+            "relation": "BOUND" if operator else "OBSERVATION", "authority": "NONE"}
+
+
 def compose_clause(clause, content, start, offset, subject, scope, reference, actor, branch, edit,
                    quantities, prior_obligations, digest, *, ambiguous_subject=False, inquiry=False, focus=None, qualifier=None):
     """Bind independent quantity, actor, predicate, and clause scope anchors."""
     nearby = _clause_quantities(quantities, offset, offset + len(content))
-    numbers = [item for item in nearby if item["kind"] == "quantity"]
+    numbers = [item for item in nearby if item["kind"] == "quantity" and not item.get("scope_component")]
     clocks = [item for item in nearby if item["kind"] == "clock"]
     clock = clocks[0] if len(clocks) == 1 else None
     native = list(_METRIC_WORD.finditer(content))
@@ -178,8 +193,13 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
         metric, subject = focus
     modality = comparison_modality(content)
     operator = comparison(content)
-    if len(numbers) == 1 and numbers[0].get("unit_anchor"):
-        edge = max(numbers[0]["span"]["end"], numbers[0]["unit_anchor"]["span"]["end"]) - offset
+    quantity = quantity_expression(content, offset, numbers, digest)
+    if quantity:
+        prefix = content[:quantity["anchor"]["span"]["start"] - offset]
+        if not operator and (equality := _exact_relation(prefix)):
+            operator = ("UNKNOWN" if modality == "UNKNOWN"
+                        else "!=" if equality.lastgroup == "inequality" else "==")
+        edge = quantity["anchor"]["span"]["end"] - offset
         if 0 < edge <= len(content) and (suffix := _POST_BOUND.match(content[edge:])):
             operator = "UNKNOWN" if operator else (">=" if suffix[1] == "以上" else "<=")
     clock_edge = None
@@ -195,7 +215,7 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
     hard = any(item["hard"] for item in prior_obligations) or (
         modality != "PREFERENCE" and (
             (bool(_HARD_MODAL.search(content)) and
-             (not subject or actor or content.startswith(("我", "本人"))))
+             (not subject or actor or operator in {"==", "!="} or content.startswith(("我", "本人"))))
             or clock_edge in {">=", "<="}
             or (operator in _DIRECTION and numbers and not subject and
                 (metric is not None or _EXPLICIT_CEILING.search(content)))
@@ -214,6 +234,10 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
              "epistemic": epistemic, "operator": operator, "modality": modality,
              "hard": hard, "quantities": numbers, "ambiguous_subject": ambiguous_subject,
              "action": action[0] if action else None, "authority": "NONE"}
+    if quantity:
+        frame["quantity_expression"] = quantity
+        if (not actor or concept) and (relation := _property_relation(content, offset, quantity, concept, operator, digest)):
+            frame["property"] = relation
     if qualifier:
         frame["qualifier"] = qualifier
     proposal = (_typed_measure(frame, content, offset, native[0] if native else None, edit)

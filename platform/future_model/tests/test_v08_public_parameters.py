@@ -153,6 +153,7 @@ def test_cached_local_index_rechecks_referenced_bytes_before_search_and_method_u
     assert index.search(query)["hits"]
     before, = discover_knowledge("判断方案是否违反底线", index=index)["methods"]
     assert before["source_status"] == "MATCHED_REFERENCE_ONLY"
+    assert [card["path"] for card in before["reference_cards"]] == [source.as_posix()]
 
     (tmp_path / source).write_text("changed after the index was built", encoding="utf-8")
     result = index.search(query)
@@ -160,6 +161,7 @@ def test_cached_local_index_rechecks_referenced_bytes_before_search_and_method_u
     assert result["omitted_stale_hits"] == 1
     after, = discover_knowledge("判断方案是否违反底线", index=index)["methods"]
     assert after["source_status"] == "REVIEW_REQUIRED"
+    assert after["reference_cards"] == []
     assert after["sources"][0]["current_verification"] == "CHANGED"
     assert after["sources"][0]["historical_status"] == "MATCH"
     assert index.report()["snapshot_scope"] == "INDEX_BUILD_TIME"

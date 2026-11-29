@@ -13,6 +13,7 @@ from uuid import uuid4
 from unicodedata import normalize
 
 from .contracts import canonical
+from .decision_continuity import bind_edits, bind_option_pairs, reviewed_edits
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
 from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
@@ -20,7 +21,9 @@ from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edit
 from .decision_knowledge import discover_knowledge
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import interpret
+from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
+from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
 from .decision_resources import (
     ACTUAL, CashState, ResourceState, evaluate_goal_deadlines, evaluate_joint_resources,
     evaluate_recurring_benefit, evaluate_resources,
@@ -132,8 +135,10 @@ def public_claims(row):
     trace = row.ledger.trace()
     statuses = {key: group["status"] for group in trace["groups"] for key in group["active_claim_ids"]}
     previous = {i: group["active_claim_ids"] for group in trace["groups"] for i in group["provisional_claim_ids"]}
+    entries = trace["entries"]
+    retired = {entry["claim_id"] for entry in entries if entry["status"] in {"SUPERSEDED", "WITHDRAWN"}}
     claims = []
-    for entry in trace["entries"]:
+    for entry in entries:
         claim_id = entry["claim_id"]
         record = entry["claim"].copy()
         record["evidence_kind"] = record["kind"]
@@ -144,7 +149,15 @@ def public_claims(row):
         challenge = row.measurement_challenges.get((record["field"], record["subject"]))
         if challenge and challenge > (entry.get("source_revision") or 0) and state == "USER_CONFIRMED":
             state = "UNKNOWN"
-        claims.append({"id": claim_id, **record, "status": state, "prior_ids": previous.get(claim_id, []),
+        prior_ids = previous.get(claim_id, [])
+        binding = (record.get("metadata") or {}).get("revision_binding")
+        if binding and state == "PROVISIONAL":
+            prior = binding["prior_claim_id"]
+            if prior in retired or challenge and challenge > (entry.get("source_revision") or 0):
+                state, prior_ids = "OBSOLETE", []
+            else:
+                prior_ids = [prior]
+        claims.append({"id": claim_id, **record, "status": state, "prior_ids": prior_ids,
                        "supersedes": entry["supersedes"], "recorded_at": entry["recorded_at"],
                        "confirmed_at": entry["confirmed_at"],
                        **{key: entry[key] for key in ("source_revision", "withdrawn_at", "withdrawn_revision", "historical_uses")
@@ -220,7 +233,7 @@ class ConversationHub:
         return {"conversation_version": VERSION if current else LEGACY_VERSION, "engine_version": self.hub.hub_version,
                 "local_model": {"enabled": False, "status": "LOCAL_AI_DISABLED"},
                 "cognition": {"version": COGNITION_VERSION if release else PARSER_VERSION,
-                              "coverage": "COMPOSITIONAL_FRAMES" if release else "BOUNDED_RULES",
+                              "coverage": "SCOPED_COMPOSITION_AND_REVISION" if release else "BOUNDED_RULES",
                               "network": "OFFLINE", "open_language": "NOT_ESTABLISHED"},
                 "purpose_consent": PurposeConsent().status(), "external_verification": "NOT_CONNECTED",
                 "knowledge_network": knowledge_network_status(),
@@ -303,7 +316,7 @@ class ConversationHub:
             row = Conversation(sid, base, reading["domain"], protocol=protocol, release=release,
                                authority_generation=generation, cancel_nonce=nonce)
             self._ingest(row, question, reading, use_local_model)
-            row.knowledge = discover_knowledge(question, semantic=reading.get("semantic") if row.release else None)
+            row.knowledge = discover_knowledge(question, semantic=row.semantic_turns[-1] if row.release else None)
             with self._lock:
                 if generation != self._generation or reservation in self._cancelled:
                     raise KeyError("Session invalidated")
@@ -326,15 +339,14 @@ class ConversationHub:
             raw_turn = RawTurn(text, row.instance, row.revision + bool(index), index, row.authority_generation)
             turn = {**turn, "raw_turn": raw_turn.describe(),
                     "alternative_parses": self.candidate_parsers.propose(raw_turn)}
-        if turn.get("edits") and "frames" in turn:
+        prior_claims = public_claims(row) if row.release else []
+        if row.release and turn.get("edits") and "frames" in turn:
             inactive = {(claim.get("source_revision"), claim["source"], claim["field"])
-                        for claim in public_claims(row)
-                        if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED"}}
+                        for claim in prior_claims
+                        if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}}
             link_edits(turn, row.semantic_turns, inactive)
-        for frame in turn.get("frames", ()):
-            if frame.get("challenges_measurement"):
-                row.measurement_challenges[frame["concept"], frame["subject"]] = raw_turn.revision
-        row.semantic_turns.append(turn)
+        challenge_keys = {(frame["concept"], frame["subject"]) for frame in turn.get("frames", ())
+                          if frame.get("challenges_measurement")}
         row.cutoff = datetime.now(UTC).isoformat()
         names = reading["options"]
         if not names and not row.options:
@@ -364,6 +376,13 @@ class ConversationHub:
                     key = option_id(subject)
                     row.options.setdefault(key, {"id": key, "label": subject, "status": "PROVISIONAL"})
         if row.release:
+            bind_option_pairs(text, turn, row.semantic_turns, row.options.values())
+            for proposal, binding in bind_edits(text, turn, prior_claims, reading["claims"]):
+                raw.append({**proposal, "kind": "fact", "role": "revision",
+                            "metadata": {**source_metadata, "revision_binding": binding}})
+            challenged = {cid for edit in turn.get("edits", ()) for cid in edit.get("challenged_claim_ids", ())}
+            challenge_keys.update((claim["field"], claim["subject"]) for claim in prior_claims
+                                  if claim["id"] in challenged)
             drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
                                       raw_turn.revision, **historical_scope(row))
             turn["scoped_budget_spans"] = [
@@ -376,10 +395,21 @@ class ConversationHub:
             for item in drafts:
                 item["metadata"] = {**source_metadata, **item["metadata"]}
             raw.extend(drafts)
-        row.ledger = draft_claims(row.ledger, raw, origin="USER", dismissed=row.dismissed,
+            resource_drafts = draft_resource_claims(text, metadata=source_metadata, prior_claims=prior_claims, semantic=turn)
+            raw = detach_resource_claims(raw, turn, resource_drafts)
+            raw.extend(resource_drafts)
+            if any(relation["kind"] == "condition" for relation in turn.get("relations", ())):
+                turn["condition_rules"] = compile_conditions(turn, row.options.values(), text=text, reference_pair=turn["reference_pair"])
+        if row.release:
+            row.measurement_challenges.update(dict.fromkeys(challenge_keys, raw_turn.revision))
+        obsolete = {item["id"] for item in prior_claims if item["status"] == "OBSOLETE" or (
+            item["status"] == "PROVISIONAL" and (item["field"], item["subject"]) in challenge_keys
+            and (item.get("metadata") or {}).get("revision_binding"))}
+        row.ledger = draft_claims(row.ledger, raw, origin="USER", dismissed=row.dismissed | obsolete,
                                   source_revision=raw_turn.revision if row.release else None)
         row.ledger = draft_scenario_claims(row.ledger, text, (item["label"] for item in row.options.values()),
-                                          metadata=source_metadata, dismissed=row.dismissed)
+                                          metadata=source_metadata, dismissed=row.dismissed, intervals=row.release)
+        row.semantic_turns.append(turn)
         row.dialogue.append({"role": "user", "text": text})
 
     def turn(self, session_id, revision, text, *, use_local_model=False, session_instance=None):
@@ -388,7 +418,11 @@ class ConversationHub:
         if sum(item["role"] == "user" for item in snapshot.dialogue) >= MAX_TURNS:
             raise ValueError("会话已达到轮次上限，请开始新会话。")
         focus = snapshot.focus
-        target = focus.removeprefix("confirm_claim:") if focus and focus.startswith("confirm_claim:") else None
+        operation, _, target = (focus or "").partition(":")
+        if operation not in {"confirm_claim", "confirm_correction", "confirm_withdrawal"}:
+            target = None
+        previous_turn = snapshot.semantic_turns[-1]
+        was_confirmed = snapshot.context_confirmed or previous_turn.get("resume_context_after_edit", False)
         short_yes = text.strip().strip("。！!") in {"对", "是", "正确", "没错", "对的"}
         reading = self._read_language(text, release=snapshot.release, focus=None if target else focus,
                             known_options=(item["label"] for item in snapshot.options.values()))
@@ -397,11 +431,17 @@ class ConversationHub:
         if not (target and short_yes):
             snapshot.context_confirmed = False
         self._ingest(snapshot, text, reading, use_local_model)
+        current_turn = snapshot.semantic_turns[-1]
+        if was_confirmed and len(current_turn.get("edits", ())) == 1:
+            [edit] = current_turn["edits"]
+            if (edit.get("requires") in {"confirm_correction", "withdraw_evidence"}
+                    and text.strip().rstrip("。！!").strip() == edit["target"]["source"]):
+                current_turn["resume_context_after_edit"] = True
         snapshot.revision += 1
         snapshot.analysis = None
         previous_knowledge = snapshot.knowledge
         snapshot.knowledge = discover_knowledge(
-            text, semantic=reading.get("semantic") if snapshot.release else None)
+            text, semantic=current_turn if snapshot.release else None)
         if snapshot.release and not snapshot.knowledge["methods"] and previous_knowledge and target and short_yes:
             snapshot.knowledge = previous_knowledge
         snapshot.selected_option_id = None
@@ -409,8 +449,18 @@ class ConversationHub:
         snapshot.changes = []
         if target and short_yes:
             item = next(c for c in public_claims(snapshot) if c["id"] == target)
-            if (item["status"] == "PROVISIONAL" and item["kind"] != "historical_condition"
-                    and not (item["kind"] == "revision" and item["prior_ids"])):
+            binding = (item.get("metadata") or {}).get("revision_binding")
+            if operation == "confirm_withdrawal":
+                snapshot.ledger = withdraw_claims(snapshot.ledger, [target], revision=snapshot.revision)
+                snapshot.context_confirmed = previous_turn.get("resume_context_after_edit", False)
+                self._compute(snapshot)
+            elif item["status"] == "PROVISIONAL" and operation == "confirm_correction" and binding:
+                snapshot.ledger = confirm_claim(snapshot.ledger, target, mode="correct",
+                                                supersedes=binding["prior_claim_id"])
+                snapshot.context_confirmed = previous_turn.get("resume_context_after_edit", False)
+                self._compute(snapshot)
+            elif (item["status"] == "PROVISIONAL" and item["kind"] != "historical_condition"
+                  and not (item["kind"] == "revision" and item["prior_ids"])):
                 snapshot.ledger = confirm_claim(snapshot.ledger, target)
                 self._compute(snapshot)
         with self._lock:
@@ -550,6 +600,11 @@ class ConversationHub:
         historical = {result["claim_id"]: result for result in row.historical_results}
         spans = {turn["raw_turn"]["revision"]: list(turn["scoped_budget_spans"]) for turn in row.semantic_turns
                  if turn.get("scoped_budget_spans")}
+        withdrawn = {claim["id"] for claim in claims if claim["status"] == "WITHDRAWN"}
+        for turn in row.semantic_turns:
+            for edit in turn.get("edits", ()):
+                if edit.get("requires") == "withdraw_evidence" and withdrawn.intersection(edit["prior_claim_ids"]):
+                    spans.setdefault(turn["raw_turn"]["revision"], []).append(edit["target"]["span"])
         scoped_blockers = []
         for claim in claims:
             if claim["id"] not in historical:
@@ -872,11 +927,24 @@ class ConversationHub:
         claims = public_claims(row)
         self._refresh_historical_results(row, claims)
         state = row.state if row.analysis is not None else self._project(row)
+        derived = {}
+        if row.release:
+            if any(turn.get("condition_rules") for turn in row.semantic_turns):
+                derived["condition_evaluations"] = evaluate_conditions(row.semantic_turns, claims, row.options.values())
+            else:
+                derived["condition_evaluations"] = []
+            derived["reviewed_edits"] = reviewed_edits(claims)
+            derived["shared_time"] = evaluate_resource_language(
+                claims, as_of=self._clock().astimezone(UTC).date(), context_confirmed=row.context_confirmed)
         summary = summarize(row, claims)
+        if derived.get("shared_time") and summary["focus"] is None and not row.blockers:
+            question = next((item["question"] for item in derived["shared_time"]["results"] if item.get("question")), None)
+            if question:
+                summary["question"] = question
         message = " ".join(filter(None, (summary["conclusion"], summary["question"])))
         if not row.dialogue or row.dialogue[-1] != {"role": "assistant", "text": message}:
             row.dialogue.append({"role": "assistant", "text": message})
-        receipt = result_receipt(row, state, claims, summary=summary)
+        receipt = result_receipt(row, state, claims, summary=summary, derived=derived)
         partial = None
         if row.protocol == VERSION and row.analysis is None:
             partial = descriptive_analysis(state, context_confirmed=row.context_confirmed)
@@ -895,7 +963,7 @@ class ConversationHub:
             **({"session_instance": row.instance, "cancel_nonce": row.cancel_nonce} if row.protocol == VERSION else {}),
             "dialogue": row.dialogue, "summary": summary, "claims": claims, "options": list(row.options.values()),
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
-            "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers},
+            "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived},
             **({"historical_rules": row.historical_results} if row.release else {}),
             "knowledge": row.knowledge,
             "resources": {"state": row.resources.model_dump(mode="json"), "result": row.resource_result,
@@ -938,11 +1006,12 @@ def historical_scope(row):
             "grant_sha256": _sha(row.reuse_authority) if row.reuse_authority else None}
 
 
-def result_receipt(row, state, claims, *, purpose="temporary_analysis", summary=None):
+def result_receipt(row, state, claims, *, purpose="temporary_analysis", summary=None, derived=None):
     """Describe the server-held snapshot. The digest confers no authority."""
     semantic_hash = _sha(row.semantic_turns)
     dependency_hash = _sha({"state": state.model_dump(mode="json"), "claims": claims,
                             "blocking_obligations": row.blockers,
+                            **({"derived": derived} if derived else {}),
                             "knowledge": row.knowledge,
                             "resources": row.resources.model_dump(mode="json") if row.resources is not None else None,
                             "resource_result": row.resource_result,
@@ -1049,8 +1118,19 @@ def summarize(row, claims):
         if item["field"] in BOUNDS and not warning:
             warning = "这项可能是你的底线，核对后才会用来筛查。"
         if row.release and item["kind"] == "revision" and item["prior_ids"]:
-            question = f"请核对「{item['source']}」，并在依据列表选出要替换的原条件。"
-            focus = None
+            binding = (item.get("metadata") or {}).get("revision_binding")
+            prior = next((c for c in claims if binding and c["id"] == binding["prior_claim_id"]), None)
+            if prior:
+                target = f"「{item['subject']}」的" if item["subject"] else ""
+                field = item["field"]
+                unit = (BOUNDS[field][2] if field in BOUNDS else METRICS[field][2] if field in METRICS
+                        else MEASURES.get(field, ("", item["unit"]))[1])
+                question = (f"要把{target}原记录「{prior['source']}」改成 "
+                            f"{item.get('operator') or ''}{item['value']} {unit} 吗？")
+                focus = f"confirm_correction:{item['id']}"
+            else:
+                question = f"请核对「{item['source']}」，并在依据列表选出要替换的原条件。"
+                focus = None
         if item["kind"] == "conditional" and item["field"] == "onsite_max":
             question = "每周到岗上限是新增条件，还是签约或搬家的明确例外？"
             focus = None
@@ -1100,7 +1180,7 @@ def summarize(row, claims):
             if question:
                 break
         typed_screen = row.release and any(
-            (item.get("metadata") or {}).get("version") == COGNITION_VERSION and item["field"] in BOUNDS
+            (item.get("metadata") or {}).get("version") in {"0.10.0", COGNITION_VERSION} and item["field"] in BOUNDS
             and BOUNDS[item["field"]][0] in METRICS for item in active
         )
         if not question and not leader_sets:
@@ -1138,6 +1218,26 @@ def summarize(row, claims):
             question = next((turn.get("clarification") for turn in reversed(row.semantic_turns)
                              if turn.get("clarification")), None) or "能补充这项底线的口径和适用条件吗？"
             focus = None
+    if row.release and row.analysis is None and row.semantic_turns:
+        edits = row.semantic_turns[-1].get("edits", ())
+        if edit := next((item for item in edits if item.get("needs_target")), None):
+            ids = set(edit.get("possible_claims", ()))
+            labels = list(dict.fromkeys([*edit.get("possible_subjects", ()),
+                                         *(item["subject"] or item["source"] for item in claims if item["id"] in ids)]))
+            options = "（" + "、".join(labels[:4]) + "）" if labels else ""
+            question = f"「{edit['target']['source']}」要修改哪个方案或原条件{options}？"
+            focus = None
+        elif edit := next((item for item in edits if item.get("needs_value")), None):
+            question = f"「{edit['target']['source']}」的新数值和单位是什么？"
+            focus = None
+        elif edit := next((item for item in edits if item.get("requires") == "withdraw_evidence"), None):
+            [prior_id] = edit["prior_claim_ids"]
+            prior = next((item for item in claims if item["id"] == prior_id and item["status"] in {
+                "USER_CONFIRMED", "UNKNOWN", "CONFLICT", "INCOMPARABLE",
+            }), None)
+            if prior and prior["confirmed_at"]:
+                focus = f"confirm_withdrawal:{prior_id}"
+                question = f"要停止使用原依据「{prior['source']}」吗？"
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,
             "warning": warning, "focus": focus}

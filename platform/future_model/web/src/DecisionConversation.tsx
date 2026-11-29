@@ -13,8 +13,20 @@ import './conversation.css';
 
 const noFilter: ResultScope = { options: 'all', methods: 'all' };
 const endpoint = (name: string) => `decisions/${name}`;
-const evidenceLabels: Record<string, string> = { PROVISIONAL: '待核对', USER_CONFIRMED: '由你核对', EXTERNALLY_VERIFIED: '已由外部来源核实', DISMISSED: '已略过', SUPERSEDED: '已被替换', WITHDRAWN: '已停止使用', CONFLICT: '来源有冲突', INCOMPARABLE: '口径不可比较', UNKNOWN: '仍未知' };
+const evidenceLabels: Record<string, string> = { PROVISIONAL: '待核对', USER_CONFIRMED: '由你核对', EXTERNALLY_VERIFIED: '已由外部来源核实', DISMISSED: '已略过', OBSOLETE: '待核对内容已更新', SUPERSEDED: '已被替换', WITHDRAWN: '已停止使用', CONFLICT: '来源有冲突', INCOMPARABLE: '口径不可比较', UNKNOWN: '仍未知' };
 const feasibilityLabels: Record<string, string> = { ACCEPT: '通过底线', REJECT: '未通过底线', UNRESOLVED: '底线待核实' };
+const conditionLabels: Record<string, string> = {
+  PASS: '已核对的数值满足条件要求', FAIL: '已核对的数值违反条件要求',
+  INACTIVE: '触发条件不成立', POSSIBLE: '在部分已给范围内成立', UNKNOWN: '仍需依据',
+};
+const sharedTimeLabels: Record<string, string> = {
+  FITS_TIME_BUDGET: '合计时间在上限内', FEASIBLE: '当前时段能安排',
+  INFEASIBLE: '合计时间冲突', POSSIBLE: '部分情况下可行', UNKNOWN: '安排待核对',
+};
+const displayUnits: Record<string, string> = {
+  minute: '分钟', meter: '米', gram: '克', ratio: '比例', yuan: '元',
+  'yuan/month': '元/月', 'hours/week': '小时/周', 'days/week': '天/周',
+};
 const operators: Record<string, string> = { '>=': '至少', '>': '超过', '<=': '至多', '<': '低于' };
 const isPending = (claim: Claim) => claim.status === 'PROVISIONAL';
 const isConstraint = (claim: Claim) => claim.kind.endsWith('constraint') || /_max$|_min$|move_allowed/.test(claim.field);
@@ -37,9 +49,10 @@ function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy:
   const [superseded, setSuperseded] = useState<Record<string, string>>({});
   const proposals = view.claims.filter(isPending);
   const options = view.options.filter(option => option.status.toUpperCase() !== 'CONFIRMED');
+  const replacement = (claim: Claim) => claim.metadata?.revision_binding?.prior_claim_id ?? superseded[claim.id];
   const incompleteCorrection = proposals.some(claim =>
     claim.kind === 'revision' && claim.prior_ids.length > 0
-    && (claimChoices[claim.id] ?? 'confirm') === 'confirm' && !superseded[claim.id]);
+    && (claimChoices[claim.id] ?? 'confirm') === 'confirm' && !replacement(claim));
   const needsContext = !view.state.confirmed || !view.state.constraints_confirmed;
   if (!proposals.length && !options.length && !needsContext) return null;
   function send(event: FormEvent) {
@@ -51,7 +64,10 @@ function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy:
       option_ids: options.filter(option => optionChoices[option.id] !== false).map(option => option.id),
       accept_context: context,
       dismiss_claim_ids: proposals.filter(claim => claimChoices[claim.id] === 'dismiss').map(claim => claim.id),
-      corrections: confirmed.filter(claim => superseded[claim.id]).map(claim => ({ claim_id: claim.id, supersedes: superseded[claim.id] })),
+      corrections: confirmed.flatMap(claim => {
+        const prior = replacement(claim);
+        return prior ? [{ claim_id: claim.id, supersedes: prior }] : [];
+      }),
     });
   }
   return <form onSubmit={send} className="conversation-confirm" aria-label="核对与确认">
@@ -59,6 +75,8 @@ function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy:
     {proposals.length > 0 && <ul className="conversation-claim-list">{proposals.map(claim => {
       const previous = claim.prior_ids;
       const value = readback(claim);
+      const binding = claim.metadata?.revision_binding;
+      const original = binding && view.claims.find(item => item.id === binding.prior_claim_id);
       return <li key={claim.id} data-claim-id={claim.id} data-claim-status={claim.status}>
         <div><strong>{value}</strong>
           {claim.operator && <span className="muted"> · {operators[claim.operator]} {claim.value} {claim.unit}</span>}
@@ -66,7 +84,8 @@ function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy:
         <label className="conversation-claim-choice">处理<select aria-label={`处理：${value}`} value={claimChoices[claim.id] ?? 'confirm'} disabled={busy} onChange={event => setClaimChoices({ ...claimChoices, [claim.id]: event.target.value })}>
           <option value="confirm">确认</option><option value="leave">继续核实</option><option value="dismiss">舍弃这项理解</option>
         </select></label>
-        {previous.length > 0 && <label>用此项替换此前内容<select disabled={busy} value={superseded[claim.id] ?? ''} onChange={event => setSuperseded({ ...superseded, [claim.id]: event.target.value })}>
+        {original && <p className="muted">替换「{original.source}」为 {claim.value} {displayUnits[claim.unit] ?? claim.unit}{binding?.income_basis ? `（${binding.income_basis}）` : ''}</p>}
+        {previous.length > 0 && !original && <label>用此项替换此前内容<select disabled={busy} value={superseded[claim.id] ?? ''} onChange={event => setSuperseded({ ...superseded, [claim.id]: event.target.value })}>
           <option value="">暂不替换</option>{previous.map(id => {const prior = view.claims.find(item => item.id === id);return <option key={id} value={id}>{prior ? readback(prior) : id}</option>;})}
         </select></label>}
       </li>;
@@ -418,6 +437,22 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           <p className="muted">实际发生的行动可在本地记录中单独登记。</p>
         </form>}
       </section>}
+      {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
+        <summary>条件求值</summary>
+        <ul>{view.semantic.condition_evaluations.map(item => <li key={`${item.source_revision}:${item.guard_id}:${item.target_id}`}>
+          <strong>{item.guard_source} → {item.target_source}</strong>
+          <p>{conditionLabels[item.status] ?? item.status}</p>
+        </li>)}</ul>
+      </details>}
+      {current && !!view.semantic.shared_time?.results.length && <section className="conversation-details">
+        <h3>共同时间</h3>
+        <ul>{view.semantic.shared_time.results.map(item => <li key={JSON.stringify([item.window, item.plans])}>
+          <strong>{item.plans.join('、')} · {item.window === 'week' ? '每周' : item.window ?? '周期待核对'}</strong>
+          <p>{sharedTimeLabels[item.status] ?? item.status}
+            {item.margin_minutes && ` · 余量 ${item.margin_minutes[0] === item.margin_minutes[1] ? item.margin_minutes[0] : item.margin_minutes.join(' 至 ')} 分钟`}
+          </p>
+        </li>)}</ul>
+      </section>}
       <details className="conversation-details">
         <summary>共同资源与进度</summary>
         <DecisionResources key={view.result.receipt_sha256} view={view} busy={!!busy || !current} releaseApi={version === 'v9' ? api : undefined} showResults={current}
@@ -428,7 +463,16 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         <p>这些是本地研究参考。决定是否适用前仍需核对来源、适用条件和个人事实。</p>
         {view.knowledge.methods.map(method => <div key={method.method}>
           <h3>{method.title ?? method.method}</h3>
+          {method.discovery && <p><q>{method.discovery.goal.source}</q></p>}
+          {method.source_status === 'REVIEW_REQUIRED' && <p>需要复审研究来源。</p>}
           <List items={method.requirements?.map(item => item.description) ?? []}/>
+          {!!method.reference_cards?.length && <details>
+            <summary>相关研究资料</summary>
+            <ul>{method.reference_cards.map(card => <li key={card.path}>
+              <strong>{card.title}</strong><div><code>{card.path} · {card.version.slice(0, 12)}</code></div>
+              {card.applicability_boundary && <p>{card.applicability_boundary}</p>}
+            </li>)}</ul>
+          </details>}
         </div>)}
         <ul>{view.knowledge.search.hits.map(({ card, snippet }) => <li key={card.path}>
           <strong>{card.title}</strong><p>{snippet}</p><code>{card.path} · {card.version.slice(0, 12)}</code>

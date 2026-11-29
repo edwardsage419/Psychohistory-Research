@@ -220,6 +220,9 @@ def current_capabilities(hub, *, release=False):
                                       "goal_deadline_frontier": "NOT_ADMITTED",
                                       **({"conditional_policy": "NOT_ADMITTED",
                                           "historical_review": "DESCRIPTIVE_ONLY",
+                                          "compositional_conditions": "DESCRIPTIVE_ONLY",
+                                          "shared_time_language": "DESCRIPTIVE_ONLY",
+                                          "contextual_evidence_revision": "CONFIRMATION_REQUIRED",
                                           "cash_event_correction": "CONFIRMATION_REQUIRED"} if release else {}),
                                       "feedback": "ISOLATED_DEVELOPMENT_ONLY"},
             "active_method_manifest": {

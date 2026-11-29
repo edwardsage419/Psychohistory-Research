@@ -6,8 +6,9 @@ from collections.abc import Iterable
 from decimal import Decimal
 from hashlib import sha256
 
+from .decision_quantities import RANGE_CONNECTOR, currency_unit, quantity_edges
 from .decision_semantics import (
-    BOUND_FIELDS, CLARIFICATIONS, CNY, COMPARATORS, MONTH, NIGHT, NON_CNY, NON_MONTHLY,
+    BOUND_FIELDS, CLARIFICATIONS, CNY, COMPARATORS, EXACT_COMPARATORS, MONTH, NIGHT, NON_CNY, NON_MONTHLY,
     NUMERIC_BOUND_FIELDS, PARKING, RENT, REPORTED, REPORTING_CUES, SEMANTIC_VERSION,
     blocking_obligations, bound_operator, comparison, comparison_modality, external_attribution,
     income_basis, is_joint, monetary_scope, occurrence, scope_reference, source_anchor,
@@ -54,6 +55,8 @@ _COUNT = (
     rf"|[{_DECIMAL_DIGITS}{_DIGIT_CHARS}十百千万亿拾佰仟萬億]+(?:[.．点]{_NUMERAL}+)?)"
     r"(?:[kKｋＫwWｗＷ万萬亿億])?|(?:一|1|１)?个半|半)"
 )
+_HALF_INTEGER = rf"[{_DECIMAL_DIGITS}{_DIGIT_CHARS}十百千万亿拾佰仟萬億]+"
+_COMPOSED_COUNT = rf"(?:{_HALF_INTEGER}个半|{_HALF_INTEGER}(?=千[米克])|{_COUNT})"
 _RANGE = re.compile(rf"{_COUNT}\s*(?:到|至|[-~～—－])\s*(?:{_COUNT})")
 _UPPER_STRICT = r"(?<!不)(?:少于|低于|小于|不足|不到)|(?<![=<])<(?![=])|＜"
 _LOWER_STRICT = r"(?<!不)(?:高于|大于|多于|超过)|(?<![=>])>(?![=])|＞"
@@ -412,6 +415,10 @@ def _numeric_claims(
 ) -> list[dict[str, str]]:
     if quantity_scope_issue(clause) or comparison_modality(clause) == "PREFERENCE":
         return []
+    equality = EXACT_COMPARATORS.search(clause)
+    if (equality and (equality.lastgroup == "inequality" or _HARD_SIGNAL.search(clause))
+            or subject and not context and _PHRASE_NEGATED.search(clause)):
+        return []
 
     unit_matches = []
     weekly = re.search(_WEEK, clause)
@@ -660,14 +667,34 @@ _LEXICAL_UNIT = re.compile(
     r"(?P<count>次|个|人|套)|(?P<distance>公里|千米|米)",
     re.IGNORECASE,
 )
-_COMPOSED_NUMERAL = re.compile(_LEXICAL_NUMERAL.pattern + rf"(?P<tenth_tail>(?<=成){_NUMERAL})?")
-_RANGE_CONNECTOR = r"\s*(?:到|至|[-~～—－])\s*"
-_COMPOSED_UNIT = re.compile(r"(?P<quarter_hour>刻钟)|(?P<workday>(?:个\s*)?(?:实际\s*)?工作日)|"
-                            + _LEXICAL_UNIT.pattern.replace("|(?P<workday>工作日)", ""), re.IGNORECASE)
+_COMPOSED_NUMERAL = re.compile(_LEXICAL_NUMERAL.pattern.replace(_COUNT, _COMPOSED_COUNT) + rf"(?P<tenth_tail>(?<=成){_NUMERAL})?")
+_COMPOSED_UNIT = re.compile(
+    rf"(?P<quarter_hour>刻钟)|(?P<workday>(?:个\s*)?(?:实际\s*)?工作日)|"
+    rf"(?P<minute_short>分(?=\s*{_COMPOSED_COUNT}\s*秒))|"
+    r"(?P<kilometer>公里|千米)|(?P<meter>米)|(?P<kilogram>千克|公斤)|(?P<gram>克)|"
+    + _LEXICAL_UNIT.pattern.replace("|(?P<workday>工作日)", "").removesuffix("|(?P<distance>公里|千米|米)"),
+    re.IGNORECASE,
+)
+_CURRENCY_PREFIX = re.compile(rf"(?:{NON_CNY}|人民币|(?<![A-Za-z])(?:CNY|RMB)|[¥￥])\s*$", re.IGNORECASE)
 _PERIODS = re.compile(
     rf"(?P<month>{MONTH}|月薪)|(?P<week>{_WEEK})|(?P<year>每年|按年|[/／]\s*年|年薪)"
     r"|(?P<day>每天|每日|按日|[/／]\s*[天日])"
     r"|(?P<event>每次|单次|按次|[/／]\s*次)",
+)
+_CYCLE_UNITS = {
+    "天": "day", "日": "day", "周": "week", "星期": "week", "礼拜": "week",
+    "月": "month", "季": "quarter", "季度": "quarter", "年": "year",
+}
+_CYCLE = r"星期|礼拜|季度|天|日|周|月|季|年"
+_COUNTED_PERIOD = re.compile(
+    rf"(?P<prefix>任意(?:连续)?|任何(?:连续)?|滚动|连续|接下来|未来|往后|过去|每)\s*"
+    rf"(?P<count>{_COUNT})\s*(?:个\s*)?(?P<cycle>{_CYCLE})"
+)
+_CALENDAR_PERIOD = re.compile(rf"(?P<prefix>本|这个|这|下个|下|上个|上)\s*(?P<cycle>{_CYCLE})")
+_COUNT_PER_CYCLE = re.compile(
+    rf"^(?P<count>{_COUNT})\s*(?:个\s*)?(?P<cycle>{_CYCLE})"
+    r"(?!\s*(?:[前后内]|以[前后来]|之[前后内]))"
+    rf"(?=[^，,。；;]{{0,24}}(?:{_UPPER}|{_LOWER}|允许|仅|只|限)[^，,。；;]{{0,16}}{_COUNT}\s*(?:次|回))"
 )
 _GUARD_OPENERS = re.compile(rf"前提是|如果说|如果|假如|假设|除非|若是|只要|一旦|万一|要是|只有|若|{_SHORT_GUARD}")
 _GUARD_CONTINUATIONS = ("并且", "而且", "同时", "或者", "且", "或", "并")
@@ -825,6 +852,45 @@ def _claim_candidate(item, start, guard=None, expression=None):
             "source_identity": "current_user", "authority": "NONE", "status": "PROVISIONAL"}
 
 
+def _period_context(clause, offset, digest, *, compose):
+    scopes = []
+
+    def add(match, period, kind, *, cycle, count=1, direction=None):
+        if any(match.start() < end and match.end() > start for start, end, _, _ in scopes):
+            return
+        anchor = source_anchor(match[0], offset + match.start(), digest)
+        scope = {"kind": kind, "cycle": cycle, "count": count, "direction": direction, "anchor": anchor}
+        if count_source := match.groupdict().get("count"):
+            scope["count_anchor"] = source_anchor(count_source, offset + match.start("count"), digest)
+        scopes.append((match.start(), match.end(), period, scope))
+
+    if compose:
+        for pattern in (_COUNTED_PERIOD, _CALENDAR_PERIOD, _COUNT_PER_CYCLE):
+            for match in pattern.finditer(clause):
+                parts = match.groupdict()
+                cycle, prefix = _CYCLE_UNITS[parts["cycle"]], parts.get("prefix", "")
+                count = _qualified_number(parts["count"]) if parts.get("count") else "1"
+                if count is None or not count.isdecimal() or not 1 <= int(count) <= 1000:
+                    continue
+                if pattern is _CALENDAR_PERIOD:
+                    direction = "next" if prefix.startswith("下") else "previous" if prefix.startswith("上") else "current"
+                    kind = "CALENDAR_WINDOW"
+                elif pattern is _COUNT_PER_CYCLE or prefix == "每":
+                    direction, kind = None, "RECURRENCE"
+                elif prefix.startswith(("任", "滚动")):
+                    direction, kind = None, "ROLLING_WINDOW"
+                else:
+                    direction = "past" if prefix == "过去" else None if prefix == "连续" else "future"
+                    kind = "RELATIVE_WINDOW"
+                period = cycle if count == "1" else f"{count}{cycle}s"
+                add(match, period, kind, cycle=cycle, count=int(count), direction=direction)
+    for match in _PERIODS.finditer(clause):
+        if compose and match.lastgroup == "week" and re.fullmatch(r"一\s*(?:周|星期|礼拜)|周内", match[0]):
+            continue
+        add(match, match.lastgroup, "RECURRENCE", cycle=match.lastgroup)
+    return scopes
+
+
 def _lexical_candidates(text, raw_sha256, *, compose=False):
     numeral_pattern = _COMPOSED_NUMERAL if compose else _LEXICAL_NUMERAL
     unit_pattern = _COMPOSED_UNIT if compose else _LEXICAL_UNIT
@@ -847,8 +913,11 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
                 elif period == "中午" and 1 <= known_hour <= 2:
                     known_hour += 12
                 clocks.append((match, f"{known_hour:02d}:{int(Decimal(minute)):02d}"))
-    segments = [(clause, start + offset) for sentence, start in _parts(text, _SENTENCE_ENDS)
-                for clause, offset in _parts(sentence, ",，")]
+    segments = []
+    for sentence, start in _parts(text, _SENTENCE_ENDS):
+        for clause, offset in _parts(sentence, ",，"):
+            pos = start + offset
+            segments.append((pos, pos + len(clause), _period_context(clause, pos, raw_sha256, compose=compose)))
     candidates = [
         {"kind": "date", "source": match[0], "span": _span(match[0], match.start()),
          "reading": "UNANCHORED_DATE", "value": None, "unit": None,
@@ -860,7 +929,10 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
                            "reading": "UNANCHORED_CLOCK", "local_time": clock,
                            "edge": hit["edge"], "meridiem": hit["meridiem"], "authority": "NONE"})
     excluded = dates + [match for match, _ in clocks]
+    occupied_end = 0
     for match in numeral_pattern.finditer(text):
+        if match.start() < occupied_end:
+            continue
         if any(match.start() < date.end() and match.end() > date.start() for date in excluded):
             continue
         source = match[0].rstrip()
@@ -869,15 +941,22 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
         while unit_start < len(text) and text[unit_start] in " \t\u3000":
             unit_start += 1
         unit_match = unit_pattern.match(text, unit_start)
-        if not unit_match and not match["suffix"] and not match["percent"] and not (
-            compose and (re.search(rf"(?:{NON_CNY}|{CNY})\s*$", text[max(0, match.start() - 12):match.start()], re.I)
-                         or re.match(rf"{_RANGE_CONNECTOR}{_COUNT}", text[end:]))
-        ):
+        prefix = _CURRENCY_PREFIX.search(text, max(0, match.start() - 16), match.start()) if compose else None
+        previous = candidates[-1] if candidates else {}
+        attached_half = (compose and not unit_match and match["count"] == "半" and previous.get("unit") == "hour"
+                         and previous["unit_anchor"]["span"]["end"] == match.start())
+        if not (unit_match or match["suffix"] or match["percent"] or prefix or attached_half
+                or compose and re.match(rf"{RANGE_CONNECTOR}{_COUNT}", text[end:])):
             if re.search(rf"(?:{_LABEL_ROLE})\s*$", text[:match.start()]) or (
                 len(match["count"]) == 1 and match["count"] in _DIGIT_CHARS
             ):
                 continue
-        value = _number(match["count"])
+        raw_count = match["count"]
+        if compose and raw_count.endswith("个半") and raw_count != "个半":
+            integral_part = _qualified_number(raw_count[:-2])
+            value = format(Decimal(integral_part) + Decimal("0.5"), "f") if integral_part is not None else None
+        else:
+            value = _number(raw_count)
         if value is None:
             continue
         unit = unit_match.lastgroup if unit_match else None
@@ -886,7 +965,12 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
             unit = "minute"
             value = format(Decimal(value) * 15, "f")
         if unit == "currency":
-            unit = unit_match[0] if re.search(NON_CNY, unit_match[0], re.IGNORECASE) else "CNY"
+            if compose:
+                unit = currency_unit(unit_source)
+            else:
+                unit = unit_match[0] if re.search(NON_CNY, unit_match[0], re.IGNORECASE) else "CNY"
+        elif unit == "minute_short":
+            unit = "minute"
         if any(duration.start() <= match.start() < duration.end() for duration in durations):
             reading = "DURATION"
         elif compose and _ADJACENT_HAN_DIGITS.search(match["count"]):
@@ -900,24 +984,47 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
             token = "suffix" if match["suffix"] else "percent"
             unit_source = match[token]
             unit_start = match.start(token)
-        if compose and unit is None:
-            prefix = re.search(rf"(?:{NON_CNY}|{CNY})\s*$", text[max(0, match.start() - 12):match.start()], re.I)
-            if prefix:
-                unit_source = prefix[0].rstrip()
-                unit_start = match.start() - len(prefix[0])
-                unit = unit_source if re.search(NON_CNY, unit_source, re.I) else "CNY"
-        location, start = next(((part, pos) for part, pos in segments if pos <= match.start() < pos + len(part)),
-                               ("", 0))
-        periods = list(_PERIODS.finditer(location))
-        labels = {token.lastgroup for token in periods}
-        period = periods[0] if len(labels) == 1 else None
+        unit_anchor = source_anchor(unit_source, unit_start, raw_sha256) if unit_source else None
+        unit_evidence = []
+        if prefix:
+            prefix_source = prefix[0].rstrip()
+            prefix_anchor = source_anchor(prefix_source, prefix.start(), raw_sha256)
+            prefix_unit = currency_unit(prefix_source)
+            unit_evidence.append(prefix_anchor)
+            if unit_anchor:
+                unit_evidence.append(unit_anchor)
+                if unit != prefix_unit:
+                    unit, reading = None, "AMBIGUOUS_UNIT"
+            else:
+                unit, unit_source, unit_anchor = prefix_unit, prefix_source, prefix_anchor
+        elif compose and unit_match and unit_match.lastgroup == "currency" and unit_anchor:
+            unit_evidence.append(unit_anchor)
+        if attached_half:
+            unit = previous["unit"]
+        periods = next((scopes for start, end, scopes in segments if start <= match.start() < end), ())
+        scope_component = compose and any(
+            scope["anchor"]["span"]["start"] <= match.start() < scope["anchor"]["span"]["end"]
+            for _, _, _, scope in periods
+        )
+        labels = {(period, scope["kind"], scope["direction"]) for _, _, period, scope in periods}
+        period_label, period_scope = periods[0][2:] if len(labels) == 1 and not scope_component else (None, None)
+        if compose and len(labels) > 1 and reading in {"LITERAL", "DURATION"}:
+            reading = "AMBIGUOUS_PERIOD"
         candidate = {"kind": "quantity", "source": source, "span": _span(source, match.start()),
                      "reading": reading, "value": value, "unit": unit,
                      "unit_source": unit_source,
-                     "unit_anchor": source_anchor(unit_source, unit_start, raw_sha256) if unit_source else None,
-                     "period": period.lastgroup if period else None,
-                     "period_anchor": source_anchor(period[0], start + period.start(), raw_sha256) if period else None,
+                     "unit_anchor": unit_anchor,
+                     "period": period_label,
+                     "period_anchor": period_scope["anchor"] if period_scope else None,
                      "authority": "NONE"}
+        if compose and period_scope:
+            candidate["period_scope"] = period_scope
+        if scope_component:
+            candidate["scope_component"] = True
+        if unit_evidence:
+            candidate["unit_evidence"] = unit_evidence
+        if attached_half:
+            candidate["attached_half"] = True
         if value is not None and unit in {"tenth", "percent"}:
             tenth_tail = match.groupdict().get("tenth_tail")
             if tenth_tail:
@@ -926,12 +1033,14 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
             ratio = Decimal(value).scaleb(-1 if unit == "tenth" else -2)
             candidate["ratio"] = format(ratio.normalize(), "f")
         candidates.append(candidate)
+        if compose:
+            occupied_end = quantity_edges(candidate)[1]
     if compose:
         quantities = [item for item in candidates if item["kind"] == "quantity"]
         for left, right in zip(quantities, quantities[1:]):
             start = max(left["span"]["end"], (left["unit_anchor"] or left)["span"]["end"])
             end = min(right["span"]["start"], (right["unit_anchor"] or right)["span"]["start"])
-            if (start > end or not re.fullmatch(_RANGE_CONNECTOR, text[start:end])
+            if (start > end or not re.fullmatch(RANGE_CONNECTOR, text[start:end])
                     or left["unit"] not in {None, right["unit"]} or not right["unit"]
                     or left["period"] != right["period"]
                     or left["reading"] != "LITERAL" or right["reading"] != "LITERAL"):
@@ -944,6 +1053,7 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
             if left["unit"] is None:
                 left.update({key: right[key] for key in ("unit", "unit_source", "unit_anchor")})
                 left["value"] = format(left_value, "f")
+                left["inferred_unit"] = True
                 if right["unit"] == "percent" and right["unit_source"] != "百分之":
                     left["ratio"] = format(left_value.scaleb(-2), "f")
             begin = min(left["span"]["start"], (left["unit_anchor"] or left)["span"]["start"])
@@ -1245,7 +1355,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                         extracted = [item for item in extracted
                                      if not (item["field"] == "constraint" and item["reason"] == "VERIFY_BOUND")]
                     extracted.append(extra)
-                if frame and frame.get("clock"):
+                if frame and (frame.get("clock") or frame.get("property")):
                     for obligation in extracted:
                         if obligation["operator"] is None and frame["operator"] is not None:
                             obligation["operator"] = frame["operator"]

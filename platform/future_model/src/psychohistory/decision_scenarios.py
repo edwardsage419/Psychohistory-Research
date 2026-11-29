@@ -1,8 +1,12 @@
-"""Ground explicitly stated, common-scale scenario scores for native C029."""
+"""Ground explicitly stated, common-scale scenario scores for native regret methods."""
 
+from decimal import Decimal
 from hashlib import sha256
 import re
 from unicodedata import normalize
+
+from .decision_language import _parts, _SENTENCE_ENDS
+from .decision_quantities import RANGE_CONNECTOR
 
 
 PREFIX = "scenario-points:"
@@ -10,41 +14,62 @@ BASIS_FIELD = "scenario-basis"
 _BASIS_SCOPE = BASIS_FIELD + ":"
 _BASIS = re.compile(r"都比较([^，,。；;]{1,40})[，,]分差可比较[，,]分数越高越好")
 _HEADER = re.compile(r"情景([^：:，,。；;\n]{1,40})[:：]\s*(.+)")
-_SCORE = re.compile(r"([^，,。；;\n]{1,80}?)\s*得\s*(-?[0-9]{1,10}(?:\.[0-9]{1,6})?)\s*分")
+_SCORE_CELL = re.compile(r"(?P<subject>[^，,。；;\n]{1,80}?)\s*得\s*(?P<value>.+)")
+_NUMBER = r"-?[0-9]{1,10}(?:\.[0-9]{1,6})?"
+_POINT = re.compile(rf"{_NUMBER}\s*分")
+_SCORE = re.compile(rf"(?P<lower>{_NUMBER})(?:{RANGE_CONNECTOR}(?P<upper>{_NUMBER}))?\s*分")
 
 
-def scenario_candidates(text, labels):
+def _score_value(expression):
+    match = _SCORE.fullmatch(expression)
+    if match is None:
+        return None
+    low, high = match["lower"], match["upper"]
+    if high is None:
+        return low
+    if Decimal(low) <= Decimal(high):
+        return f"{low}..{high}"
+    return None
+
+
+def scenario_candidates(text, labels, *, intervals=False):
     """Accept only complete explicitly labelled score statements."""
     labels = set(labels)
-    for clause in re.split(r"[。；;\n！？?]", text):
-        basis = _BASIS.fullmatch(clause.strip())
+    clauses = ((clause for clause, _ in _parts(text, _SENTENCE_ENDS)) if intervals else
+               (clause.strip() for clause in re.split(r"[。；;\n！？?]", text)))
+    for clause in clauses:
+        basis = _BASIS.fullmatch(clause)
         if basis:
             yield {"kind": "scenario_score", "field": BASIS_FIELD, "subject": "", "value": basis[1],
-                   "unit": "", "source": clause.strip()}
+                   "unit": "", "source": clause}
             continue
-        header = _HEADER.fullmatch(clause.strip())
+        header = _HEADER.fullmatch(clause)
         if not header:
             continue
-        scores = [_SCORE.fullmatch(item.strip()) for item in re.split(r"[，,]", header[2])]
-        if len(scores) < 2 or any(item is None for item in scores):
+        scores = [_SCORE_CELL.fullmatch(item.strip()) for item in re.split(r"[，,]", header[2])]
+        if (not intervals and len(scores) < 2) or any(item is None for item in scores):
             continue
-        subjects = [item[1].strip(" 「」『』") for item in scores]
+        subjects = [item["subject"].strip(" 「」『』") for item in scores]
         if len(set(subjects)) != len(subjects) or not set(subjects) <= labels:
             continue
+        if not intervals and any(not _POINT.fullmatch(item["value"]) for item in scores):
+            continue
         for score, subject in zip(scores, subjects, strict=True):
+            value = _score_value(score["value"])
             yield {
-                "kind": "scenario_score", "field": PREFIX + header[1].strip(),
-                "subject": subject, "value": score[2], "unit": "分", "source": clause.strip(),
+                "kind": "scenario_score" if value is not None else "unknown", "field": PREFIX + header[1].strip(),
+                "subject": subject, "value": value if value is not None else "UNKNOWN", "unit": "分", "source": clause,
             }
 
 
-def draft_scenario_claims(ledger, text, labels, *, metadata, dismissed=()):
+def draft_scenario_claims(ledger, text, labels, *, metadata, dismissed=(), intervals=False):
     """Bind new score proposals to the exact basis offered with them."""
     from .decision_evidence import draft_claims
 
     candidates = [
-        {**claim, "kind": "assumption", "role": "scenario_score", "metadata": metadata}
-        for claim in scenario_candidates(text, labels) if len(claim["source"]) <= 400
+        {**claim, "kind": "unknown" if claim["kind"] == "unknown" else "assumption",
+         "role": "scenario_score", "metadata": metadata}
+        for claim in scenario_candidates(text, labels, intervals=intervals) if len(claim["source"]) <= 400
     ]
     offered_bases = [claim for claim in candidates if claim["field"] == BASIS_FIELD]
     ledger = draft_claims(ledger, offered_bases, dismissed=dismissed)
@@ -87,7 +112,8 @@ def confirmed_scenarios(claims, options):
         metadata = claim["metadata"] or {}
         if metadata.get("scope") != scope and not (initial_basis and not metadata.get("scope")):
             continue
-        if claim["status"] not in {"USER_CONFIRMED", "EXTERNALLY_VERIFIED"} or claim["subject"] not in options:
+        if (claim["status"] not in {"USER_CONFIRMED", "EXTERNALLY_VERIFIED"}
+                or claim.get("evidence_kind") == "unknown" or claim["subject"] not in options):
             return None
         if (metadata.get("channel"), metadata.get("source_identity")) != (
             basis_metadata.get("channel"), basis_metadata.get("source_identity")
@@ -101,7 +127,8 @@ def confirmed_scenarios(claims, options):
                 return None
             continue
         seen[key] = signature
-        scores[option_id] = {"lower": claim["value"], "upper": claim["value"],
+        low, _, high = claim["value"].partition("..")
+        scores[option_id] = {"lower": low, "upper": high or low,
                              "unit": "分", "kind": "assumption", "source": claim["source"],
                              "horizon": basis["value"]}
     scenarios = [{"id": "talk-" + sha256(label.encode()).hexdigest()[:22],

@@ -40,6 +40,12 @@ NIGHT_HORIZON = "当前实际排班"
 JOINT_HORIZON = "每月"
 
 
+def income_scope(item):
+    binding = (item.get("metadata") or {}).get("revision_binding") or {}
+    basis = income_basis(item["source"])
+    return binding["income_basis"] or "" if binding and basis == "" else basis
+
+
 def evidence_number(item):
     if item["field"] in {"move_allowed", "move_required"}:
         return {"yes": Decimal(1), "no": Decimal(0)}.get(item["value"])
@@ -49,15 +55,18 @@ def evidence_number(item):
     expected = TYPED.get(field) or MEASURES.get(field, (None,))[-1]
     if expected is None or item["unit"] != expected:
         return None
-    if field in {"rent_monthly", "parking_monthly", "rent_parking", "income", "cost"} and monetary_scope(
-        item["source"], monthly=field in {"rent_monthly", "parking_monthly", "rent_parking"}
-    ):
-        return None
+    if field in {"rent_monthly", "parking_monthly", "rent_parking", "income", "cost"}:
+        scope_issue = monetary_scope(item["source"], monthly=field in {"rent_monthly", "parking_monthly", "rent_parking"})
+        contextual_currency = (scope_issue == "VERIFY_CURRENCY"
+                               and (item.get("metadata") or {}).get("revision_binding")
+                               and field in {"income", "cost"})
+        if scope_issue and not contextual_currency:
+            return None
     if field == "night_shift_required" and item["field"] == field:
         return {"yes": Decimal(1), "no": Decimal(0)}.get(item["value"])
     if native_numeric_bound(item["field"]) and _operator(item) is None:
         return None
-    if field == "income" and income_basis(item["source"]) is None:
+    if field == "income" and income_scope(item) is None:
         return None
     if field not in METRICS and quantity_scope_issue(item["source"], one_time=field == "cost"):
         return None
@@ -196,7 +205,7 @@ def build_state(base, options, claims, *, ready, overrides=None):
             continue
         key = f"talk-{field}"
         cutoff_source = item["source"]
-        basis = income_basis(cutoff_source) if measurement == "income" else ""
+        basis = income_scope(item) if measurement == "income" else ""
         if basis:
             label = f"{basis}月收入"
         if field == "move_allowed" and exception_limit is not None:
@@ -215,7 +224,7 @@ def build_state(base, options, claims, *, ready, overrides=None):
                     by_option[opt_id]["measurements"][key] = result
                 continue
             value = active.get(f"{measurement}:{name}")
-            if value and measurement == "income" and income_basis(value["source"]) != basis:
+            if value and measurement == "income" and income_scope(value) != basis:
                 continue
             measured = _current_evidence(value, name) if field == "night_shift_max" else (
                 evidence_number(value) if value else None
@@ -236,7 +245,7 @@ def build_state(base, options, claims, *, ready, overrides=None):
                 result["source"] = f"{value['source']}；{attendance['source']}；{exception['source']}"[:400]
             by_option[opt_id]["measurements"][key] = result
 
-    income_scopes = {income_basis(item["source"]) for name in names
+    income_scopes = {income_scope(item) for name in names
                      if (item := active.get(f"income:{name}")) and evidence_number(item) is not None}
     for field, (label, unit, direction, _) in MEASURES.items():
         if field == "move_required":

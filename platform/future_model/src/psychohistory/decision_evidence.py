@@ -54,6 +54,11 @@ class _Frozen(InputModel):
     model_config = ConfigDict(frozen=True)
 
 
+class RevisionBinding(_Frozen):
+    prior_claim_id: Identity
+    income_basis: Literal["税前", "税后"] | None = None
+
+
 class SourceMetadata(_Frozen):
     version: Text | None = None
     observed_at: Text | None = None
@@ -63,6 +68,7 @@ class SourceMetadata(_Frozen):
     source_identity: Text | None = None
     published_date: Text | None = None
     retrieved_at: Text | None = None
+    revision_binding: RevisionBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     history: HistoricalBinding | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
@@ -96,7 +102,8 @@ class ClaimInput(_Frozen):
         metadata = self.metadata or SourceMetadata()
         return tuple(map(_normalized, (*fields, metadata.version, metadata.observed_at,
                                        metadata.population, metadata.scope, metadata.channel, metadata.source_identity,
-                                       metadata.published_date, metadata.retrieved_at)))
+                                       metadata.published_date, metadata.retrieved_at,
+                                       metadata.revision_binding.prior_claim_id if metadata.revision_binding else None)))
 
     def _key(self):
         return _normalized(self.field), _normalized(self.subject)
@@ -109,8 +116,14 @@ class ClaimInput(_Frozen):
 
     def _comparison_scope(self):
         metadata = self.metadata or SourceMetadata()
-        basis = income_basis(self.source) if self.field in {"income", "income_min", "income_max"} else ''
+        basis = self.income_scope()
         return (*map(_normalized, (self.unit, metadata.observed_at, metadata.population, metadata.scope)), basis)
+
+    def income_scope(self):
+        if self.field in {"income", "income_min", "income_max"}:
+            binding = self.metadata.revision_binding if self.metadata else None
+            return income_basis(self.source) or (binding.income_basis if binding else None)
+        return ''
 
     def _supported(self):
         if self.kind == 'unknown' or not self.source.strip() or self.role == 'previous':
@@ -206,6 +219,16 @@ class EvidenceLedger(_Frozen):
             if entry.withdrawn_revision is not None and (entry.withdrawn_at is None or
                     entry.source_revision and entry.withdrawn_revision <= entry.source_revision):
                 raise ValueError('Evidence withdrawal must advance its conversation revision')
+            binding = entry.claim.metadata.revision_binding if entry.claim.metadata else None
+            if binding is not None:
+                original = seen.get(binding.prior_claim_id)
+                if (original is None or entry.claim.role != 'revision' or not entry.source_revision
+                        or not original.source_revision or original.source_revision >= entry.source_revision
+                        or original.claim._group_key() != entry.claim._group_key()
+                        or original.claim.unit != entry.claim.unit or (entry.confirmed_at and
+                            entry.supersedes != binding.prior_claim_id)
+                        or binding.income_basis != (original.claim.income_scope() or None)):
+                    raise ValueError('A contextual revision must retain the original evidence binding')
             if entry.supersedes is not None:
                 if entry.supersedes in corrected or entry.supersedes not in seen:
                     raise ValueError('Correction must refer to earlier, active evidence')
@@ -350,6 +373,10 @@ def confirm_claim(ledger: EvidenceLedger, claim_id: str, *, mode='accept', super
         if entry.supersedes != supersedes:
             raise ValueError('A confirmed evidence entry is immutable')
         return ledger
+    if entry.claim.metadata and entry.claim.metadata.revision_binding and (
+        supersedes != entry.claim.metadata.revision_binding.prior_claim_id
+    ):
+        raise ValueError('Confirm the specific prior evidence for this contextual revision')
     if entry.claim.role == 'revision' and mode == 'accept':
         superseded = {other.supersedes for other in ledger.entries if other.supersedes is not None}
         if any(other.confirmed_at is not None and other.withdrawn_at is None and other.claim_id not in superseded

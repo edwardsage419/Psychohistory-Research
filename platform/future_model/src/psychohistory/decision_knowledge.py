@@ -123,6 +123,7 @@ class KnowledgeIndex:
         self._methods = {}
         self._unlisted = []
         self._cards = []
+        self._cards_by_path = {}
         self._lines = []
         self._lengths = []
         self._postings = defaultdict(list)
@@ -185,7 +186,9 @@ class KnowledgeIndex:
             doc = len(self._cards)
             lines = tuple(text.splitlines())
             row.update(status="INDEXED", indexed=True, token_count=length)
-            self._cards.append(_make_card(row, lines, snapshot))
+            card = _make_card(row, lines, snapshot)
+            self._cards.append(card)
+            self._cards_by_path[path] = card
             self._lines.append(lines)
             self._lengths.append(length)
             for term, count in frequency.items():
@@ -308,6 +311,11 @@ class KnowledgeIndex:
         )
         return ("MATCHED_REFERENCE_ONLY" if matches and matched_bytes and self._controls_current()
                 else "REVIEW_REQUIRED"), edges
+
+    def method_references(self, verified_edges):
+        """Retrieve note cards along current method edges, independent of word overlap."""
+        return [deepcopy(self._cards_by_path[edge["path"]]) for edge in verified_edges
+                if edge["current_verification"] == "VERIFIED" and edge["path"] in self._cards_by_path]
 
 
 @lru_cache(maxsize=1)

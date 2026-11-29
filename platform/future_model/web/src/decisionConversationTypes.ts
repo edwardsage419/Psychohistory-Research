@@ -14,6 +14,7 @@ export type Claim = {
   confirmed_at?: string | null;
   status: string;
   prior_ids: string[];
+  metadata?: { revision_binding?: { prior_claim_id: string; income_basis: string | null } };
   supersedes: string | null;
 };
 
@@ -33,6 +34,7 @@ export type HistoricalRule = {
   keys: { option_id: string; period: string; metric: 'budget'; unit: 'CNY' }[];
   thresholds: [string, string];
 };
+type KnowledgeCard = { title: string; path: string; version: string; applicability_boundary: string | null };
 export type ConversationView = SessionRevision & {
   cancel_nonce?: string;
   dialogue: { role: 'user' | 'assistant'; text: string }[];
@@ -47,8 +49,13 @@ export type ConversationView = SessionRevision & {
   local_model_status: string;
   result: RevisionReceipt & { cutoff: string; receipt_sha256: string };
   knowledge: {
-    methods: { method: string; title?: string; requirements?: { id: string; description: string }[] }[];
-    search: { hits: { card: { title: string; path: string; version: string; applicability_boundary: string | null }; snippet: string }[] };
+    methods: {
+      method: string; title?: string; source_status?: string;
+      discovery?: { goal: { source: string } };
+      requirements?: { id: string; description: string }[];
+      reference_cards?: KnowledgeCard[];
+    }[];
+    search: { hits: { card: KnowledgeCard; snippet: string }[] };
   } | null;
   resources: {
     state: unknown;
@@ -58,7 +65,17 @@ export type ConversationView = SessionRevision & {
     };
     reused: boolean;
   } | null;
-  semantic: { blocking_obligations: { id: string; source: string }[] };
+  semantic: {
+    blocking_obligations: { id: string; source: string }[];
+    condition_evaluations?: {
+      guard_id: string; target_id: string; source_revision: number;
+      guard_source: string; target_source: string; guard_status: string; status: string;
+    }[];
+    shared_time?: {
+      results: { plans: string[]; window: string | null; status: string;
+        margin_minutes?: [string, string]; question?: string | null }[];
+    } | null;
+  };
   selected_option_id: string | null;
   selected_plan: { option_id: string; trigger: string } | null;
   changes: string[];

@@ -1,18 +1,8 @@
-"""Backward evidence planning for the explicit decision goals in research round 67."""
+"""Backward evidence planning for supported decision goal candidates."""
 from functools import lru_cache
-import re
-import unicodedata
 
+from .decision_method_goals import GOALS, method_goals
 from .decision_v05 import v05_registry
-
-
-GOALS = {
-    "判断方案是否违反底线": "c028_interval_feasibility@1.0.0",
-    "比较各目标的优势": "pareto@1.0.0",
-    "判断权重改变是否影响选择": "weight_sensitivity@1.0.0",
-    "比较最坏情景的后悔值": "C029@1.0.0",
-    "比较现在行动和等待": "timing_actions@1.0.0",
-}
 
 TASKS = {
     "scope": ("USER_CONFIRM", "确认分析目标和当前可采取的行动。", ()),
@@ -38,6 +28,10 @@ TASKS = {
         "QUALIFIED_EVIDENCE", "核对每个合格方案在每种情景下的同量纲效用点值或明确的情景假设。",
         ("gateReceipt", "scenarios", "regretBasis"),
     ),
+    "intervalUtilities": (
+        "QUALIFIED_EVIDENCE", "核对每个合格方案在各情景下可比较的效用点值或闭区间。",
+        ("gateReceipt", "scenarios", "regretBasis"),
+    ),
     "timing": (
         "QUALIFIED_EVIDENCE", "核对共同起点、截止和可执行窗口，以及实际换转成本和各情景的延迟损失。",
         ("scope", "reviewSources"),
@@ -52,6 +46,9 @@ REQUIREMENTS = {
     ),
     "C029@1.0.0": (
         "scope", "confirmConstraints", "measurements", "gateReceipt", "scenarios", "regretBasis", "utilities",
+    ),
+    "C030@1.0.0": (
+        "scope", "confirmConstraints", "measurements", "gateReceipt", "scenarios", "regretBasis", "intervalUtilities",
     ),
     "timing_actions@1.0.0": (
         "reviewSources", "scope", "confirmConstraints", "measurements", "gateReceipt", "scenarios",
@@ -75,9 +72,7 @@ def _task(task_id):
 
 def discover(goal, index, *, limit, semantic=None):
     search = index.search(goal, limit=limit)
-    # Full-clause match keeps negations, quotations, and incidental mentions out of method selection.
-    clauses = re.split(r"[。;!?\n]+", unicodedata.normalize("NFKC", goal))
-    requested = dict.fromkeys(GOALS[clause.strip()] for clause in clauses if clause.strip() in GOALS)
+    requested = method_goals(goal, semantic)
     bound_support = []
     if semantic:
         for item in semantic.get("obligations", ()):
@@ -89,7 +84,7 @@ def discover(goal, index, *, limit, semantic=None):
         requested.setdefault(gate_key, None)
     methods = []
     registry = _methods()
-    for key in requested:
+    for key, discovery in requested.items():
         method = registry.get(key)
         if method is None:
             methods.append({"method": key, "status": "NATIVE_UNAVAILABLE", "authority": "NONE"})
@@ -101,13 +96,16 @@ def discover(goal, index, *, limit, semantic=None):
             requirements.insert(0, "reviewSources")
         methods.append({
             "method": key, "title": method.title, "registry": method.describe(),
+            **({"discovery": discovery} if discovery else {}),
             **({"discovery_basis": bound_support[:12]} if key == gate_key and bound_support else {}),
             "status": "REVIEW_REQUIRED" if review else "NEEDS_SCOPE",
             "source_status": source_status, "sources": sources,
+            "reference_cards": index.method_references(sources) if search["status"] != "UNAVAILABLE" else [],
             "frontier": [_task("reviewSources" if review else "scope")],
             "requirements": [_task(task) for task in requirements], "authority": "NONE",
         })
     return {
         "status": "CANDIDATE" if methods else "NO_SUPPORTED_EXPLICIT_GOAL",
-        "coverage": "BOUNDED_GOALS_AND_GROUNDED_BOUNDS" if semantic is not None else "BOUNDED_EXPLICIT_GOALS", "authority": "NONE", "methods": methods, "search": search,
+        "coverage": "COMPOSITIONAL_GOALS_AND_GROUNDED_BOUNDS" if semantic is not None else "COMPOSITIONAL_GOALS",
+        "authority": "NONE", "methods": methods, "search": search,
     }

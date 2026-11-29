@@ -116,3 +116,61 @@ def test_changed_historical_source_requires_timing_method_review():
     assert method["status"] == "REVIEW_REQUIRED"
     assert method["frontier"][0]["id"] == "reviewSources"
     assert method["authority"] == "NONE"
+
+
+def test_compositional_goal_keeps_concept_spans_and_compares_interval_regret():
+    from psychohistory.decision_knowledge import discover_knowledge
+
+    goal = "想看看各个情景里的效用上下界会怎样影响最坏后悔"
+    method, = discover_knowledge(goal)["methods"]
+    assert method["method"] == "C030@1.0.0"
+    assert method["status"] == "NEEDS_SCOPE"
+    assert method["authority"] == "NONE"
+    assert "intervalUtilities" in {item["id"] for item in method["requirements"]}
+    for anchor in method["discovery"]["concepts"]:
+        assert goal[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"]
+    reference, = [card for card in method["reference_cards"] if "C030_INTERVAL" in card["path"]]
+    assert reference["decision_evidence"] == "NOT_QUALIFIED"
+
+
+def test_compositional_goals_disambiguate_methods_with_shared_sources():
+    from psychohistory.decision_knowledge import discover_knowledge
+
+    result = discover_knowledge("我想对比多项指标的取舍；再看偏好权重变化会不会换一个首选")
+    assert [row["method"] for row in result["methods"]] == ["pareto@1.0.0", "weight_sensitivity@1.0.0"]
+
+
+def test_timing_question_retains_source_review_when_asked_as_a_choice():
+    from psychohistory.decision_knowledge import discover_knowledge
+
+    method, = discover_knowledge("要不要现在办理，还是晚点办理？")["methods"]
+    assert method["method"] == "timing_actions@1.0.0"
+    assert method["status"] == "REVIEW_REQUIRED"
+    assert method["authority"] == "NONE"
+
+
+def test_goal_can_reference_quoted_option_labels_without_using_quoted_concepts():
+    from psychohistory.decision_knowledge import discover_knowledge
+
+    goal = "请比较「马上等一等」和「后来」的各项目标取舍"
+    assert [row["method"] for row in discover_knowledge(goal)["methods"]] == ["pareto@1.0.0"]
+
+
+def test_interval_goal_requires_a_range_of_utilities_and_keeps_time_range_separate():
+    from psychohistory.decision_knowledge import discover_knowledge
+
+    goal = "请比较接下来一年的时间范围内最糟情景的后悔值"
+    assert [row["method"] for row in discover_knowledge(goal)["methods"]] == ["C029@1.0.0"]
+
+
+@pytest.mark.parametrize("goal", [
+    "同事说：『请列一下。比较各目标的优势。』",
+    "同事说：`请列一下。比较各目标的优势。`",
+    "暂时不用看权重改变后会不会换首选",
+    "如果获批，就帮我比较现在办还是等一等",
+    "工会的报告提到各个情景里的最坏后悔",
+])
+def test_compositional_discovery_respects_negated_quoted_and_conditional_goals(goal):
+    from psychohistory.decision_knowledge import discover_knowledge
+
+    assert discover_knowledge(goal)["methods"] == []
