@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze verified Chinese fractional normalization and decimal constraint limits",
+    "active_task": "CR04",
+    "next_task": "CR04: compare source-bound unverified vendor quotes in public revision S12",
     "next_actions": [
-      "Pin the Chinese decimal runtime commit in a clean checkout with full local Git history and the independent holdouts excluded.",
-      "Reproduce the 43 token and 20 sentence diagnostics, 62 dual-transport walk cases with six controls, earlier route and amount receipts, fixed public scoring and source digests.",
-      "After freezing, compare the remaining public revision-chain misses under the fixed scoring protocol. Keep source and authority requirements from the existing walk, budget and route controls."
+      "Replay public S12 and authored quote controls with unspecified and explicit currency, an exact repair option, competing repair options, written versus verbal quotes, and source uncertainty.",
+      "Compare literal observation, nearest repair option and exact source-and-option binding. Record a read-only provenance candidate and the missing authorization or denomination evidence explicitly.",
+      "Verify that explicit user action, reported or conditional quotations, a previously confirmed cost, and an independent budget preserve their own lifecycle. Keep fixed public scoring and authority gates as comparators."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "acfda653e64f40cf362f39a821fb2f90f7745f5f",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_CHINESE_DECIMAL_NORMALIZATION.md",
-    "result": "Qualified normalization matched 16 of 16 exact tokens versus six for the frozen host, with no acceptance among 27 controls. Unguarded normalization accepted four ambiguous tokens. The authenticated API and offline CLI agreed across 62 walk cases and six controls. Decimal spellings for 1,025,000 yuan pass confirmed constraint projection with deterministic magnitude, total digit and precision checks. Previous route, outlet, refund and fixed scoring receipts matched."
+    "actual_head": "4c85da6dd149c02052973a7bd0163808551ab259",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_CHINESE_DECIMAL_FREEZE.md",
+    "result": "The clean Chinese decimal candidate reproduced 43 token and 20 sentence diagnostics, 62 dual-transport walk cases and six controls, and earlier route, outlet, refund and fixed scoring receipts. All 57 source digests matched. 1288 Python tests, 11 subtests and four Web protocol tests passed. Public S12 still lacks a source-bound quote, with amount and supplier roles remaining descriptive."
   }
 }
