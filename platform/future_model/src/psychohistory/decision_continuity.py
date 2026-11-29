@@ -8,8 +8,8 @@ from typing import NamedTuple
 from .decision_cognition import METRICS
 from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
-    _COUNT, _QUOTES, _SENTENCE_ENDS, _WEEK, _clock_separators, _explicit_choice_pair, _options, _parts,
-    _personal_choice_scope, _qualified_number,
+    _COUNT, _GUARD_OPENERS, _QUOTES, _SENTENCE_ENDS, _SUFFIX_GUARD, _WEEK, _clock_separators, _explicit_choice_pair,
+    _options, _parts, _personal_choice_scope, _qualified_number,
 )
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
 from .decision_semantics import CNY, MONTH, NON_CNY, REPORTING_CUES, bound_operator, income_basis, occurrence, source_anchor
@@ -66,6 +66,7 @@ _NAMED_BUDGET_REPORT = re.compile(
     rf"(?:(?:这条|那条)(?:(?P<inner>{_REPORT_AMOUNT})元的)?|(?P<prefix>{_REPORT_AMOUNT})元(?:这条|那条))"
     r"预算(?P<operation>更正|撤回)是\s*(?P<speaker>[\u4e00-\u9fff]{1,8}?)\s*(?:说|转述)的"
 )
+_UNFINISHED_REPORT = re.compile(rf"(?:{'|'.join(sorted(REPORTING_CUES))})[：:]?$")
 
 
 class BudgetReport(NamedTuple):
@@ -75,7 +76,7 @@ class BudgetReport(NamedTuple):
     amount: Decimal | None = None
 
 
-def budget_report(text, raw_sha256):
+def budget_report(text, raw_sha256, *, offset=0):
     source = text.strip().rstrip("。！!").strip()
     if match := _NAMED_BUDGET_REPORT.fullmatch(source):
         amount = match["inner"] or match["prefix"]
@@ -83,16 +84,16 @@ def budget_report(text, raw_sha256):
         if amount and operation == "withdraw_evidence":
             return None
         speaker = match["speaker"]
-        offset = len(text) - len(text.lstrip())
+        offset += len(text) - len(text.lstrip())
         actor = source_anchor(speaker, offset + match.start("speaker"), raw_sha256)
         third_party = speaker not in _SELF_SPEAKERS and not speaker.endswith(("没", "没有", "不", "未"))
         return BudgetReport(actor, third_party, operation, Decimal(amount) if amount else None)
-    if actor := later_budget_report(text, raw_sha256):
+    if actor := later_budget_report(text, raw_sha256, offset=offset):
         return BudgetReport(actor, third_party=True)
     return None
 
 
-def later_budget_report(text, raw_sha256):
+def later_budget_report(text, raw_sha256, *, offset=0):
     source = text.strip().rstrip("。！!").strip()
     match = _POSTPOSED_BUDGET_REPORT.fullmatch(source)
     if not match:
@@ -100,8 +101,39 @@ def later_budget_report(text, raw_sha256):
     speaker = match[match.lastgroup]
     if speaker in _SELF_SPEAKERS or (match.lastgroup == "actor" and speaker.endswith(("没", "没有", "不", "未"))):
         return None
-    offset = len(text) - len(text.lstrip())
+    offset += len(text) - len(text.lstrip())
     return source_anchor(speaker, offset + match.start(match.lastgroup), raw_sha256)
+
+
+class MixedBudgetReport(NamedTuple):
+    report: BudgetReport
+    anchor: dict
+    remainder: str
+
+
+def mixed_budget_report(text, raw_sha256):
+    sentences = list(_parts(text, _SENTENCE_ENDS, protect_groups=True))
+    if len(sentences) < 2:
+        return None
+    reports = [(index, report) for index, (sentence, offset) in enumerate(sentences)
+               if (report := budget_report(sentence, raw_sha256, offset=offset))]
+    if len(reports) != 1:
+        return None
+    [(index, report)] = reports
+    sentence, start = sentences[index]
+    end = start + len(sentence)
+    if text[end:].lstrip().startswith(("？", "?")):
+        return None
+    if index and (
+        report.operation is None or _UNFINISHED_REPORT.search(sentences[index - 1][0]) or any(
+            re.search(_CONCEPTS["cost"], prefix) or _GUARD_OPENERS.match(prefix) for prefix, _ in sentences[:index]
+        )
+    ):
+        return None
+    if index + 1 < len(sentences) and _SUFFIX_GUARD.fullmatch(sentences[index + 1][0]):
+        return None
+    return MixedBudgetReport(report, source_anchor(sentence, start, raw_sha256),
+                             text[:start] + " " * len(sentence) + text[end:])
 
 
 _SCOPE_FIELDS = {"准确率": "accuracy_min", "预算": "cost_max", "步行上限": "duration_walk_max"}

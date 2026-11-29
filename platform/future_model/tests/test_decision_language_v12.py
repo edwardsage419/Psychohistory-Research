@@ -545,6 +545,116 @@ def test_named_withdrawal_attribution_requires_current_withdrawal_focus(interven
     ]
 
 
+@pytest.mark.parametrize(("report", "separator", "fresh"), [
+    ("这条预算更正是小林转述的", "。", "预算上限改为480元"),
+    ("450元那条预算更正是小林转述的", "；", "预算上限改为480元"),
+    ("这是小林说的", "\n", "预算上限改为480元"),
+    ("这条预算更正是小林转述的", "。", "600元的预算上限改为480元"),
+])
+def test_mixed_report_retires_old_draft_and_keeps_new_budget_confirmation(report, separator, fresh):
+    from hashlib import sha256
+    from types import SimpleNamespace
+
+    from psychohistory.decision_semantics import source_anchor
+
+    hub, view, original = _confirmed_budget_edit_fixture()
+    proposed = _budget_turn(hub, view, "预算上限改为450元。")
+    [old] = [item for item in proposed["claims"] if item["kind"] == "revision"]
+    text = f"  {report}{separator}{fresh}。"
+    checked = _budget_turn(hub, proposed, text)
+    turn = checked["semantic"]["turns"][-1]
+    attribution = turn["budget_edit_attribution"]
+    assert attribution["draft_id"] == old["id"] and attribution["target_revision"] == proposed["revision"]
+    digest = sha256(text.encode()).hexdigest()
+    assert turn["raw_sha256"] == turn["raw_turn"]["raw_sha256"] == digest
+    assert attribution["report"] == source_anchor(report, text.index(report), digest)
+    assert attribution["actor"] == source_anchor("小林", text.index("小林"), digest)
+    [new] = [item for item in checked["claims"] if item["source"] == fresh and item["kind"] == "revision"]
+    [edit] = turn["edits"]
+    assert edit["target"] == source_anchor(fresh, text.index(fresh), digest)
+    assert new["source_revision"] == checked["revision"] and new["prior_ids"] == [original]
+    assert [(item["value"], item["status"]) for item in checked["claims"]] == [
+        ("600", "UNKNOWN"), ("450", "DISMISSED"), ("480", "PROVISIONAL"),
+    ]
+    instance = {"session_instance": checked["session_instance"]}
+    with pytest.raises(ValueError, match="仅可确认待核对"):
+        hub.confirm(checked["session_id"], checked["revision"], **instance,
+                    corrections=[SimpleNamespace(claim_id=old["id"], supersedes=original)])
+    committed = hub.confirm(checked["session_id"], checked["revision"], **instance,
+                            corrections=[SimpleNamespace(claim_id=new["id"], supersedes=original)])
+    assert [(item["value"], item["status"]) for item in committed["claims"]] == [
+        ("600", "SUPERSEDED"), ("450", "DISMISSED"), ("480", "USER_CONFIRMED"),
+    ]
+
+
+@pytest.mark.parametrize(("text", "retained"), [
+    ("🧭。步行时间要少于30分钟。450元那条预算更正是小林转述的。", "步行时间要少于30分钟"),
+    ("这条预算更正是小林转述的。预算还没确定。", "预算还没确定"),
+])
+def test_mixed_attribution_keeps_unrelated_hard_obligations(text, retained):
+    hub, view, original = _confirmed_budget_edit_fixture()
+    proposed = _budget_turn(hub, view, "预算上限改为450元。")
+    checked = _budget_turn(hub, proposed, text)
+    turn = checked["semantic"]["turns"][-1]
+    assert turn["budget_edit_attribution"]["evidence_id"] == original and not turn["edits"]
+    [prior, draft] = checked["claims"]
+    assert (prior["status"], draft["status"]) == ("USER_CONFIRMED", "DISMISSED")
+    obligation = next(item for item in checked["semantic"]["blocking_obligations"] if item["source"] == retained)
+    span = obligation["span"]
+    assert text[span["start"]:span["end"]] == retained
+
+
+def test_mixed_attribution_keeps_a_conditional_new_budget_out_of_correction_authority():
+    hub, view, original = _confirmed_budget_edit_fixture()
+    view = _budget_turn(hub, view, "预算上限改为450元。")
+    view = _budget_turn(hub, view, "这条预算更正是小林转述的。如果能退款，预算上限改为480元。")
+    assert view["semantic"]["turns"][-1]["budget_edit_attribution"]["evidence_id"] == original
+    assert any(item["source"] == "预算上限改为480元" and item["reason"] == "VERIFY_CONDITION"
+               for item in view["semantic"]["blocking_obligations"])
+    assert [(item["value"], item["status"]) for item in view["claims"] if item["kind"] == "revision"] == [
+        ("450", "DISMISSED"),
+    ]
+
+
+@pytest.mark.parametrize("text", [
+    "这是小林说的？步行时间要少于30分钟。",
+    "如果能退款；这条预算更正是小林转述的。步行时间要少于30分钟。",
+    "这条预算更正是小林转述的。前提是能退款。",
+    "「示例。这条预算更正是小林转述的。仅供讨论。」。步行时间要少于30分钟。",
+    "旁注（例如。这条预算更正是小林转述的。仅供讨论）。步行时间要少于30分钟。",
+    "小周说；这条预算更正是小林转述的。步行时间要少于30分钟。",
+    "预算上限改为480元。这条预算更正是小林转述的。",
+    "步行时间要少于30分钟。这是小林说的。",
+    "这条预算更正是小林转述的。450元那条预算更正是小林转述的。步行时间要少于30分钟。",
+])
+def test_context_boundaries_prevent_mixed_report_from_reaching_the_old_budget(text):
+    hub, view, _ = _confirmed_budget_edit_fixture()
+    view = _budget_turn(hub, view, "预算上限改为450元。")
+    checked = _budget_turn(hub, view, text)
+    assert "budget_edit_attribution" not in checked["semantic"]["turns"][-1]
+
+
+def test_first_person_mixed_report_preserves_old_correction_eligibility():
+    hub, view, original = _confirmed_budget_edit_fixture()
+    view = _budget_turn(hub, view, "预算上限改为450元。")
+    checked = _budget_turn(hub, view, "这条预算更正是我说的。步行时间要少于30分钟。")
+    turn = checked["semantic"]["turns"][-1]
+    assert "budget_edit_attribution" not in turn and not turn["edits"]
+    [draft] = [item for item in checked["claims"] if item["kind"] == "revision"]
+    assert draft["status"] == "PROVISIONAL" and draft["prior_ids"] == [original]
+
+
+def test_mixed_reported_withdrawal_restores_the_original_budget():
+    hub, view, original = _confirmed_budget_edit_fixture()
+    proposed = _budget_turn(hub, view, "取消预算上限。")
+    checked = _budget_turn(hub, proposed, "这条预算撤回是小林转述的。步行时间要少于30分钟。")
+    attribution = checked["semantic"]["turns"][-1]["budget_edit_attribution"]
+    assert attribution["evidence_id"] == original and attribution["operation"] == "withdraw_evidence"
+    checked = _budget_turn(hub, checked, "对。")
+    assert [(item["id"], item["status"]) for item in checked["claims"]] == [(original, "USER_CONFIRMED")]
+    assert any(item["source"] == "步行时间要少于30分钟" for item in checked["semantic"]["blocking_obligations"])
+
+
 @pytest.mark.parametrize("text", [
     "预算500元以内或者提供接送才考虑。",
     "预算500元以内，或者提供接送才考虑。",

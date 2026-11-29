@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: implement bounded same-turn report spans without suppressing independent edits",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze bounded same-turn budget attribution and replay the historical receipts",
     "next_actions": [
-      "Add regressions for bounded report spans, new draft eligibility, old-draft rejection, and ambiguity controls from the 32 authored cases.",
-      "Preserve exact original coordinates, classify report spans before generic edit conflict resolution, and keep independent obligations, conditions, and prior evidence challenges.",
-      "Verify mixed cases through authenticated API and socket-denied CLI and replay the fixed public scorer; record deferred comma resets and trailing amount references."
+      "Pin the same-turn attribution runtime HEAD and v0.15 model in a clean checkout with independent holdout files excluded.",
+      "Reproduce 32 author probes, 32 dual-transport receipts, fixed public scoring, and the five earlier budget diagnostic suites.",
+      "Record the two uncovered comma and trailing-amount patterns and compare their next authorized research value with fixed public revision gaps."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "1e8752de8001b9db1af8865a665f8ad883549d25",
+    "actual_head": "3a0b36bc6690b290a565cce82c8a5d22811b4097",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_MIXED_BUDGET_ATTRIBUTION.md",
-    "result": "Thirty-two mixed-turn probes compared four gates. The bounded quote-aware gate hit 16 of 18 sources with zero false links on 14 controls. Split-turn replay kept fresh correction eligibility and independent conditions."
+    "evidence": "platform/future_model/reports/CR04_MIXED_BUDGET_ATTRIBUTION_RUNTIME.md",
+    "result": "The host linked 16 of 18 expected sources with no false links across 14 controls; six fresh corrections became confirmable and all 22 specified independent obligations remained. Thirty-two dual-transport receipts matched."
   }
 }

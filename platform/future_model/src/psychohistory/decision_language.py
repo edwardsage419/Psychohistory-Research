@@ -38,6 +38,7 @@ _CHOICE_START = re.compile(
 )
 _SENTENCE_ENDS = "。！？!?；;\n"
 _QUOTES = dict(zip("“‘「『", "”’」』", strict=True))
+_GROUPS = dict(zip("(（[［【", ")）]］】", strict=True))
 _SELF_RESET = re.compile(r"^(?:(?:但(?:是)?|而|不过)\s*)?(?:我(?:本人|自己|的|不|只|必须|预算|从不)|本人)")
 _REPORT_RESET = re.compile(r"^(?:(?:但(?:是)?|而|不过)\s*(?:我|本人)|我(?:本人|自己)|本人)")
 _ASCII_LABEL = r"[A-Za-zＡ-Ｚａ-ｚ][0-9０-９]{0,3}(?![A-Za-zＡ-Ｚａ-ｚ0-9０-９])"
@@ -241,10 +242,11 @@ def quantity_scope_issue(text: str, *, one_time=False) -> str | None:
     return None
 
 
-def _parts(text: str, delimiters: str):
+def _parts(text: str, delimiters: str, *, protect_groups=False):
     """Split source spans while keeping quoted text and thousands separators intact."""
     start = 0
     quote_ends = []
+    group_ends = []
     for pos, char in enumerate(text):
         closed = False
         if quote_ends and char == quote_ends[-1]:
@@ -254,6 +256,13 @@ def _parts(text: str, delimiters: str):
             quote_ends.append(_QUOTES.get(char, char))
         if quote_ends:
             continue
+        if protect_groups:
+            if group_ends and char == group_ends[-1]:
+                group_ends.pop()
+            elif char in _GROUPS:
+                group_ends.append(_GROUPS[char])
+            if group_ends:
+                continue
         if closed and delimiters == _SENTENCE_ENDS and pos and text[pos - 1] in delimiters and (
             _SELF_RESET.match(text[pos + 1:].lstrip())
         ):
@@ -1357,11 +1366,13 @@ def _budget_sentence_spans(text: str, digest: str, other_attribution):
             yield sentence, start, scope
 
 
-def interpret(text: str, focus: str | None = None, *, known_options: Iterable[str] = (), compose=False) -> dict:
+def interpret(text: str, focus: str | None = None, *, known_options: Iterable[str] = (), compose=False,
+              raw_sha256: str | None = None) -> dict:
     """Extract exact-source candidates. The conversation layer confirms or rejects them."""
     from .decision_cognition import METRICS, VERSION, compose_clause, other_attribution, adjacent_qualifiers
 
-    raw_sha256 = sha256(text.encode("utf-8")).hexdigest()
+    # The host may mask a span in place while keeping the original message's identity.
+    raw_sha256 = raw_sha256 or sha256(text.encode("utf-8")).hexdigest()
     quantities = _lexical_candidates(text, raw_sha256, compose=compose)
     clock_separators = _clock_separators(quantities)
     frames = []

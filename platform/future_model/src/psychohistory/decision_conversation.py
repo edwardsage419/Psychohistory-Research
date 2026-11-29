@@ -17,7 +17,7 @@ from unicodedata import normalize
 from .contracts import canonical
 from .decision_continuity import (
     bind_edits, bind_option_pairs, bind_resource_edits, budget_report, conflicting_edits, prepare_budget_edits,
-    reviewed_edits, scope_narrowing_candidate,
+    mixed_budget_report, reviewed_edits, scope_narrowing_candidate,
     scope_narrowing_prior,
 )
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
@@ -169,15 +169,15 @@ class Conversation:
         return any(COUPLED.search(text) for text in messages)
 
 
-def public_claims(row):
+def public_claims(row, *, pending_attribution=None):
     trace = row.ledger.trace()
     statuses = {key: group["status"] for group in trace["groups"] for key in group["active_claim_ids"]}
     previous = {i: group["active_claim_ids"] for group in trace["groups"] for i in group["provisional_claim_ids"]}
     entries = trace["entries"]
     retired = row.dismissed | {entry["claim_id"] for entry in entries if entry["status"] in {"SUPERSEDED", "WITHDRAWN"}}
     attributed = {}
-    for turn in row.semantic_turns:
-        attribution = turn.get("budget_edit_attribution")
+    attributions = [turn.get("budget_edit_attribution") for turn in row.semantic_turns]
+    for attribution in (*attributions, pending_attribution):
         if attribution and attribution.get("clears_measurement_challenge", True):
             attributed.setdefault(attribution["evidence_id"], set()).add(attribution["target_revision"])
     claims = []
@@ -465,7 +465,8 @@ class ConversationHub:
             with self._lock:
                 self._pending.pop(reservation, None)
 
-    def _ingest(self, row, text, reading, legacy_model_requested):
+    def _ingest(self, row, raw_text, reading, legacy_model_requested, *, mixed_report=None):
+        text = mixed_report.remainder if mixed_report else raw_text
         row.local_receipt = {
             "status": "LEGACY_REQUEST_RETIRED" if legacy_model_requested else "LOCAL_AI_DISABLED",
             "notice": "旧模型参数已退役。本轮使用自主离线解析。" if legacy_model_requested else None,
@@ -476,25 +477,33 @@ class ConversationHub:
         })
         if row.protocol == VERSION:
             index = len(row.semantic_turns)
-            raw_turn = RawTurn(text, row.instance, row.revision + bool(index), index, row.authority_generation)
+            raw_turn = RawTurn(raw_text, row.instance, row.revision + bool(index), index, row.authority_generation)
             registry = self.release_candidate_parsers if row.release else self.candidate_parsers
             turn = {**turn, "raw_turn": raw_turn.describe(), "alternative_parses": registry.propose(raw_turn)}
         prior_claims = public_claims(row) if row.release else []
-        if row.release and row.semantic_turns and (report := budget_report(text, turn["raw_sha256"])):
+        if row.release and row.semantic_turns:
+            report = mixed_report.report if mixed_report else budget_report(text, turn["raw_sha256"])
+        else:
+            report = None
+        if report:
             if attribution := pending_budget_attribution(row, report, prior_claims):
                 if draft_id := attribution["draft_id"]:
                     row.dismissed.add(draft_id)
                 turn["budget_edit_attribution"] = attribution
-            # An isolated attribution supplies no measurement or independent edit.
-            for key in ("frames", "candidates", "claim_candidates", "relations", "edits", "references",
-                        "obligations", "unknowns"):
-                turn[key] = []
-            turn["clarification"] = None
-            bind_option_pairs(text, turn, row.semantic_turns, row.options.values())
-            row.cutoff = datetime.now(UTC).isoformat()
-            row.semantic_turns.append(turn)
-            row.dialogue.append({"role": "user", "text": text})
-            return
+                if mixed_report:
+                    attribution["report"] = mixed_report.anchor
+                    prior_claims = public_claims(row, pending_attribution=attribution)
+            if mixed_report is None:
+                # An isolated attribution supplies no measurement or independent edit.
+                for key in ("frames", "candidates", "claim_candidates", "relations", "edits", "references",
+                            "obligations", "unknowns"):
+                    turn[key] = []
+                turn["clarification"] = None
+                bind_option_pairs(text, turn, row.semantic_turns, row.options.values())
+                row.cutoff = datetime.now(UTC).isoformat()
+                row.semantic_turns.append(turn)
+                row.dialogue.append({"role": "user", "text": raw_text})
+                return
         if prior_claims and (scope_candidate := scope_narrowing_candidate(text, prior_claims, turn["raw_sha256"])):
             scope_candidate["id"] = _sha({
                 "session_instance": row.instance, "source_revision": raw_turn.revision,
@@ -589,7 +598,7 @@ class ConversationHub:
         row.ledger = draft_scenario_claims(row.ledger, text, (item["label"] for item in row.options.values()),
                                           metadata=source_metadata, dismissed=row.dismissed, intervals=row.release)
         row.semantic_turns.append(turn)
-        row.dialogue.append({"role": "user", "text": text})
+        row.dialogue.append({"role": "user", "text": raw_text})
 
     def turn(self, session_id, revision, text, *, use_local_model=False, session_instance=None):
         with self._lock:
@@ -605,14 +614,22 @@ class ConversationHub:
         answer = text.strip().strip("。！!")
         short_yes = answer in {"对", "是", "正确", "没错", "对的"}
         reject_correction = operation == "confirm_correction" and answer in {"不对", "不是", "不正确"}
-        reading = self._read_language(text, release=snapshot.release, focus=None if target else focus,
-                            known_options=(item["label"] for item in snapshot.options.values()))
+        mixed_report = None
+        language_context = {}
+        if snapshot.release and self._parse is interpret:
+            digest = sha256(text.encode("utf-8")).hexdigest()
+            if mixed_report := mixed_budget_report(text, digest):
+                language_context["raw_sha256"] = digest
+        reading = self._read_language(mixed_report.remainder if mixed_report else text, release=snapshot.release,
+                                      focus=None if target or mixed_report else focus,
+                                      known_options=(item["label"] for item in snapshot.options.values()),
+                                      **language_context)
         # New substantive input may contain a new obligation even when parsing misses it.
         # A short answer to the exact pending claim is the only narrow exception.
         if not (target and short_yes):
             snapshot.context_confirmed = False
         snapshot.scope_phase = None
-        self._ingest(snapshot, text, reading, use_local_model)
+        self._ingest(snapshot, text, reading, use_local_model, mixed_report=mixed_report)
         current_turn = snapshot.semantic_turns[-1]
         if was_confirmed and len(current_turn.get("edits", ())) == 1:
             [edit] = current_turn["edits"]
