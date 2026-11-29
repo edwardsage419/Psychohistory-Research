@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02 / CR05: stress coordinated target candidates across branch subjects and polarity",
+    "next_task": "CR02 / CR05: compare branch-local eligibility against global marker filtering",
     "next_actions": [
-      "Expand coordination controls across branch subject changes and polarity.",
-      "Verify that attribution or uncertain language cannot become a confirmed condition.",
-      "Compare exact branch spans and operator against the bounded author baseline."
+      "Separate result-subject detection from attribution, quoted spans and epistemic modality.",
+      "Compare against the frozen 14-case transfer baseline and a separate author control set.",
+      "Keep descriptive coordination outside the decision gate unless separately confirmed."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "923f67b19fe556944c0a2b1e56f3140ce933389d",
+    "actual_head": "8d401fe4eb08b7e1315366c36e0c9002faa2685d",
     "task_id": "CR02/CR05",
-    "evidence": "platform/future_model/reports/CR02_COORDINATED_TARGETS.md",
-    "result": "Native edge counts did not distinguish AND from OR. The bounded experiment matched 5/5 positive exact spans and proposed none on 11 controls, compared with 11 false proposals for the first-token baseline."
+    "evidence": "platform/future_model/reports/CR02_COORDINATED_TRANSFER.md",
+    "result": "Frozen coordination matched 3/8 transfer positives and had 5/6 false proposals on abstention. Branch subject and attribution qualification failed independently; no claims or analysis were emitted by the native host."
   }
 }
