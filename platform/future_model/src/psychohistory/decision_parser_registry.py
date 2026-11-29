@@ -109,7 +109,9 @@ def register_compositional_candidate(registry: ParserRegistry):
     registry.enable(SPEC.key)
 
 
-_PART_ROLES = {"subject", "owner", "metric", "modal", "operator", "quantity", "guard", "conjunction"}
+_PART_ROLES = {"subject", "owner", "metric", "modal", "operator", "quantity", "guard", "conjunction",
+               "speaker", "time", "reference", "negation", "revision_marker", "revision_target"}
+_READINGS = {"direct", "conditional", "reported", "estimated", "hypothetical", "question", "unknown"}
 _ANCHOR_FIELDS = {"source", "start", "end"}
 
 
@@ -128,12 +130,16 @@ def _ground(text, items):
     checked = []
     required = _ANCHOR_FIELDS | {"kind"}
     for item in items:
-        if not isinstance(item, dict) or set(item) not in (required, required | {"parts"}):
+        if not isinstance(item, dict) or not required <= set(item) <= required | {"parts", "reading"}:
             raise ValueError("Invalid candidate fields")
         kind = item["kind"]
         if not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", kind):
             raise ValueError("Invalid candidate kind")
         candidate = {**_anchor(text, item), "kind": kind}
+        if "reading" in item:
+            if not isinstance(item["reading"], str) or item["reading"] not in _READINGS:
+                raise ValueError("Invalid candidate reading")
+            candidate["reading"] = item["reading"]
         if "parts" in item:
             parts = item["parts"]
             if not isinstance(parts, dict) or not parts or not set(parts) <= _PART_ROLES:
@@ -143,8 +149,12 @@ def _ground(text, items):
                 if not isinstance(part, dict) or set(part) != _ANCHOR_FIELDS:
                     raise ValueError("Invalid part fields")
                 anchor = _anchor(text, part)
-                if role in {"guard", "conjunction"}:
+                if role == "guard":
+                    in_scope = part["end"] <= item["start"] or item["end"] <= part["start"]
+                elif role == "conjunction":
                     in_scope = part["end"] <= item["start"]
+                elif role == "speaker":
+                    in_scope = part["end"] <= item["end"]
                 else:
                     in_scope = item["start"] <= part["start"] < part["end"] <= item["end"]
                 if not in_scope:

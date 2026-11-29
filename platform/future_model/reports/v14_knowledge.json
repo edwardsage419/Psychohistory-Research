@@ -1,0 +1,149 @@
+{
+  "evidence": "AUTHOR_SYNTHETIC_DEVELOPMENT",
+  "native": {
+    "exact_cases": 25,
+    "total": 28,
+    "expected_hits": 19,
+    "false_candidates": 0,
+    "missing_candidates": 3,
+    "median_ms": 3.3495,
+    "failures": [
+      {
+        "family": "question",
+        "scenario": "scheduling",
+        "text": "哪些安排过不了硬约束的下限？",
+        "missing": [
+          "c028_interval_feasibility@1.0.0"
+        ],
+        "unexpected": []
+      },
+      {
+        "family": "indirect",
+        "scenario": "calendar",
+        "text": "这件事拖两天会不会划不来？",
+        "missing": [
+          "timing_actions@1.0.0"
+        ],
+        "unexpected": []
+      },
+      {
+        "family": "indirect",
+        "scenario": "catering",
+        "text": "预算能咬得住么？",
+        "missing": [
+          "c028_interval_feasibility@1.0.0"
+        ],
+        "unexpected": []
+      }
+    ]
+  },
+  "unscoped_concept_bag": {
+    "exact_cases": 17,
+    "total": 28,
+    "expected_hits": 19,
+    "false_candidates": 8,
+    "missing_candidates": 3,
+    "median_ms": 0.0035,
+    "failures": [
+      {
+        "family": "question",
+        "scenario": "scheduling",
+        "text": "哪些安排过不了硬约束的下限？",
+        "missing": [
+          "c028_interval_feasibility@1.0.0"
+        ],
+        "unexpected": []
+      },
+      {
+        "family": "negated",
+        "scenario": "calendar",
+        "text": "请先别看现在办还是再等等",
+        "missing": [],
+        "unexpected": [
+          "timing_actions@1.0.0"
+        ]
+      },
+      {
+        "family": "quoted",
+        "scenario": "insurance",
+        "text": "同事念过『开篇。比较最坏情景的后悔值。』",
+        "missing": [],
+        "unexpected": [
+          "C029@1.0.0"
+        ]
+      },
+      {
+        "family": "quoted-option",
+        "scenario": "maintenance",
+        "text": "请比较「马上等一等」和「后来」的各项目标取舍",
+        "missing": [],
+        "unexpected": [
+          "timing_actions@1.0.0"
+        ]
+      },
+      {
+        "family": "reported",
+        "scenario": "hiring",
+        "text": "老板想看看各项指标之间各有长短的地方",
+        "missing": [],
+        "unexpected": [
+          "pareto@1.0.0"
+        ]
+      },
+      {
+        "family": "hypothetical",
+        "scenario": "training",
+        "text": "若是明天拿到准入证明，我想比较多个维度的取舍",
+        "missing": [],
+        "unexpected": [
+          "pareto@1.0.0"
+        ]
+      },
+      {
+        "family": "incidental",
+        "scenario": "equipment",
+        "text": "这个排名又换了，权重在纸上。",
+        "missing": [],
+        "unexpected": [
+          "weight_sensitivity@1.0.0"
+        ]
+      },
+      {
+        "family": "incidental",
+        "scenario": "shipping",
+        "text": "今天的邮件建议推迟到货。",
+        "missing": [],
+        "unexpected": [
+          "timing_actions@1.0.0"
+        ]
+      },
+      {
+        "family": "incidental",
+        "scenario": "materials",
+        "text": "上限预设好了，明明上次就达标了。",
+        "missing": [],
+        "unexpected": [
+          "c028_interval_feasibility@1.0.0"
+        ]
+      },
+      {
+        "family": "indirect",
+        "scenario": "calendar",
+        "text": "这件事拖两天会不会划不来？",
+        "missing": [
+          "timing_actions@1.0.0"
+        ],
+        "unexpected": []
+      },
+      {
+        "family": "indirect",
+        "scenario": "catering",
+        "text": "预算能咬得住么？",
+        "missing": [
+          "c028_interval_feasibility@1.0.0"
+        ],
+        "unexpected": []
+      }
+    ]
+  }
+}

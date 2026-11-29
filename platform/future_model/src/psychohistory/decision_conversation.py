@@ -137,7 +137,7 @@ def public_claims(row):
     statuses = {key: group["status"] for group in trace["groups"] for key in group["active_claim_ids"]}
     previous = {i: group["active_claim_ids"] for group in trace["groups"] for i in group["provisional_claim_ids"]}
     entries = trace["entries"]
-    retired = {entry["claim_id"] for entry in entries if entry["status"] in {"SUPERSEDED", "WITHDRAWN"}}
+    retired = row.dismissed | {entry["claim_id"] for entry in entries if entry["status"] in {"SUPERSEDED", "WITHDRAWN"}}
     claims = []
     for entry in entries:
         claim_id = entry["claim_id"]
@@ -405,7 +405,8 @@ class ConversationHub:
             resource_drafts = draft_resource_claims(text, metadata=source_metadata, prior_claims=prior_claims, semantic=turn)
             raw = detach_resource_claims(raw, turn, resource_drafts)
             raw.extend(bind_resource_edits(turn, prior_claims, resource_drafts))
-            open_claims = open_quantity_command(text, turn, prior_claims)
+            recent_target = row.semantic_turns[-1].get("open_quantity_target") if row.semantic_turns else None
+            open_claims = open_quantity_command(text, turn, prior_claims, recent_target=recent_target)
             if open_claims is not None:
                 raw = [{**claim, "metadata": {**source_metadata, **claim.get("metadata", {})}}
                        for claim in open_claims]
@@ -779,6 +780,13 @@ class ConversationHub:
         return self._resource_query(session_id, revision, request, session_instance,
                                     lambda resources, schedule: schedule.evaluate(resources))
 
+    def ledger_schedule_language(self, session_id, revision, request, *, session_instance):
+        def evaluate(row, publish):
+            return publish(request.evaluate(row.resources, session_instance=session_instance, revision=revision,
+                                            authority_generation=row.authority_generation))
+
+        return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
+
     def recurring_benefit(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_recurring_benefit)
 
@@ -1150,7 +1158,10 @@ def summarize(row, claims):
         if row.release and item["kind"] == "revision" and item["prior_ids"]:
             binding = (item.get("metadata") or {}).get("revision_binding")
             prior = next((c for c in claims if binding and c["id"] == binding["prior_claim_id"]), None)
-            if prior:
+            if prior and not prior["confirmed_at"]:
+                question = f"要更正这项依据，请先核对原记录「{prior['source']}」。"
+                focus = f"confirm_claim:{prior['id']}" if prior["status"] == "PROVISIONAL" else None
+            elif prior:
                 target = f"「{item['subject']}」的" if item["subject"] else ""
                 field = item["field"]
                 unit = (BOUNDS[field][2] if field in BOUNDS else METRICS[field][2] if field in METRICS

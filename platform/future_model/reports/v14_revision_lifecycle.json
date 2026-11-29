@@ -1,0 +1,71 @@
+{
+  "track": "认知生命周期",
+  "scope": "AUTHOR_SYNTHETIC_DEVELOPMENT",
+  "transport": "CLI_WITH_SOCKET_AUDIT",
+  "cases_passed": 6,
+  "cases_total": 6,
+  "checks_passed": 23,
+  "checks_total": 23,
+  "requests": {
+    "start": 6,
+    "confirm": 9,
+    "turn": 16,
+    "end": 6
+  },
+  "start_turn_median_ms": 7.604,
+  "rows": [
+    {
+      "case": "financial_revision",
+      "checks": {
+        "result_recomputed": true,
+        "confirmed_lineage": true,
+        "stale_result_blocked": true
+      }
+    },
+    {
+      "case": "ambiguous_measurement",
+      "checks": {
+        "no_false_acceptance": true,
+        "targeted_question": true,
+        "partial_gate_preserved": true
+      }
+    },
+    {
+      "case": "withdrawal",
+      "checks": {
+        "withdrew": true,
+        "preserved_other_limit": true
+      }
+    },
+    {
+      "case": "strict_bound",
+      "checks": {
+        "old_revision_rejected": true,
+        "pending_analysis_invalidated": true,
+        "strict_equality_rejected": true,
+        "bound_replaced": true
+      }
+    },
+    {
+      "case": "declined_readback",
+      "checks": {
+        "interpretation_dismissed": true,
+        "prior_still_disputed": true,
+        "stray_yes_cannot_apply_draft": true,
+        "no_research_authority": true
+      }
+    },
+    {
+      "case": "successive_resource_edits",
+      "checks": {
+        "initial_overbooked": true,
+        "pending_exact_readback": true,
+        "pending_resource_unknown": true,
+        "older_draft_obsolete": true,
+        "native_confirmation_recomputed": true,
+        "dependencies_replaced": true,
+        "preparation_changed": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "scope": "AUTHOR_SYNTHETIC_DEVELOPMENT",
+  "artifact_sha256": "d9a8e4853d13cb42840df96687e042425b2547cd64a28748261d8a70529b4d2a",
+  "authenticated_api": {
+    "candidate_relations": [
+      "lower_inclusive",
+      "upper_strict",
+      "none"
+    ],
+    "schedule_cases": [
+      {
+        "status": "FEASIBLE",
+        "witness": {
+          "cost": 5500,
+          "covered_goals": 1,
+          "placements": [
+            {
+              "task_id": "task_1",
+              "mode_id": "mode_1",
+              "start": 0,
+              "end": 1
+            },
+            {
+              "task_id": "task_2",
+              "mode_id": "mode_1",
+              "start": 2,
+              "end": 3
+            }
+          ]
+        },
+        "reason": null,
+        "budget_minor": 6000
+      },
+      {
+        "status": "INFEASIBLE",
+        "witness": null,
+        "reason": "INSUFFICIENT_BUDGET",
+        "budget_minor": 5000
+      }
+    ],
+    "minimum_additional_cash_minor": 500,
+    "requests": {
+      "start": 1,
+      "update_resources": 1,
+      "ledger_schedule_language": 4,
+      "record_cash_event": 1,
+      "end": 1
+    },
+    "start_ms": 255.958
+  },
+  "offline_cli": {
+    "candidate_relations": [
+      "lower_inclusive",
+      "upper_strict",
+      "none"
+    ],
+    "schedule_cases": [
+      {
+        "status": "FEASIBLE",
+        "witness": {
+          "cost": 5500,
+          "covered_goals": 1,
+          "placements": [
+            {
+              "end": 1,
+              "mode_id": "mode_1",
+              "start": 0,
+              "task_id": "task_1"
+            },
+            {
+              "end": 3,
+              "mode_id": "mode_1",
+              "start": 2,
+              "task_id": "task_2"
+            }
+          ]
+        },
+        "reason": null,
+        "budget_minor": 6000
+      },
+      {
+        "status": "INFEASIBLE",
+        "witness": null,
+        "reason": "INSUFFICIENT_BUDGET",
+        "budget_minor": 5000
+      }
+    ],
+    "minimum_additional_cash_minor": 500,
+    "requests": {
+      "start": 1,
+      "update_resources": 1,
+      "ledger_schedule_language": 4,
+      "record_cash_event": 1,
+      "end": 1
+    },
+    "start_ms": 816.546
+  }
+}

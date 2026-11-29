@@ -1,0 +1,51 @@
+from datetime import UTC, datetime
+
+import pytest
+
+from psychohistory.decision_conversation_api import create_conversation_root, invoke
+
+
+def test_language_schedule_readback_and_cash_revision(tmp_path):
+    hub = create_conversation_root(tmp_path)
+
+    def call(operation, body):
+        return invoke(hub, operation, body, release=True)
+
+    def binding(view):
+        return {name: view[name] for name in ("session_id", "session_instance", "revision")}
+
+    today = datetime.now(UTC).date().isoformat()
+    before = call("start", {"question": "安排申请进度"})
+    latest = call("update_resources", {**binding(before), "confirmed": True, "resources": {
+        "as_of": today, "reserve": "20", "cash": {"currency": "CNY", "opening_balance": "80",
+            "opening_date": today, "covered_through": today, "events": []}}})
+    text = ("接下来六天可以排程。第二天已占用。准备资料可以在第一到第四天安排，耗时一天，花费20元。"
+            "现场提交可以在第三到第六天安排，耗时一天，花费35元，需要先完成准备资料。"
+            "必须完成现场提交。没有其他未入账承诺支出。")
+    request = {**binding(latest), "text": text}
+    proposal = call("ledger_schedule_language", request)["analysis"]
+    assert proposal["status"] == "NEEDS_CONFIRMATION"
+    assert proposal["request"]["tasks"][1]["predecessors"] == ["task_1"]
+    checked = {**request, "confirmed": True, "proposal_sha256": proposal["proposal_sha256"]}
+    result = call("ledger_schedule_language", checked)["analysis"]
+    assert result["status"] == "FEASIBLE"
+    assert result["witness"]["cost"] == 5500
+    assert result["witness"]["placements"][1]["start"] == 2
+    changed = call("record_cash_event", {**binding(latest), "confirmed": True, "event": {
+        "id": "extra", "kind": "actual_expense", "amount": "10", "date": today, "source": "追加实付"}})
+    with pytest.raises(ValueError):
+        call("ledger_schedule_language", {**checked, **binding(changed)})
+    next_request = {**binding(changed), "text": text}
+    draft = call("ledger_schedule_language", next_request)["analysis"]
+    revised = call("ledger_schedule_language", {**next_request, "confirmed": True,
+                                               "proposal_sha256": draft["proposal_sha256"]})["analysis"]
+    assert revised["status"] == "INFEASIBLE"
+    assert revised["budget_adjustment_minor"] == 500
+
+
+def test_schedule_questions_are_not_compiled_as_affirmed_commitments():
+    from psychohistory.decision_schedule_language import compile_schedule
+
+    with pytest.raises(ValueError):
+        compile_schedule("接下来六天可以排程。培训可在第一到第四天安排，耗时一天，花费20元。"
+                         "必须完成培训。没有其他未入账承诺支出？")
