@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: diagnose clausal modifier calibration transfer",
+    "next_task": "CR03: measure top-k modifier head recovery and competitor density",
     "next_actions": [
-      "Separate upstream word and head selection error from eligibility score transfer.",
-      "Check candidate correctness by marker, distance and score strata without retuning on development."
+      "Replay public development candidates with frozen ranking and no threshold change.",
+      "Separate recoverable head ranking misses from representation and eligibility exclusions."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "c954c7deea7a9504f7b4c0fb4845845798881ddc",
+    "actual_head": "f3f45f3faf8351904898143a22d678a057dc1388",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_CLASSIFIER.md",
-    "result": "Training-calibrated smoothing improves nominal modifier precision and recall; clausal modifier performance regresses versus adjacent 的."
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_TRANSFER.md",
+    "result": "Of 179 public-development clausal modifiers, 117 lack an exact proposal before eligibility filtering; 37 further correct proposals fail the frozen cutoff."
   }
 }

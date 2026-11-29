@@ -21,6 +21,7 @@ def sentence_proposals(payload, model):
                 for child, (_, tag, head, relation) in tokens.items()
                 if head and tokens[head][1] in NOMINAL
                 and ((relation == "acl" and tag in PREDICATE) or (relation == "nmod" and tag in NOMINAL))}
+        targets = {(child_span, kind) for child_span, _, kind in gold}
         proposals = []
         words = [(-1, -1, "ROOT"), *character_words(text, model)]
         rows = rank_heads(tuple(word[2] for word in words), model["arcs"])
@@ -38,7 +39,7 @@ def sentence_proposals(payload, model):
                 continue
             proposal = (words[child][:2], words[head][:2], kind)
             proposals.append((kind, proposal in gold, child + 1 in de, child in de_parents,
-                              tag, words[head][2], head - child))
+                              tag, words[head][2], head - child, (words[child][:2], kind) in targets))
         yield identity, gold, proposals
 
 

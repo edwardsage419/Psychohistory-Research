@@ -13,7 +13,7 @@ THRESHOLDS = tuple(i / 20 for i in range(21))
 
 
 def key(proposal):
-    kind, _, adjacent, tree, child_tag, head_tag, distance = proposal
+    kind, _, adjacent, tree, child_tag, head_tag, distance, _ = proposal
     return kind, adjacent, tree, child_tag, head_tag, min(distance, 5)
 
 
@@ -32,10 +32,30 @@ def measure(proposals, accept):
     return {"exact": sum(proposal[1] for proposal in selected), "proposals": len(selected)}
 
 
+def transfer_breakdown(proposals, gold, predict, threshold):
+    counts = Counter()
+    strata = {}
+    for proposal in proposals:
+        _, exact, adjacent, _, _, _, distance, target_child = proposal
+        accepted = predict(proposal) >= threshold
+        stage = "exact" if exact else "wrong_head" if target_child else "other_child"
+        counts["proposed_" + stage] += 1
+        counts["accepted_" + stage] += accepted
+        if adjacent != accepted:
+            counts[("marker_only_" if adjacent else "classifier_only_") + stage] += 1
+        group = strata.setdefault(("adjacent" if adjacent else "nonadjacent") + ("/near" if distance <= 2 else "/far"),
+                                  Counter())
+        group.update(proposals=1, exact=exact, accepted=accepted, accepted_exact=accepted and exact)
+    counts["no_candidate_for_gold_child"] = gold - counts["proposed_exact"] - counts["proposed_wrong_head"]
+    return {"stages": counts, "strata": strata}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    root = parser.parse_args().source
+    parser.add_argument("--transfer", action="store_true")
+    args = parser.parse_args()
+    root = args.source
     source = {name: (root / name).read_bytes() for name in HASHES}
     assert {name: sha256(raw).hexdigest() for name, raw in source.items()} == HASHES
     model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
@@ -59,6 +79,11 @@ def main():
                         "dev_gold": sum(label == kind for _, gold, _ in public_dev for _, _, label in gold),
                         "adjacent_de": measure(dev, lambda row: row[2]),
                         "classifier": measure(dev, lambda row: predict(row) >= threshold)}
+        if args.transfer:
+            output[kind]["transfer"] = {
+                "calibration": transfer_breakdown(cal, cal_gold, predict, threshold),
+                "dev": transfer_breakdown(dev, output[kind]["dev_gold"], predict, threshold),
+            }
     print(json.dumps({"fit_sentences": len(fit), "calibration_sentences": len(calibration),
                       "dev_sentences": len(public_dev), "sha256": HASHES, "model_sha256": CHAR_HASH,
                       "scores": output}, sort_keys=True, indent=2))
