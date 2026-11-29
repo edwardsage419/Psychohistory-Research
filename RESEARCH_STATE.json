@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: trace date and time anchors for otherwise identical events",
+    "next_task": "CR07: verify bounded colon clocks in explicit event names",
     "next_actions": [
-      "Replay same-name events at different dates and local clock values through open narrative and explicit identity entry points.",
-      "Check descriptive identity versus confirmed ledger eligibility, including missing date and ambiguous reuse."
+      "Compare quoted subject names containing valid clock separators with punctuation, malformed clock and field-name controls.",
+      "Verify exact-name revisions and ambiguous-name abstention before changing durable identity handling."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "a2f13c26c49ac05bda77dbea1e4b57a4c1960803",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_COLON_CLOCK_FREEZE.md",
-    "result": "Colon-clock candidate and label parsing runtime frozen; 1010 development tests plus 11 subtests, public scoring equivalence and offline, browser and Web checks passed."
+    "actual_head": "12fdf0ae94461707ebc2a78ad9754f882f849f36",
+    "task_id": "CR07",
+    "evidence": "platform/future_model/reports/CR07_TIMED_EVENT_IDENTITY.md",
+    "result": "Open narratives retain 14 exact lexical anchors but no event identity. Explicit spoken-time subjects support isolated revisions; both colon spellings fail the quoted name grammar."
   }
 }
