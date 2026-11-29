@@ -1,0 +1,154 @@
+"""Reviewed local parsers can emit source-grounded alternatives for inspection."""
+
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import re
+from threading import RLock
+
+
+@dataclass(frozen=True)
+class RawTurn:
+    text: str
+    session_instance: str
+    revision: int
+    turn_index: int
+    authority_generation: int
+
+    def describe(self):
+        return {"contract": "1.0.0", "raw_sha256": sha256(self.text.encode("utf-8")).hexdigest(),
+                "encoding": "unicode_code_points", "session_instance": self.session_instance,
+                "turn_index": self.turn_index, "revision": self.revision,
+                "authority_generation": self.authority_generation}
+
+
+@dataclass(frozen=True)
+class ParserSpec:
+    name: str
+    version: str
+    source: str
+    capabilities: tuple[str, ...]
+    maximum_input_bytes: int = 12000
+
+    @property
+    def key(self):
+        return f"{self.name}@{self.version}"
+
+
+class ParserRegistry:
+    """Accept only explicit, reviewed in-process registrations during assembly.
+
+    Application callers cannot register modules. The host projects actionable
+    claims using its own parser and shows these outputs as provisional candidates.
+    """
+
+    def __init__(self):
+        self._lock = RLock()
+        self._known: dict[str, tuple[ParserSpec, Callable]] = {}
+        self._enabled: dict[str, None] = {}
+
+    def register(self, spec: ParserSpec, parse: Callable[[RawTurn], list[dict]]):
+        if (not re.fullmatch(r"[a-z][a-z0-9_]{1,63}@[0-9]+\.[0-9]+\.[0-9]+", spec.key)
+                or not spec.source.strip() or not spec.capabilities or not callable(parse)
+                or not 1 <= spec.maximum_input_bytes <= 16000):
+            raise ValueError("Invalid local parser contract")
+        with self._lock:
+            if spec.key in self._known or len(self._known) >= 8:
+                raise ValueError("Duplicate parser version or registry full")
+            self._known[spec.key] = (spec, parse)
+
+    def enable(self, key):
+        with self._lock:
+            if key not in self._known:
+                raise ValueError("Unknown parser version")
+            self._enabled[key] = None
+
+    def disable(self, key):
+        with self._lock:
+            self._enabled.pop(key, None)
+
+    def describe(self):
+        with self._lock:
+            return [{**asdict(spec), "key": key, "enabled": key in self._enabled,
+                     "permission": "LOCAL_SOURCE_ONLY", "authority": "NONE"}
+                    for key, (spec, _) in self._known.items()]
+
+    def propose(self, raw: RawTurn):
+        with self._lock:
+            entries = [self._known[key] for key in self._enabled]
+        output = []
+        for spec, parse in entries:
+            candidates = []
+            status = "NEEDS_CONFIRMATION"
+            if len(raw.text.encode("utf-8")) > spec.maximum_input_bytes:
+                status = "INPUT_LIMIT"
+            else:
+                try:
+                    candidates = _ground(raw.text, parse(raw))
+                except ValueError:
+                    status = "INVALID_OUTPUT"
+                except Exception:
+                    status = "PARSER_FAILED"
+            output.append({"key": spec.key, "status": status, "authority": "NONE",
+                           "candidates": candidates})
+        return output
+
+
+def compositional_registry():
+    """Assemble the reviewed candidate for explicit native-host opt-in."""
+    registry = ParserRegistry()
+    register_compositional_candidate(registry)
+    return registry
+
+
+def register_compositional_candidate(registry: ParserRegistry):
+    """Enable the candidate on a host that already assembles a registry."""
+    from .decision_language_candidate import SPEC, parse
+
+    registry.register(SPEC, parse)
+    registry.enable(SPEC.key)
+
+
+_PART_ROLES = {"subject", "owner", "metric", "modal", "operator", "quantity", "guard", "conjunction"}
+_ANCHOR_FIELDS = {"source", "start", "end"}
+
+
+def _anchor(text, item):
+    start, end = item["start"], item["end"]
+    source = item["source"]
+    if (type(start) is not int or type(end) is not int or not 0 <= start < end <= len(text)
+            or not 1 <= end - start <= 400 or not isinstance(source, str) or text[start:end] != source):
+        raise ValueError("Invalid source anchor")
+    return {"source": source, "span": {"start": start, "end": end}}
+
+
+def _ground(text, items):
+    if not isinstance(items, list) or len(items) > 96:
+        raise ValueError("Invalid candidates")
+    checked = []
+    required = _ANCHOR_FIELDS | {"kind"}
+    for item in items:
+        if not isinstance(item, dict) or set(item) not in (required, required | {"parts"}):
+            raise ValueError("Invalid candidate fields")
+        kind = item["kind"]
+        if not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", kind):
+            raise ValueError("Invalid candidate kind")
+        candidate = {**_anchor(text, item), "kind": kind}
+        if "parts" in item:
+            parts = item["parts"]
+            if not isinstance(parts, dict) or not parts or not set(parts) <= _PART_ROLES:
+                raise ValueError("Invalid candidate parts")
+            candidate["parts"] = {}
+            for role, part in parts.items():
+                if not isinstance(part, dict) or set(part) != _ANCHOR_FIELDS:
+                    raise ValueError("Invalid part fields")
+                anchor = _anchor(text, part)
+                if role in {"guard", "conjunction"}:
+                    in_scope = part["end"] <= item["start"]
+                else:
+                    in_scope = item["start"] <= part["start"] < part["end"] <= item["end"]
+                if not in_scope:
+                    raise ValueError("Invalid part scope")
+                candidate["parts"][role] = anchor
+        checked.append(candidate)
+    return checked
