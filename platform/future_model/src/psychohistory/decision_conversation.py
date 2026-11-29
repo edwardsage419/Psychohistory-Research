@@ -42,6 +42,7 @@ from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
+from .decision_route_scope import route_scope_review
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
 from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
 from .decision_v05 import DecisionHubV05, DecisionStateV05
@@ -526,6 +527,10 @@ class ConversationHub:
                         for claim in prior_claims
                         if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}}
             link_edits(turn, row.semantic_turns, inactive)
+            if "步行上限" in text and row.semantic_turns:
+                prior_text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
+                if review := route_scope_review(raw_text, turn, row.semantic_turns, prior_text, inactive):
+                    turn["route_scope_review"] = review
         budget_edits = prepare_budget_edits(text, turn) if row.release else {}
         protected_budget_sources = {text[start:end] for start, end in budget_edits}
         challenge_keys = {(frame["concept"], frame["subject"]) for frame in turn.get("frames", ())
