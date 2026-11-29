@@ -87,3 +87,35 @@ def test_candidate_respects_utf8_input_limit():
     [spec] = registry.describe()
     result = propose("🧭" * (spec["maximum_input_bytes"] // 4 + 1))
     assert result["status"] == "INPUT_LIMIT"
+
+
+@pytest.mark.parametrize(("text", "marker", "operator"), [
+    ("门票120元以内才考虑。", "以内", "<="),
+    ("补贴120元以上才考虑。", "以上", ">="),
+])
+def test_postfix_decision_bound_is_grounded_and_descriptive(text, marker, operator):
+    state = ConversationHub().start(text, release=True)
+    [frame] = state["semantic"]["turns"][-1]["frames"]
+    bound = frame["qualified_bound"]
+    assert bound["operator"] == operator
+    assert bound["authority"] == "NONE"
+    for key, expected in (("comparison", marker), ("qualification", "才考虑")):
+        anchor = bound[key]
+        assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"] == expected
+    assert frame["operator"] is None
+    assert not state["claims"]
+    assert state["analysis"] is None
+
+
+@pytest.mark.parametrize("text", [
+    "门票120元以内才考虑吗？",
+    "门票不在120元以内才考虑。",
+    "门票120元以内才考虑只是广告文案。",
+    "店主说门票120元以内才考虑。",
+    "门票120元以内才考虑这条要求作废。",
+])
+def test_unsupported_postfix_decision_bounds_are_not_promoted(text):
+    state = ConversationHub().start(text, release=True)
+    frames = state["semantic"]["turns"][-1]["frames"]
+    assert not any("qualified_bound" in frame for frame in frames)
+    assert not any(claim["kind"] in {"constraint", "strict_constraint"} for claim in state["claims"])

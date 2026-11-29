@@ -57,6 +57,8 @@ _EXPLICIT_CEILING = re.compile(r"上限|最多|至多|顶多|封顶|只能|可�
 _COMPARISON_SYMBOL = re.compile(r"[<>＜＞≤≥=＝]+")
 _SYMBOLS = re.compile(r"[<>＜＞](?:[=＝])?|[≤≥]")
 _POST_BOUND = re.compile(r"^\s*(以内|以下|以上|内)(?:\s|$)")
+_DECISION_BOUND_HEAD = re.compile(r"(?:门票|票价|费用|价格|补贴|预算)\s*[：:]?\s*")
+_DECISION_BOUND_TAIL = re.compile(r"\s*(以内|以下|以上)\s*(才考虑)")
 _DIRECTION = {"<": "_max", "<=": "_max", ">": "_min", ">=": "_min"}
 
 
@@ -236,6 +238,16 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
              "action": action[0] if action else None, "authority": "NONE"}
     if quantity:
         frame["quantity_expression"] = quantity
+        if (epistemic == "ASSERTED" and not operator and not (scope or branch or edit or qualifier or ambiguous_subject)
+                and quantity["kind"] == "scalar" and quantity["unit"] == "CNY" and not quantity["period"]
+                and _DECISION_BOUND_HEAD.fullmatch(prefix)
+                and (bound := _DECISION_BOUND_TAIL.fullmatch(content[edge:]))):
+            frame["qualified_bound"] = {
+                "operator": ">=" if bound[1] == "以上" else "<=",
+                "comparison": source_anchor(bound[1], offset + edge + bound.start(1), digest),
+                "qualification": source_anchor(bound[2], offset + edge + bound.start(2), digest),
+                "authority": "NONE",
+            }
         if (not actor or concept) and (relation := _property_relation(content, offset, quantity, concept, operator, digest)):
             frame["property"] = relation
     if qualifier:
