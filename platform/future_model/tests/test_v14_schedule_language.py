@@ -67,3 +67,21 @@ def test_clock_bound_distinguishes_self_basis_from_report(tmp_path, text, episte
     assert frame["epistemic"] == epistemic
     assert [item["reason"] for item in turn["obligations"]] == [reason]
     assert view["claims"] == []
+
+
+@pytest.mark.parametrize(("text", "time", "status", "reason"), [
+    ("主持人说为我安排的话，必须十点前开会。", "10:00", "REPORTED", "VERIFY_SUBJECT"),
+    ("主持人说场地开放的话，必须十点前开会。", "10:00", "REPORTED", "VERIFY_SUBJECT"),
+    ("主持人说为我安排的话，但我要求必须十一点前开会。", "11:00", "ASSERTED", "VERIFY_BOUND"),
+    ("主持人说为我安排的话。必须十点前开会。", "10:00", "ASSERTED", "VERIFY_BOUND"),
+    ("主持人说会通知我，必须十点前开会。", "10:00", "ASSERTED", "VERIFY_BOUND"),
+])
+def test_reported_schedule_clock_respects_clause_scope(tmp_path, text, time, status, reason):
+    hub = create_conversation_root(tmp_path)
+    view = invoke(hub, "start", {"question": text}, release=True)
+    turn = view["semantic"]["turns"][-1]
+    [frame] = [item for item in turn["frames"] if item.get("clock")]
+    assert frame["clock"]["local_time"] == time
+    assert frame["epistemic"] == status
+    assert [item["reason"] for item in turn["obligations"] if item["source"] == frame["source"]] == [reason]
+    assert view["claims"] == []

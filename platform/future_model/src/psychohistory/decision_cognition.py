@@ -42,6 +42,9 @@ _OTHER_ACTOR = re.compile(
     r"(?P<actor>教练|司机|店主|维修店|队友|供应商|供应方|学校|承包商|同伴|工人|师傅)"
     r"(?P<cue>的|说|称|表示|要求|承诺|想|规定|预估)"
 )
+_SCHEDULE_CONDITIONAL_REPORT = re.compile(
+    r"^(?P<actor>主持人)(?P<cue>说)(?=[^，。！？]+的话$)"
+)
 _INDEPENDENT_CONTINUATION = re.compile(r"(?:其他|其它|其余)(?:的)?(?:条件|要求|方案)?(?:不变|保留|照旧)")
 
 # Closed projection grammar. Tokens can compose in any order, but any
@@ -68,7 +71,7 @@ _DIRECTION = {"<": "_max", "<=": "_max", ">": "_min", ">=": "_min"}
 
 
 def other_attribution(text):
-    return _OTHER_ACTOR.search(text)
+    return _OTHER_ACTOR.search(text) or _SCHEDULE_CONDITIONAL_REPORT.match(text)
 
 
 def adjacent_qualifiers(clauses, digest):
