@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze the explicit historical tardiness confirmation candidate from an isolated checkout",
+    "active_task": "CR07",
+    "next_task": "CR07: preserve the explicitly confirmed historical tardiness lineage in authorized cold recovery",
     "next_actions": [
-      "Pin the CR07 runtime commit, source digests and v0.15 model. Use a clean detached checkout with independent holdouts excluded.",
-      "Replay authenticated API and socket-denied CLI for explicit confirmations, preserve the read-only receipts and fixed public scoring, and run the authorized Python and Web regressions.",
-      "Continue CR07 by testing what month, mode, and source provenance survives authorized backup and cold restore, including a withdrawn latest observation."
+      "Preserve the month, commute mode, raw source hash, candidate identity, supersession and withdrawal in a signed read-only audit after calculation invalidation.",
+      "Replay active and withdrawn records through two cold restores. Verify current grant, rollback rejection, signed tamper rejection and the existing version 1.4 backup path.",
+      "Compare authenticated transport results with the fixed v0.15 model and fixed public controls, then isolate and freeze a candidate."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e74f869835ccfbb7ca01275e83cc91af59f1674e",
-    "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_TARDINESS_CONFIRMATION.md",
-    "result": "Explicit selection records a source-bound civil month and commute mode. The authenticated API and socket-denied CLI agree on 3 to 2 to 4 days, exact supersession, stale rejection and withdrawal. Authorized local save and readback reflect the latest explicitly saved evidence. The 68 existing diagnostic cases, 71 transport controls and fixed public scoring reproduced."
+    "actual_head": "9246624631044ca8d989630585d291a483e2dfc3",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_TARDINESS_CONFIRMATION_FREEZE.md",
+    "result": "The clean CR07 candidate reproduced the API and offline CLI confirmation chain, 68 read-only diagnostics, 71 prior transport receipts per entry point, 59 source digests and the fixed public scores. 1359 Python tests, 11 subtests and four Web tests passed. Cold restore preserved active readback and withdrawal while re-export lost the typed source chain. The next task preserves that chain without restoring analytic authority."
   }
 }
