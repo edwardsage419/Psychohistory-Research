@@ -180,6 +180,8 @@ def test_nested_guard_retains_outer_endpoint_without_authority():
     "如果下雨。若车站开放，步行最多十五分钟。",
     "如果下雨，若走侧门或乘车，步行最多十五分钟。",
     "店主说如果下雨，若车站开放，步行最多十五分钟。",
+    "如果下雨，若车站开放，步行最多十五分钟？",
+    "如果下雨，若车站开放，步行最多十五分钟只是样稿。",
 ])
 def test_nested_guard_candidate_has_bounded_scope(text):
     view = ConversationHub().start(text, release=True)

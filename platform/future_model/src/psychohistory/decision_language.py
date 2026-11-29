@@ -717,6 +717,7 @@ _COUNT_PER_CYCLE = re.compile(
 )
 _GUARD_OPENERS = re.compile(rf"前提是|如果说|如果|假如|假设|除非|若是|只要|一旦|万一|要是|只有|若|{_SHORT_GUARD}")
 _NESTED_GUARD = re.compile(r"(?:如果|若)(?!.*(?:或|只是|假设|说|否则))[^，,：:？！!?]+")
+_SAMPLE_SUFFIX = re.compile(r"(?:只是|仅是|仅为)(?:样稿|示例|草稿)$")
 _GUARD_CONTINUATIONS = ("并且", "而且", "同时", "或者", "且", "或", "并")
 _BRANCH_MARKER = re.compile(r"(?<![本刚曾已现早也])(?:那么|我(?:就|才|则)|就(?=不|只|得|可|必|要|能|取消)|则|才(?=会|能|可|肯))")
 _SCOPE_ONLY = re.compile(r"仅(?:适用|用于)(?:于)?(?P<scope>.+)$")
@@ -1219,7 +1220,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         clause_spans = list(_parts(sentence, ",，"))
         clauses = [clause for clause, _ in clause_spans]
         condition_links = dict(_condition_relations(sentence, start, clause_spans, raw_sha256))
-        if compose and len(clauses) == 3 and all(_NESTED_GUARD.fullmatch(clause) for clause in clauses[:2]):
+        if (compose and not inquiry and len(clauses) == 3 and not _SAMPLE_SUFFIX.search(clauses[2])
+                and all(_NESTED_GUARD.fullmatch(clause) for clause in clauses[:2])):
             link = condition_links.get(2)
             if link and link["guard"]["span"]["start"] == start + clause_spans[1][1] and link["guard"]["source"] == clauses[1]:
                 nested_guard_candidates.append({
