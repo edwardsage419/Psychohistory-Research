@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze read-only S12 vendor quote provenance and confirmation boundaries",
+    "active_task": "CR04",
+    "next_task": "CR04: compare source-bound correction of historical tardiness observations in public S08",
     "next_actions": [
-      "Pin the vendor quote runtime in a clean checkout with complete local Git history and the independent holdouts excluded.",
-      "Repeat 50 quote diagnostics, the authenticated API and offline CLI with four controls, and the fixed public, prior amount, route and refund receipts. Verify exact source digests.",
-      "After freezing, replay public S08 historical tardiness correction and distinguish prior observed days, the associated option and period, delayed duration, and unobserved alternatives."
+      "Replay public S08 and compare historic selected travel, explicit calendar period and observed days with late duration, hypothetical travel and unobserved alternatives.",
+      "Compare literal frame links, nearest historical observation and exact selected option, period and measure identity, including repeated values and ambiguous temporal aliases.",
+      "Protect confirmed facts, date-relative provenance and subsequent observation replacement. Verify current and stale confirmation, conditional and reported corrections, and fixed public scoring."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "100abc2cbfc1856a423706a58020d66e58537f9d",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_VENDOR_QUOTE_PROVENANCE.md",
-    "result": "S12 now has read-only quote provenance with vendor, repair source, 700 and missing written quote while currency remains unknown. The scoped rule matched 20 source identities with no false binding among 30 other cases, versus 19 false bindings by the nearest-reference rule. Both transports reproduced 50 cases and four controls and rejected current and stale quote selection. Fixed scoring, walk and refund receipts matched."
+    "actual_head": "b7bbd0c1a1f2e78da2ea756bb7a256c27cbaad50",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_VENDOR_QUOTE_FREEZE.md",
+    "result": "The clean vendor quote candidate reproduced 50 diagnostics and both transports with four controls byte for byte. All 58 source digests matched, fixed public scoring and earlier amount, route, outlet and refund receipts matched, and 1310 Python tests, 11 subtests and four Web protocol tests passed. S08 still records day frames without a ledger historical measure and conflates days with a late arrival and the duration of being late."
   }
 }
