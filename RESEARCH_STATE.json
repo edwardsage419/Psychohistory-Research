@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: audit cross-session reuse of saved route evidence and withdrawal propagation",
+    "next_task": "CR07: design purpose-scoped route readback against persisted withdrawal",
     "next_actions": [
-      "Probe current save, readback and authorized reuse boundaries for route claims.",
-      "Compare historical snapshot readback with current route evidence eligibility.",
-      "Keep stale or withdrawn sources outside any native gate."
+      "Compare the immutable saved evidence snapshot with a route-specific withdrawal marker under existing local authority.",
+      "Verify the marker on readback, record deletion, grant revocation and backup restore.",
+      "Keep the historic snapshot and native screening eligibility distinct."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "746aa6e407817941b2c4cf1473ef9a280b958abe",
-    "task_id": "CR07/CR04",
-    "evidence": "platform/future_model/reports/CR07_REVISED_ROUTE_GATE.md",
-    "result": "Two confirmed threshold replacements recomputed native feasibility and exact obligation coverage. Stale save failed, saved snapshots retained their respective sources, and withdrawal restored the unresolved obligations."
+    "actual_head": "8771654d7cea94ec522b6520f557e0a0e6e14324",
+    "task_id": "CR07",
+    "evidence": "platform/future_model/reports/CR07_CROSS_SESSION_ROUTE.md",
+    "result": "A withdrawn saved threshold remained visible in its authorized historical snapshot. The second session rejected its identifier and could not save; storage revocation blocked old-epoch historical readback."
   }
 }

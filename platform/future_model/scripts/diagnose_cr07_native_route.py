@@ -6,6 +6,54 @@ from tempfile import TemporaryDirectory
 from diagnose_cr04_revisions import call, create_conversation_root
 
 
+def audit_cross_session(hub, epoch, decision_id, saved_bound):
+    """Replay the existing record and live-session boundaries with a fresh session."""
+    snapshot = hub.records.get(epoch, decision_id)["snapshots"][-1]
+    historical = snapshot["analysis"]["conversation"]["confirmed_sources"]
+    assert saved_bound in {item["id"] for item in historical}
+    second = call(hub, "start", question=(
+        "我该选「方案甲」，还是「方案乙」？方案甲每周到岗1天，方案乙每周到岗2天。我每周最多到岗2天。"
+    ))
+    second = call(hub, "confirm", second, claim_ids=[item["id"] for item in second["claims"]],
+                  option_ids=[item["id"] for item in second["options"]], accept_context=True)
+    second = call(hub, "turn", second, text="周末任何一套都必须离车站步行十分钟以内。")
+    second = call(hub, "confirm", second, accept_context=True)
+    assert second["analysis"] is None
+
+    recalled = call(hub, "recall_open_quantity", second, epoch=epoch, decision_id=decision_id,
+                    text="查前次记录的车站的步行上限。", confirmed=True)
+    assert recalled["status"] == "NO_CONFIRMED_MATCH" and recalled["authority"] == "NONE"
+    option = second["options"][0]["id"]
+    checked = call(hub, "evaluate_destination_bound", second, bound_claim_id=saved_bound, option_id=option,
+                   observation={"destination": "车站", "time_scope": "周末", "all_options": True,
+                                "interval": {"lower": "8", "upper": "9", "unit": "minute",
+                                             "kind": "fact", "source": "虚构实测"}},
+                   confirmed=True)
+    assert checked["status"] == "UNKNOWN" and checked["reason"] == "ROUTE_SCOPE_REQUIRED"
+    try:
+        hub.records.grant_resource_reuse(epoch, decision_id, confirmed=True)
+    except ValueError as exc:
+        assert "No confirmed resource snapshot" in str(exc)
+    else:
+        raise AssertionError("A route-only record unexpectedly acquired resource reuse permission")
+    try:
+        call(hub, "save", second, epoch=epoch, save_confirmed=True)
+    except ValueError as exc:
+        assert "完成当前分析" in str(exc)
+    else:
+        raise AssertionError("A historical route claim unexpectedly cleared the new session's save gate")
+    hub.records.revoke(epoch)
+    try:
+        hub.records.get(epoch, decision_id)
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("The revoked record epoch still permitted historical readback")
+    return {"snapshot_readback": "HISTORICAL_ONLY", "new_session_route": checked["status"],
+            "open_quantity_recall": recalled["status"], "save": "REFUSED",
+            "old_epoch_readback": "REFUSED"}
+
+
 def run(root):
     hub = create_conversation_root(root)
     state = call(hub, "start", question=(
@@ -99,6 +147,7 @@ def run(root):
     revised = revise(revised, revised_id, "十")
     assert [item["status"] for item in revised["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
     revised_id = revised["claims"][-1]["id"]
+    latest = call(hub, "save", revised, epoch=epoch, save_confirmed=True)
     unrelated = call(hub, "turn", revised, text="必须拿到单位盖章。周末任何一套都必须离车站步行十分钟以内。")
     unrelated = call(hub, "confirm", unrelated, accept_context=True)
     summary(unrelated, [])
@@ -109,7 +158,8 @@ def run(root):
     summary(withdrawn_bound, [])
     assert sum("车站" in item["source"] for item in withdrawn_bound["semantic"]["blocking_obligations"]) == 4
     assert len(hub.records.list(epoch)) == 1
-    return {"pending": pending, "wrong_scope": "REFUSED", "covered": full_coverage, "save_with_coverage": "SAVED",
+    cross_session = audit_cross_session(hub, epoch, latest["decision_id"], revised_id)
+    return {"cross_session": cross_session, "pending": pending, "wrong_scope": "REFUSED", "covered": full_coverage, "save_with_coverage": "SAVED",
             "unrelated_obligation": "REFUSED", "revised_bound": ["ACCEPT", "ACCEPT"], "revised_snapshot_saved": True, "withdrawn_bound": "REFUSED", "superseded_reference": stale,
             "corrected": corrected, "withdrawn": withdrawn}
 
