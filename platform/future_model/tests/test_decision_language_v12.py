@@ -121,3 +121,27 @@ def test_unsupported_postfix_decision_bounds_are_not_promoted(text):
     frames = state["semantic"]["turns"][-1]["frames"]
     assert not any("qualified_bound" in frame for frame in frames)
     assert not any(claim["kind"] in {"constraint", "strict_constraint"} for claim in state["claims"])
+
+
+@pytest.mark.parametrize("text", [
+    "预算不是500元以内才考虑。",
+    "预算并非五百元以内才考虑。",
+    "我没说预算500元以内才考虑。",
+])
+def test_negated_bare_budget_does_not_generate_upper_bound(text):
+    state = ConversationHub().start(text, release=True)
+    assert not any(claim["field"] == "cost_max" for claim in state["claims"])
+    assert state["analysis"] is None
+
+
+def test_bare_budget_and_explicit_correction_keep_upper_bound():
+    hub = ConversationHub()
+    state = hub.start("预算500元。", release=True)
+    [budget] = [claim for claim in state["claims"] if claim["field"] == "cost_max"]
+    assert budget["value"] == "500" and budget["operator"] == "<="
+    state = hub.confirm(state["session_id"], state["revision"], claim_ids=[budget["id"]],
+                        session_instance=state["session_instance"])
+    state = hub.turn(state["session_id"], state["revision"], "预算上限改为450元。",
+                     session_instance=state["session_instance"])
+    [edit] = [claim for claim in state["claims"] if claim["kind"] == "revision"]
+    assert edit["value"] == "450" and edit["prior_ids"] == [budget["id"]]

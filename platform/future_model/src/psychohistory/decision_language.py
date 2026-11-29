@@ -491,6 +491,8 @@ def _numeric_claims(
         if context == "revision" and not operator and _BOUNDED_BASE.get(focus) == base:
             hard = focus
         budget = base == "cost" and bool(re.search(r"预算", clause))
+        if budget and operator is None and _PHRASE_NEGATED.search(clause):
+            continue
         condition_limit = conditional_onsite and bool(re.search(r"只(?:需要|需|要|用)", clause))
         revision_limit = context == "revision" and focus == hard and focus not in _MEASUREMENT_FIELDS
         known_limit = bool(operator or budget or condition_limit or revision_limit)
