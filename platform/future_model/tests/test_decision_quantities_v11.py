@@ -1,8 +1,11 @@
 """Author development probes for reusable quantity composition."""
+from decimal import localcontext
+
 import pytest
 
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_language import interpret
+from psychohistory.decision_state import Constraint
 
 
 @pytest.mark.parametrize(("expression", "value"), [
@@ -29,6 +32,94 @@ def test_duration_composition_with_exact_anchors(expression, value):
 def test_ambiguous_groups_do_not_project(expression):
     assert not any(c["field"] == "duration_walk" for c in
                    interpret(f"甲：步行{expression}。", compose=True)["claims"])
+
+
+@pytest.mark.parametrize(("clause", "expression", "field", "value", "unit"), [
+    ("步行时间最多十二点五分钟", "十二点五分钟", "duration_walk_max", "12.5", "minute"),
+    ("等待时间最多十二点五六分钟", "十二点五六分钟", "duration_wait_max", "12.56", "minute"),
+    ("步行时间最多十点〇五分钟", "十点〇五分钟", "duration_walk_max", "10.05", "minute"),
+    ("步行时间最多１２．５分钟", "１２．５分钟", "duration_walk_max", "12.5", "minute"),
+    ("预算最多一百零二点五元", "一百零二点五元", "cost_max", "102.5", "yuan"),
+    ("预算最多十二点五万元", "十二点五万元", "cost_max", "125000", "yuan"),
+])
+def test_fractional_bounds_keep_exact_value_and_spans(clause, expression, field, value, unit):
+    text = "🧭。" + clause + "。"
+    result = interpret(text, compose=True)
+    [claim] = [item for item in result["claims"] if item["field"] == field]
+    assert (claim["value"], claim["unit"], claim["operator"]) == (value, unit, "<=")
+    [frame] = [item for item in result["semantic"]["frames"] if item.get("quantity_expression")]
+    measure = frame["quantity_expression"]
+    assert (measure["lower"], measure["upper"], measure["authority"]) == (value, value, "NONE")
+    anchor = measure["anchor"]
+    assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"] == expression
+
+
+@pytest.mark.parametrize("token", [
+    "一百二点五", "一万二点五", "五六点七", "一二点三", "十二点五点六", "十二点五．六", "负十二点五",
+    "十二点点五", "十二点五点", "十二点五．", "十二点.", "零十点五", "一百零十点五", "三万点五万",
+    "十二点两", "十二点俩", "二零十点五", "一亿万点五", "十２３点五",
+])
+def test_fractional_shorthand_and_malformed_tokens_cannot_supply_a_hard_bound(token):
+    for text in (f"步行时间最多{token}分钟。", f"预算最多{token}元。"):
+        result = interpret(text, compose=True)
+        assert not any(item["field"] in {"duration_walk_max", "cost_max"} for item in result["claims"])
+        assert all("quantity_expression" not in frame for frame in result["semantic"]["frames"])
+        assert any(item["hard"] for item in result["semantic"]["obligations"])
+
+
+def test_spoken_clock_and_fractional_duration_have_separate_anchors():
+    text = "下午十二点五分开会。步行最多十二点五分钟。"
+    result = interpret(text, compose=True)
+    [clock] = [item for item in result["semantic"]["candidates"] if item["kind"] == "clock"]
+    assert clock["local_time"] == "12:05" and clock["source"] == "下午十二点五分"
+    [limit] = [item for item in result["claims"] if item["field"] == "duration_walk_max"]
+    assert (limit["value"], limit["unit"]) == ("12.5", "minute")
+
+
+@pytest.mark.parametrize("text", ["上午九点十二点零分开会。", "上午九点十二．零分开会。"])
+def test_malformed_clock_minutes_do_not_become_exact_times(text):
+    result = interpret(text, compose=True)
+    assert not any(item["kind"] == "clock" for item in result["semantic"]["candidates"])
+
+
+def test_a_duration_unit_does_not_become_a_budget_value():
+    result = interpret("预算最多十二点五分钟。", compose=True)
+    assert not any(item["field"] == "cost_max" for item in result["claims"])
+    assert any(item["hard"] and item["reason"] == "VERIFY_CURRENCY" for item in result["semantic"]["obligations"])
+
+
+def test_a_currency_suffix_is_not_inherited_over_an_unrelated_phrase():
+    result = interpret("预算最多十二点五另计元。", compose=True)
+    assert not any(item["field"] == "cost_max" for item in result["claims"])
+
+
+@pytest.mark.parametrize("text", ["预算最多一百零二点五万元。", "预算最多1025000元。"])
+def test_a_confirmed_budget_supports_the_declared_decimal_range(text):
+    hub = ConversationHub()
+    view = hub.start(text, release=True)
+    [draft] = view["claims"]
+    assert draft["value"] == "1025000" and draft["status"] == "PROVISIONAL"
+    result = hub.confirm(view["session_id"], view["revision"], session_instance=view["session_instance"],
+                         claim_ids=[draft["id"]])
+    [limit] = result["state"]["constraints"]
+    assert limit["threshold"] == "1025000" and result["claims"][0]["status"] == "USER_CONFIRMED"
+    assert not result["semantic"]["blocking_obligations"]
+
+
+@pytest.mark.parametrize("threshold", ["1000000000000.1", "1234567.123456789012", "0.0000000000001"])
+def test_constraint_keeps_its_magnitude_precision_and_digit_limits(threshold):
+    with pytest.raises(ValueError):
+        Constraint(id="budget", label="费用", unit="元", operator="<=", threshold=threshold)
+
+
+def test_constraint_validates_the_value_independently_of_decimal_context():
+    args = {"id": "budget", "label": "费用", "unit": "元", "operator": "<="}
+    with localcontext() as context:
+        context.prec = 17
+        with pytest.raises(ValueError, match="数值总位数不能超过18位"):
+            Constraint(**args, threshold="1234567.123456789012")
+        threshold = Constraint(**args, threshold="1234567.123456789010").threshold
+    assert str(threshold) == "1234567.123456789010"
 
 
 def test_same_projection_runs_distance_and_mass_through_the_confirmed_gate():

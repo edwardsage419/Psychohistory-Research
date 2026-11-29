@@ -52,12 +52,13 @@ _OPTION_DECLARATION = re.compile(rf"^(?P<label>{_LABEL})(?:\s*)(?:是|为|[:：]
 _DIGIT_CHARS = "零〇一二两俩三四五六七八九壹贰叁肆伍陆柒捌玖"
 _DECIMAL_DIGITS = "0-9０-９"
 _NUMERAL = rf"[{_DECIMAL_DIGITS}{_DIGIT_CHARS}]"
+_POSITIONAL_DIGIT = rf"[{_DECIMAL_DIGITS}{_DIGIT_CHARS}十百千万亿拾佰仟萬億]"
 _COUNT = (
     rf"(?:(?:[{_DECIMAL_DIGITS}]{{1,3}}(?:[,，][{_DECIMAL_DIGITS}]{{3}})+(?:[.．][{_DECIMAL_DIGITS}]+)?"
     rf"|[{_DECIMAL_DIGITS}{_DIGIT_CHARS}十百千万亿拾佰仟萬億]+(?:[.．点]{_NUMERAL}+)?)"
     r"(?:[kKｋＫwWｗＷ万萬亿億])?|(?:一|1|１)?个半|半)"
 )
-_HALF_INTEGER = rf"[{_DECIMAL_DIGITS}{_DIGIT_CHARS}十百千万亿拾佰仟萬億]+"
+_HALF_INTEGER = rf"{_POSITIONAL_DIGIT}+"
 _COMPOSED_COUNT = rf"(?:{_HALF_INTEGER}个半|{_HALF_INTEGER}(?=千[米克])|{_COUNT})"
 _RANGE = re.compile(rf"{_COUNT}\s*(?:到|至|[-~～—－])\s*(?:{_COUNT})")
 _UPPER_STRICT = r"(?<!不)(?:少于|低于|小于|不足|不到)|(?<![=<])<(?![=])|＜"
@@ -145,10 +146,18 @@ _READING_COLLOQUIAL = re.compile(
     rf"^[{_DECIMAL_DIGITS}{_DIGIT_CHARS}十百千万亿拾佰仟萬億]*[百千万亿佰仟萬億][1-9１-９{_DIGIT_CHARS[2:]}]$"
 )
 _ADJACENT_HAN_DIGITS = re.compile(rf"[{_DIGIT_CHARS[2:]}]{{2}}")
+_DECIMAL_POINT = re.compile(r"[.．点]")
+_SCALED_DECIMAL = re.compile(r"(?P<whole>[0-9十百千万亿]+)\.(?P<fraction>[0-9]+)(?P<scale>[十百千万亿]?)")
+_SCALE_EXPONENT = {"": 0, "十": 1, "百": 2, "千": 3, "万": 4, "亿": 8}
+_DECIMAL_CHAIN = re.compile(rf"(?<!{_POSITIONAL_DIGIT}){_HALF_INTEGER}(?:{_DECIMAL_POINT.pattern}{_NUMERAL}*)+")
+_POSITIONAL_SECTION = r"(?:[1-9][0-9]*|(?=[0-9十百千]*[十百千])(?:[1-9]千)?(?:0?[1-9]百)?(?:0?[1-9]十|十)?(?:0?[1-9])?)"
+_POSITIONAL_WHOLE = re.compile(
+    rf"(?:{_POSITIONAL_SECTION}亿)?(?:(?:0(?=[1-9]))?{_POSITIONAL_SECTION}万)?"
+    rf"(?:(?:0(?=[1-9]))?{_POSITIONAL_SECTION})?"
+)
 _MALFORMED_QUANTITY = re.compile(
     rf"[{_DECIMAL_DIGITS}][eEｅＥ][+＋−-]?[{_DECIMAL_DIGITS}]"
     rf"|[{_DECIMAL_DIGITS}][,，](?![{_DECIMAL_DIGITS}]{{3}}(?![{_DECIMAL_DIGITS}]))[{_DECIMAL_DIGITS}]"
-    rf"|[{_DECIMAL_DIGITS}](?:[.．][{_DECIMAL_DIGITS}]+){{2,}}"
     rf"|[{_DECIMAL_DIGITS}](?:[kKｋＫwWｗＷ][{_DECIMAL_DIGITS}]|[ \t]+[{_DECIMAL_DIGITS}])"
 )
 _FIXED_HORIZON = re.compile(
@@ -197,6 +206,9 @@ def _number(token: str) -> str | None:
         return "0.5"
     if normalized in {"一个半", "1个半"}:
         return "1.5"
+    decimal_parts = _DECIMAL_POINT.split(normalized, maxsplit=1)
+    if len(decimal_parts) == 2 and re.search(r"[两俩]", decimal_parts[1]):
+        return None
     normalized = normalized.translate(_CHINESE_DIGITS).translate(_FINANCIAL_UNITS)
     normalized = normalized.replace(",", "").replace("点", ".")
     if not normalized or len(normalized) > 28:
@@ -206,8 +218,15 @@ def _number(token: str) -> str | None:
     try:
         match = re.fullmatch(r"(\d+(?:\.\d+)?)([十百千万亿]?)", normalized)
         if match:
-            exponent = {"": 0, "十": 1, "百": 2, "千": 3, "万": 4, "亿": 8}[match[2]]
+            exponent = _SCALE_EXPONENT[match[2]]
             value = Decimal(f"{match[1]}e{exponent}")
+        elif parts := _SCALED_DECIMAL.fullmatch(normalized):
+            integer, scale = parts["whole"], parts["scale"]
+            if (integer.startswith("0") or not _POSITIONAL_WHOLE.fullmatch(integer)
+                    or scale and ("万" in integer or "亿" in integer)):
+                return None
+            whole = _numeric_integer(integer)
+            value = Decimal(f"{whole}.{parts['fraction']}e{_SCALE_EXPONENT[scale]}")
         else:
             value = Decimal(_numeric_integer(normalized))
     except (ArithmeticError, ValueError):
@@ -219,8 +238,11 @@ def _number(token: str) -> str | None:
 
 
 def _qualified_number(token: str) -> str | None:
+    whole = _DECIMAL_POINT.split(token, maxsplit=1)[0]
+    if _READING_COLLOQUIAL.fullmatch(whole) or _ADJACENT_HAN_DIGITS.search(whole):
+        return None
     value = _number(token)
-    if value is None or _READING_COLLOQUIAL.fullmatch(token) or _ADJACENT_HAN_DIGITS.search(token):
+    if value is None:
         return None
     return value if is_projectable_quantity(Decimal(value)) else None
 
@@ -235,7 +257,7 @@ def is_projectable_quantity(number: Decimal) -> bool:
 def quantity_scope_issue(text: str, *, one_time=False) -> str | None:
     if _FIXED_HORIZON.search(text) or (one_time and re.search(rf"{MONTH}|{NON_MONTHLY}|{_WEEK}", text)):
         return "VERIFY_PERIOD"
-    if (_MALFORMED_QUANTITY.search(text) or _RANGE.search(text)
+    if (_MALFORMED_QUANTITY.search(text) or next(_malformed_decimal_spans(text), None) or _RANGE.search(text)
             or re.search(rf"[-−﹣－负]\s*{_COUNT}|{_COUNT}\s*[%％]|百分之", text)
             or any(_qualified_number(match[0]) is None for match in re.finditer(_COUNT, text))):
         return "VERIFY_NUMBER"
@@ -506,7 +528,15 @@ def _numeric_claims(
         matches = list(re.finditer(rf"(?P<count>{_COUNT})\s*(?:{suffix})", segment))
         if len(matches) != 1:
             continue
-        value = _qualified_number(matches[0]["count"])
+        [amount] = matches
+        if base in {"income", "cost"}:
+            trailing = segment[amount.end():].lstrip(" \t\u3000")
+            trailing_unit = _COMPOSED_UNIT.match(trailing)
+            if (trailing_unit and trailing_unit.lastgroup != "currency"
+                    or not trailing_unit and not re.search(CNY, amount[0], re.IGNORECASE)
+                    and re.search(CNY, trailing, re.IGNORECASE)):
+                continue
+        value = _qualified_number(amount["count"])
         if value is None:
             continue
         if base == "onsite" and Decimal(value) > 7:
@@ -1003,17 +1033,28 @@ def _colon_clocks(text, spoken):
     return [item for item in candidates if item[0].start() in accepted]
 
 
+def _malformed_decimal_spans(text):
+    for match in _DECIMAL_CHAIN.finditer(text):
+        parts = _DECIMAL_POINT.split(match[0])
+        if len(parts) > 2 or not parts[1] and _COMPOSED_UNIT.match(text[match.end():].lstrip(" \t\u3000")):
+            yield match
+
+
 def _lexical_candidates(text, raw_sha256, *, compose=False):
     numeral_pattern = _COMPOSED_NUMERAL if compose else _LEXICAL_NUMERAL
     unit_pattern = _COMPOSED_UNIT if compose else _LEXICAL_UNIT
     calendars = list(_LEXICAL_DATE.finditer(text))
     durations = [match for match in calendars if _DURATION_BOUNDARY.fullmatch(match[0])]
     dates = [match for match in calendars if match not in durations]
+    malformed_decimals = tuple(_malformed_decimal_spans(text)) if compose else ()
     clocks = []
     if compose:
         for match in _CLOCK.finditer(text):
             hour = _number(match["hour"])
-            minute = "30" if match["half"] else _number(match["minute"] or "0")
+            minute_token = match["minute"] or "0"
+            if _DECIMAL_POINT.search(minute_token):
+                continue
+            minute = "30" if match["half"] else _number(minute_token)
             if (hour is not None and minute is not None and int(hour) < 24
                     and Decimal(minute) == int(Decimal(minute)) and 0 <= Decimal(minute) < 60):
                 known_hour = int(hour)
@@ -1066,6 +1107,7 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
             ):
                 continue
         raw_count = match["count"]
+        whole = _DECIMAL_POINT.split(raw_count, maxsplit=1)[0]
         if compose and raw_count.endswith("个半") and raw_count != "个半":
             integral_part = _qualified_number(raw_count[:-2])
             value = format(Decimal(integral_part) + Decimal("0.5"), "f") if integral_part is not None else None
@@ -1085,14 +1127,20 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
                 unit = unit_match[0] if re.search(NON_CNY, unit_match[0], re.IGNORECASE) else "CNY"
         elif unit == "minute_short":
             unit = "minute"
-        if any(duration.start() <= match.start() < duration.end() for duration in durations):
+        duration = any(span.start() <= match.start() < span.end() for span in durations)
+        fractional = whole != raw_count
+        if any(hit.start() < match.end("count") and hit.end() > match.start("count") for hit in malformed_decimals):
+            reading, value = "MALFORMED_QUANTITY", None
+        elif duration and not fractional:
             reading = "DURATION"
-        elif compose and _ADJACENT_HAN_DIGITS.search(match["count"]):
+        elif compose and _ADJACENT_HAN_DIGITS.search(whole):
             reading, value = "AMBIGUOUS_ADJACENT_DIGITS", None
-        elif _READING_COLLOQUIAL.fullmatch(match["count"]):
+        elif _READING_COLLOQUIAL.fullmatch(whole):
             reading = "COLLOQUIAL_ELLIPSIS"
+            if fractional:
+                value = None
         else:
-            reading = "LITERAL"
+            reading = "DURATION" if duration else "LITERAL"
         if match["suffix"] or match["percent"]:
             unit = "tenth" if match["suffix"] == "成" else "percent"
             token = "suffix" if match["suffix"] else "percent"

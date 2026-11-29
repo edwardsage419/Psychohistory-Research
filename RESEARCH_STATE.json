@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: compare bounded Chinese fractional normalization across evidence and walk attribution",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze verified Chinese fractional normalization and decimal constraint limits",
     "next_actions": [
-      "Reproduce the unit-bearing Chinese integer part and multi-digit fractional failures with authored exact-quantity and ambiguous shorthand controls. Compare existing normalization, unconditional splitting, and parsing guarded by integer-part readings.",
-      "Replay duration, money scale, time of day, full-width numbers, malformed digits, independent conditions, and later walk attribution. Check that ambiguity cannot produce hard facts or enable confirmation.",
-      "Measure fixed public scoring, amount and unit anchors, and both transport receipts before selecting a runtime candidate."
+      "Pin the Chinese decimal runtime commit in a clean checkout with full local Git history and the independent holdouts excluded.",
+      "Reproduce the 43 token and 20 sentence diagnostics, 62 dual-transport walk cases with six controls, earlier route and amount receipts, fixed public scoring and source digests.",
+      "After freezing, compare the remaining public revision-chain misses under the fixed scoring protocol. Keep source and authority requirements from the existing walk, budget and route controls."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "826371766f573b07d8aa2fc2b070b2aaae3d3972",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_LATER_WALK_ATTRIBUTION_FREEZE.md",
-    "result": "A clean checkout with independent holdouts excluded reproduced 59 later-turn walk cases and four controls byte for byte. Prior walk condition, route ambiguity, unnamed route, outlet, refund and fixed scoring receipts also matched. All 57 scored source digests were verified. With required Git history present, 1252 Python tests, 11 subtests and four Web protocol tests passed. Chinese fractional readings still miss positional integer units and will be compared against scoped normalization."
+    "actual_head": "acfda653e64f40cf362f39a821fb2f90f7745f5f",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_CHINESE_DECIMAL_NORMALIZATION.md",
+    "result": "Qualified normalization matched 16 of 16 exact tokens versus six for the frozen host, with no acceptance among 27 controls. Unguarded normalization accepted four ambiguous tokens. The authenticated API and offline CLI agreed across 62 walk cases and six controls. Decimal spellings for 1,025,000 yuan pass confirmed constraint projection with deterministic magnitude, total digit and precision checks. Previous route, outlet, refund and fixed scoring receipts matched."
   }
 }

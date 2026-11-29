@@ -2,7 +2,7 @@
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
 SCHEMA_VERSION = "1.0.0"
 HUB_VERSION = "0.4.0"
@@ -22,6 +22,22 @@ def decimal_input(value):
     return value
 
 
+def decimal_precision(value: Decimal) -> Decimal:
+    if value.is_zero():
+        return value
+    _, digits, exponent = value.as_tuple()
+    digit_count = len(digits)
+    while exponent < 0 and digits[digit_count - 1] == 0:
+        digit_count -= 1
+        exponent += 1
+    decimal_places = max(-exponent, 0)
+    if decimal_places > 12:
+        raise ValueError("有效小数位不能超过12位")
+    if max(digit_count + max(exponent, 0), decimal_places) > 18:
+        raise ValueError("数值总位数不能超过18位")
+    return value
+
+
 Text = Annotated[str, StringConstraints(min_length=1, max_length=400), BeforeValidator(nonblank)]
 TextLine = Annotated[str, StringConstraints(max_length=400)]
 Original = Annotated[str, StringConstraints(max_length=6000), BeforeValidator(nonblank)]
@@ -29,8 +45,10 @@ Identity = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
 Key = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{1,48}$")]
 Number = Annotated[
     Decimal,
-    Field(allow_inf_nan=False, max_digits=18, decimal_places=12, ge=-10**12, le=10**12),
+    # Decimal places are checked independently so they do not reserve digits in the integer part.
+    Field(allow_inf_nan=False, ge=-10**12, le=10**12),
     BeforeValidator(decimal_input),
+    AfterValidator(decimal_precision),
 ]
 Kind = Literal["fact", "estimate", "assumption", "synthetic", "unknown"]
 

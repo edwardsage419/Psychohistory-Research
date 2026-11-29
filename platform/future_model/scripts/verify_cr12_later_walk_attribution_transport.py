@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+from dataclasses import replace
 import json
 from pathlib import Path
 
@@ -25,8 +26,22 @@ EXTRA = (
     Probe("user_adopts_suggestion", (EDIT,), NAMED + "我采纳这条更正。"),
     Probe("question_particle", (EDIT,), "这是朋友说的吗？预算最多400元。", "12", question=True),
     Probe("report_and_budget_with_comma", (EDIT,), "这条步行上限更正是朋友说的，预算最多400元。", "12"),
+    Probe("named_spelled_fraction", ("步行上限改为十二点五六分钟。",),
+          "这条十二点五六分钟的步行上限更正是朋友说的。", "12.56", target_source="步行上限改为十二点五六分钟"),
+    Probe("nearby_fraction_does_not_bind", ("步行上限改为十二点五六分钟。",), "十二点五分钟是同事的建议。"),
+    Probe("fraction_after_spoken_clock", ("步行上限改为十二点五分钟。", "下午十二点五分开会。"),
+          "12.5分钟是同事的建议。", "12.5", target_source="步行上限改为十二点五分钟"),
 )
-KNOWN_MISS = "adjacent_spelled_fractional_minutes"
+
+
+def cases():
+    for case in CASES:
+        if case.name == "fractional_edit_without_projectable_draft":
+            yield replace(case, name="spelled_fraction_edit_and_report", expected="12.5",
+                          target_source="步行上限改为十二点五分钟")
+        else:
+            yield case
+    yield from EXTRA
 
 
 async def submit(client, view, text):
@@ -75,7 +90,7 @@ async def replay(client, case):
                        and (item["source_revision"], item["source"], item["value"], item["status"])
                        == (view["revision"], case.target_source, case.expected, "PROVISIONAL")]
     after = await submit(client, view, case.report)
-    attributed = draft is not None and case.name != KNOWN_MISS
+    attributed = draft is not None
     if attributed:
         receipt = check_attribution(after, case, draft, case.updates[case.target_update])
         assert receipt["evidence_id"] == (original and original["id"]), case.name
@@ -90,8 +105,6 @@ async def replay(client, case):
     else:
         receipt = None
         assert not turn(after).get("walk_edit_attribution"), case.name
-        if draft:
-            assert by_id(after, draft["id"])["status"] == "PROVISIONAL", case.name
     ack = await submit(client, after, "对。")
     if attributed:
         assert by_id(ack, draft["id"])["status"] == by_id(after, draft["id"])["status"], case.name
@@ -128,6 +141,24 @@ async def two_reports(client, components):
     return {"claims": claims, "attributions": receipts}
 
 
+async def confirm_decimal_budget(client, number):
+    text = f"预算最多{number}元。"
+    initial = await client.request("start", {"question": text})
+    [draft] = initial["claims"]
+    assert (draft["field"], draft["value"], draft["status"]) == ("cost_max", "1025000", "PROVISIONAL")
+    confirmed = await client.request("confirm", {**bind(initial), "claim_ids": [draft["id"]]})
+    assert claim_summary(confirmed) == [["cost_max", "", "1025000", "USER_CONFIRMED"]]
+    assert not confirmed["semantic"]["blocking_obligations"]
+    [limit] = confirmed["state"]["constraints"]
+    assert limit["threshold"] == "1025000"
+    [frame] = [item for item in turn(initial)["frames"] if item.get("quantity_expression")]
+    anchor = frame["quantity_expression"]["anchor"]
+    check_anchor(anchor, text)
+    assert anchor["source"] == number + "元"
+    await client.request("end", bind(confirmed))
+    return {"anchor": anchor, "threshold": limit["threshold"], "claims": claim_summary(confirmed)}
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
@@ -138,10 +169,12 @@ async def main():
     for transport in (authenticated_api, offline_cli):
         async with transport(args.model.resolve(), args.sha256) as client:
             results[transport.__name__] = {
-                "cases": {case.name: await replay(client, case) for case in (*CASES, *EXTRA)},
+                "cases": {case.name: await replay(client, case) for case in cases()},
                 "named_control": await named_control(client), "generic_control": await generic_control(client, with_route=True),
                 "walk_before_budget": await two_reports(client, reports),
                 "budget_before_walk": await two_reports(client, tuple(reversed(reports))),
+                "large_decimal_budgets": [await confirm_decimal_budget(client, amount)
+                                          for amount in ("一百零二点五万", "1025000")],
             }
     assert results["authenticated_api"] == results["offline_cli"]
     print(json.dumps(results, ensure_ascii=False, indent=2, sort_keys=True))
