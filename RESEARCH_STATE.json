@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: decompose dictionary coordination coverage by script and adjacency",
+    "next_task": "CR06: assess bounded nonadjacent dictionary candidates under POS constraints",
     "next_actions": [
-      "Compare the fixed dictionary’s simplified, traditional, and union headwords at exact spans.",
-      "Separate missing connective, nonadjacent endpoints, and headword coverage before rerunning context filtering."
+      "Compare small endpoint offsets against the original adjacency baseline using the fixed dictionary and public marker inventory.",
+      "Report spurious proposals and preserve exact spans before considering an integrated decoder."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e355c1b436eaa48bc35cf7d767607d8a1ffe7f1e",
+    "actual_head": "1ba712daf8932e33ccce0e1ab033538d3c093c71",
     "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_CEDICT_CONTEXT.md",
-    "result": "Phrase POS retains 3 exact public links and reduces false suggestions from 19 to 5, but retains only 4 of 7 exact author links."
+    "evidence": "platform/future_model/reports/CR06_CEDICT_SCRIPT_COVERAGE.md",
+    "result": "Traditional headwords raise pair coverage from 23 to 89 of 103. Training markers raise typed-length-form coverage to 77, of which adjacency retains 26."
   }
 }

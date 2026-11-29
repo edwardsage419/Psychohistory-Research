@@ -17,7 +17,7 @@ MARKERS = re.compile(r"以及|或者|和|与|與|或|跟|至")
 HEADWORD = re.compile(r"[\u3400-\u9fff]{1,8}")
 
 
-def load_cedict(archive):
+def load_cedict_forms(archive):
     raw = archive.read_bytes()
     if sha256(raw).hexdigest() != ARCHIVE_HASH:
         raise ValueError("Unexpected dictionary archive")
@@ -25,7 +25,7 @@ def load_cedict(archive):
     if sha256(text).hexdigest() != TEXT_HASH:
         raise ValueError("Unexpected dictionary content")
     metadata = {}
-    simplified = set()
+    simplified, traditional = set(), set()
     entries = 0
     for line in text.decode("utf-8-sig").splitlines():
         if line.startswith("#! "):
@@ -33,18 +33,25 @@ def load_cedict(archive):
             metadata[key] = value
         if not line or line.startswith("#"):
             continue
-        _, headword, _ = line.split(maxsplit=2)
-        if HEADWORD.fullmatch(headword):
-            simplified.add(headword)
+        traditional_word, simplified_word, _ = line.split(maxsplit=2)
+        if HEADWORD.fullmatch(traditional_word):
+            traditional.add(traditional_word)
+        if HEADWORD.fullmatch(simplified_word):
+            simplified.add(simplified_word)
         entries += 1
     if entries != int(metadata["entries"]):
         raise ValueError("Dictionary header count does not match data")
-    return simplified, metadata
+    return {"simplified": simplified, "traditional": traditional}, metadata
 
 
-def adjacent(text, words, minimum):
+def load_cedict(archive):
+    forms, metadata = load_cedict_forms(archive)
+    return forms["simplified"], metadata
+
+
+def adjacent(text, words, minimum, *, markers=MARKERS):
     proposals = set()
-    for match in MARKERS.finditer(text):
+    for match in markers.finditer(text):
         start, end = match.span()
         left = [(start - size, start) for size in range(minimum, min(8, start) + 1)
                 if text[start - size:start] in words]
