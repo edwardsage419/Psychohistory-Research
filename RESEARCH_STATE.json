@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: stress-test ambiguous nominal and predicate endpoints with source context",
+    "next_task": "CR02: compare token-boundary and attachment evidence for endpoint eligibility",
     "next_actions": [
-      "Compare bare ambiguous endpoints with local aspect, modifier, and punctuation cues.",
-      "Check whether frozen filters generalize across subjects and missing verbs or require abstention."
+      "Probe lexical collisions for temporal markers and attachment of 的 inside objects.",
+      "Reuse available tokenization and dependency diagnostics before adding endpoint rules."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "4c35e0872136f3276100fbd3d5777cb939d2f9d9",
+    "actual_head": "8116f7d5324f2f0592ba471b89a6ed943967079f",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_NOMINAL_HEADS.md",
-    "result": "Fixed-lexicon local filtering preserves four positive endpoints and lowers false proposals from four to one. Expanded lexicon yields seven hits on authored pairs."
+    "evidence": "platform/future_model/reports/CR02_ENDPOINT_CONTEXT.md",
+    "result": "Fourteen context controls reduce ambiguous proposals from three to zero at equal aggregate action recovery, with errors from substring marker collisions and nominal attachment."
   }
 }
