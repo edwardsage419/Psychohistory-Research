@@ -1,0 +1,17 @@
+{
+  "cash_qualification": {
+    "absent": "PAYMENT_RECONCILIATION_REQUIRED",
+    "exact": "FEASIBLE",
+    "wrong_id": "PAYMENT_RECONCILIATION_REQUIRED",
+    "partial": "PAYMENT_RECONCILIATION_REQUIRED",
+    "refunded": "PAYMENT_RECONCILIATION_REQUIRED",
+    "duplicate": "PAYMENT_LINKED_TWICE"
+  },
+  "schedule_controls": {
+    "checked": 49,
+    "feasible": 22,
+    "needs_financial_review": 35,
+    "paid_but_predecessor_retained": 6,
+    "would_false_pass_if_any_payment_cleared_cost": 16
+  }
+}
