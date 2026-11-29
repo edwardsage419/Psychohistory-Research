@@ -43,9 +43,33 @@ def run(root):
             assert "已更新" in str(error)
             rejected += 1
     assert rejected == 2
+    snapshot["cash"].pop("balance_includes_through")
+    event = {"id": "fictional-cost", "kind": "actual_expense", "date": snapshot["as_of"],
+             "amount": "1", "source": "虚构初始凭据"}
+    snapshot["cash"].update(opening_date=snapshot["as_of"], covered_through=snapshot["as_of"], events=[event])
+    ledger = call(hub, "update_resources", restored_view, confirmed=True, resources=snapshot)
+    baseline = evaluate(ledger, narrowed)
+    source_edit = {**event, "source": "虚构复核凭据"}
+    reviewed = call(hub, "record_cash_event", ledger, confirmed=True, corrects=event["id"], event=source_edit)
+    same_amount = evaluate(reviewed, narrowed)
+    changed = call(hub, "record_cash_event", reviewed, confirmed=True, corrects=event["id"],
+                   event={**source_edit, "amount": "3"})
+    less_cash = evaluate(changed, narrowed)
+    assert baseline["analysis"]["status"] == same_amount["analysis"]["status"] == "CONDITIONAL_FEASIBLE"
+    assert baseline["analysis"]["frontier"] == same_amount["analysis"]["frontier"]
+    assert less_cash["analysis"]["status"] == "NO_GUARANTEED_POLICY"
+    results = (baseline, same_amount, less_cash)
+    assert len({item["analysis"]["scope"]["domain_version"] for item in results}) == 1
+    assert len({item["analysis"]["scope"]["evidence_epoch"] for item in results}) == 3
+    assert len({item["dependency_sha256"] for item in results}) == 3
+    assert len({item["analysis"]["dependency_sha256"] for item in results}) == 3
     return {"statuses": [item["analysis"]["status"] for item in (first, widened, restored)],
             "same_frontier_after_restore": True, "scope_evidence_and_domain_equal": True,
-            "new_inner_and_outer_receipt": True, "old_requests_rejected": rejected}
+            "new_inner_and_outer_receipt": True, "old_requests_rejected": rejected,
+            "cash_source_and_amount_corrections": {
+                "statuses": [item["analysis"]["status"] for item in results],
+                "source_edit_frontier_equal": True, "fresh_evidence_and_receipts": True,
+            }}
 
 
 if __name__ == "__main__":
