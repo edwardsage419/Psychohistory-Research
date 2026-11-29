@@ -23,3 +23,15 @@
 ```bash
 PYTHONPATH=src python scripts/diagnose_cr04_fusion.py
 ```
+
+## 修订分层验证
+
+复放固定公开评分的 10 个修订标注，仍为 7 个标记命中、0 个账本链路、0 次分析发布。8 个标注对应的前态无结构化主张。S01 前态仅有一条待核对偏好，S13 前态有一条待核对准确率约束。S02 的次轮产生一个待核对的步行上限修订，但 `prior_ids` 为空。S08 的一个语义编辑显示 `PROPOSED_TARGET`，未形成账本修订。涉及转述、条件和权限撤回的标注须保留各自的资格边界，不能合并为无条件数值替换。 [逐轮回执](cr04_revision_trace.json)
+
+六条最小对照表明，“离车站步行十五分钟以内”在单独输入时已只保留原文义务，加入“必须”后只得到通用约束；而在同一多主体前文后改用“步行最多十五分钟”，可以生成 15 分钟上限。后者只用于诊断，会丢失目的地信息。用已核对的单一上限回放同一句修订，正确绑定原主张，随后经“对”确认生成替换链；该单一约束不足以发布完整分析。账本重算另经认证 API、禁用 socket 的 CLI 及 15 项跨轮、历史引用和排程回归验证。穷举复算覆盖 324 个合成问题、15,876 次查询，记录 1,544 次忽略前置条件时的错误放行。跨日付款对应与开放目的地义务仍待推进。 [诊断脚本](../scripts/diagnose_cr04_revisions.py) · [排程复算](../scripts/reproduce_v13_dependencies.py)
+
+重跑上文固定公开评分命令时，省略 `--summary-only` 并将输出作为诊断脚本的输入。
+
+```bash
+PYTHONPATH=src python scripts/diagnose_cr04_revisions.py /path/to/public-detail.json
+```

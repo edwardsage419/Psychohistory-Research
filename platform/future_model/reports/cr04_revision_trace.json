@@ -1,0 +1,282 @@
+{
+  "public": [
+    {
+      "turn": "L03.2",
+      "scorer_marker": [
+        false
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [],
+      "edits": [],
+      "new_revisions": [],
+      "analysis": false
+    },
+    {
+      "turn": "S01.2",
+      "scorer_marker": [
+        true
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [
+        [
+          "preference",
+          "preference",
+          "PROVISIONAL"
+        ]
+      ],
+      "edits": [
+        {
+          "operation": "retract",
+          "status": "UNRESOLVED_TARGET"
+        },
+        {
+          "operation": "replace",
+          "status": "UNRESOLVED_TARGET"
+        }
+      ],
+      "new_revisions": [],
+      "analysis": false
+    },
+    {
+      "turn": "S02.2",
+      "scorer_marker": [
+        true
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [],
+      "edits": [
+        {
+          "operation": "replace",
+          "status": "UNRESOLVED_TARGET"
+        }
+      ],
+      "new_revisions": [
+        [
+          "duration_walk_max",
+          "PROVISIONAL",
+          false,
+          false
+        ]
+      ],
+      "analysis": false
+    },
+    {
+      "turn": "S03.2",
+      "scorer_marker": [
+        true
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [],
+      "edits": [
+        {
+          "operation": "retract",
+          "status": "UNRESOLVED_TARGET"
+        }
+      ],
+      "new_revisions": [],
+      "analysis": false
+    },
+    {
+      "turn": "S04.2",
+      "scorer_marker": [
+        true
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [],
+      "edits": [
+        {
+          "operation": "replace",
+          "status": "UNRESOLVED_TARGET"
+        }
+      ],
+      "new_revisions": [],
+      "analysis": false
+    },
+    {
+      "turn": "S08.2",
+      "scorer_marker": [
+        true
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [],
+      "edits": [
+        {
+          "operation": "replace",
+          "status": "UNRESOLVED_TARGET"
+        },
+        {
+          "operation": "replace",
+          "status": "PROPOSED_TARGET"
+        }
+      ],
+      "new_revisions": [],
+      "analysis": false
+    },
+    {
+      "turn": "S10.2",
+      "scorer_marker": [
+        true
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [],
+      "edits": [
+        {
+          "operation": "retract",
+          "status": "UNRESOLVED_TARGET"
+        }
+      ],
+      "new_revisions": [],
+      "analysis": false
+    },
+    {
+      "turn": "S11.2",
+      "scorer_marker": [
+        true
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [],
+      "edits": [
+        {
+          "operation": "retract",
+          "status": "UNRESOLVED_TARGET"
+        }
+      ],
+      "new_revisions": [],
+      "analysis": false
+    },
+    {
+      "turn": "S12.2",
+      "scorer_marker": [
+        false
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [],
+      "edits": [],
+      "new_revisions": [],
+      "analysis": false
+    },
+    {
+      "turn": "S13.2",
+      "scorer_marker": [
+        false
+      ],
+      "scorer_link": [
+        false
+      ],
+      "prior_claims": [
+        [
+          "constraint",
+          "accuracy_min",
+          "PROVISIONAL"
+        ]
+      ],
+      "edits": [],
+      "new_revisions": [],
+      "analysis": false
+    }
+  ],
+  "confirmed_control": {
+    "before": {
+      "linked": true,
+      "status": "PROVISIONAL",
+      "value": "12"
+    },
+    "after": {
+      "status": "USER_CONFIRMED",
+      "supersedes": true,
+      "analysis": false
+    }
+  },
+  "antecedents": [
+    {
+      "text": "步行最多十五分钟。",
+      "claims": [
+        {
+          "kind": "constraint",
+          "field": "duration_walk_max",
+          "value": "15"
+        }
+      ],
+      "obligations": [
+        {
+          "field": "duration_walk_max",
+          "source": "步行最多十五分钟"
+        }
+      ]
+    },
+    {
+      "text": "离车站步行十五分钟以内。",
+      "claims": [],
+      "obligations": [
+        {
+          "field": "duration_walk",
+          "source": "离车站步行十五分钟以内"
+        }
+      ]
+    },
+    {
+      "text": "必须离车站步行十五分钟以内。",
+      "claims": [],
+      "obligations": [
+        {
+          "field": "constraint",
+          "source": "必须离车站步行十五分钟以内"
+        }
+      ]
+    },
+    {
+      "text": "任何一套都必须离车站步行十五分钟以内。",
+      "claims": [],
+      "obligations": [
+        {
+          "field": "constraint",
+          "source": "任何一套都必须离车站步行十五分钟以内"
+        }
+      ]
+    },
+    {
+      "text": "看中东边和西边两套房。任何一套都必须离车站步行十五分钟以内。",
+      "claims": [],
+      "obligations": [
+        {
+          "field": "constraint",
+          "source": "任何一套都必须离车站步行十五分钟以内"
+        }
+      ]
+    },
+    {
+      "text": "看中东边和西边两套房。步行最多十五分钟。",
+      "claims": [
+        {
+          "kind": "constraint",
+          "field": "duration_walk_max",
+          "value": "15"
+        }
+      ],
+      "obligations": [
+        {
+          "field": "duration_walk_max",
+          "source": "步行最多十五分钟"
+        }
+      ]
+    }
+  ]
+}
