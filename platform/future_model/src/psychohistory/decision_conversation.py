@@ -22,6 +22,7 @@ from .decision_knowledge import discover_knowledge
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import interpret
 from .decision_logic import compile_conditions, evaluate_conditions
+from .decision_open_quantity import open_quantity_command
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
 from .decision_resources import (
@@ -157,6 +158,9 @@ def public_claims(row):
                 state, prior_ids = "OBSOLETE", []
             else:
                 prior_ids = [prior]
+        elif (state == "PROVISIONAL" and record["kind"] == "open_quantity"
+              and challenge and challenge > (entry.get("source_revision") or 0)):
+            state, prior_ids = "OBSOLETE", []
         claims.append({"id": claim_id, **record, "status": state, "prior_ids": prior_ids,
                        "supersedes": entry["supersedes"], "recorded_at": entry["recorded_at"],
                        "confirmed_at": entry["confirmed_at"],
@@ -401,6 +405,12 @@ class ConversationHub:
             resource_drafts = draft_resource_claims(text, metadata=source_metadata, prior_claims=prior_claims, semantic=turn)
             raw = detach_resource_claims(raw, turn, resource_drafts)
             raw.extend(bind_resource_edits(turn, prior_claims, resource_drafts))
+            open_claims = open_quantity_command(text, turn, prior_claims)
+            if open_claims is not None:
+                raw = [{**claim, "metadata": {**source_metadata, **claim.get("metadata", {})}}
+                       for claim in open_claims]
+                if target := turn.get("open_quantity_target"):
+                    challenge_keys.add(target)
             edits = turn.get("edits", ())
             conflicting_sources = conflicting_edits(edits)
             if conflicting_sources:
@@ -414,7 +424,7 @@ class ConversationHub:
             row.measurement_challenges.update(dict.fromkeys(challenge_keys, raw_turn.revision))
         obsolete = {item["id"] for item in prior_claims if item["status"] == "OBSOLETE" or (
             item["status"] == "PROVISIONAL" and (item["field"], item["subject"]) in challenge_keys
-            and (item.get("metadata") or {}).get("revision_binding"))}
+            and (item["kind"] == "open_quantity" or (item.get("metadata") or {}).get("revision_binding")))}
         row.ledger = draft_claims(row.ledger, raw, origin="USER", dismissed=row.dismissed | obsolete,
                                   source_revision=raw_turn.revision if row.release else None)
         row.ledger = draft_scenario_claims(row.ledger, text, (item["label"] for item in row.options.values()),
@@ -764,6 +774,10 @@ class ConversationHub:
 
     def joint_resources(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_joint_resources)
+
+    def ledger_joint_schedule(self, session_id, revision, request, *, session_instance):
+        return self._resource_query(session_id, revision, request, session_instance,
+                                    lambda resources, schedule: schedule.evaluate(resources))
 
     def recurring_benefit(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_recurring_benefit)
@@ -1254,6 +1268,8 @@ def summarize(row, claims):
             if prior and prior["confirmed_at"]:
                 focus = f"confirm_withdrawal:{prior_id}"
                 question = f"要停止使用原依据「{prior['source']}」吗？"
+        if open_question := row.semantic_turns[-1].get("open_quantity_question"):
+            question, focus = open_question, None
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,
             "warning": warning, "focus": focus}

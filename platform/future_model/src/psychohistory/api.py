@@ -64,14 +64,15 @@ class TrajectoryComparisonInput(BaseModel):
     metric: str = "trajectory"
 
 
-def create_app(root,repo,token=None):
+def create_app(root, repo, token=None, *, candidate_model=None, candidate_sha256=None):
     token=token or local_token(root)
     @asynccontextmanager
     async def lifespan(app):
         app.state.service=Service(root,repo)
         try:yield
         finally:app.state.service.close()
-    conversation = create_conversation_root(root)
+    conversation = create_conversation_root(root, candidate_model=candidate_model,
+                                            candidate_sha256=candidate_sha256)
     app=FastAPI(title='Psychohistory Platform v0.9',version='0.9.0',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 
     @app.middleware('http')

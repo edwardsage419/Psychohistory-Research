@@ -437,6 +437,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           <p className="muted">实际发生的行动可在本地记录中单独登记。</p>
         </form>}
       </section>}
+      {version === 'v9' && <LearnedQuantityCandidates view={view}/>}
       {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
         <summary>条件求值</summary>
         <ul>{view.semantic.condition_evaluations.map(item => <li key={`${item.source_revision}:${item.guard_id}:${item.target_id}`}>
@@ -505,4 +506,28 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
     </details>
     <p className="conversation-footer">离开工作台会清除未保存的对话。共享设备请结束本地会话。 <a href="?workflow=v05">v0.5 工作台</a> <a href="?workflow=v04">v0.4 工作台</a></p>
   </div>;
+}
+
+
+const quantityRelationLabels: Record<string, string> = {
+  measurement: '数值陈述',
+  upper_inclusive: '上限，含边界',
+  upper_strict: '上限，不含边界',
+  lower_inclusive: '下限，含边界',
+  lower_strict: '下限，不含边界',
+  preference: '偏好',
+  revision: '数值修订',
+};
+
+function LearnedQuantityCandidates({ view }: { view: ConversationView }) {
+  const latest = view.semantic.turns?.at(-1)?.alternative_parses?.find(
+    parser => parser.key === 'learned_quantity_zh@0.13.0',
+  );
+  if (!latest?.candidates.length) return null;
+  return <details className="conversation-details">
+    <summary>实验性数量解读</summary>
+    <ul>{latest.candidates.map(candidate => <li key={candidate.span.start}>
+      <strong>{quantityRelationLabels[candidate.kind] ?? candidate.kind}</strong> · {candidate.source}
+    </li>)}</ul>
+  </details>;
 }

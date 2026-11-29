@@ -33,7 +33,7 @@ OBSERVATION = '虚构回访：在选择的岗位参加了一次跨组培训。'
 
 
 @contextmanager
-def loopback_service(data):
+def loopback_service(data, *, serve_options=()):
     if not (PROJECT / 'web/dist/index.html').is_file():
         raise RuntimeError('Build the console first with npm --prefix web run build')
     with socket.socket() as listener:
@@ -43,7 +43,7 @@ def loopback_service(data):
     env = {**os.environ, 'PYTHONPATH': str(PROJECT / 'src')}
     process = subprocess.Popen([
         sys.executable, '-m', 'psychohistory.cli', '--data', str(data),
-        '--repo', str(PROJECT.parents[1]), 'serve', '--port', str(port),
+        '--repo', str(PROJECT.parents[1]), 'serve', '--port', str(port), *serve_options,
     ], cwd=PROJECT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         deadline = monotonic() + 12

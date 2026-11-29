@@ -722,8 +722,8 @@ def record_current_case(page, url, token, root, requests):
 
 
 @contextmanager
-def browser_session(browser, data):
-    with loopback_service(data) as (url, token):
+def browser_session(browser, data, *, serve_options=()):
+    with loopback_service(data, serve_options=serve_options) as (url, token):
         context = browser.new_context(viewport={'width': 1440, 'height': 1000}, service_workers='block')
         posts, outside, errors = [], [], []
 
