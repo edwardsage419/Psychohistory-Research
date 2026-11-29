@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR09",
-    "next_task": "CR09: distinguish schedule request predicates from completed-plan modifiers",
+    "next_task": "CR09: freeze and stress-test schedule clarification abstention",
     "next_actions": [
-      "Compare direct and indirect request predicates with completed-plan lookup.",
-      "Check broad verb-prefix false positives and preserve hard-limit clarification priority."
+      "Replay negation, metalinguistic and completed-plan lookup controls with frozen patterns.",
+      "Verify that any narrow positive coverage can preserve native hard-limit clarification priority."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "228f70ca1fc02aecfe39a91d4b48f8ee3d543a8f",
+    "actual_head": "fad1c3582d8e28b1bb9108ff790b652b0026b4ee",
     "task_id": "CR09",
-    "evidence": "platform/future_model/reports/CR09_SCHEDULE_INTENTS.md",
-    "result": "Action-directed scheduling triggers improve from 5/16 to 13/16 across four fictional domains, with one completed-plan lookup false trigger and two indirect request misses."
+    "evidence": "platform/future_model/reports/CR09_SCHEDULE_PREDICATES.md",
+    "result": "Six schedule predicate pairs yield 11/12 versus 6/12, with a remaining completed-plan lookup false trigger."
   }
 }
