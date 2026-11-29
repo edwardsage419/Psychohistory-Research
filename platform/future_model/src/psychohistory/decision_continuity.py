@@ -94,7 +94,7 @@ def _subjects(frame, references, pair):
     return set(ref["possible_targets"]), source
 
 
-def bind_edits(text, turn, claims, proposals):
+def bind_edits(text, turn, claims):
     """Yield provisional claim/binding pairs and keep unresolved edits visible."""
     frame_by_span = {(frame["span"]["start"], frame["span"]["end"]): frame
                      for frame in turn.get("frames", ())}
@@ -158,8 +158,6 @@ def bind_edits(text, turn, claims, proposals):
         if not prior["confirmed_at"]:
             edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]], requires="review_original")
             continue
-        if any(item["source"] == target["source"] and item["kind"] == "revision" for item in proposals):
-            continue
         while tail_start < end and text[tail_start].isspace():
             tail_start += 1
         value = _qty(text, tail_start, end, frame, prior["unit"])
@@ -190,6 +188,37 @@ def bind_edits(text, turn, claims, proposals):
         edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]],
                     prior_source_revision=prior["source_revision"], requires="confirm_correction")
         yield proposal, {"prior_claim_id": prior["id"], "income_basis": basis or None if concept == "income" else None}
+
+
+def bind_resource_edits(turn, claims, drafts):
+    """Attach parsed resource replacements to one earlier, confirmed ledger entry."""
+    for draft in drafts:
+        if draft["role"] != "revision":
+            yield draft
+            continue
+        edits = [edit for edit in turn.get("edits", ()) if edit["operation"] == "replace"
+                 and edit["target"]["source"] == draft["source"]]
+        if len(edits) != 1:
+            continue
+        [edit] = edits
+        priors = [item for item in claims if item["field"] == draft["field"]
+                  and item["subject"] == draft["subject"] and item["unit"] == draft["unit"]
+                  and item["status"] not in _STOP and item["confirmed_at"]
+                  and item.get("source_revision") is not None and item["evidence_kind"] == "fact"
+                  and (item.get("metadata") or {}).get("channel") == "user_self_report"]
+        ids = [item["id"] for item in priors]
+        edit["challenged_claim_ids"] = ids
+        if len(priors) != 1:
+            edit.update(status="AMBIGUOUS_TARGET" if priors else "UNRESOLVED_TARGET",
+                        possible_claims=ids, needs_target=True)
+            continue
+        [prior] = priors
+        metadata = {**draft["metadata"], "revision_binding": {"prior_claim_id": prior["id"]}}
+        if metadata.get("scope") is None:
+            metadata["scope"] = prior["metadata"].get("scope")
+        edit.update(status="PROPOSED_TARGET", prior_claim_ids=ids,
+                    prior_source_revision=prior["source_revision"], requires="confirm_correction")
+        yield {**draft, "metadata": metadata}
 
 
 def reviewed_edits(claims):

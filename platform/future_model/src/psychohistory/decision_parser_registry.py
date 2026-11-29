@@ -94,18 +94,61 @@ class ParserRegistry:
         return output
 
 
+def compositional_registry():
+    """Assemble the reviewed candidate for explicit native-host opt-in."""
+    registry = ParserRegistry()
+    register_compositional_candidate(registry)
+    return registry
+
+
+def register_compositional_candidate(registry: ParserRegistry):
+    """Enable the candidate on a host that already assembles a registry."""
+    from .decision_language_candidate import SPEC, parse
+
+    registry.register(SPEC, parse)
+    registry.enable(SPEC.key)
+
+
+_PART_ROLES = {"subject", "owner", "metric", "modal", "operator", "quantity", "guard", "conjunction"}
+_ANCHOR_FIELDS = {"source", "start", "end"}
+
+
+def _anchor(text, item):
+    start, end = item["start"], item["end"]
+    source = item["source"]
+    if (type(start) is not int or type(end) is not int or not 0 <= start < end <= len(text)
+            or not 1 <= end - start <= 400 or not isinstance(source, str) or text[start:end] != source):
+        raise ValueError("Invalid source anchor")
+    return {"source": source, "span": {"start": start, "end": end}}
+
+
 def _ground(text, items):
     if not isinstance(items, list) or len(items) > 96:
         raise ValueError("Invalid candidates")
     checked = []
+    required = _ANCHOR_FIELDS | {"kind"}
     for item in items:
-        if not isinstance(item, dict) or set(item) != {"source", "start", "end", "kind"}:
+        if not isinstance(item, dict) or set(item) not in (required, required | {"parts"}):
             raise ValueError("Invalid candidate fields")
-        start, end = item["start"], item["end"]
-        source, kind = item["source"], item["kind"]
-        if (type(start) is not int or type(end) is not int or not 0 <= start < end <= len(text)
-                or not 1 <= end - start <= 400 or text[start:end] != source
-                or not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", kind)):
-            raise ValueError("Invalid source anchor")
-        checked.append({"source": source, "span": {"start": start, "end": end}, "kind": kind})
+        kind = item["kind"]
+        if not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", kind):
+            raise ValueError("Invalid candidate kind")
+        candidate = {**_anchor(text, item), "kind": kind}
+        if "parts" in item:
+            parts = item["parts"]
+            if not isinstance(parts, dict) or not parts or not set(parts) <= _PART_ROLES:
+                raise ValueError("Invalid candidate parts")
+            candidate["parts"] = {}
+            for role, part in parts.items():
+                if not isinstance(part, dict) or set(part) != _ANCHOR_FIELDS:
+                    raise ValueError("Invalid part fields")
+                anchor = _anchor(text, part)
+                if role in {"guard", "conjunction"}:
+                    in_scope = part["end"] <= item["start"]
+                else:
+                    in_scope = item["start"] <= part["start"] < part["end"] <= item["end"]
+                if not in_scope:
+                    raise ValueError("Invalid part scope")
+                candidate["parts"][role] = anchor
+        checked.append(candidate)
     return checked

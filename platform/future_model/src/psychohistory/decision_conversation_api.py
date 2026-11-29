@@ -1,13 +1,21 @@
 """Same-origin, versioned conversation routes. No execution or provider authority."""
+from dataclasses import asdict
+from typing import Annotated
+
 from fastapi import APIRouter
 from pydantic import Field
 
 from .decision_api import EpochToken
 from .decision_candidates import default_candidate_registry
+from .decision_joint_schedule import (
+    MAX_GOALS, MAX_HORIZON, MAX_MODES_PER_TASK, MAX_TASKS,
+    ScheduleMode, ScheduleProblem, ScheduleTask, solve_joint_schedule,
+)
 from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_feedback import FeedbackFreezeInput, FeedbackObservation
 from .decision_resources import CashEvent, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState
 from .decision_policy import ConditionalPolicyInput
+from .decision_parser_registry import compositional_registry
 from .decision_cognition import VERSION as COGNITION_VERSION
 from .decision_conversation import VERSION, ConversationHub
 from .decision_public_facts import PublicFactService
@@ -133,6 +141,50 @@ class JointResourcesRequest(CloseCurrentInput):
     request: JointResourceInput
 
 
+class JointScheduleMode(InputModel):
+    id: Key
+    release: int = Field(strict=True, ge=0, le=MAX_HORIZON)
+    deadline: int = Field(strict=True, ge=1, le=MAX_HORIZON)
+    duration: int = Field(strict=True, ge=1, le=MAX_HORIZON)
+    cost: int = Field(strict=True, ge=0, le=10**12)
+    goals: int = Field(strict=True, ge=0, le=(1 << MAX_GOALS) - 1)
+
+
+class JointScheduleTask(InputModel):
+    id: Key
+    modes: list[JointScheduleMode] = Field(min_length=1, max_length=MAX_MODES_PER_TASK)
+
+
+class JointScheduleRequest(InputModel):
+    confirmed: bool = Field(default=False, strict=True)
+    horizon: int = Field(strict=True, ge=1, le=MAX_HORIZON)
+    budget: int = Field(strict=True, ge=0, le=10**12)
+    required_goals: int = Field(strict=True, ge=0, le=(1 << MAX_GOALS) - 1)
+    fixed_slots: list[Annotated[int, Field(strict=True, ge=0, le=MAX_HORIZON - 1)]] = Field(default_factory=list, max_length=MAX_HORIZON)
+    tasks: list[JointScheduleTask] = Field(max_length=MAX_TASKS)
+
+    def evaluate(self):
+        if not self.confirmed:
+            raise PermissionError("请先核对时间窗口、已占用时段、净预算及目标。")
+        problem = ScheduleProblem(
+            horizon=self.horizon, budget=self.budget, required_goals=self.required_goals,
+            fixed_slots=tuple(self.fixed_slots),
+            tasks=tuple(
+                ScheduleTask(task.id, tuple(
+                    ScheduleMode(mode.id, mode.release, mode.deadline, mode.duration, mode.cost, mode.goals)
+                    for mode in task.modes
+                ))
+                for task in self.tasks
+            ),
+        )
+        witness = solve_joint_schedule(problem)
+        result = {"scope": "SUPPLIED_SCHEDULE", "authority": "NONE", "admission": "NOT_ADMITTED"}
+        if witness is None:
+            return {**result, "status": "INFEASIBLE",
+                    "reason": "NO_SCHEDULE_MEETS_ALL_SUPPLIED_CONSTRAINTS", "witness": None}
+        return {**result, "status": "FEASIBLE", "reason": None, "witness": asdict(witness)}
+
+
 class RecurringBenefitRequest(CloseCurrentInput):
     request: RecurringBenefitInput
 
@@ -184,7 +236,8 @@ CURRENT_OPERATIONS = {
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
                       "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
                       "record_cash_event": CashEventChangeInput,
-                      "conditional_policy": ConditionalPolicyRequest}
+                      "conditional_policy": ConditionalPolicyRequest,
+                      "joint_schedule": JointScheduleRequest}
 
 
 def operation_schemas(*, current=False, release=False):
@@ -197,6 +250,8 @@ def invoke(hub, operation, request, *, current=False, release=False):
     current = current or release
     schema = operation_schemas(current=current, release=release)[operation]
     validated = schema.model_validate(request)
+    if isinstance(validated, JointScheduleRequest):
+        return validated.evaluate()
     arguments = {
         key: getattr(validated, key) for key in schema.model_fields
     }
@@ -220,6 +275,7 @@ def current_capabilities(hub, *, release=False):
                                       "goal_deadline_frontier": "NOT_ADMITTED",
                                       **({"conditional_policy": "NOT_ADMITTED",
                                           "historical_review": "DESCRIPTIVE_ONLY",
+                                          "joint_schedule": "NOT_ADMITTED",
                                           "compositional_conditions": "DESCRIPTIVE_ONLY",
                                           "shared_time_language": "DESCRIPTIVE_ONLY",
                                           "contextual_evidence_revision": "CONFIRMATION_REQUIRED",
@@ -230,11 +286,12 @@ def current_capabilities(hub, *, release=False):
                 "methods": [{"id": method.model_id, "version": method.version, "source": method.source_baseline}
                             for method in hub.hub.registry.methods()],
             },
-            "language_adapters": hub.candidate_parsers.describe()}
+            "language_adapters": (hub.release_candidate_parsers if release else hub.candidate_parsers).describe()}
 
 
 def create_conversation_root(root):
-    return ConversationHub(records=DecisionRecords(personal_data_root(root)))
+    return ConversationHub(records=DecisionRecords(personal_data_root(root)),
+                           release_candidate_parsers=compositional_registry())
 
 
 class PublicReferenceRequest(InputModel):

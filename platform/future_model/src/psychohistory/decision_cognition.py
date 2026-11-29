@@ -9,7 +9,7 @@ from .decision_semantics import (
 )
 
 
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 # Dimension and activity identity both have to match at the native gate.
 METRICS = {
     "duration_walk": ("步行时间", "minute", "分钟", "步行|走路"),

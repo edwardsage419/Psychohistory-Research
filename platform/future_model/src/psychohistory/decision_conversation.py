@@ -13,7 +13,7 @@ from uuid import uuid4
 from unicodedata import normalize
 
 from .contracts import canonical
-from .decision_continuity import bind_edits, bind_option_pairs, reviewed_edits
+from .decision_continuity import bind_edits, bind_option_pairs, bind_resource_edits, reviewed_edits
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
 from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
@@ -213,11 +213,14 @@ def option_id(label):
 
 
 class ConversationHub:
-    def __init__(self, *, hub=None, parser=interpret, records=None, candidate_parsers=None, fact_cache=None, clock=None):
+    def __init__(self, *, hub=None, parser=interpret, records=None, candidate_parsers=None, release_candidate_parsers=None,
+                 fact_cache=None, clock=None):
         self.hub = hub or DecisionHubV05()
         self._parse = parser
         self.records = records
         self.candidate_parsers = candidate_parsers if candidate_parsers is not None else ParserRegistry()
+        self.release_candidate_parsers = (release_candidate_parsers if release_candidate_parsers is not None
+                                          else self.candidate_parsers)
         self.fact_cache = fact_cache
         self._clock = clock if clock is not None else lambda: datetime.now(UTC)
         self.feedback = FeedbackLab(clock=self._clock)
@@ -337,8 +340,8 @@ class ConversationHub:
         if row.protocol == VERSION:
             index = len(row.semantic_turns)
             raw_turn = RawTurn(text, row.instance, row.revision + bool(index), index, row.authority_generation)
-            turn = {**turn, "raw_turn": raw_turn.describe(),
-                    "alternative_parses": self.candidate_parsers.propose(raw_turn)}
+            registry = self.release_candidate_parsers if row.release else self.candidate_parsers
+            turn = {**turn, "raw_turn": raw_turn.describe(), "alternative_parses": registry.propose(raw_turn)}
         prior_claims = public_claims(row) if row.release else []
         if row.release and turn.get("edits") and "frames" in turn:
             inactive = {(claim.get("source_revision"), claim["source"], claim["field"])
@@ -377,12 +380,12 @@ class ConversationHub:
                     row.options.setdefault(key, {"id": key, "label": subject, "status": "PROVISIONAL"})
         if row.release:
             bind_option_pairs(text, turn, row.semantic_turns, row.options.values())
-            for proposal, binding in bind_edits(text, turn, prior_claims, reading["claims"]):
+            for proposal, binding in bind_edits(text, turn, prior_claims):
+                raw = [item for item in raw if item["role"] != "revision" or any(
+                    item[key] != proposal[key] for key in ("source", "field", "subject")
+                )]
                 raw.append({**proposal, "kind": "fact", "role": "revision",
                             "metadata": {**source_metadata, "revision_binding": binding}})
-            challenged = {cid for edit in turn.get("edits", ()) for cid in edit.get("challenged_claim_ids", ())}
-            challenge_keys.update((claim["field"], claim["subject"]) for claim in prior_claims
-                                  if claim["id"] in challenged)
             drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
                                       raw_turn.revision, **historical_scope(row))
             turn["scoped_budget_spans"] = [
@@ -397,7 +400,10 @@ class ConversationHub:
             raw.extend(drafts)
             resource_drafts = draft_resource_claims(text, metadata=source_metadata, prior_claims=prior_claims, semantic=turn)
             raw = detach_resource_claims(raw, turn, resource_drafts)
-            raw.extend(resource_drafts)
+            raw.extend(bind_resource_edits(turn, prior_claims, resource_drafts))
+            challenged = {cid for edit in turn.get("edits", ()) for cid in edit.get("challenged_claim_ids", ())}
+            challenge_keys.update((claim["field"], claim["subject"]) for claim in prior_claims
+                                  if claim["id"] in challenged)
             if any(relation["kind"] == "condition" for relation in turn.get("relations", ())):
                 turn["condition_rules"] = compile_conditions(turn, row.options.values(), text=text, reference_pair=turn["reference_pair"])
         if row.release:
@@ -423,7 +429,9 @@ class ConversationHub:
             target = None
         previous_turn = snapshot.semantic_turns[-1]
         was_confirmed = snapshot.context_confirmed or previous_turn.get("resume_context_after_edit", False)
-        short_yes = text.strip().strip("。！!") in {"对", "是", "正确", "没错", "对的"}
+        answer = text.strip().strip("。！!")
+        short_yes = answer in {"对", "是", "正确", "没错", "对的"}
+        reject_correction = operation == "confirm_correction" and answer in {"不对", "不是", "不正确"}
         reading = self._read_language(text, release=snapshot.release, focus=None if target else focus,
                             known_options=(item["label"] for item in snapshot.options.values()))
         # New substantive input may contain a new obligation even when parsing misses it.
@@ -447,10 +455,13 @@ class ConversationHub:
         snapshot.selected_option_id = None
         snapshot.selected_plan = None
         snapshot.changes = []
-        if target and short_yes:
+        if target and (short_yes or reject_correction):
             item = next(c for c in public_claims(snapshot) if c["id"] == target)
             binding = (item.get("metadata") or {}).get("revision_binding")
-            if operation == "confirm_withdrawal":
+            if reject_correction:
+                if item["status"] == "PROVISIONAL" and binding:
+                    snapshot.dismissed.add(target)
+            elif operation == "confirm_withdrawal":
                 snapshot.ledger = withdraw_claims(snapshot.ledger, [target], revision=snapshot.revision)
                 snapshot.context_confirmed = previous_turn.get("resume_context_after_edit", False)
                 self._compute(snapshot)
@@ -935,7 +946,8 @@ class ConversationHub:
                 derived["condition_evaluations"] = []
             derived["reviewed_edits"] = reviewed_edits(claims)
             derived["shared_time"] = evaluate_resource_language(
-                claims, as_of=self._clock().astimezone(UTC).date(), context_confirmed=row.context_confirmed)
+                [claim for claim in claims if claim["status"] != "OBSOLETE"],
+                as_of=self._clock().astimezone(UTC).date(), context_confirmed=row.context_confirmed)
         summary = summarize(row, claims)
         if derived.get("shared_time") and summary["focus"] is None and not row.blockers:
             question = next((item["question"] for item in derived["shared_time"]["results"] if item.get("question")), None)
