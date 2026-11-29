@@ -58,17 +58,21 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
                     outside_tracked_schedule=True)
     check_pause(refunded, "PAYMENT_RECONCILIATION_REQUIRED")
     assert call(hub, "resume_ledger_schedule", refunded)["analysis"]["status"] == "UNKNOWN"
-    fully_refunded = call(hub, "record_cash_event", refunded, event={**refund, "amount": "20"},
-                          confirmed=True, corrects=refund["id"])
     repayment = {"id": "replacement-prep", "kind": "actual_expense", "amount": "19", "date": today,
                  "source": "虚构重新付款"}
-    renewed = call(hub, "record_cash_event", fully_refunded, event=repayment, confirmed=True)
+    renewed = call(hub, "record_cash_event", refunded, event=repayment, confirmed=True)
     replacement = {"prep": repayment["id"]}
     amended_plan = {**plan, "task_payments": replacement}
     wrong = call(hub, "ledger_joint_schedule", renewed, request=amended_plan)["analysis"]
     assert wrong["reason"] == "PAYMENT_RECONCILIATION_REQUIRED" and wrong["witness"] is None
     renewed = call(hub, "record_cash_event", renewed, event={**repayment, "amount": "20"},
                    confirmed=True, corrects=repayment["id"])
+    partial = call(hub, "ledger_joint_schedule", renewed, request=amended_plan)["analysis"]
+    assert partial["status"] == "INFEASIBLE" and partial["witness"] is None
+    assert partial["reconciled_task_payments"] == replacement and partial["budget_minor"] == 2100
+    assert repayment["id"] in partial["applied_event_ids"]
+    renewed = call(hub, "record_cash_event", renewed, event={**refund, "amount": "20"},
+                   confirmed=True, corrects=refund["id"])
     try:
         call(hub, "resume_ledger_schedule", renewed, task_payments=replacement)
     except ValueError as exc:
@@ -81,7 +85,7 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
                        confirmed=True, proposal_sha256=preview["proposal_sha256"])["tracked_schedule"]
     assert requalified["analysis"]["reconciled_task_payments"] == replacement
     assert tracing_changed(second_view["tracked_schedule"], requalified)
-    assert requalified["analysis"]["status"] == "FEASIBLE"
+    assert requalified["analysis"]["status"] == "FEASIBLE" and requalified["analysis"]["budget_minor"] == 4000
     assert [row["task_id"] for row in requalified["analysis"]["witness"]["placements"]] == ["submit"]
 
     restored = call(hub, "record_cash_event", amended, event=source_edit, confirmed=True, corrects=payment["id"])
@@ -102,6 +106,9 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
             "partial_refund": "PAYMENT_RECONCILIATION_REQUIRED",
             "wrong_repayment": "PAYMENT_RECONCILIATION_REQUIRED",
             "exact_repayment": "FRESH_FULL_PLAN_CONFIRMATION",
+            "matched_repayment_after_partial_refund": {"status": partial["status"], "budget_minor": partial["budget_minor"],
+                                                        "reason": partial["reason"], "witness": partial["witness"]},
+            "matched_repayment_after_full_refund": {"status": "FEASIBLE", "budget_minor": 4000},
             "corrected_back": "FRESH_CONFIRMATION_FROM_DRAFT", "unclassified_expense": "CASH_SCOPE_REVIEW_REQUIRED"}
 
 

@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: compare repayment qualification and remaining cash feasibility",
+    "next_task": "CR08: compare budget shortfall diagnostics for fixed-calendar repayment",
     "next_actions": [
-      "Separate matched replacement receipt from sufficient remaining cash after partial and full refunds.",
-      "Verify waiting states and distinct evidence locations before witness publication."
+      "Replay existing budget sensitivity calculation on paid and completed task paths.",
+      "Check whether budget shortage is distinguishable from a calendar or prerequisite conflict."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "0aada76e94efb0988fb6ecd1876d95a34e368450",
+    "actual_head": "45adeda1797ee30dc2dee72ae2b27eb8386df533",
     "task_id": "CR08",
     "evidence": "platform/future_model/reports/CR08_PAYMENT_REVIEW_RESUME.md",
-    "result": "A replacement of the refunded linked payment can produce a fresh witness through full plan confirmation once the replacement amount matches. Incremental resume rejects identity changes."
+    "result": "With the same reconciled 20 CNY repayment, partial refund leaves 21 CNY and no witness; full refund leaves 40 CNY and a fresh remaining-task witness."
   }
 }
