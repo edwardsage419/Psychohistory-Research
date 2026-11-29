@@ -15,10 +15,12 @@ LABELS = (OTHER, *FAMILIES)
 TAGS = NOMINAL | PREDICATE
 
 
-def examples(payload):
+def examples(payload, *, include=None, groups=None):
     gold_counts = Counter()
     rows = []
-    for _, tokens, _ in split_sentences(payload):
+    for identity, tokens, _ in split_sentences(payload):
+        if include is not None and not include(identity):
+            continue
         gold = {(child, head): label for child, head, _, label in gold_arcs(tokens)}
         gold_counts.update(gold.values())
         for child, (form, tag, actual_head, _) in tokens.items():
@@ -38,10 +40,12 @@ def examples(payload):
                 label = gold.get((child, head), OTHER)
                 negative = "other_relation" if head == actual_head else "nonhead"
                 rows.append((lexical, structure, label, negative))
+                if groups is not None:
+                    groups.append((identity, child))
     return rows, gold_counts
 
 
-def fit(rows, use_lexical, use_structure):
+def fit_scores(rows, use_lexical, use_structure):
     label_counts = Counter()
     by_feature = defaultdict(Counter)
     for lexical, structure, label, _ in rows:
@@ -56,10 +60,20 @@ def fit(rows, use_lexical, use_structure):
         for key, counts in by_feature.items()
     }
 
-    def predict(lexical, structure):
+    def scores(lexical, structure):
         keys = (lexical if use_lexical else ()) + (structure if use_structure else ())
         observed = [corrections[key] for key in keys if key in corrections]
-        return max(LABELS, key=lambda label: prior[label] + sum(item[label] for item in observed))
+        return {label: prior[label] + sum(item[label] for item in observed) for label in LABELS}
+
+    return scores
+
+
+def fit(rows, use_lexical, use_structure):
+    scores = fit_scores(rows, use_lexical, use_structure)
+
+    def predict(lexical, structure):
+        values = scores(lexical, structure)
+        return max(values, key=values.get)
 
     return predict
 

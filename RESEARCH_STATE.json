@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03 / CR06: compare competing-head ranking and abstention on public relations",
+    "next_task": "CR03 / CR06: evaluate a head-competitive training objective against the frozen pair model",
     "next_actions": [
-      "Compare independent pair scoring with one-head competition and a training-only abstention rule.",
-      "Separate coverage limits due to radius from classification failures and false proposals.",
-      "Keep original spans, frozen public dev comparison and independent holdout boundaries."
+      "Train a lightweight within-child ranking arm on the same public fit partition.",
+      "Compare abstention and precision-recall under the fixed training-only calibration split.",
+      "Track candidate ceiling and keep runtime and independent holdout isolated."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e02e3fe947169b4b7e852cb270f5b45feb41df41",
+    "actual_head": "2575d9837ffcc6509f204d713a6a19708a429703",
     "task_id": "CR03/CR06",
-    "evidence": "platform/future_model/reports/CR03_PUBLIC_ARC_CLASSIFIERS.md",
-    "result": "On pinned public dev, structure scored 153/457 proposals and combined 187/2163 with controlled non-head negatives. Combined reached all 12 reachable predicate coordination arcs but proposed 793."
+    "evidence": "platform/future_model/reports/CR03_HEAD_COMPETITION.md",
+    "result": "Combined one-head selection reduced proposals from 2644 to 1790. Calibration selected 15/30 on train-internal and transferred as 10/26 on public dev; structure abstained under the fixed rule."
   }
 }
