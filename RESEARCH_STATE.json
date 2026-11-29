@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: compare generic walk-limit holds for multiple route antecedents and postposed attribution",
+    "next_task": "CR04: hold ambiguous route proposals and source-bound attributed walk revisions",
     "next_actions": [
-      "Replay multiple named, timed and option-specific routes with both confirmed and descriptive prior evidence, including existing explicit generic limits and independent budget or conditional obligations.",
-      "Compare the source-bound hold, a bounded ambiguity hold, and an attribution-aware hold. Measure unbound generic admission and any false holds on a genuine declared generic limit.",
-      "Verify direct and short confirmation, named recovery, stale selections, and the unchanged public scoring code before selecting a runtime candidate."
+      "Implement an exact-source hold for multiple eligible route antecedents and an attribution hold for adjacent reported revisions, covering bounded strict routes and same-value numeric attribution.",
+      "Preserve established generic corrections when only route scope competes. When attribution applies, preserve the original confirmed limit, remove the exact linked or unbound draft and prevent both short and direct confirmation.",
+      "Replay the 49 cases and existing 58 route transports, verify independent budget and conditional obligations, named recovery, and unchanged scoring code before freezing the runtime."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "eb88d72fb54c494417607da2075675de147e3af2",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_ROUTE_SCOPE_HOLD_FREEZE.md",
-    "result": "Clean frozen checkout reproduced both route runtimes, 13 draft holds, all 58 route cases, prior outlet and refund checks, and the S02-only public staged delta. 1209 tests and 11 subtests passed. Multiple confirmed routes and postposed third-party attribution can still admit an unbound generic draft by explicit selection."
+    "actual_head": "3f373931b0c2815fc4c41e7794d42f1d8cd036e6",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_ROUTE_HOLD_AMBIGUITY.md",
+    "result": "The frozen host admitted all 23 missed holds in 49 author/fixed cases, seven by short confirmation. Adding scoped ambiguity, adjacent attribution, strict-route evidence and matching numeric attribution reached 27/27 holds with 16/16 valid proposals retained. Six other controls had no initial generic draft. Replays were identical in the frozen checkout and 230 targeted tests passed."
   }
 }
