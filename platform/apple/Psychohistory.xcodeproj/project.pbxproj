@@ -7,11 +7,17 @@
 		EF8000000000000000000001 /* PsychohistoryApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF8000000000000000000005 /* PsychohistoryApp.swift */; };
 		EF8000000000000000000002 /* EvidenceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF8000000000000000000006 /* EvidenceViews.swift */; };
 		EF8000000000000000000003 /* DecisionProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = EF8000000000000000000014 /* DecisionProtocol */; };
+		EF8000000000000000000018 /* OfflineDecisionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF800000000000000000001B /* OfflineDecisionScreen.swift */; };
+		EF8000000000000000000019 /* OfflineInputs.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF800000000000000000001C /* OfflineInputs.swift */; };
+		EF800000000000000000001A /* OfflineResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF800000000000000000001D /* OfflineResult.swift */; };
 
 		EF8000000000000000000004 /* Psychohistory.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Psychohistory.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF8000000000000000000005 /* PsychohistoryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PsychohistoryApp.swift; sourceTree = "<group>"; };
 		EF8000000000000000000006 /* EvidenceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvidenceViews.swift; sourceTree = "<group>"; };
 		EF8000000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		EF800000000000000000001B /* OfflineDecisionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineDecisionScreen.swift; sourceTree = "<group>"; };
+		EF800000000000000000001C /* OfflineInputs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineInputs.swift; sourceTree = "<group>"; };
+		EF800000000000000000001D /* OfflineResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineResult.swift; sourceTree = "<group>"; };
 
 		EF8000000000000000000008 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
@@ -22,7 +28,7 @@
 		EF8000000000000000000009 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (EF8000000000000000000001 /* PsychohistoryApp.swift in Sources */, EF8000000000000000000002 /* EvidenceViews.swift in Sources */,);
+			files = (EF8000000000000000000001 /* PsychohistoryApp.swift in Sources */, EF8000000000000000000002 /* EvidenceViews.swift in Sources */, EF8000000000000000000018 /* OfflineDecisionScreen.swift in Sources */, EF8000000000000000000019 /* OfflineInputs.swift in Sources */, EF800000000000000000001A /* OfflineResult.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 
@@ -33,7 +39,7 @@
 		};
 		EF800000000000000000000B /* App */ = {
 			isa = PBXGroup;
-			children = (EF8000000000000000000005 /* PsychohistoryApp.swift */, EF8000000000000000000006 /* EvidenceViews.swift */, EF8000000000000000000007 /* Info.plist */, EF8000000000000000000017 /* App.xcconfig */,);
+			children = (EF8000000000000000000005 /* PsychohistoryApp.swift */, EF8000000000000000000006 /* EvidenceViews.swift */, EF800000000000000000001B /* OfflineDecisionScreen.swift */, EF800000000000000000001C /* OfflineInputs.swift */, EF800000000000000000001D /* OfflineResult.swift */, EF8000000000000000000007 /* Info.plist */, EF8000000000000000000017 /* App.xcconfig */,);
 			path = App;
 			sourceTree = "<group>";
 		};

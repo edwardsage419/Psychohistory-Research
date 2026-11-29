@@ -48,7 +48,9 @@ def draft_scenario_claims(ledger, text, labels, *, metadata, dismissed=()):
     ]
     offered_bases = [claim for claim in candidates if claim["field"] == BASIS_FIELD]
     ledger = draft_claims(ledger, offered_bases, dismissed=dismissed)
-    inactive = set(dismissed) | {entry.supersedes for entry in ledger.entries}
+    inactive = set(dismissed) | {entry.supersedes for entry in ledger.entries} | {
+        entry.claim_id for entry in ledger.entries if entry.withdrawn_at is not None
+    }
     active = [entry for entry in ledger.entries
               if entry.claim.field == BASIS_FIELD and entry.claim_id not in inactive]
     if offered_bases:
@@ -65,7 +67,7 @@ def draft_scenario_claims(ledger, text, labels, *, metadata, dismissed=()):
 def confirmed_scenarios(claims, options):
     """Keep unknown coverage when a confirmed basis invalidates old scores."""
     history = [item for item in claims if item["field"] == BASIS_FIELD]
-    active = [item for item in history if item["status"] not in {"DISMISSED", "SUPERSEDED"}]
+    active = [item for item in history if item["status"] not in {"DISMISSED", "SUPERSEDED", "WITHDRAWN"}]
     if len(active) != 1 or active[0]["status"] not in {"USER_CONFIRMED", "EXTERNALLY_VERIFIED"}:
         return None
     basis = active[0]

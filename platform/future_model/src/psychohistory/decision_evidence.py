@@ -14,7 +14,8 @@ import unicodedata
 from pydantic import ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .contracts import canonical
-from .decision_semantics import comparison
+from .decision_history import HistoricalBinding, HistoricalUse
+from .decision_semantics import NUMERIC_BOUND_FIELDS, bound_operator, comparison, income_basis
 from .decision_state import Identity, InputModel, Kind, Text, TextLine
 
 ClaimOrigin = Literal['USER', 'LOCAL_MODEL', 'RULES']
@@ -62,6 +63,7 @@ class SourceMetadata(_Frozen):
     source_identity: Text | None = None
     published_date: Text | None = None
     retrieved_at: Text | None = None
+    history: HistoricalBinding | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ClaimInput(_Frozen):
@@ -73,18 +75,24 @@ class ClaimInput(_Frozen):
     source: TextLine
     role: TextLine = ''
     metadata: SourceMetadata | None = None
+    operator: Literal['<', '>', '<=', '>='] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode='after')
     def known_claim_has_value(self):
         if self.kind != 'unknown' and not self.value.strip():
             raise ValueError('A known claim requires a value')
+        if self.operator is not None and (
+            self.field not in NUMERIC_BOUND_FIELDS
+            or not bound_operator(self.field, self.role, self.source, self.operator)
+        ):
+            raise ValueError('The typed comparison does not match the claim')
         return self
 
     def content_sha256(self):
         return _hash(self.model_dump(mode='json'))
 
     def _duplicate_key(self):
-        fields = (self.kind, self.field, self.subject, self.value, self.unit, self.source, self.role)
+        fields = (self.kind, self.field, self.subject, self.value, self.unit, self.source, self.role, self.operator)
         metadata = self.metadata or SourceMetadata()
         return tuple(map(_normalized, (*fields, metadata.version, metadata.observed_at,
                                        metadata.population, metadata.scope, metadata.channel, metadata.source_identity,
@@ -95,12 +103,14 @@ class ClaimInput(_Frozen):
 
     def _group_key(self):
         scope = self.metadata.scope if self.metadata else None
-        basis = scope if self.role == 'scenario_score' and scope and scope.startswith('scenario-basis:') else None
+        scoped = self.metadata and self.metadata.history is not None
+        basis = scope if scoped or (self.role == 'scenario_score' and scope and scope.startswith('scenario-basis:')) else None
         return (*self._key(), basis)
 
     def _comparison_scope(self):
         metadata = self.metadata or SourceMetadata()
-        return tuple(map(_normalized, (self.unit, metadata.observed_at, metadata.population, metadata.scope)))
+        basis = income_basis(self.source) if self.field in {"income", "income_min", "income_max"} else ''
+        return (*map(_normalized, (self.unit, metadata.observed_at, metadata.population, metadata.scope)), basis)
 
     def _supported(self):
         if self.kind == 'unknown' or not self.source.strip() or self.role == 'previous':
@@ -135,6 +145,10 @@ class EvidenceEntry(_Frozen):
     confirmed_at: Text | None = None
     supersedes: Identity | None = None
     operator_proof: OperatorProof | None = None
+    source_revision: int | None = Field(default=None, strict=True, ge=1, exclude_if=lambda value: value is None)
+    withdrawn_at: Text | None = Field(default=None, exclude_if=lambda value: value is None)
+    withdrawn_revision: int | None = Field(default=None, strict=True, ge=1, exclude_if=lambda value: value is None)
+    historical_uses: tuple[HistoricalUse, ...] = Field(default=(), max_length=96, exclude_if=lambda value: not value)
 
 
 def _claim_id(claim, position):
@@ -142,7 +156,8 @@ def _claim_id(claim, position):
 
 
 def _validate_correction(candidate, prior):
-    if prior.confirmed_at is None or prior.claim._group_key() != candidate.claim._group_key():
+    if (prior.confirmed_at is None or prior.withdrawn_at is not None
+            or prior.claim._group_key() != candidate.claim._group_key()):
         raise ValueError('A correction must identify prior confirmed evidence about the same field and subject')
     old = prior.claim.metadata or SourceMetadata()
     new = candidate.claim.metadata or SourceMetadata()
@@ -181,10 +196,16 @@ class EvidenceLedger(_Frozen):
                 raise ValueError('Evidence identity does not match its recorded content')
             recorded = _time(entry.recorded_at)
             if entry.confirmed_at is None:
-                if entry.supersedes is not None or entry.operator_proof is not None:
+                if (entry.supersedes is not None or entry.operator_proof is not None
+                        or entry.withdrawn_at is not None or entry.historical_uses):
                     raise ValueError('A proposal cannot correct or verify evidence')
             elif _time(entry.confirmed_at) < recorded:
                 raise ValueError('Evidence confirmation predates its proposal')
+            if entry.withdrawn_at is not None and _time(entry.withdrawn_at) < _time(entry.confirmed_at):
+                raise ValueError('Evidence withdrawal predates its confirmation')
+            if entry.withdrawn_revision is not None and (entry.withdrawn_at is None or
+                    entry.source_revision and entry.withdrawn_revision <= entry.source_revision):
+                raise ValueError('Evidence withdrawal must advance its conversation revision')
             if entry.supersedes is not None:
                 if entry.supersedes in corrected or entry.supersedes not in seen:
                     raise ValueError('Correction must refer to earlier, active evidence')
@@ -194,14 +215,14 @@ class EvidenceLedger(_Frozen):
                     if entry.claim.role not in _HARD_ROLES | {'revision'} or entry.claim.kind != 'fact':
                         raise ValueError('A hard constraint requires an explicit hard constraint revision')
                     # A bare revised number cannot silently turn a strict limit inclusive.
-                    old_operator = comparison(prior.claim.source)
+                    old_operator = (prior.claim.operator or comparison(prior.claim.source))
                     if entry.claim.role == 'revision' and (
                         prior.claim.role == 'strict_constraint' or old_operator in {'<', '>'}
                     ):
                         direction = old_operator[0] if old_operator in {'<', '>', '<=', '>='} else (
                             '>' if entry.claim.field.endswith('_min') else '<'
                         )
-                        if comparison(entry.claim.source) not in {direction, direction + '='}:
+                        if (entry.claim.operator or comparison(entry.claim.source)) not in {direction, direction + '='}:
                             raise ValueError('Revising a strict hard constraint requires an explicit comparison')
                     hard_constraints.add(entry.claim_id)
                 if _time(entry.confirmed_at) < _time(prior.confirmed_at):
@@ -214,10 +235,30 @@ class EvidenceLedger(_Frozen):
             ):
                 raise ValueError('Verification receipt does not match the sourced claim')
             seen[entry.claim_id] = entry
+        for entry in self.entries:
+            if not entry.historical_uses:
+                continue
+            history = entry.claim.metadata.history if entry.claim.metadata else None
+            previous_revision = entry.source_revision or 0
+            if history is None or history.thresholds is None or not previous_revision:
+                raise ValueError('A historical use must bind the original conditional evidence')
+            for use in entry.historical_uses:
+                if use.revision <= previous_revision:
+                    raise ValueError('Historical evidence use must advance the conversation revision')
+                previous_revision = use.revision
+                for key, dependency_id in zip(history.keys, use.dependency_ids, strict=True):
+                    dependency = seen.get(dependency_id)
+                    source = dependency.claim.metadata.history if dependency and dependency.claim.metadata else None
+                    if (source is None or source.keys != (key,) or dependency.confirmed_at is None
+                            or not dependency.source_revision or dependency.source_revision >= use.revision
+                            or (source.session_instance, source.authority_generation, source.grant_sha256) !=
+                            (history.session_instance, history.authority_generation, history.grant_sha256)):
+                        raise ValueError('Historical evidence use requires its exact confirmed quantity identities')
         return self
 
     def trace(self, *, verifier: ProofVerifier | None = None):
         superseded = {entry.supersedes for entry in self.entries if entry.supersedes is not None}
+        inactive = superseded | {entry.claim_id for entry in self.entries if entry.withdrawn_at is not None}
         by_field = {}
         entries = []
         for entry in self.entries:
@@ -226,6 +267,8 @@ class EvidenceLedger(_Frozen):
             verified = _proof_trusted(proof, verifier)
             if entry.claim_id in superseded:
                 status = 'SUPERSEDED'
+            elif entry.withdrawn_at is not None:
+                status = 'WITHDRAWN'
             elif entry.confirmed_at is None:
                 status = 'PROVISIONAL'
             elif verified:
@@ -237,12 +280,12 @@ class EvidenceLedger(_Frozen):
                 trace['operator_verification'] = proof.model_dump(mode='json', include={'issuer', 'verified_at', 'content_sha256'})
             entries.append({**trace, 'status': status})
         return {'entries': entries, 'groups': [
-            _group(field, subject, rows, superseded) for (field, subject, _), rows in by_field.items()
+            _group(field, subject, rows, inactive) for (field, subject, _), rows in by_field.items()
         ]}
 
 
-def _group(field, subject, entries, superseded):
-    active = [entry for entry in entries if entry.claim_id not in superseded and entry.confirmed_at is not None]
+def _group(field, subject, entries, inactive):
+    active = [entry for entry in entries if entry.claim_id not in inactive and entry.confirmed_at is not None]
     proposed = [entry.claim_id for entry in entries if entry.confirmed_at is None]
     supported = [entry.claim for entry in active if entry.claim._supported()]
     value = unit = None
@@ -263,13 +306,14 @@ def _group(field, subject, entries, superseded):
     }
 
 
-def draft_claims(ledger: EvidenceLedger, claims: Iterable[ClaimInput | dict], *, origin: ClaimOrigin = 'USER', dismissed: Iterable[str] = ()):
+def draft_claims(ledger: EvidenceLedger, claims: Iterable[ClaimInput | dict], *, origin: ClaimOrigin = 'USER',
+                 dismissed: Iterable[str] = (), source_revision: int | None = None):
     """Add immutable, deduplicated proposals without changing current evidence."""
     if origin not in ('USER', 'LOCAL_MODEL', 'RULES'):
         raise ValueError('Unknown evidence origin')
     entries = list(ledger.entries)
     superseded = {entry.supersedes for entry in entries if entry.supersedes is not None}
-    inactive = superseded | set(dismissed)
+    inactive = superseded | set(dismissed) | {entry.claim_id for entry in entries if entry.withdrawn_at is not None}
     known = {entry.claim._duplicate_key() for entry in entries if entry.claim_id not in inactive}
     for item in claims:
         claim = ClaimInput.model_validate(item)
@@ -279,7 +323,7 @@ def draft_claims(ledger: EvidenceLedger, claims: Iterable[ClaimInput | dict], *,
         if len(entries) >= MAX_CLAIMS:
             raise ValueError('The decision evidence ledger has reached its claim limit')
         entries.append(EvidenceEntry(claim_id=_claim_id(claim, len(entries) + 1), claim=claim,
-                                     origin=origin, recorded_at=_now()))
+                                     origin=origin, recorded_at=_now(), source_revision=source_revision))
         known.add(key)
     return EvidenceLedger(entries=tuple(entries))
 
@@ -308,16 +352,43 @@ def confirm_claim(ledger: EvidenceLedger, claim_id: str, *, mode='accept', super
         return ledger
     if entry.claim.role == 'revision' and mode == 'accept':
         superseded = {other.supersedes for other in ledger.entries if other.supersedes is not None}
-        if any(other.confirmed_at is not None and other.claim_id not in superseded and other.claim._supported()
+        if any(other.confirmed_at is not None and other.withdrawn_at is None and other.claim_id not in superseded
+               and other.claim._supported()
                and other.claim._key() == entry.claim._key() for other in ledger.entries):
             raise ValueError('A revision of existing evidence requires an explicit correction')
     return _replace_entry(ledger, claim_id, confirmed_at=_now(), supersedes=supersedes)
 
 
+def withdraw_claims(ledger: EvidenceLedger, claim_ids: Iterable[str], *, revision: int | None = None):
+    """Stop using exact confirmed entries while preserving their immutable source and correction trail."""
+    requested = set(claim_ids)
+    superseded = {entry.supersedes for entry in ledger.entries if entry.supersedes is not None}
+    available = {entry.claim_id for entry in ledger.entries
+                 if entry.confirmed_at is not None and entry.withdrawn_at is None and entry.claim_id not in superseded}
+    if not requested or not requested <= available:
+        raise ValueError('只能撤回仍有效的已核对依据。')
+    withdrawn_at = _now()
+    return EvidenceLedger(entries=tuple(
+        entry.model_copy(update={'withdrawn_at': withdrawn_at, 'withdrawn_revision': revision})
+        if entry.claim_id in requested else entry
+        for entry in ledger.entries
+    ))
+
+
+def use_historical_claim(ledger: EvidenceLedger, claim_id: str, *, revision: int, dependency_ids):
+    entry = _find_entry(ledger, claim_id)
+    if (entry.confirmed_at is None or entry.withdrawn_at is not None
+            or any(other.supersedes == claim_id for other in ledger.entries)):
+        raise ValueError('只能继续核对仍有效的历史条件。')
+    use = HistoricalUse(revision=revision, dependency_ids=dependency_ids)
+    return _replace_entry(ledger, claim_id, historical_uses=(*entry.historical_uses, use))
+
+
 def verify_claim(ledger: EvidenceLedger, claim_id: str, proof: OperatorProof, *, verifier: ProofVerifier):
     """Attach only a proof accepted by a server-side trusted verifier."""
     entry = _find_entry(ledger, claim_id)
-    if entry.confirmed_at is None or any(other.supersedes == claim_id for other in ledger.entries):
+    if (entry.confirmed_at is None or entry.withdrawn_at is not None
+            or any(other.supersedes == claim_id for other in ledger.entries)):
         raise ValueError('Only active confirmed evidence can be externally verified')
     if not isinstance(proof, OperatorProof) or not _proof_matches(entry, proof) or not entry.claim._supported():
         raise ValueError('Verification receipt does not match the sourced claim')

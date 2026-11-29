@@ -16,6 +16,7 @@ def main(argv=None):
     from . import decision_cli
     decision_cli.add_parser(sub)
     decision_cli.add_parser(sub, advanced=True)
+    sub.add_parser('decision-v09', help='v0.9 autonomous conversation over JSON lines')
     sub.add_parser('decision-v08', help='instance-bound autonomous conversation over JSON lines')
     sub.add_parser('decision-v07', aliases=['decision-v06'], help='autonomous conversation over JSON lines on stdin')
     sub.add_parser('models')
@@ -60,9 +61,9 @@ def main(argv=None):
     args=parser.parse_args(argv)
     exit_code=0
     try:
-        if args.command in {"decision-v08", "decision-v07", "decision-v06"}:
+        if args.command in {"decision-v09", "decision-v08", "decision-v07", "decision-v06"}:
             from .decision_conversation_cli import talk
-            return talk(args.data, current=args.command == "decision-v08")
+            return talk(args.data, current=args.command == "decision-v08", release=args.command == "decision-v09")
         if args.command in {"decision", "decision-v05"}:
             output = decision_cli.run(args)
         elif args.command == "research":

@@ -315,7 +315,9 @@ export function resolveClaim(state, intake, id, action, correction) {
       value = typeof correction === 'string' ? stripText(correction) : '';
       if (!value || [...value].length > 400) throw new Error('请填写明确的更正内容。');
     }
-    updated = { ...structuredClone(state), confirmed: false };
+    // Native JavaScriptCore has no structured clone API. Decision state is a JSON contract.
+    const copy = typeof structuredClone === 'function' ? structuredClone(state) : JSON.parse(JSON.stringify(state));
+    updated = { ...copy, confirmed: false };
     const prefix = action === 'correct' ? `用户确认更正：${value}；原文：` : '用户确认原文：';
     const source = [...(prefix + proposal.source)].slice(0, 400).join('');
     adopt(updated, proposal, value, source);

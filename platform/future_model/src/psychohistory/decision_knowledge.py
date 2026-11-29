@@ -315,10 +315,10 @@ def local_knowledge():
     return KnowledgeIndex(Path(__file__).resolve().parents[4])
 
 
-def discover_knowledge(goal, *, index=None, limit=5):
+def discover_knowledge(goal, *, index=None, limit=5, semantic=None):
     from .decision_knowledge_planning import discover
 
-    return discover(goal, index if index is not None else local_knowledge(), limit=limit)
+    return discover(goal, index if index is not None else local_knowledge(), limit=limit, semantic=semantic)
 
 
 def main():

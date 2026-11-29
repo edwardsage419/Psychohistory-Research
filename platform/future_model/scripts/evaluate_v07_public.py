@@ -1,7 +1,7 @@
 """Replay fixed public B11 examples through the authenticated conversation API."""
 import argparse
 import asyncio
-from contextlib import suppress
+from contextlib import asynccontextmanager, suppress
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 import hashlib
@@ -11,12 +11,16 @@ import platform
 from pathlib import Path
 import re
 import resource
+from statistics import median
+import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[3]
 HUB = ROOT / "research/decision_hub"
 V08_PREFIX = "/api/v8/decisions"
+V09_PREFIX = "/api/v9/decisions"
+INSTANCE_PREFIXES = {V08_PREFIX, V09_PREFIX}
 CORPORA = (
     ("2026-11-24-language-evidence-corpus/language_corpus.json",
      "be1cddcc80e78e3df9a35775279c4b4f7f3ae1bb"),
@@ -47,6 +51,11 @@ def load_corpus(path, blob):
     if hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() != blob:
         raise ValueError(f"Public input identity changed: {path}")
     return json.loads(data)["cases"]
+
+
+def source_hashes(directory):
+    paths = sorted((*directory.glob("decision*.py"), directory / "api.py", directory / "cli.py"))
+    return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
 
 
 def amount(value):
@@ -212,7 +221,7 @@ class Replay:
     async def request(self, op, body):
         start = perf_counter()
         self.calls[op] += 1
-        if self.prefix == V08_PREFIX and op != "start":
+        if self.prefix in INSTANCE_PREFIXES and op != "start":
             identity, revision = self.session_handles[body["session_id"]]
             body = {**body, "session_instance": identity}
             if op == "end":
@@ -223,7 +232,7 @@ class Replay:
         if response.status_code != 200:
             raise RuntimeError(f"{op} HTTP {response.status_code}: {response.text}")
         payload = response.json()
-        if self.prefix == V08_PREFIX:
+        if self.prefix in INSTANCE_PREFIXES:
             if op == "end":
                 del self.session_handles[body["session_id"]]
             elif "session_instance" in payload:
@@ -258,7 +267,7 @@ async def evaluate_case(api, episode):
         comparison = []
         for gold in gold_claims(turn):
             row = coverage_row(gold, text, fresh_claims, obligations, unknowns, quantities)
-            if api.prefix == V08_PREFIX:
+            if api.prefix in INSTANCE_PREFIXES:
                 row["source_candidates"] = candidate_coverage(gold, text, semantic)
             comparison.append(row)
         analysis = view.get("analysis") or {}
@@ -504,35 +513,40 @@ async def periodic_wake():
         await asyncio.sleep(0.001)
 
 
-async def run_api(prefix, corpora):
+@asynccontextmanager
+async def replay_api(prefix, repository):
     from httpx import ASGITransport, AsyncClient
     from psychohistory.api import create_app
 
     token = "private-public-development-replay"
     with TemporaryDirectory(prefix="psychohistory-v07-public-") as temp:
-        app = create_app(Path(temp), ROOT, token=token)
+        app = create_app(Path(temp), repository, token=token)
         # The decision routes do not depend on the separate research experiment worker.
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost",
                                headers={"Authorization": f"Bearer {token}"}) as client:
             wake = asyncio.create_task(periodic_wake())
             try:
-                api = Replay(client, prefix)
-                rows = [
-                    row for corpus in corpora for episode in corpus
-                    for row in await evaluate_case(api, episode)
-                ]
-                samples = list(api.samples)
-                pressure = [await evaluate_pressure(api, trial) for trial in TRIALS]
-                knowledge = None
-                if any(row["knowledge_status"] for row in rows):
-                    response = await client.get(f"{prefix}/knowledge/report")
-                    response.raise_for_status()
-                    knowledge = {key: response.json()[key] for key in ("status", "counts", "authority")}
+                yield Replay(client, prefix)
             finally:
                 wake.cancel()
                 with suppress(asyncio.CancelledError):
                     await wake
-    return rows, samples, pressure, api.calls, knowledge
+
+
+async def run_api(prefix, corpora, repository=ROOT):
+    async with replay_api(prefix, repository) as api:
+        rows = [
+            row for corpus in corpora for episode in corpus
+            for row in await evaluate_case(api, episode)
+        ]
+        samples = list(api.samples)
+        pressure = [await evaluate_pressure(api, trial) for trial in TRIALS]
+        knowledge = None
+        if any(row["knowledge_status"] for row in rows):
+            response = await api.client.get(f"{prefix}/knowledge/report")
+            response.raise_for_status()
+            knowledge = {key: response.json()[key] for key in ("status", "counts", "authority")}
+        return rows, samples, pressure, api.calls, knowledge
 
 
 def main():
@@ -540,44 +554,57 @@ def main():
     parser.add_argument("--prefix", default="/api/v7/decisions")
     parser.add_argument("--label", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--checkout", type=Path,
+                        help="Use source from this Git checkout with the same fixed corpora.")
     parser.add_argument("--summary-only", action="store_true",
                         help="Omit individual replay turns and confirmation probes from the output.")
     options = parser.parse_args()
     os.environ["PSYCHOHISTORY_LOCAL_AI"] = "0"
+    checkout = options.checkout.resolve() if options.checkout else ROOT
+    source = str(checkout / "platform/future_model/src")
+    if options.checkout:
+        sys.path.insert(0, source)
+    else:
+        sys.path.append(source)
     import psychohistory
+
+    package = Path(psychohistory.__file__).parent
+    fingerprints = source_hashes(package)
     from psychohistory.decision_language import interpret
 
     corpora = [load_corpus(path, blob) for path, blob in CORPORA]
-    rows, samples, pressure, calls, knowledge = asyncio.run(run_api(options.prefix, corpora))
+    rows, samples, pressure, calls, knowledge = asyncio.run(run_api(options.prefix, corpora, checkout))
     summary = stats(rows)
     if (summary["episodes"], summary["turns"], summary["annotations"], summary["numeric_obligations"]) != (
         32, 64, 167, 28
     ):
         raise ValueError("Frozen public development denominators changed")
-    latencies = sorted(samples)
+    usage = resource.getrusage(resource.RUSAGE_SELF)
+    if fingerprints != source_hashes(package):
+        raise ValueError("Decision source changed during public replay")
     result = {
         "corpora": dict(CORPORA), "arm": options.label, "api": options.prefix,
         "sample_type": "PUBLIC_SYNTHETIC_DEVELOPMENT_ONLY",
         "environment": {
             "python": platform.python_version(), "system": platform.system(),
             "machine": platform.machine(), "http_transport": "IN_PROCESS_ASGI",
-            "loaded_source_sha256": {
-                path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                for path in sorted(Path(psychohistory.__file__).parent.glob("decision*.py"))
-            },
+            "loaded_source_sha256": fingerprints,
         },
         "summary": summary, "legacy_cold_action_proxy": count_exact_old_action_proxy(interpret, corpora[1]),
         "resource_measurements": {
-            "raw_request_median_ms": round((latencies[31] + latencies[32]) / 2, 3),
-            "raw_request_max_ms": round(latencies[-1], 3),
-            "max_process_rss_linux_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "raw_request_median_ms": round(median(samples), 3),
+            "raw_request_max_ms": round(max(samples), 3),
+            "raw_request_samples_ms": [round(sample, 3) for sample in samples],
+            "max_process_rss_linux_kib": usage.ru_maxrss if sys.platform.startswith("linux") else None,
+            "process_user_cpu_ms": round(usage.ru_utime * 1000, 3),
+            "process_system_cpu_ms": round(usage.ru_stime * 1000, 3),
         },
         "confirmation_pressure": pressure,
         "confirmation_outcomes": dict(sorted(Counter(outcome for trial in pressure
                                                       for outcome in trial["outcomes"].values()).items())),
         "production_index": knowledge, "api_requests": dict(calls), "turns": rows,
     }
-    if options.prefix == V08_PREFIX:
+    if options.prefix in INSTANCE_PREFIXES:
         result["source_candidate_anchors"] = source_candidate_stats(rows)
     if options.summary_only:
         del result["turns"]
@@ -585,7 +612,7 @@ def main():
     options.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(json.dumps(result["confirmation_outcomes"], ensure_ascii=False))
-    if options.prefix == V08_PREFIX:
+    if options.prefix in INSTANCE_PREFIXES:
         print(json.dumps(result["source_candidate_anchors"], ensure_ascii=False))
 
 

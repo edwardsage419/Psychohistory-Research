@@ -1,4 +1,4 @@
-export type ConversationApiVersion = 'v7' | 'v8';
+export type ConversationApiVersion = 'v7' | 'v8' | 'v9';
 export type SessionRevision = { session_id: string; revision: number; session_instance?: string };
 export type PendingConversation = { cancel_nonce: string };
 export type ConversationHandle = PendingConversation | SessionRevision;
@@ -37,11 +37,11 @@ export function mutationIdentity({ session_id, revision, session_instance }: Ses
 
 export function closingRequest(handle: ConversationHandle, version: ConversationApiVersion, discard = false) {
   if ('cancel_nonce' in handle) {
-    return version === 'v8'
+    return version !== 'v7'
       ? { operation: 'cancel-start', body: { cancel_nonce: handle.cancel_nonce } }
       : { operation: 'end', body: { session_id: handle.cancel_nonce } };
   }
-  return version === 'v8'
+  return version !== 'v7'
     ? { operation: discard ? 'discard' : 'end', body: mutationIdentity(handle, version) }
     : { operation: 'end', body: { session_id: handle.session_id } };
 }
@@ -49,7 +49,7 @@ export function closingRequest(handle: ConversationHandle, version: Conversation
 export function acceptConversationView(next: VerifiedView, current: SessionRevision | null, nonce: string | null, version: ConversationApiVersion) {
   if (!next.session_id || next.revision !== (current?.revision ?? 0) + 1
       || next.result.session_id !== next.session_id || next.result.revision !== next.revision
-      || next.result.protocol !== (version === 'v8' ? '0.8.0' : '0.7.0')) return false;
+      || next.result.protocol !== (version !== 'v7' ? '0.8.0' : '0.7.0')) return false;
   if (current && next.session_id !== current.session_id) return false;
   if (version === 'v7') return true;
   const generation = next.result.authority_generation;

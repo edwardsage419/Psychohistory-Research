@@ -10,6 +10,8 @@ export type Claim = {
   value: string;
   unit: string;
   source: string;
+  operator?: '<' | '<=' | '>' | '>=';
+  confirmed_at?: string | null;
   status: string;
   prior_ids: string[];
   supersedes: string | null;
@@ -24,11 +26,19 @@ export type ConversationSummary = {
   warning: string | null;
   focus: string | null;
 };
+export type HistoricalRule = {
+  claim_id: string;
+  status: string;
+  applicability: string;
+  keys: { option_id: string; period: string; metric: 'budget'; unit: 'CNY' }[];
+  thresholds: [string, string];
+};
 export type ConversationView = SessionRevision & {
   cancel_nonce?: string;
   dialogue: { role: 'user' | 'assistant'; text: string }[];
   summary: ConversationSummary;
   claims: Claim[];
+  historical_rules?: HistoricalRule[];
   options: ConversationOption[];
   analysis: Analysis | null;
   partial_analysis?: PartialAnalysis | null;

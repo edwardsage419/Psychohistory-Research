@@ -7,9 +7,10 @@ from decimal import Decimal
 from hashlib import sha256
 
 from .decision_semantics import (
-    BOUND_FIELDS, CLARIFICATIONS, CNY, MONTH, NIGHT, NON_CNY, NON_MONTHLY, PARKING,
-    RENT, REPORTED, REPORTING_CUES, SEMANTIC_VERSION, blocking_obligations, comparison,
-    external_attribution, is_joint, monetary_scope, occurrence, scope_reference, source_anchor,
+    BOUND_FIELDS, CLARIFICATIONS, CNY, COMPARATORS, MONTH, NIGHT, NON_CNY, NON_MONTHLY,
+    NUMERIC_BOUND_FIELDS, PARKING, RENT, REPORTED, REPORTING_CUES, SEMANTIC_VERSION,
+    blocking_obligations, bound_operator, comparison, comparison_modality, external_attribution,
+    income_basis, is_joint, monetary_scope, occurrence, scope_reference, source_anchor,
 )
 
 
@@ -64,8 +65,9 @@ _LOWER = r"至少|最少|最低|不低于|不能低于|不得低于|不小于|�
 _HEDGE = r"可能|大概|大约|估计|大致|大抵|左右|上下|也许|听说|好像|不知道|不确定|未核实|尚未确认|未必|未定|暂不清楚|我猜|看起来|是否"
 _PREVIOUS = r"原来|之前|过去|原先|以前|此前|曾经|本来"
 _REVISION = r"改为|改成|换成|改到|提高到|提升到|上调到|降到|下调到|调整为|调整到|放宽到|收紧到|更正为|修正为|更新为"
-_CONDITION = r"(?:^|[，,]|若是|只要|先看)(?:\s*我?\s*)?(?:如果|如果说|假如|假设|除非|若|只要|一旦|万一|要是|只有|前提是)"
-_CONDITION_PREFIX = r"^(?:如果说|如果|假如|假设|除非|若是|若|只要|一旦|万一|要是|只有|前提是|否则|那么|但是|但)"
+_SHORT_GUARD = r"如(?=有|无|能|获|未|没|需|遇|要|经)"
+_CONDITION = rf"(?:^|[，,]|若是|只要|先看)(?:\s*我?\s*)?(?:如果|如果说|假如|假设|除非|若|只要|一旦|万一|要是|只有|前提是|{_SHORT_GUARD})"
+_CONDITION_PREFIX = rf"^(?:如果说|如果|假如|假设|除非|若是|若|只要|一旦|万一|要是|只有|前提是|{_SHORT_GUARD}|否则|那么|则|但是|但)"
 _CORRECTION = r"^(?:我)?(?:不是说|不是|并非)(?=.{0,60}(?:预算|上限|最多|至少|下限|每周|底线))"
 _REPLACEMENT = r"^(?:而是|实际是|应当是|应该是|准确来说是|是)"
 _WEEK = r"每\s*(?:个\s*)?(?:周|星期|礼拜)|一\s*(?:周|星期|礼拜)|周\s*(?:内|均)|[/／]\s*(?:周|星期|礼拜)"
@@ -134,6 +136,21 @@ _NARRATIVE_FIELDS = {"goal", "preference", "deadline"}
 _MEASUREMENT_FIELDS = {"onsite", "hours", "cost", "income", "move_required"}
 _CHINESE_DIGITS = str.maketrans("零〇一二两俩三四五六七八九壹贰叁肆伍陆柒捌玖", "0012223456789123456789")
 _FINANCIAL_UNITS = str.maketrans("拾佰仟萬億", "十百千万亿")
+_READING_COLLOQUIAL = re.compile(
+    rf"^[{_DECIMAL_DIGITS}{_DIGIT_CHARS}十百千万亿拾佰仟萬億]*[百千万亿佰仟萬億][1-9１-９{_DIGIT_CHARS[2:]}]$"
+)
+_MALFORMED_QUANTITY = re.compile(
+    rf"[{_DECIMAL_DIGITS}][eEｅＥ][+＋−-]?[{_DECIMAL_DIGITS}]"
+    rf"|[{_DECIMAL_DIGITS}][,，](?![{_DECIMAL_DIGITS}]{{3}}(?![{_DECIMAL_DIGITS}]))[{_DECIMAL_DIGITS}]"
+    rf"|[{_DECIMAL_DIGITS}](?:[.．][{_DECIMAL_DIGITS}]+){{2,}}"
+    rf"|[{_DECIMAL_DIGITS}](?:[kKｋＫwWｗＷ][{_DECIMAL_DIGITS}]|[ \t]+[{_DECIMAL_DIGITS}])"
+)
+_FIXED_HORIZON = re.compile(
+    rf"(?:本|这|上|下)(?:个)?(?:周|星期|礼拜|月|季度|年)|今(?:天|年)|明(?:天|年)|后天|昨天|去年|"
+    rf"(?:未来|接下来|过去|往后)\s*{_COUNT}\s*(?:天|周|个?月|季度|年)|"
+    rf"(?:[{_DECIMAL_DIGITS}]{{2,4}}年\s*)?{_COUNT}月\s*{_COUNT}[日号]"
+)
+_MAX_QUANTITY = Decimal("100000000000")
 
 
 def _numeric_integer(token: str) -> int:
@@ -183,7 +200,8 @@ def _number(token: str) -> str | None:
     try:
         match = re.fullmatch(r"(\d+(?:\.\d+)?)([十百千万亿]?)", normalized)
         if match:
-            value = Decimal(match[1]) * {"": 1, "十": 10, "百": 100, "千": 1000, "万": 10_000, "亿": 100_000_000}[match[2]]
+            exponent = {"": 0, "十": 1, "百": 2, "千": 3, "万": 4, "亿": 8}[match[2]]
+            value = Decimal(f"{match[1]}e{exponent}")
         else:
             value = Decimal(_numeric_integer(normalized))
     except (ArithmeticError, ValueError):
@@ -192,6 +210,30 @@ def _number(token: str) -> str | None:
         return None
     result = format(value, "f")
     return result.rstrip("0").rstrip(".") if "." in result else result
+
+
+def _qualified_number(token: str) -> str | None:
+    value = _number(token)
+    if value is None or _READING_COLLOQUIAL.fullmatch(token):
+        return None
+    return value if is_projectable_quantity(Decimal(value)) else None
+
+
+def is_projectable_quantity(number: Decimal) -> bool:
+    if not number.is_finite() or not 0 <= number <= _MAX_QUANTITY:
+        return False
+    _, digits, exponent = number.as_tuple()
+    return exponent >= -8 and len(digits) <= 18
+
+
+def quantity_scope_issue(text: str, *, one_time=False) -> str | None:
+    if _FIXED_HORIZON.search(text) or (one_time and re.search(rf"{MONTH}|{NON_MONTHLY}|{_WEEK}", text)):
+        return "VERIFY_PERIOD"
+    if (_MALFORMED_QUANTITY.search(text) or _RANGE.search(text)
+            or re.search(rf"[-−﹣－负]\s*{_COUNT}|{_COUNT}\s*[%％]|百分之", text)
+            or any(_qualified_number(match[0]) is None for match in re.finditer(_COUNT, text))):
+        return "VERIFY_NUMBER"
+    return None
 
 
 def _parts(text: str, delimiters: str):
@@ -211,9 +253,8 @@ def _parts(text: str, delimiters: str):
             _SELF_RESET.match(text[pos + 1:].lstrip())
         ):
             end = pos + 1
-        elif char not in delimiters or char in ",，" and pos and text[pos - 1].isdigit() and re.match(
-            r"[0-9０-９]{3}(?![0-9０-９])", text[pos + 1:pos + 5],
-        ):
+        elif (char not in delimiters or char in ",，" and 0 < pos < len(text) - 1
+              and text[pos - 1].isdecimal() and text[pos + 1].isdecimal()):
             continue
         else:
             end = pos
@@ -342,8 +383,12 @@ def _subject(clause: str, aliases: dict[str, str]) -> tuple[str, str]:
     return (aliases.get(match["label"], match["label"]), clause[match.end():].lstrip()) if match else ("", clause)
 
 
-def _claim(kind: str, field: str, subject: str, value: str, unit: str, source: str) -> dict[str, str]:
-    return {"kind": kind, "field": field, "subject": subject, "value": value, "unit": unit, "source": source}
+def _claim(kind: str, field: str, subject: str, value: str, unit: str, source: str,
+           operator=None) -> dict[str, str]:
+    item = {"kind": kind, "field": field, "subject": subject, "value": value, "unit": unit, "source": source}
+    if operator is not None:
+        item["operator"] = operator
+    return item
 
 
 def _qualify(clause: str, base_kind: str, context: str, strict: bool = False) -> str:
@@ -364,7 +409,7 @@ def _historical(clause: str) -> bool:
 def _numeric_claims(
     clause: str, subject: str, source: str, context: str, focus: str,
 ) -> list[dict[str, str]]:
-    if _RANGE.search(clause) or re.search(rf"[-−﹣－负]\s*{_COUNT}|{_COUNT}\s*[%％]|百分之", clause):
+    if quantity_scope_issue(clause) or comparison_modality(clause) == "PREFERENCE":
         return []
 
     unit_matches = []
@@ -376,7 +421,7 @@ def _numeric_claims(
     if re.search(_HOUR, clause) and (weekly or focus in {"hours", "hours_max"}):
         unit_matches.append(("hours", "hours_max", "hours/week", _HOUR, _HOUR))
     currency_allowed = not re.search(NON_CNY, clause, flags=re.IGNORECASE) and not re.search(NON_MONTHLY, clause)
-    if currency_allowed and re.search(_INCOME, clause):
+    if currency_allowed and re.search(_INCOME, clause) and income_basis(clause) is not None:
         unit_matches.append(("income", "income_min", "yuan/month", r"(?:元|块钱?)?", _INCOME))
     if currency_allowed and re.search(_COST, clause):
         unit = "yuan/month" if re.search(_CNY_PERIOD, clause) else "yuan"
@@ -408,12 +453,12 @@ def _numeric_claims(
         matches = list(re.finditer(rf"(?P<count>{_COUNT})\s*(?:{suffix})", segment))
         if len(matches) != 1:
             continue
-        value = _number(matches[0]["count"])
+        value = _qualified_number(matches[0]["count"])
         if value is None:
             continue
         if base == "onsite" and Decimal(value) > 7:
             continue
-        operator = comparison(clause)
+        operator = comparison(re.sub(_CORRECTION, "", clause, count=1) if context == "previous" else clause)
         if operator == "UNKNOWN":
             continue
         strict = operator in {"<", ">"}
@@ -426,6 +471,8 @@ def _numeric_claims(
         revision_limit = context == "revision" and focus == hard and focus not in _MEASUREMENT_FIELDS
         known_limit = bool(operator or budget or condition_limit or revision_limit)
         field = hard if known_limit and not subject else base
+        if field == hard and base == "cost" and unit != "yuan":
+            continue
         if known_limit and subject:
             # The observed cap on a particular option is not a point measurement.
             if context != "conditional":
@@ -442,7 +489,11 @@ def _numeric_claims(
             continue
         if field == base and not subject and focus != base:
             continue
-        result.append(_claim(kind, field, subject if field == base else "", value, unit, source))
+        # A bare revision must retain the old strictness check at confirmation.
+        typed = (operator or bound_operator(field, kind, clause)) if field == hard else None
+        if context == "revision" and operator is None:
+            typed = None
+        result.append(_claim(kind, field, subject if field == base else "", value, unit, source, typed))
     return result
 
 
@@ -513,27 +564,30 @@ def _focus_answer(source: str, focus: str, subject: str) -> dict[str, str] | Non
             suffix = rf"(?:{_DAY})?(?:\s*[/／]\s*周)?"
         if focus.startswith("hours"):
             suffix = rf"(?:{_HOUR})?(?:\s*[/／]\s*周)?"
-        cue = rf"(?P<cue>{_UPPER}|{_LOWER}|{_UPPER_STRICT}|{_LOWER_STRICT})"
+        cue = rf"(?:{COMPARATORS.pattern}|底线)"
         match = re.fullmatch(
             rf"(?:{_WEEK})?\s*(?:{cue}\s*)?[¥￥]?(?P<count>{_COUNT})\s*{suffix}\s*(?P<hedge>左右|上下)?",
             clause,
         )
-        if not match or (value := _number(match["count"])) is None:
+        if not match or quantity_scope_issue(clause, one_time=focus.startswith("cost")):
+            return None
+        if (value := _qualified_number(match["count"])) is None:
             return None
         if focus.startswith("onsite") and Decimal(value) > 7:
             return None
-        if match["cue"] and (
-            (focus.endswith("_max") and re.fullmatch(rf"{_LOWER}|{_LOWER_STRICT}", match["cue"]))
-            or (focus.endswith("_min") and re.fullmatch(rf"{_UPPER}|{_UPPER_STRICT}", match["cue"]))
-        ):
+        operator = comparison(clause)
+        if operator and not match["hedge"] and (operator == "UNKNOWN" or (
+            focus in NUMERIC_BOUND_FIELDS and not bound_operator(focus, "constraint", clause, operator)
+        )):
             return None
         kind = "measurement" if focus in _MEASUREMENT_FIELDS else "constraint"
-        if match["cue"] and kind == "measurement" or match["hedge"]:
+        if operator and kind == "measurement" or match["hedge"]:
             kind = "estimate"
-        elif match["cue"] and re.fullmatch(rf"{_UPPER_STRICT}|{_LOWER_STRICT}", match["cue"]):
+        elif operator in {"<", ">"}:
             kind = "strict_constraint"
         unit = "yuan/month" if _UNITS[focus] == "yuan" and re.search(r"[/／]\s*月", clause) else _UNITS[focus]
-        return _claim(kind, focus, subject, value, unit, source)
+        typed = (operator or bound_operator(focus, kind, clause)) if focus in NUMERIC_BOUND_FIELDS and kind != "estimate" else None
+        return _claim(kind, focus, subject, value, unit, source, typed)
     if focus == "deadline" and (re.fullmatch(_DEADLINE, clause) or _OPEN_DEADLINE.fullmatch(clause)):
         return _claim("deadline", "deadline", "", clause, "", source)
     if focus in {"goal", "preference"} and not re.search(rf"{_HEDGE}|如果|除非|权重|概率", clause):
@@ -570,7 +624,10 @@ _SIMPLE_RELOCATION_EXCEPTION = re.compile(
 )
 _HARD_SIGNAL = re.compile(r"上限|下限|底线|不可以|不能|不得|务必|严禁|必须|零容忍|一律不要|不接受|硬约束|绝不|只(?:考虑|接受)")
 _BOUND_SIGNAL = re.compile(rf"(?:{_UPPER}|{_LOWER}|{_UPPER_STRICT}|{_LOWER_STRICT})")
-_OPTION_REFERENCE = re.compile(r"这(?:个|项|份|家)(?:方案|岗位|公司|项目|选项)?|那(?:个|项|份|家)|另外(?:的|一个)?|另一个|后者|前者|它(?:的|每|不)|其他方案|别的岗位")
+_OPTION_REFERENCE = re.compile(
+    r"这(?:个|项|份|家)(?:方案|岗位|公司|项目|选项)?|那(?:个|项|份|家)|另外(?:的|一个)?|另一个|"
+    r"后者|前者|它|(?=其(?:的|每|不|预算|月薪|工时|到岗))其|第[一二三四五六七八九0-9](?:个|项|份)|其他方案|别的岗位"
+)
 _PHRASE_NEGATED = re.compile(r"不是(?:说)?|并非|不一定|未必|没说|从没说|从未说")
 _NEGATION_SIGNAL = re.compile(r"未|没|无|不能|不得|不可以|不允许|不接受|拒绝|不[低小少高大多]于|不超过")
 _RETRACTION = re.compile(
@@ -585,7 +642,6 @@ _MISSING_EVIDENCE = re.compile(
 _CONDITIONAL_REFUSAL = re.compile(r"(?:我(?:就|也)?|(?:那|那么|则|就)我?)(?:不(?:去|选|签|做|干|买|租|上|报名|参加|接受|考虑|换)|拒绝)")
 _UNSUPPORTED_LOGIC = re.compile(r"或者|要么|二者择一|至少一项|两者之一|但(?:我(?:只|还|又)|是)|除非|否则")
 _DURATION_BOUNDARY = re.compile(rf"{_COUNT}\s*(?:天|周|个月|月|小时)\s*内")
-_READING_COLLOQUIAL = re.compile(rf"^[{_DIGIT_CHARS}十百千万亿拾佰仟萬億]+[百千万亿佰仟萬億][{_DIGIT_CHARS[2:]}]$")
 _LEXICAL_DATE = re.compile(
     rf"\d{{4}}[-‐‑−]\d{{1,2}}[-‐‑−]\d{{1,2}}(?:前|以后|之后)?|{_DEADLINE.pattern}"
 )
@@ -601,14 +657,19 @@ _PERIODS = re.compile(
     r"|(?P<day>每天|每日|按日|[/／]\s*[天日])"
     r"|(?P<event>每次|单次|按次|[/／]\s*次)",
 )
-_GUARD_OPENERS = ("前提是", "如果说", "如果", "假如", "假设", "除非", "若是", "只要", "一旦", "万一", "要是", "只有", "若")
+_GUARD_OPENERS = re.compile(rf"前提是|如果说|如果|假如|假设|除非|若是|只要|一旦|万一|要是|只有|若|{_SHORT_GUARD}")
 _GUARD_CONTINUATIONS = ("并且", "而且", "同时", "或者", "且", "或", "并")
 _BRANCH_MARKER = re.compile(r"(?<![本刚曾已现早也])(?:那么|我(?:就|才|则)|就(?=不|只|得|可|必|要|能|取消)|则|才(?=会|能|可|肯))")
 _SCOPE_ONLY = re.compile(r"仅(?:适用|用于)(?:于)?(?P<scope>.+)$")
+_SUFFIX_GUARD = re.compile(r"(?:前提是.+|(?:仅|只)在.+(?:时|情况下)(?:才|有效|适用|生效)*|以.+为前提|仅(?:适用|用于).+)$")
 _EDIT_MARKER = re.compile(
     rf"(?P<replace>{_REVISION}|更正|修正|刚核实|实际是)|"
     r"(?P<retract>撤回|撤掉|取消|作废|不再适用|不作为强制条件)"
 )
+
+
+def _condition_link(guard, target, polarity="when_true"):
+    return {"kind": "condition", "guard": guard, "target": target, "polarity": polarity, "authority": "NONE"}
 
 
 def _condition_relations(sentence, start, clauses, raw_sha256):
@@ -623,18 +684,25 @@ def _condition_relations(sentence, start, clauses, raw_sha256):
         target_pos = pos
         prefix_length = next((i for i, char in enumerate(clause) if char.isalnum()), len(clause))
         search = clause[prefix_length:]
-        opening = next(
-            (candidate for candidate in _GUARD_OPENERS if search.startswith(candidate)), None,
-        )
+        opening = _GUARD_OPENERS.match(search)
         if not opening:
             prefix = re.match(r"^(?:但(?:是)?|不过|而)\s*", search)
             if prefix:
                 search = search[prefix.end():]
-                opening = next((candidate for candidate in _GUARD_OPENERS if search.startswith(candidate)), None)
+                opening = _GUARD_OPENERS.match(search)
+        if not guard and (suffix := _SUFFIX_GUARD.search(clause.rstrip("）)"))):
+            prior_clause, prior_pos = clauses[index - 1] if index else ("", pos)
+            if suffix.start():
+                prior_clause, prior_pos = clause[:suffix.start()].rstrip(" （("), pos
+            if prior_clause and (comparison(prior_clause) or _HARD_SIGNAL.search(prior_clause)):
+                link = _condition_link(source_anchor(suffix[0], start + pos + suffix.start(), raw_sha256),
+                                       source_anchor(prior_clause, start + prior_pos, raw_sha256))
+                relations.append((index if suffix.start() else index - 1, link))
+                continue
         if opening:
             guard_start = pos + len(clause) - len(search)
-            boundary = _BRANCH_MARKER.search(search, len(opening))
-            primary_polarity = "when_false" if opening == "除非" else "when_true"
+            boundary = _BRANCH_MARKER.search(search, opening.end())
+            primary_polarity = "when_false" if opening[0] == "除非" else "when_true"
             polarity = primary_polarity
             branch_seen = False
             if boundary:
@@ -657,11 +725,9 @@ def _condition_relations(sentence, start, clauses, raw_sha256):
             guard = source_anchor(scoped["scope"], start + pos + scoped.start("scope"), raw_sha256)
             primary_polarity = polarity = "when_true"
         if guard and target:
-            relations.append((index, {
-                "kind": "condition", "guard": guard,
-                "target": source_anchor(target, start + target_pos, raw_sha256),
-                "polarity": polarity, "authority": "NONE",
-            }))
+            relations.append((index, _condition_link(
+                guard, source_anchor(target, start + target_pos, raw_sha256), polarity,
+            )))
             branch_seen = True
     return relations
 
@@ -684,7 +750,7 @@ def _verified_amount(clause):
         rf"(?:{CNY})\s*{_COUNT}|{_COUNT}\s*(?:{CNY})", clause, re.IGNORECASE
     ):
         return None
-    return _number(matches[0][0])
+    return _qualified_number(matches[0][0])
 
 
 def _joint_claim(clause, subject, source, context):
@@ -702,7 +768,7 @@ def _joint_claim(clause, subject, source, context):
     if match and (operator in {"<=", "<"} or operator is None and "预算" in clause):
         if (value := _verified_amount(clause)) is not None:
             return _claim(_qualify(clause, "constraint", context, operator == "<"),
-                          "rent_parking_max", "", value, "yuan/month", source)
+                          "rent_parking_max", "", value, "yuan/month", source, operator or "<=")
     return None
 
 
@@ -735,11 +801,14 @@ def _span(source, start):
     return {"start": start, "end": start + len(source)}
 
 
-def _claim_candidate(item, start, guard=None):
+def _claim_candidate(item, start, guard=None, expression=None):
     source = item["source"]
+    expression = source if expression is None else expression
+    predicate = COMPARATORS.search(expression)
     return {**item, "kind": "claim", "span": _span(source, start), "role": item["kind"],
             "condition": guard if item["kind"] == "conditional" else None,
-            "operator": comparison(source), "negation": bool(_NEGATION_SIGNAL.search(source)),
+            "operator": item.get("operator") or comparison(expression),
+            "negation": bool(predicate and predicate["negative"] or _NEGATION_SIGNAL.search(expression)),
             "revision": "replace" if item["kind"] == "revision" else None,
             "source_identity": "current_user", "authority": "NONE", "status": "PROVISIONAL"}
 
@@ -821,6 +890,9 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
     joint = is_joint(content)
     money = bool(re.search(rf"{_COST}|{_INCOME}|{PARKING}|{RENT}", content))
     night = bool(re.search(NIGHT, content))
+    quantity_metric = money or bool(re.search(rf"{_ONSITE}|{_HOUR}", content))
+    if quantity_metric and comparison_modality(content) == "PREFERENCE" and not reference:
+        return []
     externally_scoped_deadline = reference and re.search(r"最晚|截止|到期", content) and re.search(
         _DEADLINE_CONTEXT, content)
     monetary_bound = money and bool(re.search(r"预算|上限|下限", content) or operator)
@@ -877,8 +949,12 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
             reason = "VERIFY_CONDITION"
     elif joint and not re.search(_JOINT_PAIR, content):
         reason = "VERIFY_JOINT"
-    elif money and re.search(_COUNT, content):
-        reason = monetary_scope(content, monthly=joint or field in {"rent_monthly", "parking_monthly"})
+    elif quantity_metric and re.search(_COUNT, content):
+        if money:
+            reason = monetary_scope(content, monthly=joint or field in {"rent_monthly", "parking_monthly"})
+        if not reason and field in {"income", "income_min", "income_max"} and income_basis(content) is None:
+            reason = "VERIFY_INCOME_BASIS"
+        reason = reason or quantity_scope_issue(content, one_time=field in {"cost_min", "cost_max"})
     if not reason and hard and not matches:
         reason = "VERIFY_JOINT" if joint else "VERIFY_BOUND"
     if not reason and night and not any(c["field"] == field for c in candidates):
@@ -891,7 +967,7 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
         or reason == "VERIFY_PERIOD" and field == "rent_parking_max" and not re.search(NON_MONTHLY, content)
     ):
         amounts = list(re.finditer(_COUNT, content))
-        if len(amounts) == 1 and (value := _number(amounts[0][0])) is not None:
+        if len(amounts) == 1 and (value := _qualified_number(amounts[0][0])) is not None:
             repair = {"field": field, "subject": "", "value": value, "operator": operator}
     return [occurrence(clause, start, field=field, subject=subject, hard=hard, operator=operator,
                        condition=condition, reason=reason, matches=matches, reference=reference,
@@ -915,32 +991,55 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     edits = []
     references = []
     previous_seen = False
-    for sentence, start in sentence_spans:
+    for sentence_index, (sentence, start) in enumerate(sentence_spans):
         sentence_claims = []
         raw_clauses = []
         clause_spans = list(_parts(sentence, ",，"))
         clauses = [clause for clause, _ in clause_spans]
         condition_links = dict(_condition_relations(sentence, start, clause_spans, raw_sha256))
+        if clauses and not condition_links and sentence_index + 1 < len(sentence_spans):
+            suffix, suffix_start = sentence_spans[sentence_index + 1]
+            target, target_start = clause_spans[-1]
+            if (_SUFFIX_GUARD.fullmatch(suffix) and len(_clauses(suffix)) == 1
+                    and (comparison(target) or _HARD_SIGNAL.search(target))):
+                condition_links[len(clauses) - 1] = _condition_link(
+                    source_anchor(suffix, suffix_start, raw_sha256),
+                    source_anchor(target, start + target_start, raw_sha256),
+                )
         conditional_start = _conditional_start(clauses)
         if condition_links:
-            first_guard_start = next(iter(condition_links.values()))["guard"]["span"]["start"] - start
+            first_link_start = min(
+                anchor["span"]["start"] - start for relation in condition_links.values()
+                for anchor in (relation["guard"], relation["target"])
+            )
             conditional_start = min(
                 conditional_start,
-                next(i for i, (clause, pos) in enumerate(clause_spans) if pos <= first_guard_start < pos + len(clause)),
+                next(i for i, (clause, pos) in enumerate(clause_spans) if pos <= first_link_start < pos + len(clause)),
             )
         relations.extend(condition_links.values())
         subject = ""
         carried_actor = None
         inferred_focus = field
         correction_pending = False
+        previous_branch = None
         for index, (clause, pos) in enumerate(clause_spans):
             conditional = index >= conditional_start
-            if index == conditional_start:
+            branch = condition_links.get(index)
+            branch_scope = (branch["guard"]["id"], branch["polarity"]) if branch else None
+            if index == conditional_start or branch_scope and branch_scope != previous_branch:
                 subject = ""
-            explicit, content = _subject(clause, aliases)
+            previous_branch = branch_scope
+            target = branch["target"] if branch else None
+            # The bounded relocation projection still needs both measurements from its source.
+            if target and not _SIMPLE_RELOCATION_EXCEPTION.fullmatch(clause):
+                subject_clause, subject_start = target["source"], target["span"]["start"]
+            else:
+                subject_clause, subject_start = clause, start + pos
+            explicit, content = _subject(subject_clause, aliases)
+            content_start = subject_start + len(subject_clause) - len(content)
             if explicit:
                 subject = explicit
-            elif clause.startswith(("我", "自己", "我们", "个人", "现阶段", "不过我", "但我", "预算总额", "预算上限")):
+            elif content.startswith(("我", "自己", "我们", "个人", "现阶段", "不过我", "但我", "预算总额", "预算上限")):
                 subject = ""
             scoped = "conditional" if conditional else ""
             correction = not conditional and bool(re.search(_CORRECTION, clause))
@@ -964,7 +1063,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
             attribution = external_attribution(content)
             actor = carried_actor
             if attribution:
-                actor_start = start + pos + len(clause) - len(content) + attribution.start("actor")
+                actor_start = content_start + attribution.start("actor")
                 actor = source_anchor(attribution["actor"], actor_start, raw_sha256)
                 if attribution["cue"] in REPORTING_CUES:
                     carried_actor = actor
@@ -974,7 +1073,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 relations.append({"kind": "attribution", "actor": actor, "target": clause_anchor,
                                   "authority": "NONE", "applicability": "UNKNOWN"})
             if marker := _EDIT_MARKER.search(content):
-                marker_pos = start + pos + len(clause) - len(content) + marker.start()
+                marker_pos = content_start + marker.start()
                 edits.append({"operation": marker.lastgroup,
                               "marker": source_anchor(marker[0], marker_pos, raw_sha256),
                               "target": clause_anchor, "authority": "NONE",
@@ -986,8 +1085,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 candidates = list(option_order)
                 if word in {"前者", "后者"} and len(option_order) == 2:
                     candidates = [option_order[0 if word == "前者" else 1]]
-                ref_start = start + pos + len(clause) - len(content)
-                references.append({"anchor": source_anchor(word, ref_start, raw_sha256),
+                references.append({"anchor": source_anchor(word, content_start, raw_sha256),
                                    "possible_targets": candidates, "authority": "NONE", "outside": True})
             local = []
             if not reference and not unresolved_reference:
@@ -1007,6 +1105,10 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 if night := _night_claim(content, actual_subject, source, scoped):
                     local.append(night)
                 local.extend(_narrative(content, source, scoped, actual_subject))
+                if (comparison_modality(content) == "PREFERENCE" and re.search(_COUNT, content)
+                        and re.search(rf"{_COST}|{_INCOME}|{_ONSITE}|{_HOUR}", content)
+                        and not any(item["field"] == "preference" for item in local)):
+                    local.append(_claim(scoped or "preference", "preference", actual_subject, content, "", source))
             sentence_claims.extend(local)
             raw_clauses.append((clause, content, start + pos, actual_subject, scoped, reference, local, actor))
             if scoped == "previous":
@@ -1035,7 +1137,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
             obligations.extend(extracted)
             for item in raw_clause[-2]:
                 claim_candidates.append(_claim_candidate(item, start if item["source"] == sentence
-                                                         else raw_clause[2], effective_guard))
+                                                         else raw_clause[2], effective_guard, raw_clause[1]))
         if exception:
             claim_candidates.append(_claim_candidate(exception, start + sentence.index(exception["source"]), guard))
         claims.extend(sentence_claims)

@@ -4,7 +4,14 @@ import SwiftUI
 @main
 struct PsychohistoryApp: App {
     var body: some Scene {
-        WindowGroup { DecisionScreen() }
+        WindowGroup {
+            TabView {
+                OfflineDecisionScreen()
+                    .tabItem { Label("本机决策", systemImage: "square.and.pencil") }
+                DecisionScreen()
+                    .tabItem { Label("共享工作台", systemImage: "desktopcomputer") }
+            }
+        }
     }
 }
 
@@ -46,7 +53,7 @@ private struct DecisionScreen: View {
                     .padding(24)
                     .frame(maxWidth: .infinity)
                 }
-                .navigationTitle("个人决策")
+                .navigationTitle("共享工作台")
                 .toolbar {
                     if engine != nil {
                         Button("断开连接") { close(disconnect: true) }
@@ -75,10 +82,10 @@ private struct DecisionScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("连接你的本地工作空间").font(.title2.bold())
             #if os(iOS)
-            Text("需要已由你配置的专用 HTTPS 决策服务。连接中断时，手机暂时无法计算。")
+            Text("需使用你配置的专用 HTTPS 决策服务。断开连接后可以返回本机决策。")
                 .foregroundStyle(.secondary)
             #else
-            Text("先启动本地 v0.8 工作台，再输入该工作空间的访问令牌。")
+            Text("先启动本地工作台，再输入该工作空间的访问令牌。")
                 .foregroundStyle(.secondary)
             #endif
             TextField("本地服务地址", text: $endpoint).textFieldStyle(.roundedBorder)

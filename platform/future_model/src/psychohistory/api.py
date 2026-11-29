@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .plugins import registry
 from .decision_api import MAX_DECISION_REQUEST, MAX_RESTORE_REQUEST
 from .decision_api import DECISION_ROUTES, router as decision_router
-from .decision_conversation_api import create_conversation_root, router as conversation_router
+from .decision_conversation_api import create_conversation_root, public_facts_router, router as conversation_router
 from .service import Service, ExperimentInput
 from .storage import checked_path, write_new
 
@@ -72,7 +72,7 @@ def create_app(root,repo,token=None):
         try:yield
         finally:app.state.service.close()
     conversation = create_conversation_root(root)
-    app=FastAPI(title='Psychohistory Platform v0.8',version='0.8.0',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+    app=FastAPI(title='Psychohistory Platform v0.9',version='0.9.0',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 
     @app.middleware('http')
     async def security(request:Request,call_next):
@@ -261,6 +261,8 @@ def create_app(root,repo,token=None):
     app.include_router(conversation_router(conversation))
     app.include_router(conversation_router(conversation, legacy=True))
     app.include_router(conversation_router(conversation, current=True))
+    app.include_router(conversation_router(conversation, release=True))
+    app.include_router(public_facts_router(root))
 
     dist=Path(__file__).resolve().parents[2]/'web/dist'
     if dist.is_dir():app.mount('/',StaticFiles(directory=dist,html=True),name='console')

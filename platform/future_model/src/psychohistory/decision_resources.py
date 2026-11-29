@@ -189,6 +189,16 @@ def _cash_position(state, today):
     return {**details, "status": "KNOWN", "balance": _money(balance), "applied_event_ids": [event.id for event in applied]}, balance
 
 
+def _reflected_payments(cash):
+    return ({event.id: event for event in cash.events if event.kind == "actual_expense"},
+            {event.refund_of for event in cash.events if event.kind == "actual_refund" and event.amount > 0})
+
+
+def _matches_reflected_payment(payments, refunded, payment_id, amount, today):
+    payment = payments.get(payment_id)
+    return payment is not None and payment.amount == amount and payment.date <= today and payment_id not in refunded
+
+
 def _cash_feasibility(balance, reserve, option, applicable):
     if not applicable:
         return {"status": "NOT_APPLICABLE"}
@@ -341,9 +351,7 @@ def _joint_cash(state, request, selected, today):
     if request.cash_allocations is None:
         return {**details, "status": "UNKNOWN", "reason": "CASH_ALLOCATIONS_REQUIRED"}
     obligations = {}
-    payments = {event.id: event for event in state.cash.events if event.kind == "actual_expense"}
-    refunded_payments = {event.refund_of for event in state.cash.events
-                         if event.kind == "actual_refund" and event.amount > 0}
+    payments, refunded_payments = _reflected_payments(state.cash)
     linked_payments = {}
     for option in selected:
         allocated = Decimal(0)
@@ -355,12 +363,11 @@ def _joint_cash(state, request, selected, today):
             if row.reflected_payment_id is None:
                 allocated += row.amount
                 continue
-            payment = payments.get(row.reflected_payment_id)
-            if (payment is None or payment.amount != row.amount or payment.date > today
-                    or payment.id in refunded_payments):
+            payment_id = row.reflected_payment_id
+            if not _matches_reflected_payment(payments, refunded_payments, payment_id, row.amount, today):
                 return {**details, "status": "UNKNOWN", "reason": "PAYMENT_RECONCILIATION_REQUIRED",
                         "obligation_id": row.id}
-            if linked_payments.setdefault(payment.id, row.id) != row.id:
+            if linked_payments.setdefault(payment_id, row.id) != row.id:
                 return {**details, "status": "CONFLICT", "reason": "PAYMENT_LINKED_TWICE"}
         if option.future_cost is None or option.future_cost != allocated:
             return {**details, "status": "UNKNOWN", "reason": "ALLOCATION_COVERAGE_REQUIRED",

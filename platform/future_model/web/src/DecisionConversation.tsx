@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { DecisionEditor } from './DecisionEditor';
+import { DecisionPublicFacts } from './DecisionPublicFacts';
 import { DecisionResources } from './DecisionResources';
 import { DecisionHistory } from './DecisionHistory';
-import { DecisionResults, type ResultScope } from './DecisionResults';
+import { DecisionResults, IntervalChart, type ResultScope } from './DecisionResults';
 import { structuredIssue } from './DecisionWorkbench';
 import type { Claim, ConversationStatus, ConversationView } from './decisionConversationTypes';
 import type { Api, DecisionState, PersonalApiVersion, PreferenceVersion } from './decisionTypes';
@@ -12,7 +13,7 @@ import './conversation.css';
 
 const noFilter: ResultScope = { options: 'all', methods: 'all' };
 const endpoint = (name: string) => `decisions/${name}`;
-const evidenceLabels: Record<string, string> = { PROVISIONAL: '待核对', USER_CONFIRMED: '由你核对', EXTERNALLY_VERIFIED: '已由外部来源核实', DISMISSED: '已略过', SUPERSEDED: '已被替换', CONFLICT: '来源有冲突', INCOMPARABLE: '口径不可比较', UNKNOWN: '仍未知' };
+const evidenceLabels: Record<string, string> = { PROVISIONAL: '待核对', USER_CONFIRMED: '由你核对', EXTERNALLY_VERIFIED: '已由外部来源核实', DISMISSED: '已略过', SUPERSEDED: '已被替换', WITHDRAWN: '已停止使用', CONFLICT: '来源有冲突', INCOMPARABLE: '口径不可比较', UNKNOWN: '仍未知' };
 const feasibilityLabels: Record<string, string> = { ACCEPT: '通过底线', REJECT: '未通过底线', UNRESOLVED: '底线待核实' };
 const operators: Record<string, string> = { '>=': '至少', '>': '超过', '<=': '至多', '<': '低于' };
 const isPending = (claim: Claim) => claim.status === 'PROVISIONAL';
@@ -36,11 +37,14 @@ function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy:
   const [superseded, setSuperseded] = useState<Record<string, string>>({});
   const proposals = view.claims.filter(isPending);
   const options = view.options.filter(option => option.status.toUpperCase() !== 'CONFIRMED');
+  const incompleteCorrection = proposals.some(claim =>
+    claim.kind === 'revision' && claim.prior_ids.length > 0
+    && (claimChoices[claim.id] ?? 'confirm') === 'confirm' && !superseded[claim.id]);
   const needsContext = !view.state.confirmed || !view.state.constraints_confirmed;
   if (!proposals.length && !options.length && !needsContext) return null;
   function send(event: FormEvent) {
     event.preventDefault();
-    if (!checked || busy) return;
+    if (!checked || busy || incompleteCorrection) return;
     const confirmed = proposals.filter(claim => !claimChoices[claim.id] || claimChoices[claim.id] === 'confirm');
     onConfirm({
       claim_ids: confirmed.map(claim => claim.id),
@@ -56,7 +60,9 @@ function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy:
       const previous = claim.prior_ids;
       const value = readback(claim);
       return <li key={claim.id} data-claim-id={claim.id} data-claim-status={claim.status}>
-        <strong>{value}</strong>
+        <div><strong>{value}</strong>
+          {claim.operator && <span className="muted"> · {operators[claim.operator]} {claim.value} {claim.unit}</span>}
+        </div>
         <label className="conversation-claim-choice">处理<select aria-label={`处理：${value}`} value={claimChoices[claim.id] ?? 'confirm'} disabled={busy} onChange={event => setClaimChoices({ ...claimChoices, [claim.id]: event.target.value })}>
           <option value="confirm">确认</option><option value="leave">继续核实</option><option value="dismiss">舍弃这项理解</option>
         </select></label>
@@ -69,7 +75,7 @@ function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy:
     <p className="muted">舍弃一项理解只表示那项提取有误。如果原来的底线仍然适用，请补充正确条件，或选择继续核实。只有全部底线已说明时才确认下方范围。</p>
     <label className="decision-check"><input type="checkbox" checked={context} disabled={busy} onChange={event => setContext(event.target.checked)}/>我已说明本次目的和硬约束</label>
     <label className="decision-check"><input type="checkbox" checked={checked} disabled={busy} onChange={event => setChecked(event.target.checked)}/>我已核对本组理解</label>
-    <button type="submit" disabled={!checked || busy}>确认本组理解</button>
+    <button type="submit" disabled={!checked || busy || incompleteCorrection}>确认本组理解</button>
   </form>;
 }
 
@@ -85,14 +91,72 @@ function AnalysisPurpose({ status }: { status?: ConversationStatus | null }) {
   </details>;
 }
 
-function EvidenceAudit({ claims }: { claims: Claim[] }) {
-  if (!claims.length) return null;
+const historicalStatus: Record<string, string> = {
+  PROVISIONAL: '待核对', CARRY_FORWARD_REQUIRED: '待确认是否继续使用',
+  UNKNOWN_MISSING_EVIDENCE: '缺少同一期间的可比较证据', INACTIVE: '触发条件不成立', UNKNOWN_GRANT: '原授权已变更', UNKNOWN_ENTITY: '原方案待核对',
+  PASS: '已核对数值满足当期条件', FAIL: '已核对数值违反当期条件', WITHDRAWN: '已停止使用',
+};
+
+function EvidenceAudit({ view, disabled, onChange }: {
+  view: ConversationView; disabled: boolean;
+  onChange?: (operation: 'carry_forward' | 'withdraw_evidence', claim: Claim) => void;
+}) {
+  const [pending, setPending] = useState<string | null>(null);
+  if (!view.claims.length) return null;
   return <section className="card" aria-label="对话证据核对">
     <h2>对话证据核对</h2>
-    <div className="table-wrap"><table className="decision-table"><thead><tr><th scope="col">原文依据</th><th scope="col">核对状态</th></tr></thead><tbody>
-      {claims.map(claim => <tr key={claim.id}><th scope="row">{readback(claim)}</th><td>{evidenceLabels[claim.status] ?? claim.status}</td></tr>)}
+    <div className="table-wrap"><table className="decision-table"><thead><tr><th scope="col">原文依据</th><th scope="col">核对状态</th>{onChange && <th scope="col">复用与更正</th>}</tr></thead><tbody>
+      {view.claims.map(claim => {
+        const rule = view.historical_rules?.find(item => item.claim_id === claim.id);
+        const withdrawable = !!claim.confirmed_at && !['WITHDRAWN', 'SUPERSEDED', 'DISMISSED'].includes(claim.status);
+        return <tr key={claim.id}>
+          <th scope="row">{readback(claim)}</th>
+          <td>{evidenceLabels[claim.status] ?? claim.status}
+            {rule && <>
+              <p>{historicalStatus[rule.status] ?? rule.status}{rule.applicability === 'HISTORICAL_ONLY' && ' · 历史记录'}</p>
+              <ul>{rule.keys.map((key, index) => <li key={index}>
+                {view.options.find(option => option.id === key.option_id)?.label ?? '原方案'} · {key.period}预算
+                {' '}{index === 0 ? '超过' : '至多'} {rule.thresholds[index]} 元
+              </li>)}</ul>
+            </>}
+          </td>
+          {onChange && <td>
+            {rule?.status === 'CARRY_FORWARD_REQUIRED'
+              && <button type="button" className="text-button" disabled={disabled}
+                onClick={() => onChange('carry_forward', claim)}>确认保留此历史条件</button>}
+            {withdrawable && (pending === claim.id ? <div className="decision-actions">
+              <button type="button" className="quiet" disabled={disabled}
+                onClick={() => { setPending(null); onChange('withdraw_evidence', claim); }}>确认停止使用</button>
+              <button type="button" className="quiet" onClick={() => setPending(null)}>取消</button>
+            </div> : <button type="button" className="text-button" disabled={disabled}
+              onClick={() => setPending(claim.id)}>停止使用此依据</button>)}
+          </td>}
+        </tr>;
+      })}
     </tbody></table></div>
   </section>;
+}
+
+function ConstraintComparison({ view }: { view: ConversationView }) {
+  const { analysis, state } = view;
+  if (!analysis) return null;
+  // Plot only intervals that the native gate compared in this revision.
+  for (const constraint of state.constraints) {
+    const rows = state.options.flatMap(option => {
+      const verdict = analysis.feasibility.find(item => item.option_id === option.id)
+        ?.checks.find(check => check.constraint_id === constraint.id)?.status;
+      const value = option.measurements[constraint.id];
+      return verdict && verdict !== 'UNKNOWN' && value?.lower != null && value.upper != null
+        ? [{ label: option.label, lower: value.lower, upper: value.upper }]
+        : [];
+    });
+    if (rows.length < 2) continue;
+    rows.push({ label: '底线阈值', lower: constraint.threshold, upper: constraint.threshold });
+    return <IntervalChart key={constraint.id} compact names={{}} chart={{
+      title: constraint.label + (constraint.horizon ? `（${constraint.horizon}）` : ''), unit: constraint.unit, rows,
+    }}/>;
+  }
+  return null;
 }
 
 export function DecisionConversation({ version, api: appApi, startConversation, registerConversation, closeConversation }: {
@@ -111,6 +175,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const [view, setView] = useState<ConversationView | null>(null);
   const liveView = useRef<ConversationView | null>(null);
   const operation = useRef<string | null>(null);
+  const reuseOrigin = useRef<string | null>(null);
   const sequence = useRef(0);
   const [draft, setDraft] = useState<DecisionState | null>(null);
   const [input, setInput] = useState('');
@@ -147,9 +212,11 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   }, [hasView]);
 
   function reset(onlyDecisionId?: string) {
-    if (onlyDecisionId && liveView.current?.state.decision_id !== onlyDecisionId) return;
+    if (onlyDecisionId && liveView.current?.state.decision_id !== onlyDecisionId
+        && reuseOrigin.current !== onlyDecisionId) return;
     sequence.current += 1;
     liveView.current = null;
+    reuseOrigin.current = null;
     closeConversation(undefined, invalidating || verificationRequired);
     setView(null);
     setDraft(null);
@@ -186,6 +253,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
       }
       if (!matches) throw new Error('返回内容与当前对话不一致。');
       liveView.current = next;
+      if (!next.resources?.reused) reuseOrigin.current = null;
       registerConversation(mutationIdentity(next, version));
       setView(next);
       setDraft(next.state);
@@ -248,12 +316,40 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
     }
   }
 
+  async function reuseResource(epoch: string, decisionId: string) {
+    const active = liveView.current;
+    if (!active || operation.current || !current || dirty || active.resources?.reused) {
+      throw new Error('请先结束正在处理的操作，或移除本次已借用的资源。');
+    }
+    const grant = await api<{ reuse_epoch: string }>(endpoint('resource-grant'), {
+      epoch, decision_id: decisionId, confirmed: true,
+    });
+    if (!await perform('reuse_resources', {
+      epoch, decision_id: decisionId, reuse_epoch: grant.reuse_epoch,
+    }, active, true)) throw new Error('当前会话已变更，共享资源未用于本次计算。');
+    reuseOrigin.current = decisionId;
+  }
+
+  async function revokeResource(epoch: string, decisionId: string) {
+    const used = reuseOrigin.current === decisionId;
+    if (used) setInvalidating(true);
+    try {
+      await api(endpoint('resource-revoke'), { epoch, decision_id: decisionId, confirmed: true });
+      if (reuseOrigin.current === decisionId) reset();
+    } catch (failure) {
+      if (used) setVerificationRequired(true);
+      throw failure;
+    } finally {
+      if (used) setInvalidating(false);
+    }
+  }
+
   function applyPreference(version: PreferenceVersion) {
     setDraft(current => current && ({ ...current, preferences: { ...version.preferences, adopted_version_id: version.version_id } }));
     setAdvanced(true);
   }
 
-  return <div id="decision-conversation" className="decision-workbench decision-conversation" data-workflow={version === 'v8' ? 'v08' : 'v07'} data-phase={view?.phase} data-conversation-revision={view?.revision} data-local-model-status={view?.local_model_status ?? status?.local_model?.status}>
+  return <div id="decision-conversation" className="decision-workbench decision-conversation" data-workflow={version === 'v9' ? 'v09' : version === 'v8' ? 'v08' : 'v07'} data-phase={view?.phase} data-conversation-revision={view?.revision} data-local-model-status={view?.local_model_status ?? status?.local_model?.status}>
     {!view && <section className="card conversation-entry" aria-labelledby="conversation-entry-title">
       <h2 id="conversation-entry-title">你正在考虑什么？</h2>
       <p>说说你面临的选择，以及现在最难判断的地方。</p>
@@ -308,6 +404,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
             </div></div>}
           </article>;
         })}</div>
+        {version === 'v9' && analysis && <ConstraintComparison view={view}/>}
         <ConfirmGroup key={`${view.session_instance ?? view.session_id}:${view.revision}`} view={view} busy={!!busy || verificationRequired} onConfirm={choice => void perform('confirm', choice, view, true)}/>
         <div className="decision-actions conversation-compute">
           {confirmed && <button type="button" disabled={!!busy || dirty || verificationRequired} onClick={() => void perform('analyze', {}, view, true)}>计算并比较</button>}
@@ -323,10 +420,10 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
       </section>}
       <details className="conversation-details">
         <summary>共同资源与进度</summary>
-        <DecisionResources key={view.result.receipt_sha256} view={view} busy={!!busy || verificationRequired}
+        <DecisionResources key={view.result.receipt_sha256} view={view} busy={!!busy || !current} releaseApi={version === 'v9' ? api : undefined} showResults={current}
           onApply={resources => { void perform('update_resources', { resources, confirmed: true }, view, true); }}/>
       </details>
-      {!!view.knowledge?.search.hits.length && <details className="conversation-details">
+      {view.knowledge && (view.knowledge.search.hits.length > 0 || view.knowledge.methods.length > 0) && <details className="conversation-details">
         <summary>本地知识与待补资料</summary>
         <p>这些是本地研究参考。决定是否适用前仍需核对来源、适用条件和个人事实。</p>
         {view.knowledge.methods.map(method => <div key={method.method}>
@@ -341,7 +438,9 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
       {draft && <details className="conversation-details" open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}>
         <summary>高级输入与审计</summary>
         <p className="conversation-advanced-note">请在对话中修正已核对的方案与数值。选择「应用高级输入并比较」将确认此处填写的数据、来源、情景和比较条件。</p>
-        <EvidenceAudit claims={view.claims}/>
+        <EvidenceAudit key={view.revision} view={view} disabled={!!busy || verificationRequired}
+          onChange={version === 'v9' ? (operation, claim) =>
+            void perform(operation, { claim_ids: [claim.id], confirmed: true }, view, true) : undefined}/>
         <DecisionEditor key={view.session_id} state={draft} understanding={null} questions={analysis?.questions ?? []} plan={analysis?.plan} guided update={patch => setDraft(current => current && ({ ...current, ...patch }))} confirm={applyAdvanced} advancedApply={{ label: '应用高级输入并比较', disabled: !!busy || !dirty || verificationRequired }}/>
         {analysis && <DecisionResults analysis={analysis} state={state ?? draft} guided preview={false} scope={scope} onScope={setScope}/>}
         {dirty && <p className="decision-notice">应用高级输入后会显示新的比较。</p>}
@@ -349,9 +448,16 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
     </>}
     {busy && <p role="status" className="decision-notice">{busy === 'analyze' ? '正在计算当前输入…' : busy === 'save' ? '正在保存已确认的修订…' : '正在更新对话…'}</p>}
     {error && <p className="error" role="alert">{error}</p>}
+    {version === 'v9' && <DecisionPublicFacts api={api}/>}
     <details className="conversation-details conversation-records">
       <summary>本地记录与隐私</summary>
-      <DecisionHistory api={api} version="v5" state={state} analysis={busy ? null : analysis} savedRevision={savedRevision} onSave={saved => setSavedRevision(saved.revision)} onClear={reset} onApplyPreference={applyPreference} saveConfirmed={{ revision: view?.revision ?? 0, save }}/>
+      <DecisionHistory api={api} version="v5" state={state} analysis={busy || view?.resources?.reused ? null : analysis}
+        savedRevision={savedRevision} onSave={saved => setSavedRevision(saved.revision)} onClear={reset}
+        onApplyPreference={applyPreference} saveConfirmed={{ revision: view?.revision ?? 0, save }}
+        sharedResource={version === 'v9' ? {
+          canUse: !!view && !dirty && !busy && current && !view.resources?.reused,
+          use: reuseResource, revoke: revokeResource,
+        } : undefined}/>
     </details>
     <p className="conversation-footer">离开工作台会清除未保存的对话。共享设备请结束本地会话。 <a href="?workflow=v05">v0.5 工作台</a> <a href="?workflow=v04">v0.4 工作台</a></p>
   </div>;

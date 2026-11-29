@@ -2,7 +2,7 @@
 from collections import OrderedDict
 from copy import deepcopy
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -14,12 +14,14 @@ from unicodedata import normalize
 
 from .contracts import canonical
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
-from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims
+from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
+from .decision_history import draft_historical, historical_rules, resolve_historical
 from .decision_knowledge import discover_knowledge
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import interpret
+from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resources import (
-    ResourceState, evaluate_goal_deadlines, evaluate_joint_resources,
+    ACTUAL, CashState, ResourceState, evaluate_goal_deadlines, evaluate_joint_resources,
     evaluate_recurring_benefit, evaluate_resources,
 )
 from .decision_semantics import SEMANTIC_VERSION, blocking_obligations
@@ -87,6 +89,7 @@ class Conversation:
     base: DecisionStateV05
     domain: str
     protocol: str = LEGACY_VERSION
+    release: bool = False
     instance: str = field(default_factory=lambda: uuid4().hex)
     authority_generation: int = 0
     cancel_nonce: str | None = None
@@ -107,7 +110,9 @@ class Conversation:
     knowledge: dict | None = None
     resources: ResourceState | None = None
     resource_result: dict | None = None
+    retained_cash: tuple[date, CashState] | None = None
     reuse_authority: tuple[str, str, str] | None = None
+    historical_results: list[dict] = field(default_factory=list)
     cutoff: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     selected_option_id: str | None = None
     selected_plan: dict | None = None
@@ -136,7 +141,9 @@ def public_claims(row):
             state = statuses[claim_id]
         claims.append({"id": claim_id, **record, "status": state, "prior_ids": previous.get(claim_id, []),
                        "supersedes": entry["supersedes"], "recorded_at": entry["recorded_at"],
-                       "confirmed_at": entry["confirmed_at"]})
+                       "confirmed_at": entry["confirmed_at"],
+                       **{key: entry[key] for key in ("source_revision", "withdrawn_at", "withdrawn_revision", "historical_uses")
+                          if key in entry}})
     return claims
 
 
@@ -150,7 +157,7 @@ def blocking_constraints(claims):
     """Unresolved hard obligations cannot disappear from the projection."""
     relevant = [c for c in claims if c["field"] in set(BOUNDS) | {"move_if_onsite_max"}
                 and c["kind"] not in {"previous", "estimate"}
-                and c["status"] not in {"DISMISSED", "SUPERSEDED"}]
+                and c["status"] not in {"DISMISSED", "SUPERSEDED", "WITHDRAWN"}]
     confirmed = {"USER_CONFIRMED", "EXTERNALLY_VERIFIED"}
     exceptions = [c for c in relevant if c["field"] == "move_if_onsite_max"]
     exception = exceptions[0] if len(exceptions) == 1 else None
@@ -188,12 +195,14 @@ def option_id(label):
 
 
 class ConversationHub:
-    def __init__(self, *, hub=None, parser=interpret, records=None, candidate_parsers=None):
+    def __init__(self, *, hub=None, parser=interpret, records=None, candidate_parsers=None, fact_cache=None, clock=None):
         self.hub = hub or DecisionHubV05()
         self._parse = parser
         self.records = records
         self.candidate_parsers = candidate_parsers if candidate_parsers is not None else ParserRegistry()
-        self.feedback = FeedbackLab()
+        self.fact_cache = fact_cache
+        self._clock = clock if clock is not None else lambda: datetime.now(UTC)
+        self.feedback = FeedbackLab(clock=self._clock)
         self._lock = RLock()
         self._sessions = OrderedDict()
         self._generation = 0
@@ -251,7 +260,9 @@ class ConversationHub:
             self._sessions.popitem(last=False)
         return deepcopy(result)
 
-    def start(self, question, *, use_local_model=False, session_id=None, cancel_nonce=None, current=False):
+    def start(self, question, *, use_local_model=False, session_id=None, cancel_nonce=None, current=False,
+              release=False):
+        current = current or release
         protocol = VERSION if current else LEGACY_VERSION
         nonce = cancel_nonce if current else session_id
         # v8 always uses a server address. Legacy clients require a one-time
@@ -278,10 +289,10 @@ class ConversationHub:
         try:
             base = DecisionStateV05.model_validate(self.hub.start(question)["state"])
             reading = self._parse(question)
-            row = Conversation(sid, base, reading["domain"], protocol=protocol,
+            row = Conversation(sid, base, reading["domain"], protocol=protocol, release=release,
                                authority_generation=generation, cancel_nonce=nonce)
             self._ingest(row, question, reading, use_local_model)
-            row.knowledge = discover_knowledge(question)
+            row.knowledge = discover_knowledge(question, semantic=reading.get("semantic") if row.release else None)
             with self._lock:
                 if generation != self._generation or reservation in self._cancelled:
                     raise KeyError("Session invalidated")
@@ -333,7 +344,21 @@ class ConversationHub:
                 if subject and len(subject) <= 100 and len(row.options) < 24:
                     key = option_id(subject)
                     row.options.setdefault(key, {"id": key, "label": subject, "status": "PROVISIONAL"})
-        row.ledger = draft_claims(row.ledger, raw, origin="USER", dismissed=row.dismissed)
+        if row.release:
+            drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
+                                      raw_turn.revision, **historical_scope(row))
+            turn["scoped_budget_spans"] = [
+                {"start": binding.start, "end": binding.end}
+                for item in drafts if item["role"] == "historical_budget"
+                for binding in (item["metadata"]["history"],)
+            ]
+            scoped_sources = {item["source"] for item in drafts}
+            raw = [item for item in raw if item["source"] not in scoped_sources]
+            for item in drafts:
+                item["metadata"] = {**source_metadata, **item["metadata"]}
+            raw.extend(drafts)
+        row.ledger = draft_claims(row.ledger, raw, origin="USER", dismissed=row.dismissed,
+                                  source_revision=raw_turn.revision if row.release else None)
         row.ledger = draft_scenario_claims(row.ledger, text, (item["label"] for item in row.options.values()),
                                           metadata=source_metadata, dismissed=row.dismissed)
         row.dialogue.append({"role": "user", "text": text})
@@ -355,13 +380,18 @@ class ConversationHub:
         self._ingest(snapshot, text, reading, use_local_model)
         snapshot.revision += 1
         snapshot.analysis = None
-        snapshot.knowledge = discover_knowledge(text)
+        previous_knowledge = snapshot.knowledge
+        snapshot.knowledge = discover_knowledge(
+            text, semantic=reading.get("semantic") if snapshot.release else None)
+        if snapshot.release and not snapshot.knowledge["methods"] and previous_knowledge and target and short_yes:
+            snapshot.knowledge = previous_knowledge
         snapshot.selected_option_id = None
         snapshot.selected_plan = None
         snapshot.changes = []
         if target and short_yes:
             item = next(c for c in public_claims(snapshot) if c["id"] == target)
-            if item["status"] == "PROVISIONAL" and not (item["kind"] == "revision" and item["prior_ids"]):
+            if (item["status"] == "PROVISIONAL" and item["kind"] != "historical_condition"
+                    and not (item["kind"] == "revision" and item["prior_ids"])):
                 snapshot.ledger = confirm_claim(snapshot.ledger, target)
                 self._compute(snapshot)
         with self._lock:
@@ -402,6 +432,9 @@ class ConversationHub:
                 row.context_confirmed = False
             row.context_confirmed = row.context_confirmed or accept_context
             row.revision += 1
+            if row.release:
+                self._record_historical_uses(row, [key for key in accepted if claims[key]["kind"] == "historical_condition"],
+                                             require_evidence=False)
             row.selected_option_id = None
             row.selected_plan = None
             self._compute(row)
@@ -425,6 +458,13 @@ class ConversationHub:
                     row.options.setdefault(option.id, {"id": option.id, "label": option.label, "status": "CONFIRMED"})
                     row.options[option.id]["status"] = "CONFIRMED"
                 row.context_confirmed = True
+                if row.release:
+                    sources = {claim["field"]: claim["value"][:400] for claim in active_claims(public_claims(row))
+                               if not claim["subject"] and claim["field"] in {"goal", "deadline"}}
+                    prior = row.overrides or row.base
+                    echoes = {field: getattr(prior, field) for claim, field in (("goal", "intent"), ("deadline", "deadline"))
+                              if claim in sources and getattr(state, field) == sources[claim]}
+                    state = state.model_copy(update=echoes)
                 row.overrides = state
             row.revision += 1
             row.selected_option_id = None
@@ -432,9 +472,80 @@ class ConversationHub:
             self._compute(row)
             return self._update(row)
 
+    def withdraw_evidence(self, session_id, revision, claim_ids, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确确认停止使用这些依据。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中修改依据。")
+            row.ledger = withdraw_claims(row.ledger, claim_ids, revision=row.revision + 1)
+            return self._revise_and_compute(row)
+
+    @staticmethod
+    def _record_historical_uses(row, claim_ids, *, require_evidence):
+        claims = public_claims(row)
+        eligible = {item["id"]: item for item in active_claims(claims) if item["kind"] == "historical_condition"}
+        if not set(claim_ids) <= eligible.keys():
+            raise ValueError("请选择当前会话中已确认且未撤回的历史条件。")
+        for claim_id in dict.fromkeys(claim_ids):
+            _, dependency_ids = resolve_historical(eligible[claim_id], claims, row.options, **historical_scope(row))
+            if dependency_ids is not None:
+                row.ledger = use_historical_claim(row.ledger, claim_id, revision=row.revision,
+                                                  dependency_ids=dependency_ids)
+            elif require_evidence:
+                raise ValueError("原方案、月份、用途授权或佐证未能在当前修订中核对。")
+
+    def carry_forward(self, session_id, revision, claim_ids, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确确认沿用这些历史条件的原始作用域。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release or not claim_ids:
+                raise ValueError("请选择当前会话中已确认的历史条件。")
+            row.revision += 1
+            self._record_historical_uses(row, claim_ids, require_evidence=True)
+            row.selected_option_id = None
+            row.selected_plan = None
+            self._compute(row)
+            return self._update(row)
+
+    def reorder_options(self, session_id, revision, option_ids, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确确认目前选项的显示顺序。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release or len(option_ids) != len(row.options) or set(option_ids) != row.options.keys():
+                raise ValueError("请完整列出当前会话中各个选项的标识。")
+            row.options = {option_id: row.options[option_id] for option_id in option_ids}
+            return self._revise_and_compute(row)
+
+    def _refresh_historical_results(self, row, claims):
+        if row.release:
+            row.historical_results = historical_rules(claims, row.options, self._clock().astimezone(UTC).date(),
+                                                      row.revision, **historical_scope(row))
+
     def _project(self, row):
         claims = public_claims(row)
-        row.blockers = blocking_obligations(row.semantic_turns, claims, row.options.values())
+        self._refresh_historical_results(row, claims)
+        historical = {result["claim_id"]: result for result in row.historical_results}
+        spans = {turn["raw_turn"]["revision"]: list(turn["scoped_budget_spans"]) for turn in row.semantic_turns
+                 if turn.get("scoped_budget_spans")}
+        scoped_blockers = []
+        for claim in claims:
+            if claim["id"] not in historical:
+                continue
+            binding = claim["metadata"]["history"]
+            span = {key: binding[key] for key in ("start", "end")}
+            spans.setdefault(claim["source_revision"], []).append(span)
+            if claim["status"] == "WITHDRAWN" or (claim["confirmed_at"] is not None and
+                    historical[claim["id"]]["applicability"] == "HISTORICAL_ONLY"):
+                continue
+            scoped_blockers.append({"id": claim["id"], "source": claim["source"], "span": span,
+                                    "status": "UNKNOWN", "hard": True, "field": "historical_condition",
+                                    "reason": "VERIFY_CONDITION", "matches": []})
+        row.blockers = blocking_obligations(row.semantic_turns, claims, row.options.values(), scoped_spans=spans)
+        row.blockers.extend(scoped_blockers)
         blocking = blocking_constraints(claims)
         ready = row.context_confirmed and not blocking and not row.blockers and sum(
             opt["status"] == "CONFIRMED" for opt in row.options.values()) >= 2
@@ -442,22 +553,20 @@ class ConversationHub:
         projected = build_state(chosen, row.options.values(), active_claims(claims), ready=ready,
                                 overrides=row.overrides)
         scenarios = confirmed_scenarios(claims, row.options.values())
-        if scenarios is not None:
-            scenarios, basis = scenarios
+        if scenarios is not None or any(item.id.startswith("talk-") for item in projected.scenarios):
             data = projected.model_dump(mode="python")
             editable = [item for item in data["scenarios"] if not item["id"].startswith("talk-")]
-            if len(scenarios) + len(editable) > 24:
+            conversational, basis = scenarios if scenarios is not None else ([], None)
+            if len(conversational) + len(editable) > 24:
                 raise ValueError("情景数量超出可比较范围。")
             # The advanced editor edits its named rows. Conversational rows keep original lineage.
-            if not editable:
-                data["scenarios"] = scenarios
-                data["scenario_basis"] = basis
-            else:
-                data["scenarios"] = editable
-                data["scenario_basis"] = None
+            data["scenarios"] = editable or conversational
+            data["scenario_basis"] = None if editable else basis
             projected = DecisionStateV05.model_validate(data)
         if row.resources is not None:
             projected = project_resources(projected, row.resource_result)
+        elif row.retained_cash is not None:
+            projected = project_resources(projected, {"options": {}})
         if row.selected_plan:
             projected = projected.model_copy(update={"intended_option_id": row.selected_option_id,
                                                     "plan_note": row.selected_plan["trigger"]})
@@ -487,23 +596,82 @@ class ConversationHub:
             raise ValueError("请明确核对本次共同资源与来源。")
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
+            local_cash = self._local_actual_cash(row) if row.release else None
             if resources is not None:
                 if not {item.option_id for item in resources.options} <= row.options.keys():
                     raise ValueError("资源须引用当前对话中的方案标识。")
+                if row.release and row.reuse_authority is not None:
+                    imported = self.records.resource_for_reuse(*row.reuse_authority)
+                    if resources.model_copy(update={"options": []}) != imported:
+                        raise ValueError("引用的共用资源保持原记录，只能调整当前各方案的专用输入。")
+                elif local_cash is not None:
+                    self._check_cash_lineage(local_cash, resources)
             row.resources = resources
+            row.retained_cash = local_cash if resources is None else None
             if resources is None:
                 row.reuse_authority = None
-            return self._recompute_resources(row)
+            return self._revise_and_compute(row)
+
+    @staticmethod
+    def _local_actual_cash(row):
+        if row.reuse_authority is not None:
+            return None
+        if row.retained_cash is not None:
+            return row.retained_cash
+        cash = row.resources.cash if row.resources is not None else None
+        if cash is not None and any(event.kind in ACTUAL for event in cash.events):
+            return row.resources.as_of, cash
+        return None
+
+    @staticmethod
+    def _check_cash_lineage(local_cash, resources):
+        previous_day, previous = local_cash
+        cash = resources.cash
+        if cash is None or cash.currency != previous.currency:
+            raise ValueError("请保留当前账本的实际收付与币种。")
+        events = {event.id: event for event in cash.events}
+        if any(events.get(event.id) != event for event in previous.events if event.kind in ACTUAL):
+            raise ValueError("已发生的收付不能从快照中覆盖或省略，请明确更正原交易。")
+        if resources.as_of == previous_day and any(getattr(cash, field) != getattr(previous, field)
+                for field in ("opening_balance", "opening_date", "balance_includes_through")):
+            raise ValueError("同一核对日期应沿用原余额口径，实际收付变动请通过交易记录核对。")
+
+    def record_cash_event(self, session_id, revision, event, *, corrects=None, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对已实际发生的收付和来源。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release or row.reuse_authority is not None or row.resources is None or row.resources.cash is None:
+                raise ValueError("请先在当前会话中核对自己的现金账本。")
+            if event.kind not in ACTUAL:
+                raise ValueError("该操作仅记录或更正已实际发生的收付。")
+            data = row.resources.model_dump(mode="python")
+            events = data["cash"]["events"]
+            position = next((index for index, value in enumerate(events) if value["id"] == event.id), None)
+            if corrects is None:
+                if position is not None:
+                    raise ValueError("已有同一交易标识，请选择原记录进行更正。")
+                events.append(event.model_dump(mode="python"))
+            else:
+                if position is None or event.id != corrects or any(
+                    events[position][key] != getattr(event, key) for key in ("kind", "date", "refund_of")
+                ):
+                    raise ValueError("更正须保留原交易的标识、种类、日期及退款关联。")
+                events[position] = event.model_dump(mode="python")
+            row.resources = ResourceState.model_validate(data)
+            return self._revise_and_compute(row)
 
     def reuse_resources(self, session_id, revision, *, epoch, decision_id, reuse_epoch, session_instance=None):
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
+            if row.release and self._local_actual_cash(row) is not None:
+                raise ValueError("当前会话保留已核对的实际收付，引用的记录不能替换这一现金账本。")
             authority = (epoch, decision_id, reuse_epoch)
             if self.records is None:
                 raise PermissionError("此会话无法读取已授权的本地记录。")
             row.resources = ResourceState.model_validate(self.records.resource_for_reuse(*authority))
             row.reuse_authority = authority
-            return self._recompute_resources(row)
+            return self._revise_and_compute(row)
 
     def joint_resources(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_joint_resources)
@@ -514,22 +682,36 @@ class ConversationHub:
     def goal_deadline_frontier(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_goal_deadlines)
 
-    def _resource_query(self, session_id, revision, request, session_instance, evaluate):
+    def conditional_policy(self, session_id, revision, request, *, session_instance):
+        def evaluate(row, publish):
+            scope = current_policy_scope(row.resources, request, session_instance=session_instance,
+                                         revision=revision, authority_generation=row.authority_generation)
+            return evaluate_conditional_policy(row.resources, request, scope=scope, fact_cache=self.fact_cache,
+                                               publish=publish)
+
+        return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
+
+    def _resource_query(self, session_id, revision, request, session_instance, evaluate, *, scoped=None):
         with self._lock:
             row = self._read(session_id, revision, session_instance)
             self._check_resource_date(row)
             if row.resources is None:
                 raise ValueError("请先核对本次共同资源。")
-            result = evaluate(row.resources, request)
-            self._read(session_id, revision, session_instance)
-            return {"analysis": result, "authority": "NONE", "session_id": session_id,
-                    "session_instance": session_instance, "revision": revision,
-                    "authority_generation": row.authority_generation,
-                    "dependency_sha256": _sha({"resources": row.resources.model_dump(mode="json"),
-                                               "request": request.model_dump(mode="json"),
-                                               "result": result})}
+            def publish(result):
+                self._read(session_id, revision, session_instance)
+                self._check_resource_date(row)
+                return {"analysis": result, "authority": "NONE", "session_id": session_id,
+                        "session_instance": session_instance, "revision": revision,
+                        "authority_generation": row.authority_generation,
+                        "dependency_sha256": _sha({"resources": row.resources.model_dump(mode="json"),
+                                                   "request": request.model_dump(mode="json"),
+                                                   "result": result})}
 
-    def _recompute_resources(self, row):
+            if scoped is not None:
+                return scoped(row, publish)
+            return publish(evaluate(row.resources, request))
+
+    def _revise_and_compute(self, row):
         row.revision += 1
         row.selected_option_id = None
         row.selected_plan = None
@@ -585,6 +767,12 @@ class ConversationHub:
                          "confirmed_sources": active_claims(public_claims(row)),
                          "result": result_receipt(row, row.state, public_claims(row), purpose="saved_decision"),
                          "selection": row.selected_option_id, "plan": row.selected_plan}}
+            if row.release:
+                analysis["conversation"].update(
+                    evidence_history=[item for item in public_claims(row) if item["confirmed_at"] is not None],
+                    historical_rules=[rule for rule in row.historical_results
+                                      if rule["status"] not in {"PROVISIONAL", "DISMISSED"}],
+                )
             resource_arguments = {"resource_state": row.resources} if row.resources is not None else {}
             saved = self.records.save(epoch, row.state.model_dump(mode="json"), analysis, **resource_arguments)
             row.saved_revision = row.state.revision
@@ -663,6 +851,7 @@ class ConversationHub:
 
     def _view(self, row):
         claims = public_claims(row)
+        self._refresh_historical_results(row, claims)
         state = row.state if row.analysis is not None else self._project(row)
         summary = summarize(row, claims)
         message = " ".join(filter(None, (summary["conclusion"], summary["question"])))
@@ -688,6 +877,7 @@ class ConversationHub:
             "dialogue": row.dialogue, "summary": summary, "claims": claims, "options": list(row.options.values()),
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers},
+            **({"historical_rules": row.historical_results} if row.release else {}),
             "knowledge": row.knowledge,
             "resources": {"state": row.resources.model_dump(mode="json"), "result": row.resource_result,
                           "reused": row.reuse_authority is not None} if row.resources is not None else None,
@@ -724,6 +914,11 @@ def _sha(value):
     return sha256(canonical(value).encode()).hexdigest()
 
 
+def historical_scope(row):
+    return {"instance": row.instance, "generation": row.authority_generation,
+            "grant_sha256": _sha(row.reuse_authority) if row.reuse_authority else None}
+
+
 def result_receipt(row, state, claims, *, purpose="temporary_analysis", summary=None):
     """Describe the server-held snapshot. The digest confers no authority."""
     semantic_hash = _sha(row.semantic_turns)
@@ -731,7 +926,11 @@ def result_receipt(row, state, claims, *, purpose="temporary_analysis", summary=
                             "blocking_obligations": row.blockers,
                             "knowledge": row.knowledge,
                             "resources": row.resources.model_dump(mode="json") if row.resources is not None else None,
-                            "resource_result": row.resource_result})
+                            "resource_result": row.resource_result,
+                            **({"historical_rules": row.historical_results,
+                                "retained_cash": (row.retained_cash[0].isoformat(),
+                                                  row.retained_cash[1].model_dump(mode="json"))
+                                if row.retained_cash else None} if row.release else {})})
     layers = {
         "semantic": {"status": "BOUNDED", "version": PARSER_VERSION, "sha256": semantic_hash},
         "preparation": {"status": "READY" if state.confirmed else "NEEDS_EVIDENCE",
@@ -822,6 +1021,11 @@ def summarize(row, claims):
     elif pending:
         item = next((c for c in pending if c["field"] in BOUNDS), pending[0])
         question = f"我把「{item['source']}」列为待核对，这样理解对吗？"
+        if operator := item.get("operator"):
+            label, unit = BOUNDS[item["field"]][1:3]
+            symbol = {"<=": "≤", ">=": "≥"}.get(operator, operator)
+            relation = f"{label} {symbol} {item['value']} {unit}"
+            question = f"请确认「{item['source']}」是指{relation}，并且这是筛选时必须满足的条件，对吗？"
         focus = f"confirm_claim:{item['id']}"
         if item["field"] in BOUNDS and not warning:
             warning = "这项可能是你的底线，核对后才会用来筛查。"

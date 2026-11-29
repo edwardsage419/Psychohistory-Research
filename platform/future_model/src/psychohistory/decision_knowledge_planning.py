@@ -73,11 +73,20 @@ def _task(task_id):
     return result
 
 
-def discover(goal, index, *, limit):
+def discover(goal, index, *, limit, semantic=None):
     search = index.search(goal, limit=limit)
     # Full-clause match keeps negations, quotations, and incidental mentions out of method selection.
     clauses = re.split(r"[。;!?\n]+", unicodedata.normalize("NFKC", goal))
     requested = dict.fromkeys(GOALS[clause.strip()] for clause in clauses if clause.strip() in GOALS)
+    bound_support = []
+    if semantic:
+        for item in semantic.get("obligations", ()):
+            if (item["hard"] and item["status"] == "PROVISIONAL" and item["operator"]
+                    and not any(item.get(key) for key in ("subject", "reference", "condition", "attribution"))):
+                bound_support.append({"id": item["id"], "source": item["source"]})
+    gate_key = GOALS["判断方案是否违反底线"]
+    if bound_support:
+        requested.setdefault(gate_key, None)
     methods = []
     registry = _methods()
     for key in requested:
@@ -92,6 +101,7 @@ def discover(goal, index, *, limit):
             requirements.insert(0, "reviewSources")
         methods.append({
             "method": key, "title": method.title, "registry": method.describe(),
+            **({"discovery_basis": bound_support[:12]} if key == gate_key and bound_support else {}),
             "status": "REVIEW_REQUIRED" if review else "NEEDS_SCOPE",
             "source_status": source_status, "sources": sources,
             "frontier": [_task("reviewSources" if review else "scope")],
@@ -99,5 +109,5 @@ def discover(goal, index, *, limit):
         })
     return {
         "status": "CANDIDATE" if methods else "NO_SUPPORTED_EXPLICIT_GOAL",
-        "coverage": "BOUNDED_EXPLICIT_GOALS", "authority": "NONE", "methods": methods, "search": search,
+        "coverage": "BOUNDED_GOALS_AND_GROUNDED_BOUNDS" if semantic is not None else "BOUNDED_EXPLICIT_GOALS", "authority": "NONE", "methods": methods, "search": search,
     }

@@ -4,11 +4,13 @@ import sys
 
 from .contracts import canonical
 from .decision_conversation_api import (
-    CURRENT_OPERATIONS, OPERATIONS, create_conversation_root, current_capabilities, invoke,
+    create_conversation_root, current_capabilities, invoke, operation_schemas,
 )
 
 
-def talk(data, *, current=False):
+def talk(data, *, current=False, release=False):
+    current = current or release
+    operations = operation_schemas(current=current, release=release)
     hub = create_conversation_root(data)
     while raw := sys.stdin.buffer.readline(262145):
         try:
@@ -21,9 +23,9 @@ def talk(data, *, current=False):
             if operation == "status" and message["data"] == {}:
                 result = hub.status(current=current)
             elif operation == "capabilities" and message["data"] == {}:
-                result = current_capabilities(hub) if current else hub.capabilities()
-            elif isinstance(operation, str) and operation in (CURRENT_OPERATIONS if current else OPERATIONS):
-                result = invoke(hub, operation, message["data"], current=current)
+                result = current_capabilities(hub, release=release) if current else hub.capabilities()
+            elif isinstance(operation, str) and operation in operations:
+                result = invoke(hub, operation, message["data"], current=current, release=release)
             else:
                 raise ValueError("Unknown operation")
         except (TypeError, ValueError, KeyError, PermissionError, RecursionError):

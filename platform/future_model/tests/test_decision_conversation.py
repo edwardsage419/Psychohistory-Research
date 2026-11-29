@@ -204,7 +204,9 @@ def test_unprojectable_monthly_budget_blocks_gate():
                  unit="yuan/month", source="每月预算最多3000元",
                  status="USER_CONFIRMED", confirmed_at="fixture")
     assert blocking_constraints([claim]) == [claim]
-    assert not blocking_constraints([{**claim, "unit": "yuan"}])
+    relabeled = {**claim, "unit": "yuan"}
+    assert blocking_constraints([relabeled]) == [relabeled]
+    assert not blocking_constraints([{**relabeled, "source": "总预算最多3000元"}])
 
 
 def test_context_must_be_reconfirmed_after_substantive_turn():

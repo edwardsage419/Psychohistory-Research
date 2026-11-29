@@ -6,8 +6,10 @@ from .decision_api import EpochToken
 from .decision_candidates import default_candidate_registry
 from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_feedback import FeedbackFreezeInput, FeedbackObservation
-from .decision_resources import GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState
+from .decision_resources import CashEvent, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState
+from .decision_policy import ConditionalPolicyInput
 from .decision_conversation import VERSION, ConversationHub
+from .decision_public_facts import PublicFactService
 from .decision_records import DecisionRecords
 from .decision_service import personal_data_root
 from .decision_state import Identity, InputModel, Key, Original, Text
@@ -15,6 +17,8 @@ from .decision_v05 import DecisionStateV05
 
 PREFIX = "/api/v7/decisions"
 CURRENT_PREFIX = "/api/v8/decisions"
+RELEASE_PREFIX = "/api/v9/decisions"
+RELEASE_VERSION = "0.9.0"
 LEGACY_PREFIX = "/api/v6/decisions"
 
 
@@ -63,6 +67,22 @@ class ConfirmInput(SessionInput):
     accept_context: bool = Field(default=False, strict=True)
     corrections: list[Correction] = Field(default_factory=list, max_length=96)
     dismiss_claim_ids: list[Identity] = Field(default_factory=list, max_length=96)
+
+
+class EvidenceChangeInput(CloseCurrentInput):
+    claim_ids: list[Identity] = Field(min_length=1, max_length=96)
+    confirmed: bool = Field(default=False, strict=True)
+
+
+class ReorderOptionsInput(CloseCurrentInput):
+    option_ids: list[Key] = Field(min_length=1, max_length=24)
+    confirmed: bool = Field(default=False, strict=True)
+
+
+class CashEventChangeInput(CloseCurrentInput):
+    event: CashEvent
+    corrects: Key | None = None
+    confirmed: bool = Field(default=False, strict=True)
 
 
 class AnalyzeInput(SessionInput):
@@ -120,6 +140,10 @@ class GoalDeadlineRequest(CloseCurrentInput):
     request: GoalDeadlineInput
 
 
+class ConditionalPolicyRequest(CloseCurrentInput):
+    request: ConditionalPolicyInput
+
+
 class ResourceRecord(InputModel):
     epoch: EpochToken
     decision_id: Identity
@@ -137,6 +161,11 @@ class ResourceRevoke(ResourceRecord):
     reuse_epoch: EpochToken
 
 
+class OwnerResourceRevoke(ResourceRecord):
+    reuse_epoch: EpochToken | None = None
+    confirmed: bool = Field(default=False, strict=True)
+
+
 OPERATIONS = {
     "start": StartInput, "turn": TurnInput, "confirm": ConfirmInput, "analyze": AnalyzeInput,
     "select": SelectInput, "plan": PlanInput, "save": SaveInput, "end": EndInput,
@@ -151,8 +180,21 @@ CURRENT_OPERATIONS = {
 }
 
 
-def invoke(hub, operation, request, *, current=False):
-    schema = (CURRENT_OPERATIONS if current else OPERATIONS)[operation]
+RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
+                      "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
+                      "record_cash_event": CashEventChangeInput,
+                      "conditional_policy": ConditionalPolicyRequest}
+
+
+def operation_schemas(*, current=False, release=False):
+    if release:
+        return RELEASE_OPERATIONS
+    return CURRENT_OPERATIONS if current else OPERATIONS
+
+
+def invoke(hub, operation, request, *, current=False, release=False):
+    current = current or release
+    schema = operation_schemas(current=current, release=release)[operation]
     validated = schema.model_validate(request)
     arguments = {
         key: getattr(validated, key) for key in schema.model_fields
@@ -161,17 +203,22 @@ def invoke(hub, operation, request, *, current=False):
         raise ValueError("请求必须使用对应版本的会话身份。")
     if isinstance(validated, StartCurrentInput):
         arguments["current"] = True
+        if release:
+            arguments["release"] = True
     return getattr(hub, operation)(**arguments)
 
 
-def current_capabilities(hub):
-    return {**hub.capabilities(), "platform_version": VERSION,
+def current_capabilities(hub, *, release=False):
+    return {**hub.capabilities(), "platform_version": RELEASE_VERSION if release else VERSION,
             "conversation_contract": {"protocol": VERSION, "session_instance": "REQUIRED",
                                       "first_request": "CANCELLATION_NONCE_ONLY",
                                       "result_authority": ["FULL_ANALYSIS", "DESCRIPTIVE_ONLY"],
                                       "joint_resources": "DESCRIPTIVE_ONLY",
                                       "recurring_benefit": "NOT_ADMITTED",
                                       "goal_deadline_frontier": "NOT_ADMITTED",
+                                      **({"conditional_policy": "NOT_ADMITTED",
+                                          "historical_review": "DESCRIPTIVE_ONLY",
+                                          "cash_event_correction": "CONFIRMATION_REQUIRED"} if release else {}),
                                       "feedback": "ISOLATED_DEVELOPMENT_ONLY"},
             "active_method_manifest": {
                 "contract": "1.0.0",
@@ -185,17 +232,63 @@ def create_conversation_root(root):
     return ConversationHub(records=DecisionRecords(personal_data_root(root)))
 
 
-def router(hub, *, legacy=False, current=False):
-    api = APIRouter(prefix=CURRENT_PREFIX if current else LEGACY_PREFIX if legacy else PREFIX)
-    version_label = "v8" if current else "v6" if legacy else "v7"
+class PublicReferenceRequest(InputModel):
+    source_id: Key
+
+
+class PublicRefreshRequest(PublicReferenceRequest):
+    allow_network: bool = Field(default=False, strict=True)
+
+
+class PublicWithdrawalRequest(PublicReferenceRequest):
+    confirmed: bool = Field(default=False, strict=True)
+
+
+def public_facts_router(root):
+    personal = personal_data_root(root)
+    public_facts = PublicFactService(personal.with_name(f"{personal.name}-public-facts-v09.sqlite"))
+    api = APIRouter(prefix=f"{RELEASE_PREFIX}/public-facts")
+
+    @api.get("")
+    def status():
+        return public_facts.status()
+
+    @api.post("/cached")
+    def cached(data: PublicReferenceRequest):
+        return public_facts.cached(data.source_id)
+
+    @api.post("/refresh")
+    def refresh(data: PublicRefreshRequest):
+        return public_facts.refresh(data.source_id, allow_network=data.allow_network)
+
+    @api.post("/withdraw")
+    def withdraw(data: PublicWithdrawalRequest):
+        return public_facts.withdraw(data.source_id, confirmed=data.confirmed)
+
+    return api
+
+
+def router(hub, *, legacy=False, current=False, release=False):
+    current = current or release
+    if release:
+        prefix, version_label = RELEASE_PREFIX, "v9"
+    elif current:
+        prefix, version_label = CURRENT_PREFIX, "v8"
+    elif legacy:
+        prefix, version_label = LEGACY_PREFIX, "v6"
+    else:
+        prefix, version_label = PREFIX, "v7"
+    api = APIRouter(prefix=prefix)
 
     @api.get("/status")
     def status():
-        return hub.status(current=current)
+        result = hub.status(current=current)
+        return {**result, "platform_version": RELEASE_VERSION,
+                "knowledge_network": PublicFactService.status()} if release else result
 
     @api.get("/capabilities")
     def capabilities():
-        return current_capabilities(hub) if current else hub.capabilities()
+        return current_capabilities(hub, release=release) if current else hub.capabilities()
 
     @api.get("/models")
     def models():
@@ -223,10 +316,16 @@ def router(hub, *, legacy=False, current=False):
             return hub.invalidate_record(hub.records.grant_resource_reuse, data.epoch, data.decision_id,
                                          confirmed=data.confirmed)
 
-        @api.post("/resource-revoke")
-        def revoke(data: ResourceRevoke):
-            return hub.invalidate_record(hub.records.revoke_resource_reuse, data.epoch, data.decision_id,
-                                         data.reuse_epoch)
+        if release:
+            @api.post("/resource-revoke")
+            def owner_revoke(data: OwnerResourceRevoke):
+                return hub.invalidate_record(hub.records.revoke_resource_reuse, data.epoch, data.decision_id,
+                                             data.reuse_epoch, confirmed=data.confirmed)
+        else:
+            @api.post("/resource-revoke")
+            def revoke(data: ResourceRevoke):
+                return hub.invalidate_record(hub.records.revoke_resource_reuse, data.epoch, data.decision_id,
+                                             data.reuse_epoch)
 
         @api.post("/resource-replay")
         def replay(data: ResourceReplay):
@@ -235,6 +334,8 @@ def router(hub, *, legacy=False, current=False):
     if current:
         @api.post("/feedback/freeze")
         def feedback_freeze(data: FeedbackFreezeInput):
+            if release:
+                data = data.model_copy(update={"require_qualification": True})
             return hub.feedback.freeze(data)
 
         @api.post("/feedback/observe")
@@ -249,12 +350,17 @@ def router(hub, *, legacy=False, current=False):
         def feedback_rollback(data: FeedbackToken):
             return hub.feedback.rollback(data.token)
 
+        if release:
+            @api.post("/feedback/audit")
+            def feedback_audit(data: FeedbackToken):
+                return hub.feedback.audit(data.token)
+
     def endpoint(operation, schema):
         def handle(data: schema):
-            return invoke(hub, operation, data, current=current)
+            return invoke(hub, operation, data, current=current, release=release)
         return handle
 
-    for operation, schema in (CURRENT_OPERATIONS if current else OPERATIONS).items():
+    for operation, schema in operation_schemas(current=current, release=release).items():
         path = "cancel-start" if operation == "cancel_start" else operation
         api.add_api_route(f"/{path}", endpoint(operation, schema), methods=["POST"],
                           name=f"{version_label}_{operation}")

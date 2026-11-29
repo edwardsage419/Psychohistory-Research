@@ -4,8 +4,8 @@ from hashlib import sha256
 from unicodedata import normalize
 
 from .decision_feasibility import GATE_ID, METHOD as FEASIBILITY_METHOD, check_constraint, inconsistent_measurements, metric_key
-from .decision_language import interpret
-from .decision_semantics import comparison, monetary_scope
+from .decision_language import interpret, is_projectable_quantity, quantity_scope_issue
+from .decision_semantics import NUMERIC_BOUND_FIELDS, bound_operator, income_basis, monetary_scope
 from .decision_v05 import DecisionStateV05
 
 BOUNDS = {
@@ -50,9 +50,15 @@ def evidence_number(item):
         return None
     if field == "night_shift_required" and item["field"] == field:
         return {"yes": Decimal(1), "no": Decimal(0)}.get(item["value"])
+    if item["field"] in NUMERIC_BOUND_FIELDS and _operator(item) is None:
+        return None
+    if field == "income" and income_basis(item["source"]) is None:
+        return None
+    if quantity_scope_issue(item["source"], one_time=field == "cost"):
+        return None
     try:
         number = Decimal(item["value"])
-        if number.is_finite() and 0 <= number <= Decimal("100000000000") and number.as_tuple().exponent >= -8:
+        if is_projectable_quantity(number):
             return number
     except InvalidOperation:
         pass
@@ -125,11 +131,10 @@ def _active_evidence(claims):
 
 
 def _operator(item):
-    default = BOUNDS[item["field"]][-1]
-    explicit = comparison(item["source"])
-    if explicit in {"<", ">", "<=", ">="} and explicit[0] == default[0]:
-        return explicit
-    return default[0] if item["kind"] == "strict_constraint" else default
+    field = item["field"]
+    if field in NUMERIC_BOUND_FIELDS:
+        return bound_operator(field, item["kind"], item["source"], item.get("operator"))
+    return BOUNDS[field][-1]
 
 
 def build_state(base, options, claims, *, ready, overrides=None):
@@ -168,6 +173,9 @@ def build_state(base, options, claims, *, ready, overrides=None):
             continue
         key = f"talk-{field}"
         cutoff_source = item["source"]
+        basis = income_basis(cutoff_source) if measurement == "income" else ""
+        if basis:
+            label = f"{basis}月收入"
         if field == "move_allowed" and exception_limit is not None:
             label = "需要搬家且不符合到岗例外"
             cutoff_source = f"{cutoff_source}；{exception['source']}"
@@ -184,6 +192,8 @@ def build_state(base, options, claims, *, ready, overrides=None):
                     by_option[opt_id]["measurements"][key] = result
                 continue
             value = active.get(f"{measurement}:{name}")
+            if value and measurement == "income" and income_basis(value["source"]) != basis:
+                continue
             measured = _current_evidence(value, name) if field == "night_shift_max" else (
                 evidence_number(value) if value else None
             )
@@ -201,9 +211,16 @@ def build_state(base, options, claims, *, ready, overrides=None):
                 result["source"] = f"{value['source']}；{attendance['source']}；{exception['source']}"[:400]
             by_option[opt_id]["measurements"][key] = result
 
+    income_scopes = {income_basis(item["source"]) for name in names
+                     if (item := active.get(f"income:{name}")) and evidence_number(item) is not None}
     for field, (label, unit, direction, _) in MEASURES.items():
         if field == "move_required":
             continue
+        if field == "income":
+            if len(income_scopes) > 1:
+                continue
+            if basis := next(iter(income_scopes), None):
+                label = f"{basis}月收入"
         key = f"talk-{field}"
         for name, opt_id in names.items():
             item = active.get(f"{field}:{name}")

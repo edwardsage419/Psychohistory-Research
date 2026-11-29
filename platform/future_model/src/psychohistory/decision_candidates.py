@@ -249,6 +249,26 @@ _BUILTINS = (
         missing_admission=(*_ADMISSION, "真实观察效果，另行用途授权及独立留出审查"),
     ),
     ResearchCandidate(
+        candidate_id="conditional_resource_policy", version="1.0.0", title="共同资源下的有限条件策略前沿",
+        evidence="SYNTHETIC_RESEARCH_CANDIDATE",
+        sources=(
+            CandidateSource("research/decision_hub/2026-11-29-integrated-revision-ledger-policy-feedback-lifecycle.md",
+                            "4a19817a0629935a9cbdad04057c28edcbb4bf88"),
+            CandidateSource("research/decision_hub/2026-11-29-qualified-parameter-conditional-policy-bridge.md",
+                            "e4def64bd4fb4fe01ed1737626ac50c64796d20e"),
+            CandidateSource("research/decision_hub/2026-11-29-cash-cost-information-policy-frontier.md",
+                            "fe2e4018f6d1d6d1f9325fef1f9e959e6547c329"),
+        ),
+        applicability="单一已对账账户、两个行动时点、至多四个共同情景和三个可选付费问题。",
+        inputs="当前余额与保留底线、逐日时间、必做和可选目标、情景、收费及信息披露时点。",
+        outputs="有条件的稳健可行性、可选目标与最差现金的不可支配前沿、分支见证与费用缺失。",
+        formula="先查逐笔现金和时间底线。同一已知历史共享行动，分支逐维取下界，删除被支配点。",
+        failure_example="付费后余额低于底线、到账晚于首期、或问题未答复，均可能失去原有保证。",
+        baseline="分别枚举各情景可行路径，按已获信息连接，并逐档核对最差终点现金。",
+        replay="platform/future_model/tests/test_v09_conditional_policy.py",
+        missing_admission=(*_ADMISSION, "实际情景覆盖、外部费用资格及真机资源预算审查"),
+    ),
+    ResearchCandidate(
         candidate_id="R258", version="1.0.0", title="R258 有限随机反馈控制",
         evidence="HISTORICAL_BOUNDED_E1",
         sources=(CandidateSource(

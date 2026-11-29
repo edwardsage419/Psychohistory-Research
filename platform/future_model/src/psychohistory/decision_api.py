@@ -9,7 +9,7 @@ from .decision_state import DecisionState, Identity, InputModel, Key, Original, 
 
 PREFIX = "/api/v4/decisions"
 PREFIX_V05 = "/api/v5/decisions"
-DECISION_ROUTES = (PREFIX + "/", PREFIX_V05 + "/", "/api/v6/decisions/", "/api/v7/decisions/", "/api/v8/decisions/")
+DECISION_ROUTES = (PREFIX + "/", PREFIX_V05 + "/", "/api/v6/decisions/", "/api/v7/decisions/", "/api/v8/decisions/", "/api/v9/decisions/")
 MAX_DECISION_REQUEST = 256 * 1024
 MAX_RESTORE_REQUEST = 32 * 1024 * 1024
 EpochToken = Annotated[str, StringConstraints(min_length=1, max_length=128)]
@@ -107,6 +107,10 @@ def router(root, *, advanced=False, invalidate=None, invalidate_record=None):
 
     @routes.post("/save")
     def save(data: save_schema):
+        if invalidate_record is not None:
+            def save_revision(epoch, _decision_id):
+                return service.save(epoch, data.state)
+            return invalidate_record(save_revision, data.epoch, data.state.decision_id)
         return service.save(data.epoch, data.state)
 
     @routes.post("/history")

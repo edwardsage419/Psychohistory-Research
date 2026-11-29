@@ -43,12 +43,12 @@ const capabilityContract = Object.freeze({
   runtime: platformCapabilities.mobile.runtime,
 });
 
-export function start(question) {
+export function start(question, { decisionId } = {}) {
   const match = typeof question === 'string' ? (optionPattern.exec(question) ?? englishOptions.exec(question)) : null;
   const suggestions = (match?.slice(1) ?? []).map(stripText).filter(Boolean).map(value => ({ field: 'options',
     value, source: '原文片段' }));
   const mode = 'GUIDED_CONFIRMATION';
-  const decision_id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+  const decision_id = decisionId ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
   const state = normalizeDecision({ decision_id, revision: 1, question, understanding_receipt: { mode, suggestions } });
   const questions = questionsFor(state);
   const intake = beginIntake(state);
@@ -97,6 +97,17 @@ export async function analyze(input) {
   const state = normalizeDecision(input);
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalDecision(state)));
   const input_hash = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  return analyzeNormalized(state, input_hash);
+}
+
+export function analyzeLocally(input, sha256) {
+  const state = normalizeDecision(input);
+  const inputHash = sha256(canonicalDecision(state));
+  if (typeof inputHash !== 'string' || !/^[a-f0-9]{64}$/.test(inputHash)) throw new Error('无法核对本次分析摘要。');
+  return analyzeNormalized(state, inputHash);
+}
+
+function analyzeNormalized(state, input_hash) {
   const questions = questionsFor(state);
   const base = { decision_id: state.decision_id, revision: state.revision, input_hash, questions };
   if (questions.length) {

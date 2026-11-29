@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [.library(name: "DecisionProtocol", targets: ["DecisionProtocol"])],
     targets: [
-        .target(name: "DecisionProtocol"),
+        .target(name: "DecisionProtocol", resources: [.copy("Resources/OfflineEngine.js")]),
         .testTarget(name: "DecisionProtocolTests", dependencies: ["DecisionProtocol"]),
     ]
 )

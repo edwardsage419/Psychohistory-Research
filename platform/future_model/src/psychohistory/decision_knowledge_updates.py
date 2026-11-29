@@ -1,5 +1,6 @@
 """Structured public observations and host-owned parameter qualification."""
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from hashlib import sha256
@@ -14,6 +15,7 @@ from uuid import uuid4
 
 VERSION = "public-fact-quarantine@1.0.0"
 PARAMETER_CONTRACT = "qualified-public-parameter@1.0.0"
+SNAPSHOT_CONTRACT = "qualified-public-parameter-snapshot@1.0.0"
 MAX_PAYLOAD_BYTES = 4096
 MAX_SOURCES = 32
 MAX_TICKETS = 256
@@ -142,6 +144,19 @@ class QualifiedParameter:
 
 
 @dataclass(frozen=True, slots=True)
+class ParameterSnapshot:
+    """A complete host-declared domain, including unresolved parameter slots."""
+
+    bindings: tuple[tuple[str, str | None, ParameterScope], ...]
+    parameters: tuple[tuple[str, QualifiedParameter | None], ...]
+    epoch: str
+    generation: int
+    as_of: date
+    receipt_sha256: str
+    contract: str = SNAPSHOT_CONTRACT
+
+
+@dataclass(frozen=True, slots=True)
 class _SourceSnapshot:
     source: PublicFactSource
     raw: bytes | None = None
@@ -175,6 +190,8 @@ class PublicFactCache:
         self._lock = RLock()
         self._sources = {}
         self._tickets = {}
+        self._generation = 0
+        self._incarnation = uuid4().hex
         for source in sources:
             if not isinstance(source, PublicFactSource) or source.id in self._sources:
                 raise ValueError("public source allowlist requires unique validated entries")
@@ -193,11 +210,13 @@ class PublicFactCache:
             if current is None or current.source != source:
                 self._sources[source.id] = _SourceSnapshot(source)
                 self._drop_tickets(source.id)
+                self._generation += 1
 
     def withdraw(self, source_id):
         with self._lock:
-            self._sources.pop(source_id, None)
-            self._drop_tickets(source_id)
+            if self._sources.pop(source_id, None) is not None:
+                self._drop_tickets(source_id)
+                self._generation += 1
 
     def _commit(self, current, raw, *, transport, as_of):
         candidate = _SourceSnapshot(current.source, raw, transport)
@@ -210,6 +229,7 @@ class PublicFactCache:
                 return {"status": "OLDER_OBSERVATION", "authority": "NONE"}
         self._sources[current.source.id] = candidate
         self._drop_tickets(current.source.id)
+        self._generation += 1
         return result
 
     def stage(self, source_id, retrieved_from, raw_payload, *, as_of=None):
@@ -274,25 +294,82 @@ class PublicFactCache:
 
     def revoke(self, ticket):
         with self._lock:
-            self._tickets.pop(ticket, None)
+            if self._tickets.pop(ticket, None) is not None:
+                self._generation += 1
 
     def resolve(self, ticket, scope, *, epoch, as_of=None):
         if not isinstance(ticket, str) or not isinstance(scope, ParameterScope) or not isinstance(epoch, str):
             return None
         with self._lock:
-            grant = self._tickets.get(ticket)
-            if grant is None or grant[1:] != (scope, epoch):
+            return self._resolve(ticket, scope, epoch, as_of)
+
+    def _resolve(self, ticket, scope, epoch, as_of):
+        grant = self._tickets.get(ticket)
+        if grant is None or grant[1:] != (scope, epoch):
+            return None
+        current = self._sources[grant[0]]
+        result = current.stage(as_of)
+        if result.get("freshness") != "FRESH_FOR_REVIEW":
+            return None
+        observation, source = result["observation"], current.source
+        return QualifiedParameter(
+            value=Decimal(observation["value"]), scope=scope, source_id=source.id,
+            source_url=source.url, source_version=source.version, payload_sha256=result["payload_sha256"],
+            observed_on=observation["observed_on"], freshness_as_of=result["freshness_as_of"],
+        )
+
+    def _capture(self, bindings, epoch, as_of):
+        parameters = tuple((slot, self._resolve(ticket, scope, epoch, as_of)) for slot, ticket, scope in bindings)
+        document = {
+            "contract": SNAPSHOT_CONTRACT, "cache": self._incarnation, "generation": self._generation,
+            "epoch": epoch, "date": as_of.isoformat(),
+            "bindings": [(slot, ticket, asdict(scope)) for slot, ticket, scope in bindings],
+            "parameters": [(slot, asdict(value) if value is not None else None) for slot, value in parameters],
+        }
+        receipt = sha256(json.dumps(document, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
+        return ParameterSnapshot(bindings, parameters, epoch, self._generation, as_of, receipt)
+
+    @staticmethod
+    def _calendar_date(as_of):
+        if as_of is None:
+            return datetime.now(UTC).date()
+        if type(as_of) is not date:
+            raise ValueError("a trusted calendar date is required")
+        return as_of
+
+    def snapshot(self, bindings, *, epoch, as_of=None):
+        """Resolve every expected slot under one lock. An absent ticket stays unknown."""
+        if not isinstance(epoch, str) or not 0 < len(epoch) <= 256:
+            raise ValueError("an authorization epoch is required")
+        if not isinstance(bindings, Mapping) or len(bindings) > MAX_TICKETS:
+            raise ValueError("a bounded parameter domain is required")
+        domain = []
+        for slot, binding in bindings.items():
+            if (not isinstance(slot, str) or not 0 < len(slot) <= 400
+                    or not isinstance(binding, tuple) or len(binding) != 2):
+                raise ValueError("parameter slots must bind an exact ticket and scope")
+            ticket, scope = binding
+            if ((ticket is not None and (not isinstance(ticket, str) or not 0 < len(ticket) <= 256))
+                    or not isinstance(scope, ParameterScope)):
+                raise ValueError("parameter slots must bind an exact ticket and scope")
+            domain.append((slot, ticket, scope))
+        with self._lock:
+            return self._capture(tuple(sorted(domain)), epoch, self._calendar_date(as_of))
+
+    def publish(self, snapshot, callback, *, as_of=None):
+        """Run trusted host publication while holding the current parameter domain stable.
+
+        The host serializes its own session, scope and permission check with this call.
+        The callback may publish the prepared result and must not mutate this cache.
+        """
+        if not isinstance(snapshot, ParameterSnapshot):
+            return None
+        with self._lock:
+            today = self._calendar_date(as_of)
+            if (snapshot.as_of != today or snapshot.generation != self._generation
+                    or self._capture(snapshot.bindings, snapshot.epoch, today) != snapshot):
                 return None
-            current = self._sources[grant[0]]
-            result = current.stage(as_of)
-            if result.get("freshness") != "FRESH_FOR_REVIEW":
-                return None
-            observation, source = result["observation"], current.source
-            return QualifiedParameter(
-                value=Decimal(observation["value"]), scope=scope, source_id=source.id,
-                source_url=source.url, source_version=source.version, payload_sha256=result["payload_sha256"],
-                observed_on=observation["observed_on"], freshness_as_of=result["freshness_as_of"],
-            )
+            return callback()
 
 
 def knowledge_network_status():

@@ -10,10 +10,15 @@ const timestamp = (value: string) => value ? new Date(value).toISOString() : new
 const formatTime = (value: string) => new Date(value).toLocaleString();
 type Notice = { text: string; error?: boolean };
 
-export function DecisionHistory({ api, version, state, analysis, savedRevision, onSave, onLoad, onClear, onApplyPreference, saveConfirmed }: {
+export function DecisionHistory({ api, version, state, analysis, savedRevision, onSave, onLoad, onClear, onApplyPreference, saveConfirmed, sharedResource }: {
   api: Api; version: DecisionVersion; state: DecisionState | null; analysis: Analysis | null; savedRevision: number;
   onSave: (state: DecisionState) => void; onLoad?: (state: DecisionState) => void; onClear: (decisionId?: string) => void;
   onApplyPreference: (preference: PreferenceVersion) => void;
+  sharedResource?: {
+    canUse: boolean;
+    use: (epoch: string, decisionId: string) => Promise<void>;
+    revoke: (epoch: string, decisionId: string) => Promise<void>;
+  };
   saveConfirmed?: { revision: number; save: (epoch: string) => Promise<void> };
 }) {
   const guided = version === 'v5';
@@ -22,7 +27,7 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
   const [record, setRecord] = useState<DecisionRecord | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirmation, setConfirmation] = useState<'revoke' | 'delete' | null>(null);
+  const [confirmation, setConfirmation] = useState<'revoke' | 'delete' | 'revoke-resource' | null>(null);
   const [option, setOption] = useState('');
   const [actionAt, setActionAt] = useState('');
   const [observation, setObservation] = useState('');
@@ -237,6 +242,30 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
           })}>确认删除决策</button>
           <button type="button" className="quiet" disabled={busy} onClick={() => setConfirmation(null)}>取消</button>
         </div></div>}
+        {sharedResource && latest.resource_state != null && <div className="decision-restore">
+          <h4>跨决策共享资源</h4>
+          <p>借用此修订的余额、工时和共用任务。新决策须另行核对各方案的剩余费用和任务。</p>
+          <div className="decision-actions">
+            <button type="button" className="quiet" disabled={busy || !sharedResource.canUse || state?.decision_id === record.decision_id}
+              onClick={() => void run(async () => {
+                await sharedResource.use(epoch, record.decision_id);
+                setNotice({ text: '共享资源已用于本次会话' });
+              })}>授权并用于本次决策</button>
+            <button type="button" className="quiet" disabled={busy || confirmation === 'revoke-resource'}
+              onClick={() => setConfirmation('revoke-resource')}>撤回资源复用授权</button>
+          </div>
+          {confirmation === 'revoke-resource' && <div className="decision-confirmation">
+            <p>撤回会使正在借用此记录的计算失效。原决策记录可以继续查阅。</p>
+            <div className="decision-actions">
+              <button type="button" disabled={busy} onClick={() => void run(async () => {
+                await sharedResource.revoke(epoch, record.decision_id);
+                setConfirmation(null);
+                setNotice({ text: '已撤回资源复用授权' });
+              })}>确认撤回复用授权</button>
+              <button type="button" className="quiet" disabled={busy} onClick={() => setConfirmation(null)}>取消</button>
+            </div>
+          </div>}
+        </div>}
         <h4>事前确认与版本</h4>
         {record.snapshots.map(snapshot => <details className="decision-snapshot" key={snapshot.revision}><summary>修订 {snapshot.revision} · {formatTime(snapshot.confirmed_at)}</summary>
           <dl className="decision-value-grid"><div><dt>时限</dt><dd>{snapshot.state.deadline}</dd></div><div><dt>方案</dt><dd>{snapshot.state.options.map(item => item.label).join('、')}</dd></div><div><dt>分析</dt><dd>{snapshot.analysis ? `中枢 ${snapshot.analysis.hub_version}` : '恢复后需要重新计算'}</dd></div>{(snapshot.state.intended_option_id || snapshot.state.plan_note) && <div><dt>事前计划</dt><dd>{snapshot.state.options.find(item => item.id === snapshot.state.intended_option_id)?.label}{snapshot.state.plan_note && ` · ${snapshot.state.plan_note}`}</dd></div>}</dl>

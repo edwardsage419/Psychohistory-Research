@@ -10,8 +10,9 @@ def interpret(text, focus=None, **kwargs):
 def claims(text, focus=None, **kwargs):
     items = interpret(text, focus, **kwargs)["claims"]
     assert all(item["source"] and item["source"] in text for item in items)
+    required = {"kind", "field", "subject", "value", "unit", "source"}
     assert all(
-        set(item) == {"kind", "field", "subject", "value", "unit", "source"}
+        required <= item.keys() <= required | {"operator"}
         and all(isinstance(value, str) for value in item.values())
         for item in items
     )
@@ -110,7 +111,7 @@ def test_short_focused_answer_needs_context_for_implicit_units_or_subject():
 
 
 def test_salary_and_rent_periods_remain_explicit():
-    user = "每月收入至少一万二。A月薪１．５万，B月租三千五元，预算总额上限五万元。"
+    user = "每月收入至少一万两千。A月薪１．５万，B月租三千五百元，预算总额上限五万元。"
     found = claims(user)
     assert ("constraint", "income_min", "", "12000", "yuan/month") in found
     assert ("measurement", "income", "A", "15000", "yuan/month") in found
@@ -202,7 +203,9 @@ def test_amounts_stated_inside_choice_keep_option_scope_and_current_month_budget
     found = claims(text)
     assert ("measurement", "cost", "现在花七百元更换物品", "700", "yuan") in found
     assert ("measurement", "cost", "先花一百元维修", "100", "yuan") in found
-    assert ("constraint", "cost_max", "", "500", "yuan") in found
+    assert not any(field == "cost_max" for _, field, *_ in found)
+    [budget] = interpret(text)["semantic"]["obligations"]
+    assert (budget["source"], budget["reason"]) == ("本月最多能动用五百元", "VERIFY_PERIOD")
 
 
 def test_hoped_for_date_stays_distinct_from_an_explicit_weekend_deadline():

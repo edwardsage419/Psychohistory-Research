@@ -5,13 +5,14 @@ from hashlib import sha256
 from unicodedata import normalize
 
 
-SEMANTIC_VERSION = "0.8.0"
+SEMANTIC_VERSION = "0.9.0"
 CONFIRMED = {"USER_CONFIRMED", "EXTERNALLY_VERIFIED"}
 BOUND_FIELDS = {
     "cost_max", "cost_min", "income_max", "income_min", "hours_max", "hours_min",
     "onsite_max", "onsite_min", "move_allowed", "move_if_onsite_max",
     "rent_parking_max", "night_shift_max",
 }
+NUMERIC_BOUND_FIELDS = BOUND_FIELDS - {"move_allowed", "move_if_onsite_max", "night_shift_max"}
 CLAIM_KEYS = ("kind", "field", "subject", "value", "unit", "source")
 CNY = r"人民币|(?<![A-Za-z])(?:CNY|RMB)(?![A-Za-z])|[¥￥]|(?<![美韩港澳日欧台泰加新])元|块钱?"
 NON_CNY = (
@@ -24,7 +25,8 @@ NON_MONTHLY = (
     r"每\s*(?:个\s*)?(?:天|日|小时|钟头|周|星期|礼拜|年|季度?|次|晚|夜)|"
     r"按\s*(?:天|日|小时|钟头|周|星期|礼拜|年|季度?|次|晚|夜)|"
     r"[\/／]\s*(?:天|日|小时|钟头|周|星期|礼拜|年|季度?|次|晚|夜)|"
-    r"\d\s*(?:天|小时|周|年|季)(?:结算|一付|收费)|周租|日租|年租|季租|年薪"
+    r"\d\s*(?:天|小时|周|年|季)(?:结算|一付|收费)|周租|日租|年租|季租|年薪|"
+    r"(?:每|按)\s*(?:人|位|户|件|平方米|公里)|[／/]\s*(?:人|位|户|件|平方米|公里)|人均|单价"
 )
 MONTH = r"每个自然月|每个月|每月|按月|[\/／]\s*月|月租"
 RENT = r"月房租|月租金|月租|房租|租金"
@@ -41,18 +43,32 @@ _EXTERNAL_PARTY = re.compile(EXTERNAL_PARTY, re.IGNORECASE)
 REPORTING_CUES = frozenset({"说", "听说", "称", "表示", "承诺", "转述", "告诉我", "转告"})
 REPORTED = r"听说|转述|据称|据说|口头(?:说|表示|承诺)|承诺|保证|宣称|计划|预计|如果|假如|假设|除非|尚未|未确认|不确定|不知道|能否|是否"
 QUOTE_OR_REPORT = r"[“”‘’「」『』\"`]|据|传闻|有人说|别人说|对方称"
-NEGATION = r"不能|不得|不可以|不允许|不可|没有|未|不"
+_DIRECTIVE_NEGATION = r"不可以|不允许|不应该|不要|不能|不得|不应|不可|不准|不该|切勿|请勿|严禁|禁止|别(?!的)|勿"
+NEGATION = rf"{_DIRECTIVE_NEGATION}|没有|未|不"
+_PREFERENCE_MODAL = re.compile(r"最好|尽量|尽可能|希望|但愿|宁可|宁愿|优先|建议|理想(?:是|为)")
+_UNCERTAIN_MODAL = re.compile(
+    r"不一定|未必|不见得|不需要|没必要|无须|无需|不必|不是|并非|没说|是否|能否|要不要|可能|也许|大概|估计|左右|上下|吗\s*$"
+)
+_PERMISSION = re.compile(
+    r"(?<![不没无])(?:可以|能够|能|允许)(?:再|还)?\s*(?=超过|高于|低于|大于|小于|多于|少于|[<>＜＞≤≥])"
+)
+_EXPLICIT_DUTY = re.compile(r"必须|务必|硬约束|严禁|底线|绝不")
+_EARLIER_NEGATION = re.compile(rf"(?:{NEGATION}|没|无|禁止)(?:再|还|一定|需要|要)?\s*$")
+_DISPLACED_NEGATION = re.compile(_DIRECTIVE_NEGATION)
 COMPARATORS = re.compile(
-    rf"(?P<ge>(?:{NEGATION})\s*(?:低于|小于|少于)|至少|最少|最低|起码|下限|>=|≥|＞＝)"
-    rf"|(?P<le>(?:{NEGATION})\s*(?:高于|大于|多于|超过)|最多|至多|顶多|只能|上限|封顶|控制在|<=|≤|＜＝)"
-    r"|(?P<gt>高于|大于|多于|超过|(?<![=>＞])>(?![=>])|＞)"
-    r"|(?P<lt>低于|小于|少于|不到|不足|(?<![=<＜])<(?![=<])|＜)"
+    rf"(?:(?P<negative>{NEGATION})\s*)?(?:"
+    r"(?P<ge>(?:高于|大于|多于)(?:或)?等于|至少|最少|最低|起码|下限|[>＞][=＝]|≥)"
+    r"|(?P<le>(?:低于|小于|少于)(?:或)?等于|最多|至多|顶多|只能|上限|封顶|控制在|[<＜][=＝]|≤)"
+    r"|(?P<gt>高于|大于|多于|超过|(?<![=＝>＞])[>＞](?![=＝>＞]))"
+    r"|(?P<lt>低于|小于|少于|不到|不足|(?<![=＝<＜])[<＜](?![=＝<＜])))"
 )
 _OPERATOR = {"ge": ">=", "le": "<=", "gt": ">", "lt": "<"}
+_COMPLEMENT = {"<": ">=", "<=": ">", ">": "<=", ">=": "<"}
 CLARIFICATIONS = {
     "VERIFY_JOINT": "这几项需要合并计算吗？请说明共同上限以及它涵盖的项目。",
     "VERIFY_CURRENCY": "这笔金额使用哪一种币种？请把金额、币种和对应项目写在一起。",
-    "VERIFY_PERIOD": "这笔金额适用于哪个周期？请把金额和对应的周期写在一起。",
+    "VERIFY_PERIOD": "这个数值适用于哪个周期或计量范围？请把数值和对应范围写在一起。",
+    "VERIFY_INCOME_BASIS": "这笔月收入按税前还是税后到手计算？",
     "VERIFY_SUBJECT": "这是谁的条件，它是否适用于你的当前决定？",
     "VERIFY_CONDITION": "这个底线什么时候生效？请说明目前已满足的条件。",
     "VERIFY_EXPRESSION": "这里同时提到了多个比较条件，请分别说明适用范围和阈值。",
@@ -68,17 +84,47 @@ CLARIFICATIONS = {
 
 
 def comparison(text: str) -> str | None:
-    """Return one explicit comparison, or UNKNOWN for compound or negated syntax."""
+    """Compose one comparison and its local negation, leaving ambiguous scope open."""
     matches = list(COMPARATORS.finditer(text))
     if not matches:
         return None
-    # Explicit connective bounds can repeat the same symbol and still refer to
-    # different thresholds. Only one comparator has a qualified projection.
-    if len(matches) != 1 or re.search(
-        rf"(?:不是|并非|不一定|没|{NEGATION})\s*$", text[:matches[0].start()]
-    ):
+    match = matches[0]
+    prefix = text[:match.start()]
+    if (len(matches) != 1 or comparison_modality(text) == "UNKNOWN"
+            or _EARLIER_NEGATION.search(prefix) or _DISPLACED_NEGATION.search(prefix)):
         return "UNKNOWN"
-    return _OPERATOR[matches[0].lastgroup]
+    operator = _OPERATOR[match.lastgroup]
+    if not match["negative"]:
+        return operator
+    # Degree idioms such as 不最多 and 不不足 do not establish one written relation.
+    if re.fullmatch(r"[<>＜＞=＝≤≥]+|(?:高于|低于|大于|小于|多于|少于)(?:或)?等于|高于|低于|大于|小于|多于|少于|超过",
+                    match[match.lastgroup]):
+        return _COMPLEMENT[operator]
+    return "UNKNOWN"
+
+
+def comparison_modality(text: str) -> str | None:
+    if _PREFERENCE_MODAL.search(text):
+        return "UNKNOWN" if _EXPLICIT_DUTY.search(text) else "PREFERENCE"
+    return "UNKNOWN" if _UNCERTAIN_MODAL.search(text) or _PERMISSION.search(text) else None
+
+
+def bound_operator(field, role, source, operator=None):
+    """Read a confirmed typed bound, with a checked fallback for legacy claims."""
+    direction = ">" if field.endswith("_min") else "<"
+    if operator is None:
+        if comparison_modality(source) is not None:
+            return None
+        operator = comparison(source)
+        if operator is None:
+            return direction if role == "strict_constraint" else direction + "="
+    if operator not in {direction, direction + "="}:
+        return None
+    if role == "strict_constraint" and operator.endswith("="):
+        return None
+    if role == "constraint" and not operator.endswith("="):
+        return None
+    return operator
 
 
 def monetary_scope(clause: str, *, monthly=False) -> str | None:
@@ -87,6 +133,15 @@ def monetary_scope(clause: str, *, monthly=False) -> str | None:
     if re.search(NON_MONTHLY, clause) or (monthly and not re.search(MONTH, clause)):
         return "VERIFY_PERIOD"
     return None
+
+
+def income_basis(source: str) -> str | None:
+    """Return the stated monthly income basis, or None for conflicting bases."""
+    gross = bool(re.search(r"税前|扣税前|应发", source))
+    net = bool(re.search(r"税后|扣税后|到手|实发", source))
+    if gross and net:
+        return None
+    return "税前" if gross else "税后" if net else ""
 
 
 def is_joint(clause: str) -> bool:
@@ -117,7 +172,10 @@ def source_anchor(source, start, raw_sha256):
 
 
 def fingerprint(item):
-    return {key: item[key] for key in CLAIM_KEYS}
+    result = {key: item[key] for key in CLAIM_KEYS}
+    if item.get("operator") is not None:
+        result["operator"] = item["operator"]
+    return result
 
 
 def occurrence(source, start, *, field, subject, hard, operator=None, condition=None, reason=None,
@@ -137,16 +195,24 @@ def occurrence(source, start, *, field, subject, hard, operator=None, condition=
 def _covered_fingerprints(claims):
     by_id = {item["id"]: item for item in claims if item.get("id")}
     superseded = set()
-    covered = set()
+    covered = {}
+
+    def add(item, *, historical=False):
+        start = item.get("source_revision") if historical else None
+        end = (item.get("withdrawn_revision") or start) if historical else None
+        key = tuple(item[field] for field in CLAIM_KEYS)
+        covered.setdefault(key, set()).add((start, end, item.get("operator")))
+
     for item in claims:
-        if item["status"] not in CONFIRMED:
+        withdrawn = item["status"] == "WITHDRAWN" and item.get("source_revision") is not None
+        if item["status"] not in CONFIRMED and not withdrawn:
             continue
-        covered.add(tuple(item[key] for key in CLAIM_KEYS))
+        add(item, historical=withdrawn)
         prior = item.get("supersedes")
         while prior in by_id and prior not in superseded and by_id[prior]["status"] == "SUPERSEDED":
             superseded.add(prior)
             predecessor = by_id[prior]
-            covered.add(tuple(predecessor[key] for key in CLAIM_KEYS))
+            add(predecessor, historical=True)
             prior = predecessor.get("supersedes")
     return covered
 
@@ -160,25 +226,36 @@ def _repair_key(claim, operator, source):
     return (claim["field"], claim["subject"], claim["value"], operator, expression)
 
 
-def blocking_obligations(semantic_turns, claims, options):
+def blocking_obligations(semantic_turns, claims, options, *, scoped_spans=None):
     """Keep raw obligations current through explicit confirmation and revision links."""
     covered = _covered_fingerprints(claims)
     confirmed_options = {option["label"] for option in options if option["status"] == "CONFIRMED"}
     groups = []
     subsequent = set()
     for semantic in reversed(semantic_turns):
+        turn = semantic.get("raw_turn", {}).get("revision")
+        spans = scoped_spans.get(turn, ()) if scoped_spans else ()
         repaired_here = set()
         unresolved = []
         for obligation in semantic["obligations"]:
             if not obligation["hard"]:
+                continue
+            if any(span["start"] <= obligation["span"]["start"]
+                   and obligation["span"]["end"] <= span["end"] for span in spans):
                 continue
             repair = obligation.get("repair")
             source = obligation["source"]
             if repair and _repair_key(repair, repair["operator"], source) in subsequent:
                 continue
             if obligation["status"] != "UNKNOWN":
-                matching = [item for item in obligation["matches"]
-                            if tuple(item[key] for key in CLAIM_KEYS) in covered]
+                matching = []
+                for item in obligation["matches"]:
+                    key = tuple(item[field] for field in CLAIM_KEYS)
+                    operator = item.get("operator")
+                    if any((start is None or turn is not None and start <= turn <= end)
+                           and (operator is None or saved_operator is None or operator == saved_operator)
+                           for start, end, saved_operator in covered.get(key, ())):
+                        matching.append(item)
                 if matching:
                     if obligation["operator"] and not obligation["condition"]:
                         repaired_here.update(_repair_key(item, obligation["operator"], source) for item in matching

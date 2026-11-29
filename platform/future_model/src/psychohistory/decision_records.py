@@ -559,9 +559,14 @@ class DecisionRecords:
                        (_digest(decision_id), _digest(token), latest['revision']))
             return {'decision_id': decision_id, 'revision': latest['revision'], 'reuse_epoch': token, 'authorized': True}
 
-    def revoke_resource_reuse(self, epoch, decision_id, reuse_epoch):
+    def revoke_resource_reuse(self, epoch, decision_id, reuse_epoch=None, *, confirmed=False):
         with self._authorized(epoch, write=True) as (db, _):
-            self._require_resource_reuse(db, decision_id, reuse_epoch)
+            if reuse_epoch is not None:
+                self._require_resource_reuse(db, decision_id, reuse_epoch)
+            elif confirmed is True:
+                self._get_record(db, decision_id, write=True)
+            else:
+                raise PermissionError("请明确确认撤回共享资源授权。")
             self._remove_resource_reuse(db, decision_id)
             return {'decision_id': decision_id, 'reuse_epoch': None, 'authorized': False}
 
