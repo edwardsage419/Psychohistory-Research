@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: verify clock candidate format competition on mixed surface ranges",
+    "next_task": "CR02: evaluate cross-clause assertion eligibility for clock ranges",
     "next_actions": [
-      "Replay mixed spoken and colon ranges and independently verify source spans and relation eligibility.",
-      "Decide whether a bounded descriptive range candidate holds under interval, revision and sequence controls."
+      "Use existing semantic relations and report cues to compare whole-sentence and adjacent-clause eligibility.",
+      "Preserve unrelated ratios and clocks while rejecting preceding conditions, reported ranges and trailing uncertainty."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "26969f732d8c4c1f1af37737dbbdcfc7ce6fbccb",
+    "actual_head": "07c1770e4d978091fe5f69e330f591856d78bac9",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_CLOCK_LABEL_BOUNDARY.md",
-    "result": "Known clock separators no longer interfere with clause and option labels. 175 targeted regressions pass and the fixed public scoring matches."
+    "evidence": "platform/future_model/reports/CR02_MIXED_CLOCK_RANGES.md",
+    "result": "All 37 lexical clock anchors read back exactly. Bounded local range recognition hits 7/9 and abstains on 7/10 negatives, failing three cross-clause eligibility cases."
   }
 }
