@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: compare calibrated coordination rescue on public training partitions",
+    "next_task": "CR03: locate coordination lexical gate sparsity and test backoff",
     "next_actions": [
-      "Build training-only fitting and calibration partitions using the pinned public source.",
-      "Compare a lightweight gate with fixed distances and report both exact matches and erroneous additions in public development."
+      "Measure lexical group coverage and exact gains or losses by support bucket.",
+      "Compare a training-only calibrated backoff estimate with the fixed geometry gate without using independent data."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "90c85bff755031b28f60483934b8abd1b7ee208d",
-    "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_COORDINATION_RESCUE_STRATA.md",
-    "result": "Distance at most three preserves 18 of 19 nominal gains and removes 14 additional errors, but drops the only predicate gain."
+    "actual_head": "72a95615936aae42e7d4d919176f5feaca4e5b9a",
+    "task_id": "CR03",
+    "evidence": "platform/future_model/reports/CR03_COORDINATION_GATES.md",
+    "result": "Geometry calibration keeps 33 nominal hits with 115 proposals instead of 121. Lexical grouping falls to 22 hits; both learned gates abstain from predicate rescue."
   }
 }
