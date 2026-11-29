@@ -544,12 +544,21 @@ def test_budget_example_keeps_obligation_without_option_labels(text):
     ("小林说预算500元以内，或者提供接送。", "VERIFY_SUBJECT", None, "小林"),
     ("如果场地远，预算500元以内，或者提供接送。", "VERIFY_CONDITION", "如果场地远", None),
     ("小林说如果场地远，预算500元以内，或者提供接送。", "VERIFY_SUBJECT", "如果场地远", "小林"),
+    ("我要求预算1,500元以内，或者提供接送。", "VERIFY_EXPRESSION", None, None),
+    ("预算1，500元以内，或者提供接送。", "VERIFY_EXPRESSION", None, None),
+    ("我要求预算500元以内或者提供接送。", "VERIFY_EXPRESSION", None, None),
+    ("我要求预算500元以内，或者提供接送，其他要求照旧。", "VERIFY_EXPRESSION", None, None),
+    ("小林表示：预算500元以内，或者提供接送。", "VERIFY_SUBJECT", None, "小林"),
+    ("如果场地远，我要求预算500元以内，或者提供接送。", "VERIFY_CONDITION", "如果场地远", None),
+    ("小林说如果场地远，我要求预算500元以内，或者提供接送。", "VERIFY_SUBJECT", "如果场地远", "小林"),
+    ("预算500元以内，或许有接送才考虑。", "VERIFY_EXPRESSION", None, None),
 ])
 def test_prefixed_budget_alternative_cannot_confirm_one_branch(text, reason, condition, reference):
     hub = ConversationHub()
-    view = hub.start("我该选「方案甲」，还是「方案乙」？方案甲费用为四百元。方案乙费用为七百元。", release=True)
+    view = hub.start("我该选「方案甲」，还是「方案乙」？方案甲费用为四百元。方案乙费用为一千七百元。", release=True)
+    prior_claims = {item["id"] for item in view["claims"]}
     view = hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
-    assert not any(item["field"] == "cost_max" for item in view["claims"])
+    assert not any(item["field"] in {"cost", "cost_max"} and item["id"] not in prior_claims for item in view["claims"])
     [obligation] = view["semantic"]["turns"][-1]["obligations"]
     assert obligation["source"] == text[:-1] and obligation["reason"] == reason
     assert obligation["condition"] == condition and obligation["reference"] == reference

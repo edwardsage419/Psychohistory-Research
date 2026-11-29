@@ -1,4 +1,5 @@
 """Trace budget disjunction attribution through the public conversation entry point."""
+import argparse
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,10 +25,28 @@ CASES = (
     ("conjunction", "预算500元以内，而且必须提供接送。"),
     ("single_bound", "预算500元以内。"),
 )
+CONTINUATION_BASE = "我该选「方案甲」，还是「方案乙」？方案甲费用为四百元。方案乙费用为一千七百元。"
+CONTINUATION_CASES = (
+    ("grouped_bound", "我要求预算1,500元以内。"),
+    ("grouped_alternative", "我要求预算1,500元以内，或者提供接送。"),
+    ("fullwidth_grouped_alternative", "预算1，500元以内，或者提供接送。"),
+    ("without_comma", "我要求预算500元以内或者提供接送。"),
+    ("continuation", "我要求预算500元以内，或者提供接送，其他要求照旧。"),
+    ("continuation_direct", "预算500元以内，或者提供接送，其他要求照旧。"),
+    ("separate_continuation", "我要求预算500元以内，或者提供接送。其他要求照旧。"),
+    ("reported_colon", "小林表示：预算500元以内，或者提供接送。"),
+    ("guarded_personal", "如果场地远，我要求预算500元以内，或者提供接送。"),
+    ("reported_guarded_personal", "小林说如果场地远，我要求预算500元以内，或者提供接送。"),
+    ("grouped_conjunction", "我要求预算1,500元以内，而且必须提供接送。"),
+    ("unrelated_or", "我要求预算500元以内，方案甲可自驾或者乘地铁。"),
+    ("ordinary_bound", "我要求预算500元以内。"),
+    ("epistemic_continuation", "预算500元以内，或许可以坐地铁。"),
+    ("tentative_consideration", "预算500元以内，或许有接送才考虑。"),
+)
 
 
-def trace(hub, text):
-    before = call(hub, "start", question=BASE)
+def trace(hub, text, *, base=BASE):
+    before = call(hub, "start", question=base)
     state = call(hub, "turn", before, text=text)
     previous = {item["id"] for item in before["claims"]}
     observed = [item for item in state["claims"] if item["id"] not in previous]
@@ -54,10 +73,14 @@ def trace(hub, text):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--continuations", action="store_true", help="Replay punctuation and continuation variants")
+    args = parser.parse_args()
+    cases, base = (CONTINUATION_CASES, CONTINUATION_BASE) if args.continuations else (CASES, BASE)
     with TemporaryDirectory() as root:
         hub = create_conversation_root(Path(root), candidate_model=ROOT / "models/v15_sequence_zh.json",
                                        candidate_sha256=DIGEST)
-        rows = {name: trace(hub, text) for name, text in CASES}
+        rows = {name: trace(hub, text, base=base) for name, text in cases}
     print(json.dumps(rows, ensure_ascii=False, sort_keys=True, indent=2))
 
 

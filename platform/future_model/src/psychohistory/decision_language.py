@@ -685,12 +685,14 @@ _CONDITIONAL_REFUSAL = re.compile(r"(?:我(?:就|也)?|(?:那|那么|则|就)我
 _OPTION_EXAMPLE_SUFFIX = re.compile(r'(?:[」』”"]|[,，]\s*这)\s*只是举例$')
 _PERSONAL_BUDGET_REQUIREMENT = r"(?:我(?:本人|自己)?|本人)\s*要求\s*"
 _BUDGET_PERIOD = r"(?:(?:本|下|每|这)(?:周|月|季度|年)\s*)?"
+_BUDGET_CLAUSE_CHAR = r"(?:[^，,。！？!?]|(?<=\d)[,，](?=\d))"
+_BUDGET_OR = r"[,，]?\s*(?:或者|或(?!者|许|然))"
 _BUDGET_ALTERNATIVE = re.compile(
-    rf"(?:(?:但(?:是)?|而|不过)?\s*{_PERSONAL_BUDGET_REQUIREMENT}"
-    r"|(?P<actor>[\u4e00-\u9fff]{1,8}?)\s*(?:说|称|表示)\s*)?"
-    r"(?:(?P<condition>(?:如果|假如|若|要是)[^，,]{1,32})[,，]\s*)?"
-    rf"{_BUDGET_PERIOD}预算[^，,]*?(?:以内|以下)"
-    r"\s*(?:[,，]\s*(?:或者|或(?!者|许|然))[^，,。！？!?]+"
+    r"(?:(?P<actor>[\u4e00-\u9fff]{1,8}?)\s*(?:说|称|表示)\s*[:：]?\s*)?"
+    rf"(?:(?:但(?:是)?|而|不过)?\s*{_PERSONAL_BUDGET_REQUIREMENT})?"
+    rf"(?:(?P<condition>(?:如果|假如|若|要是)[^，,]{{1,32}})[,，]\s*(?:{_PERSONAL_BUDGET_REQUIREMENT})?)?"
+    rf"{_BUDGET_PERIOD}预算{_BUDGET_CLAUSE_CHAR}*?(?:以内|以下)\s*"
+    rf"(?:{_BUDGET_OR}{_BUDGET_CLAUSE_CHAR}+(?:[,，]\s*(?:其他|其它|其余)(?:的)?(?:条件|要求)(?:不变|保留|照旧))?"
     r"|[,，]?\s*或(?:者)?[^。！？!?]+才考虑)"
 )
 _BUDGET_REPORT_RESET = re.compile(rf"(?:但(?:是)?|而|不过)\s*{_PERSONAL_BUDGET_REQUIREMENT}{_BUDGET_PERIOD}预算")
