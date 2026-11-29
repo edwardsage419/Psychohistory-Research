@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR06",
-    "next_task": "CR06: localize false coordination additions by connector and head distance",
+    "active_task": "CR03",
+    "next_task": "CR03: compare calibrated coordination rescue on public training partitions",
     "next_actions": [
-      "Break down predicate and nominal rescues by connective, original head rank and sentence position.",
-      "Compare unchanged fixed-width baselines with a small conservative score gap or distance criterion."
+      "Build training-only fitting and calibration partitions using the pinned public source.",
+      "Compare a lightweight gate with fixed distances and report both exact matches and erroneous additions in public development."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "56a5d0e9da421e379742b6d39072f75eb9f6576c",
+    "actual_head": "90c85bff755031b28f60483934b8abd1b7ee208d",
     "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_COORDINATION_RESCUE.md",
-    "result": "Top-five rescue adds 19 correct nominal pairs with 55 extra errors, while predicates gain one pair at top one and no further hits at larger width."
+    "evidence": "platform/future_model/reports/CR06_COORDINATION_RESCUE_STRATA.md",
+    "result": "Distance at most three preserves 18 of 19 nominal gains and removes 14 additional errors, but drops the only predicate gain."
   }
 }

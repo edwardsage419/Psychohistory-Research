@@ -15,10 +15,9 @@ from psychohistory.decision_syntax_zh import segment
 KINDS = {"predicate": PREDICATE, "nominal": NOMINAL}
 
 
-def rescue(words, baseline, scores, width):
+def rescue_additions(words, baseline, scores, width):
     already_linked = {item[1] for item in baseline}
     ranked = [sorted(options, key=lambda index: (-options[index], index))[:width] for options in scores]
-    additions = set()
     for marker, word in enumerate(words, 1):
         if word[2] != "CCONJ" or word[:2] in already_linked:
             continue
@@ -35,11 +34,16 @@ def rescue(words, baseline, scores, width):
                         item = (kind, word[:2], words[child - 1][:2], words[head - 1][:2])
                         options.append((rank, item))
         if options:
-            additions.add(min(options)[1])
-    return baseline | additions
+            rank, item = min(options)
+            yield item, rank
 
 
-def measure(payload, character, lattice):
+def rescue(words, baseline, scores, width):
+    return baseline | {item for item, _ in rescue_additions(words, baseline, scores, width)}
+
+
+def measure(payload, character, lattice, *, strata=False):
+    breakdown = {kind: {} for kind in KINDS}
     counts = {kind: Counter() for kind in KINDS}
     for _, tokens, _ in split_sentences(payload):
         text, spans = "", {}
@@ -57,18 +61,38 @@ def measure(payload, character, lattice):
         arms = {"character_tree": char, "path_union": char | other}
         for width in (1, 3, 5):
             arms[f"rescue_{width}"] = rescue(char_words, char, scores, width)
+        if strata:
+            additions = list(rescue_additions(char_words, char, scores, 5))
+            for limit in (3, 5, 7):
+                arms[f"distance_{limit}"] = char | {item for item, rank in additions if rank[3] <= limit}
+            arms["rank_sum_2"] = char | {item for item, rank in additions if rank[0] <= 2}
+            for item, rank in additions:
+                kind, connector, _, _ = item
+                head_rank = rank[2] + 1
+                distance = rank[3]
+                dimensions = {
+                    "connector": text[slice(*connector)],
+                    "head_rank": str(head_rank),
+                    "distance": str(distance) if distance <= 7 else "8+",
+                    "position": "first_half" if connector[0] * 2 < len(text) else "second_half",
+                }
+                for dimension, value in dimensions.items():
+                    bucket = breakdown[kind].setdefault(dimension, {}).setdefault(value, Counter())
+                    bucket["proposed"] += 1
+                    bucket["exact"] += item in gold
         for kind, count in counts.items():
             count["gold"] += sum(item[0] == kind for item in gold)
             for arm, predictions in arms.items():
                 selected = {item for item in predictions if item[0] == kind}
                 count[f"{arm}_proposed"] += len(selected)
                 count[f"{arm}_exact"] += len(selected & gold)
-    return counts
+    return {"scores": counts, "additions": breakdown} if strata else counts
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dev", type=Path)
+    parser.add_argument("--strata", action="store_true")
     args = parser.parse_args()
     raw = args.dev.read_bytes()
     if sha256(raw).hexdigest() != HASHES["zh_gsd-ud-dev.conllu"]:
@@ -77,7 +101,7 @@ def main():
     lattice_raw = (ROOT / "models/v15_ud_zh.json").read_bytes()
     if sha256(lattice_raw).hexdigest() != LATTICE_HASH:
         raise ValueError("Lattice model does not match pinned digest")
-    print(json.dumps(measure(raw, character, json.loads(lattice_raw)), indent=2, sort_keys=True))
+    print(json.dumps(measure(raw, character, json.loads(lattice_raw), strata=args.strata), indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":
