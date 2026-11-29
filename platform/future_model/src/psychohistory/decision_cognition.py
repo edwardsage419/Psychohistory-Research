@@ -61,6 +61,7 @@ _DESTINATION_BOUND = re.compile(
     r"(?P<scope>任何一套都)?必须离(?P<destination>(?![^步]*?(?:或|与|和|到))[\u4e00-\u9fff]{1,12}?)"
     r"(?P<mode>步行)(?P<amount>[^，,。！？!?]+?)(?P<comparison>以内|以下)"
 )
+_DESTINATION_EDIT_HEAD = re.compile(r"(?P<destination>[\u4e00-\u9fff]{1,12}?)的步行上限")
 _DECISION_BOUND_HEAD = re.compile(r"(?:门票|票价|费用|价格|补贴|预算)\s*[：:]?\s*")
 _DECISION_BOUND_TAIL = re.compile(r"\s*(以内|以下|以上)\s*(才考虑)")
 _DIRECTION = {"<": "_max", "<=": "_max", ">": "_min", ">=": "_min"}
@@ -322,8 +323,29 @@ def link_edits(turn, prior_turns, inactive):
             continue
         marker = edit["marker"]["span"]
         label = target["source"][:marker["start"] - target["span"]["start"]].rstrip("这项先")
+        if route := _DESTINATION_EDIT_HEAD.fullmatch(label):
+            if edit["operation"] != "replace" or current["guard"] or current.get("qualifier") or current["subject"]:
+                continue
+            duration = current.get("quantity_expression")
+            if (not duration or duration["kind"] != "scalar" or duration["unit"] != "minute" or duration["period"]
+                    or duration["anchor"]["source"] != target["source"][marker["end"] - target["span"]["start"]:].strip()):
+                continue
+            destination = route["destination"]
+            matches = [old for old in prior if old.get("destination_bound", {}).get("destination", {}).get("source")
+                       == destination]
+            if len(matches) == 1:
+                [previous] = matches
+                digest = turn["raw_sha256"]
+                turn.setdefault("destination_edit_candidates", []).append({
+                    "destination": source_anchor(destination, target["span"]["start"] + route.start("destination"), digest),
+                    "duration": duration,
+                    "prior_frame_id": previous["id"],
+                    "prior_source_revision": previous["source_revision"],
+                    "authority": "NONE",
+                })
+            continue
         candidates = [old for old in prior if old["subject"] == current["subject"]
-                      and not old["actor"] and old["epistemic"] == "ASSERTED"
+                      and "destination_bound" not in old and not old["actor"] and old["epistemic"] == "ASSERTED"
                       and (not old["guard"] or current["guard"] and
                            old["guard"]["source"] == current["guard"]["source"]
                            and old["polarity"] == current["polarity"])]

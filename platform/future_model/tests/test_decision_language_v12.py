@@ -213,3 +213,21 @@ def test_destination_bound_frame_keeps_route_identity(text, destination):
 def test_uncertain_route_does_not_gain_descriptive_destination_bound(text):
     view = ConversationHub().start(text, release=True)
     assert not any("destination_bound" in frame for frame in view["semantic"]["turns"][-1]["frames"])
+
+
+def test_destination_correction_matches_one_explicit_destination_descriptively():
+    hub = ConversationHub()
+    view = hub.start("必须离车站步行十五分钟以内。必须离诊所步行十分钟以内。", release=True)
+    prior = view["semantic"]["turns"][-1]["frames"][0]
+
+    def turn(state, text):
+        return hub.turn(state["session_id"], state["revision"], text, session_instance=state["session_instance"])
+
+    missing = turn(view, "学校的步行上限改为十二分钟。")
+    assert not missing["semantic"]["turns"][-1].get("destination_edit_candidates")
+    matched = turn(missing, "车站的步行上限改为十二分钟。")
+    [edit] = matched["semantic"]["turns"][-1]["destination_edit_candidates"]
+    assert edit["prior_frame_id"] == prior["id"]
+    assert edit["destination"]["source"] == "车站"
+    assert edit["duration"]["lower"] == "12" and edit["authority"] == "NONE"
+    assert not matched["claims"] and matched["analysis"] is None
