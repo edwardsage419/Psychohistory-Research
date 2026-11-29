@@ -1,0 +1,166 @@
+{
+  "cases": [
+    {
+      "fixture": [
+        "pass",
+        "pass"
+      ],
+      "option_outcomes": [
+        "ACCEPT",
+        "ACCEPT"
+      ]
+    },
+    {
+      "fixture": [
+        "pass",
+        "cross"
+      ],
+      "option_outcomes": [
+        "ACCEPT",
+        "UNRESOLVED"
+      ]
+    },
+    {
+      "fixture": [
+        "pass",
+        "fail"
+      ],
+      "option_outcomes": [
+        "ACCEPT",
+        "REJECT"
+      ]
+    },
+    {
+      "fixture": [
+        "pass",
+        "missing"
+      ],
+      "option_outcomes": [
+        "ACCEPT",
+        "UNRESOLVED"
+      ]
+    },
+    {
+      "fixture": [
+        "cross",
+        "pass"
+      ],
+      "option_outcomes": [
+        "UNRESOLVED",
+        "ACCEPT"
+      ]
+    },
+    {
+      "fixture": [
+        "cross",
+        "cross"
+      ],
+      "option_outcomes": [
+        "UNRESOLVED",
+        "UNRESOLVED"
+      ]
+    },
+    {
+      "fixture": [
+        "cross",
+        "fail"
+      ],
+      "option_outcomes": [
+        "UNRESOLVED",
+        "REJECT"
+      ]
+    },
+    {
+      "fixture": [
+        "cross",
+        "missing"
+      ],
+      "option_outcomes": [
+        "UNRESOLVED",
+        "UNRESOLVED"
+      ]
+    },
+    {
+      "fixture": [
+        "fail",
+        "pass"
+      ],
+      "option_outcomes": [
+        "REJECT",
+        "ACCEPT"
+      ]
+    },
+    {
+      "fixture": [
+        "fail",
+        "cross"
+      ],
+      "option_outcomes": [
+        "REJECT",
+        "UNRESOLVED"
+      ]
+    },
+    {
+      "fixture": [
+        "fail",
+        "fail"
+      ],
+      "option_outcomes": [
+        "REJECT",
+        "REJECT"
+      ]
+    },
+    {
+      "fixture": [
+        "fail",
+        "missing"
+      ],
+      "option_outcomes": [
+        "REJECT",
+        "UNRESOLVED"
+      ]
+    },
+    {
+      "fixture": [
+        "missing",
+        "pass"
+      ],
+      "option_outcomes": [
+        "UNRESOLVED",
+        "ACCEPT"
+      ]
+    },
+    {
+      "fixture": [
+        "missing",
+        "cross"
+      ],
+      "option_outcomes": [
+        "UNRESOLVED",
+        "UNRESOLVED"
+      ]
+    },
+    {
+      "fixture": [
+        "missing",
+        "fail"
+      ],
+      "option_outcomes": [
+        "UNRESOLVED",
+        "REJECT"
+      ]
+    },
+    {
+      "fixture": [
+        "missing",
+        "missing"
+      ],
+      "option_outcomes": [
+        "UNRESOLVED",
+        "UNRESOLVED"
+      ]
+    }
+  ],
+  "unrelated_blocker_preserved": true,
+  "same_text_other_revision_preserved": true
+}
