@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06 / CR03: replay trained head rankers using frozen predicted syntax",
+    "next_task": "CR06 / CR03: compare character-distance and token-distance candidate windows",
     "next_actions": [
-      "Compare exact-span candidate reachability on frozen character and lattice outputs against gold inputs.",
-      "Apply the existing trained ranker and calibration unchanged; isolate tokenization and POS effects.",
-      "Measure all false proposals using public development only, without updating the runtime."
+      "Compare recoverable exact-span arcs under fixed character-distance and token-distance windows.",
+      "Track the number of extra negatives per recovered target before fitting a new scorer.",
+      "Retain public development as diagnostic and keep runtime behavior unchanged."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "da10701765e28b9ac4f16a7ca091f5179baeb9e3",
-    "task_id": "CR03/CR06",
-    "evidence": "platform/future_model/reports/CR03_HEAD_RANKING.md",
-    "result": "Child-level averaged ranking scored 125/190 after train-only calibration versus 10/26 for the combined pair baseline, with seven of 19 predicate arcs and oracle POS/span inputs."
+    "actual_head": "e283756b7940a58cb09a0880b334305da45b294b",
+    "task_id": "CR06/CR03",
+    "evidence": "platform/future_model/reports/CR06_PREDICTED_HEADS.md",
+    "result": "Fixed ranker and calibration scored 125/190 with gold syntax, 67/175 under character prediction, and 21/95 under lattice prediction. Predicate exact hits fell to one and two."
   }
 }
