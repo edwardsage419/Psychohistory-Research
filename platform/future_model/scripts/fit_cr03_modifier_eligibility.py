@@ -13,7 +13,7 @@ THRESHOLDS = tuple(i / 20 for i in range(21))
 
 
 def key(proposal):
-    kind, _, adjacent, tree, child_tag, head_tag, distance, _ = proposal
+    kind, _, adjacent, tree, child_tag, head_tag, distance, *_ = proposal
     return kind, adjacent, tree, child_tag, head_tag, min(distance, 5)
 
 
@@ -36,7 +36,7 @@ def transfer_breakdown(proposals, gold, predict, threshold):
     counts = Counter()
     strata = {}
     for proposal in proposals:
-        _, exact, adjacent, _, _, _, distance, target_child = proposal
+        _, exact, adjacent, _, _, _, distance, target_child, _ = proposal
         accepted = predict(proposal) >= threshold
         stage = "exact" if exact else "wrong_head" if target_child else "other_child"
         counts["proposed_" + stage] += 1

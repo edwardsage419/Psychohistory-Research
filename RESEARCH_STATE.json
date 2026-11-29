@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: measure top-k modifier head recovery and competitor density",
+    "next_task": "CR03: compare modifier reranking on the top-three shortlist",
     "next_actions": [
-      "Replay public development candidates with frozen ranking and no threshold change.",
-      "Separate recoverable head ranking misses from representation and eligibility exclusions."
+      "Fit only on pinned public training candidates and calibrate within training.",
+      "Compare fixed local ranking and shortlist reranking under identical typed-arc scoring."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "f3f45f3faf8351904898143a22d678a057dc1388",
+    "actual_head": "5919ec9bd89c03abcedcb8823b763b8f5c848eb8",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_TRANSFER.md",
-    "result": "Of 179 public-development clausal modifiers, 117 lack an exact proposal before eligibility filtering; 37 further correct proposals fail the frozen cutoff."
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_SHORTLISTS.md",
+    "result": "Top three candidates cover 103/179 clausal and 943/1292 nominal arcs, but add substantial off-target candidates."
   }
 }

@@ -11,7 +11,7 @@ from psychohistory.decision_syntax_characters import character_words, load_chara
 from psychohistory.decision_syntax_zh import rank_heads, rooted_heads
 
 
-def sentence_proposals(payload, model):
+def sentence_proposals(payload, model, *, top_k=1):
     for identity, tokens, _ in split_sentences(payload):
         spans, text = {}, ""
         for index, (form, _, _, _) in tokens.items():
@@ -33,13 +33,12 @@ def sentence_proposals(payload, model):
             if tag not in PREDICATE | NOMINAL:
                 continue
             kind = "acl" if tag in PREDICATE else "nmod"
-            head = min((index for index in row if index > child and words[index][2] in NOMINAL),
-                       key=lambda index: (-row[index], index), default=None)
-            if head is None:
-                continue
-            proposal = (words[child][:2], words[head][:2], kind)
-            proposals.append((kind, proposal in gold, child + 1 in de, child in de_parents,
-                              tag, words[head][2], head - child, (words[child][:2], kind) in targets))
+            candidates = (index for index in row if index > child and words[index][2] in NOMINAL)
+            heads = sorted(candidates, key=lambda index: (-row[index], index))[:top_k]
+            for rank, head in enumerate(heads, 1):
+                proposal = (words[child][:2], words[head][:2], kind)
+                proposals.append((kind, proposal in gold, child + 1 in de, child in de_parents,
+                                  tag, words[head][2], head - child, (words[child][:2], kind) in targets, rank))
         yield identity, gold, proposals
 
 
@@ -57,14 +56,33 @@ def evaluate(payload, model):
     return {"gold": gold_counts, "scores": scores}
 
 
+def evaluate_shortlists(payload, model):
+    limits = (1, 3, 5)
+    gold_counts = Counter()
+    scores = {limit: {kind: Counter() for kind in ("acl", "nmod")} for limit in limits}
+    for _, gold, proposals in sentence_proposals(payload, model, top_k=max(limits)):
+        gold_counts.update(kind for _, _, kind in gold)
+        for kind, exact, adjacent, _, _, _, _, target_child, rank in proposals:
+            for limit in limits:
+                if rank <= limit:
+                    scores[limit][kind].update(
+                        proposals=1, exact=exact, wrong_head=target_child and not exact,
+                        other_child=not target_child, adjacent=adjacent, adjacent_exact=adjacent and exact,
+                    )
+    return {"gold": gold_counts, "scores": scores}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dev", type=Path)
-    raw = parser.parse_args().dev.read_bytes()
+    parser.add_argument("--shortlists", action="store_true")
+    args = parser.parse_args()
+    raw = args.dev.read_bytes()
     digest = sha256(raw).hexdigest()
     assert digest == HASHES["zh_gsd-ud-dev.conllu"]
     model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
-    print(json.dumps({"dev_sha256": digest, "model_sha256": CHAR_HASH, **evaluate(raw, model)},
+    evaluate_mode = evaluate_shortlists if args.shortlists else evaluate
+    print(json.dumps({"dev_sha256": digest, "model_sha256": CHAR_HASH, **evaluate_mode(raw, model)},
                      sort_keys=True, indent=2))
 
 
