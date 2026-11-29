@@ -8,7 +8,7 @@ from pathlib import Path
 from audit_cr01_ud_coordination import HASHES, NOMINAL, PREDICATE, split_sentences
 from diagnose_cr06_syntax_gates import CHAR_HASH, LATTICE_HASH, ROOT
 from psychohistory.decision_syntax_characters import character_words, load_character_model
-from psychohistory.decision_syntax_zh import rank_heads, segment
+from psychohistory.decision_syntax_zh import rank_heads, rooted_heads, segment
 
 KINDS = ("acl", "nmod")
 
@@ -52,15 +52,67 @@ def audit(payload, character, lattice):
     return counts
 
 
+def coordination(nodes, markers):
+    result = set()
+    for marker in markers:
+        _, child = nodes[marker]
+        if not child:
+            continue
+        child_tag, parent = nodes[child]
+        if not parent:
+            continue
+        parent_tag, _ = nodes[parent]
+        for name, choices in (("predicate", PREDICATE), ("nominal", NOMINAL)):
+            if child_tag in choices and parent_tag in choices:
+                result.add((name, marker, child, parent))
+    return result
+
+
+def predicted_coordination(words, weights):
+    tags = ("ROOT", *(word[2] for word in words))
+    heads = rooted_heads(rank_heads(tags, weights))
+    spans = {index: word[:2] for index, word in enumerate(words, 1)}
+    nodes = {index: (tag, head) for index, (tag, head) in enumerate(zip(tags[1:], heads, strict=True), 1)}
+    return {(name, spans[marker], spans[child], spans[parent])
+            for name, marker, child, parent in coordination(nodes, (i for i in nodes if tags[i] == "CCONJ"))}
+
+
+def audit_coordination(payload, character, lattice):
+    counts = {kind: Counter() for kind in ("predicate", "nominal")}
+    for _, tokens, _ in split_sentences(payload):
+        text, spans = "", {}
+        for index, (form, _, _, _) in tokens.items():
+            spans[index] = (len(text), len(text) + len(form))
+            text += form
+        nodes = {i: (tag, head) for i, (_, tag, head, _) in tokens.items()}
+        markers = [i for i, (_, _, head, relation) in tokens.items()
+                   if relation == "cc" and head and tokens[head][3] == "conj"]
+        gold = {(name, spans[marker], spans[child], spans[parent])
+                for name, marker, child, parent in coordination(nodes, markers)}
+        first = predicted_coordination(character_words(text, character), character["arcs"])
+        second = predicted_coordination(segment(text, lattice), lattice["arcs"])
+        for kind, count in counts.items():
+            count["gold"] += sum(item[0] == kind for item in gold)
+            for name, proposals in (("character", first), ("lattice", second),
+                                    ("intersection", first & second), ("union", first | second)):
+                candidates = {item for item in proposals if item[0] == kind}
+                count[f"{name}_proposals"] += len(candidates)
+                count[f"{name}_exact"] += len(candidates & gold)
+    return counts
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dev", type=Path)
-    raw = parser.parse_args().dev.read_bytes()
+    parser.add_argument("--coordination", action="store_true")
+    args = parser.parse_args()
+    raw = args.dev.read_bytes()
     assert sha256(raw).hexdigest() == HASHES["zh_gsd-ud-dev.conllu"]
     lattice_raw = (ROOT / "models/v15_ud_zh.json").read_bytes()
     assert sha256(lattice_raw).hexdigest() == LATTICE_HASH
     character = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
-    stats = audit(raw, character, json.loads(lattice_raw))
+    evaluate = audit_coordination if args.coordination else audit
+    stats = evaluate(raw, character, json.loads(lattice_raw))
     print(json.dumps({"model_sha256": [CHAR_HASH, LATTICE_HASH], "scores": stats}, indent=2, sort_keys=True))
 
 

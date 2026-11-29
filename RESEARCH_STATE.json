@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: compare full-path coordination proposals and connective anchors",
+    "next_task": "CR06: isolate coordination connector and two-link prediction bottlenecks",
     "next_actions": [
-      "Evaluate one path and deduplicated cross-path coordination proposals.",
-      "Measure exact connector and endpoints jointly before considering semantic use."
+      "Count connector span and POS coverage separately from connector-to-child and child-to-head accuracy.",
+      "Consider gold connector only as diagnostic input and preserve the public scoring boundary."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "3577bd9909761b73ec9e75711619472148e89ab9",
+    "actual_head": "bf8b0f32ae619d7b41a254b921e6a72f56b71c8d",
     "task_id": "CR06",
     "evidence": "platform/future_model/reports/CR06_RANKED_PATH_UNION.md",
-    "result": "Modifier proposal union gains six exact arcs per type over character-only while adding 68 clausal and 172 nominal false proposals."
+    "result": "Exact connector-and-endpoint proposal union recovers no extra predicate coordination and two nominal arcs, adding 11 and 31 false proposals respectively."
   }
 }
