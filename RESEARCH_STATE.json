@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR09",
-    "next_task": "CR09: evaluate a conservative whole-utterance schedule clarification candidate",
+    "active_task": "CR02",
+    "next_task": "CR02: distinguish predicate coordination from nominal modification",
     "next_actions": [
-      "Compare exact whole-utterance request coverage with mixed-clause abstention.",
-      "Measure whether a narrow candidate is ready for a clarification-only integration."
+      "Reuse prior coordination and epistemic eligibility diagnostics for nominal and predicate contrast.",
+      "Compare source-bound endpoint roles before extending any routing candidate."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "d588dc2ae1e34794e5f57cae6059774d28f628b4",
+    "actual_head": "a61439a796f6d85820df24730a635b1ed307eb5a",
     "task_id": "CR09",
-    "evidence": "platform/future_model/reports/CR09_SCHEDULE_ABSTENTION.md",
-    "result": "Frozen schedule rules falsely trigger on four of nine abstention controls. Native conversation prioritizes the hard-limit question on both mixed-request controls."
+    "evidence": "platform/future_model/reports/CR09_SCHEDULE_WHOLE_REQUEST.md",
+    "result": "Whole-utterance regex reduces marked-suffix false triggers at a recall cost and still fails two unpunctuated metalinguistic controls."
   }
 }
