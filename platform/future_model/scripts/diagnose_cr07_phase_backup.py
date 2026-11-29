@@ -13,11 +13,14 @@ def run(root):
     epoch = hub.records.grant()["epoch"]
     backup = hub.records.export(epoch)
     original_payload = json.loads(backup["payload"])
-    assert original_payload["coverage"]["analysis"]
+    assert original_payload["backup_version"] == "1.3.0"
+    assert original_payload["coverage"]["analysis"] and original_payload["coverage"]["phase_audit"]
     [decision] = original_payload["decisions"]
     [original] = decision["snapshots"]
     receipt = original["analysis"]["conversation"]
     [dismissed] = receipt["dismissed_scope_candidates"]
+    expected_audit = {key: receipt[key] for key in ("scope_phase", "dismissed_scope_candidates")}
+    assert original["phase_audit"] == expected_audit
     assert receipt["scope_phase"]["phase"] == "正式交付"
     assert any(row["id"] == receipt["scope_phase"]["scope_claim_id"] for row in receipt["confirmed_sources"])
 
@@ -30,12 +33,13 @@ def run(root):
     assert restored["decision_count"] == 1
     [snapshot] = cold.records.get(epoch, decision["decision_id"])["snapshots"]
     assert snapshot["state"] == original["state"]
+    assert snapshot["phase_audit"] == expected_audit
     assert snapshot["analysis"] is None and snapshot["analysis_status"] == "RECOMPUTE_REQUIRED"
     assert cold.records.restore(epoch, backup, confirm=True)["decision_count"] == 0
 
     exported_again = cold.records.export(epoch)
     second_payload = json.loads(exported_again["payload"])
-    assert not second_payload["coverage"]["analysis"]
+    assert not second_payload["coverage"]["analysis"] and second_payload["coverage"]["phase_audit"]
     [second_record] = second_payload["decisions"]
     [second_snapshot] = second_record["snapshots"]
     assert second_snapshot == snapshot
@@ -59,7 +63,7 @@ def run(root):
     assert not view["semantic"].get("dismissed_scope_candidates")
     return {"backup_contains_phase_and_dismissal": True, "preview_isolated": True,
             "restored_state_equal": True, "restored_analysis": snapshot["analysis_status"],
-            "restored_receipt_available": False, "repeat_restore_count": 0, "old_dismissal_rejected": True,
+            "restored_phase_audit_preserved": True, "repeat_restore_count": 0, "old_dismissal_rejected": True,
             "reexport_analysis_coverage": False, "second_restore_matches_reexport": True}
 
 

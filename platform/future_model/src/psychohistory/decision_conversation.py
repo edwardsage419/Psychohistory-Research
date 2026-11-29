@@ -1569,8 +1569,11 @@ class ConversationHub:
             if row.scope_phase is not None:
                 scope_id, phase = row.scope_phase
                 analysis["conversation"]["scope_phase"] = {"scope_claim_id": scope_id, "phase": phase}
+            phase_audit = {key: analysis["conversation"][key] for key in ("scope_phase", "dismissed_scope_candidates")
+                           if key in analysis["conversation"]}
             resource_arguments = {"resource_state": row.resources} if row.resources is not None else {}
-            saved = self.records.save(epoch, row.state.model_dump(mode="json"), analysis, **resource_arguments)
+            saved = self.records.save(epoch, row.state.model_dump(mode="json"), analysis,
+                                      **({"phase_audit": phase_audit} if phase_audit else {}), **resource_arguments)
             row.saved_revision = row.state.revision
             return saved
 

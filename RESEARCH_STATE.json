@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: design validated read-only phase audit persistence",
+    "next_task": "CR07: audit mixed native records and phase backup version boundaries",
     "next_actions": [
-      "Evaluate an optional schema extension with compatibility for existing signed backups.",
-      "Keep restored analysis invalidated and stage metadata isolated from live candidate authority."
+      "Replay backup containing resource snapshots, old-format records, and phase audit together.",
+      "Verify signed format matching and identify how read-only audit can be surfaced safely."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "64189ca6c1d6e0113d1be012b086cb9f6037c375",
+    "actual_head": "4893d55005097d20db5e0594a4ce0705ddb1a27f",
     "task_id": "CR07",
     "evidence": "platform/future_model/reports/CR07_PHASE_BACKUP.md",
-    "result": "A second authenticated export and cold restore preserve the recovered core snapshot but cannot recover missing phase receipts; no existing separate audit field carries them."
+    "result": "Optional phase audit survives authenticated cold restore, re-export and second restore, while analysis remains RECOMPUTE_REQUIRED and old IDs cannot be reused in a new session."
   }
 }

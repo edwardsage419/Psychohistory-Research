@@ -27,6 +27,7 @@ _BACKUP_VERSION = '1.0.0'
 _V05_WORKFLOW = '0.5.0'
 _V05_BACKUP_VERSION = '1.1.0'
 _RESOURCE_BACKUP_VERSION = '1.2.0'
+_PHASE_AUDIT_BACKUP_VERSION = '1.3.0'
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -122,7 +123,7 @@ def _record_digest(record):
         'decision_id': record['decision_id'], 'action': record['action'], 'reviews': record['reviews'],
         'snapshots': [
             {field: snapshot[field] for field in ('decision_id', 'revision', 'state', 'confirmed_at')}
-            | {field: snapshot[field] for field in _RESOURCE_FIELDS if field in snapshot}
+            | {field: snapshot[field] for field in _RESOURCE_FIELDS | {'phase_audit'} if field in snapshot}
             for snapshot in record['snapshots']
         ],
     })
@@ -154,6 +155,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('phase_audit' in snapshot for record in records for snapshot in record['snapshots']):
+        return _PHASE_AUDIT_BACKUP_VERSION
     if any('resource_state' in snapshot for record in records for snapshot in record['snapshots']):
         return _RESOURCE_BACKUP_VERSION
     return _V05_BACKUP_VERSION if any(map(_uses_v05, records)) else _BACKUP_VERSION
@@ -170,6 +173,25 @@ def _check_adoption(adopted, review, decision_id, review_index):
         raise ValueError('The export contains an unrelated future preference adoption')
 
 
+def _check_phase_audit(audit):
+    if not isinstance(audit, dict) or not audit or set(audit) - {'scope_phase', 'dismissed_scope_candidates'}:
+        raise ValueError('Invalid phase audit')
+    if 'scope_phase' in audit:
+        scope = audit['scope_phase']
+        if (not isinstance(scope, dict) or set(scope) != {'scope_claim_id', 'phase'}
+                or not isinstance(scope['phase'], str) or not 1 <= len(scope['phase']) <= 40):
+            raise ValueError('Invalid confirmed phase audit')
+        _decision_id(scope['scope_claim_id'])
+    if 'dismissed_scope_candidates' in audit:
+        dismissed = audit['dismissed_scope_candidates']
+        if not isinstance(dismissed, dict) or not dismissed or any(
+            not isinstance(key, str) or not re.fullmatch(r'[a-f0-9]{24}', key)
+            or type(revision) is not int or revision < 1
+            for key, revision in dismissed.items()
+        ):
+            raise ValueError('Invalid dismissed phase candidate audit')
+
+
 def _validate_exported_record(record):
     if not isinstance(record, dict) or set(record) != {'decision_id', 'snapshots', 'action', 'reviews'}:
         raise ValueError('The export contains an invalid decision record')
@@ -181,7 +203,7 @@ def _validate_exported_record(record):
         base_fields = {
             'decision_id', 'revision', 'state', 'analysis', 'analysis_status', 'confirmed_at',
         }
-        if not isinstance(snapshot, dict) or set(snapshot) not in (base_fields, base_fields | _RESOURCE_FIELDS):
+        if not isinstance(snapshot, dict) or set(snapshot) - {'phase_audit'} not in (base_fields, base_fields | _RESOURCE_FIELDS):
             raise ValueError('The export contains an invalid decision snapshot')
         if _state_identity(snapshot['state']) != (decision_id, revision) or (
             snapshot['decision_id'], snapshot['revision']
@@ -189,6 +211,8 @@ def _validate_exported_record(record):
             raise ValueError('The export contains mismatched decision identities')
         _check_origin(snapshots[0]['state'], snapshot['state'])
         _time(snapshot['confirmed_at'])
+        if 'phase_audit' in snapshot:
+            _check_phase_audit(snapshot['phase_audit'])
         if 'resource_state' in snapshot:
             _check_resource(snapshot['resource_state'], snapshot['state'])
             if not isinstance(snapshot['resource_prediction'], dict):
@@ -485,13 +509,16 @@ class DecisionRecords:
             db.execute('UPDATE main.consent SET epoch=NULL, signing_key=NULL')
         return {'authorized': False, 'epoch': None, 'scope': 'local_store', 'external_backups': _EXTERNAL_BACKUPS}
 
-    def save(self, epoch, state, analysis, *, resource_state=None):
+    def save(self, epoch, state, analysis, *, resource_state=None, phase_audit=None):
         with self._authorized(epoch, write=True) as (db, _):
             state = json.loads(canonical(state))
             analysis = json.loads(canonical(analysis))
             decision_id, revision = _state_identity(state)
             if not _valid_analysis(state, analysis):
                 raise ValueError('Analysis does not match the confirmed decision revision')
+            if phase_audit is not None:
+                _check_phase_audit(phase_audit)
+                phase_audit = json.loads(canonical(phase_audit))
             resource = _check_resource(resource_state, state) if resource_state is not None else None
             resource_data = resource.model_dump(mode='json') if resource is not None else None
             history = self._history(db, decision_id)
@@ -511,7 +538,8 @@ class DecisionRecords:
                 _check_origin(record['snapshots'][0]['state'], state)
                 if revision <= history[0]:
                     existing = record['snapshots'][revision - 1]
-                    if state == existing['state'] and existing.get('resource_state') == resource_data:
+                    if (state == existing['state'] and existing.get('resource_state') == resource_data
+                            and existing.get('phase_audit') == phase_audit):
                         return _present(existing)
                     raise ValueError('A saved revision cannot be replaced')
                 if record['action'] is not None:
@@ -529,6 +557,8 @@ class DecisionRecords:
             if resource is not None:
                 snapshot['resource_state'] = resource_data
                 snapshot['resource_prediction'] = evaluate_resources(resource)
+            if phase_audit is not None:
+                snapshot['phase_audit'] = phase_audit
             record['snapshots'].append(snapshot)
             self._write_record(db, record)
             self._remove_resource_reuse(db, decision_id)
@@ -849,10 +879,12 @@ class DecisionRecords:
             coverage = {**_COVERAGE, 'analysis': all(
                 item['analysis'] is not None for record in records for item in record['snapshots']
             )}
-            if version in (_V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION):
+            if version != _BACKUP_VERSION:
                 coverage.update(plans=True, hindsight=True, preference_versions=True)
-            if version == _RESOURCE_BACKUP_VERSION:
+            if any('resource_state' in item for record in records for item in record['snapshots']):
                 coverage.update(resource_snapshots=True, resource_predictions=True)
+            if version == _PHASE_AUDIT_BACKUP_VERSION:
+                coverage['phase_audit'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -866,7 +898,7 @@ class DecisionRecords:
 
     def _restore_records(self, db, epoch, key, backup):
         if not isinstance(backup, dict) or backup.get('backup_version') not in (
-            _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION,
+            _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']
