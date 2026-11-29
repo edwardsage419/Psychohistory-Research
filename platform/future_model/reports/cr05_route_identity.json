@@ -1,0 +1,241 @@
+{
+  "cases": [
+    {
+      "case": "generic",
+      "frames": [
+        {
+          "source": "必须步行十五分钟以内",
+          "operator": "<=",
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "native_field": "duration_walk_max",
+          "research_candidate": null
+        }
+      ],
+      "native_claims": [
+        "duration_walk_max"
+      ]
+    },
+    {
+      "case": "station",
+      "frames": [
+        {
+          "source": "必须离车站步行十五分钟以内",
+          "operator": "<=",
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "native_field": null,
+          "research_candidate": {
+            "route": [
+              "步行",
+              "车站"
+            ],
+            "max_minutes": "15",
+            "destination_span": [
+              3,
+              5
+            ],
+            "authority": "NONE"
+          }
+        }
+      ],
+      "native_claims": []
+    },
+    {
+      "case": "clinic",
+      "frames": [
+        {
+          "source": "必须离诊所步行十分钟以内",
+          "operator": "<=",
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "native_field": null,
+          "research_candidate": {
+            "route": [
+              "步行",
+              "诊所"
+            ],
+            "max_minutes": "10",
+            "destination_span": [
+              3,
+              5
+            ],
+            "authority": "NONE"
+          }
+        }
+      ],
+      "native_claims": []
+    },
+    {
+      "case": "conditional",
+      "frames": [
+        {
+          "source": "必须离车站步行十五分钟以内",
+          "operator": "<=",
+          "epistemic": "ASSERTED",
+          "guarded": true,
+          "native_field": null,
+          "research_candidate": null
+        }
+      ],
+      "native_claims": []
+    },
+    {
+      "case": "reported",
+      "frames": [
+        {
+          "source": "房东说必须离车站步行十五分钟以内",
+          "operator": "<=",
+          "epistemic": "REPORTED",
+          "guarded": false,
+          "native_field": null,
+          "research_candidate": null
+        }
+      ],
+      "native_claims": []
+    },
+    {
+      "case": "question",
+      "frames": [
+        {
+          "source": "必须离车站步行十五分钟以内吗",
+          "operator": null,
+          "epistemic": "UNKNOWN",
+          "guarded": false,
+          "native_field": null,
+          "research_candidate": null
+        }
+      ],
+      "native_claims": []
+    },
+    {
+      "case": "disjunction",
+      "frames": [
+        {
+          "source": "必须离车站步行十五分钟以内或乘车五分钟",
+          "operator": null,
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "native_field": null,
+          "research_candidate": null
+        }
+      ],
+      "native_claims": []
+    },
+    {
+      "case": "two_routes",
+      "frames": [
+        {
+          "source": "必须离车站步行十五分钟以内",
+          "operator": "<=",
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "native_field": null,
+          "research_candidate": null
+        },
+        {
+          "source": "必须离诊所步行十分钟以内",
+          "operator": "<=",
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "native_field": null,
+          "research_candidate": null
+        }
+      ],
+      "native_claims": []
+    },
+    {
+      "case": "quoted_requirement",
+      "frames": [
+        {
+          "source": "这句话“必须离车站步行十五分钟以内”是旧广告",
+          "operator": null,
+          "epistemic": "REPORTED",
+          "guarded": false,
+          "native_field": null,
+          "research_candidate": null
+        }
+      ],
+      "native_claims": []
+    }
+  ],
+  "illustrative_threshold_counterexample": [
+    {
+      "route": [
+        "步行",
+        "车站"
+      ],
+      "identity_preserved_pass": true,
+      "dropped_identity_pass": true
+    },
+    {
+      "route": [
+        "步行",
+        "诊所"
+      ],
+      "identity_preserved_pass": false,
+      "dropped_identity_pass": true
+    }
+  ],
+  "reference_controls": [
+    {
+      "case": "explicit_station",
+      "possible": [
+        [
+          "步行",
+          "车站"
+        ]
+      ],
+      "unique": [
+        [
+          "步行",
+          "车站"
+        ]
+      ],
+      "authority": "NONE"
+    },
+    {
+      "case": "ambiguous_omission",
+      "possible": [
+        [
+          "步行",
+          "车站"
+        ],
+        [
+          "步行",
+          "诊所"
+        ]
+      ],
+      "unique": [],
+      "authority": "NONE"
+    },
+    {
+      "case": "withdrawn_station",
+      "possible": [],
+      "unique": [],
+      "authority": "NONE"
+    },
+    {
+      "case": "omission_after_withdrawal",
+      "possible": [
+        [
+          "步行",
+          "诊所"
+        ]
+      ],
+      "unique": [
+        [
+          "步行",
+          "诊所"
+        ]
+      ],
+      "authority": "NONE"
+    },
+    {
+      "case": "different_destination",
+      "possible": [],
+      "unique": [],
+      "authority": "NONE"
+    }
+  ]
+}
