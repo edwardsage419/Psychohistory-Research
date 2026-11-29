@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: design purpose-scoped route readback against persisted withdrawal",
+    "next_task": "CR07: prototype record-scoped route withdrawal and purpose-checked readback",
     "next_actions": [
-      "Compare the immutable saved evidence snapshot with a route-specific withdrawal marker under existing local authority.",
-      "Verify the marker on readback, record deletion, grant revocation and backup restore.",
-      "Keep the historic snapshot and native screening eligibility distinct."
+      "Bind a confirmed saved-source withdrawal to its record and claim under existing local authorization.",
+      "Check persisted withdrawal during purpose-scoped historical readback, including after content recovery.",
+      "Verify record deletion, grant revocation, and unrelated evidence preservation."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "8771654d7cea94ec522b6520f557e0a0e6e14324",
+    "actual_head": "cdcced30c1ecc52b06af68c96161833140d74199",
     "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_CROSS_SESSION_ROUTE.md",
-    "result": "A withdrawn saved threshold remained visible in its authorized historical snapshot. The second session rejected its identifier and could not save; storage revocation blocked old-epoch historical readback."
+    "evidence": "platform/future_model/reports/CR07_ROUTE_WITHDRAWAL_RESTORE.md",
+    "result": "Restore refused the older revision and the deleted record. The currently saved backup stayed eligible after live claim withdrawal and recovered structured route inputs without derived analysis."
   }
 }

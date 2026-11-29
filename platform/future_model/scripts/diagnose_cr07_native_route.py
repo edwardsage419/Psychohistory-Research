@@ -6,7 +6,29 @@ from tempfile import TemporaryDirectory
 from diagnose_cr04_revisions import call, create_conversation_root
 
 
-def audit_cross_session(hub, epoch, decision_id, saved_bound):
+def audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup):
+    """Simulate content loss in the temporary store while retaining the consent ledger."""
+    records = hub.records
+    assert records.restore(epoch, earlier_backup)["eligible"] is False
+    assert records.restore(epoch, latest_backup)["eligible"] is True
+    content = records.root / "records.sqlite3"
+    content.unlink()
+    assert records.restore(epoch, latest_backup)["eligible"] is True
+    assert not content.exists()
+    assert records.restore(epoch, latest_backup, confirm=True)["decision_count"] == 1
+    snapshots = records.get(epoch, decision_id)["snapshots"]
+    assert all(item["analysis"] is None and item["analysis_status"] == "RECOMPUTE_REQUIRED"
+               for item in snapshots)
+    [route] = [item for item in snapshots[-1]["state"]["constraints"] if item["id"].startswith("talk-route-")]
+    assert route["threshold"] == "10"
+    records.delete(epoch, decision_id)
+    assert records.restore(epoch, latest_backup)["eligible"] is False
+    return {"older_revision_preview": "REFUSED", "current_revision_preview_after_withdrawal": "ELIGIBLE",
+            "recovery_analysis": "RECOMPUTE_REQUIRED", "saved_route_constraint_retained": True,
+            "preview_after_record_deletion": "REFUSED"}
+
+
+def audit_cross_session(hub, epoch, decision_id, saved_bound, earlier_backup, latest_backup):
     """Replay the existing record and live-session boundaries with a fresh session."""
     snapshot = hub.records.get(epoch, decision_id)["snapshots"][-1]
     historical = snapshot["analysis"]["conversation"]["confirmed_sources"]
@@ -42,6 +64,7 @@ def audit_cross_session(hub, epoch, decision_id, saved_bound):
         assert "完成当前分析" in str(exc)
     else:
         raise AssertionError("A historical route claim unexpectedly cleared the new session's save gate")
+    recovery = audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup)
     hub.records.revoke(epoch)
     try:
         hub.records.get(epoch, decision_id)
@@ -51,7 +74,7 @@ def audit_cross_session(hub, epoch, decision_id, saved_bound):
         raise AssertionError("The revoked record epoch still permitted historical readback")
     return {"snapshot_readback": "HISTORICAL_ONLY", "new_session_route": checked["status"],
             "open_quantity_recall": recalled["status"], "save": "REFUSED",
-            "old_epoch_readback": "REFUSED"}
+            "old_epoch_readback": "REFUSED", "restore": recovery}
 
 
 def run(root):
@@ -108,6 +131,7 @@ def run(root):
     full_coverage = [item["status"] for item in state["analysis"]["feasibility"]]
     call(hub, "save", state, epoch=epoch, save_confirmed=True)
     assert len(hub.records.list(epoch)) == 1
+    earlier_backup = hub.records.export(epoch)
     replacement = observation("9", "11")
     state = record(state, option_a, replacement, claim_a)
     replacement_id = state["claims"][-1]["id"]
@@ -148,6 +172,7 @@ def run(root):
     assert [item["status"] for item in revised["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
     revised_id = revised["claims"][-1]["id"]
     latest = call(hub, "save", revised, epoch=epoch, save_confirmed=True)
+    latest_backup = hub.records.export(epoch)
     unrelated = call(hub, "turn", revised, text="必须拿到单位盖章。周末任何一套都必须离车站步行十分钟以内。")
     unrelated = call(hub, "confirm", unrelated, accept_context=True)
     summary(unrelated, [])
@@ -158,7 +183,7 @@ def run(root):
     summary(withdrawn_bound, [])
     assert sum("车站" in item["source"] for item in withdrawn_bound["semantic"]["blocking_obligations"]) == 4
     assert len(hub.records.list(epoch)) == 1
-    cross_session = audit_cross_session(hub, epoch, latest["decision_id"], revised_id)
+    cross_session = audit_cross_session(hub, epoch, latest["decision_id"], revised_id, earlier_backup, latest_backup)
     return {"cross_session": cross_session, "pending": pending, "wrong_scope": "REFUSED", "covered": full_coverage, "save_with_coverage": "SAVED",
             "unrelated_obligation": "REFUSED", "revised_bound": ["ACCEPT", "ACCEPT"], "revised_snapshot_saved": True, "withdrawn_bound": "REFUSED", "superseded_reference": stale,
             "corrected": corrected, "withdrawn": withdrawn}
