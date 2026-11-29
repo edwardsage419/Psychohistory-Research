@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze source-bound later-turn walk attribution before the decimal parser experiment",
+    "active_task": "CR04",
+    "next_task": "CR04: compare bounded Chinese fractional normalization across evidence and walk attribution",
     "next_actions": [
-      "Freeze the later-turn walk candidate in a clean checkout with the independent holdouts excluded. Verify all 59 cases, four controls, and prior route, condition, outlet, refund, and fixed scoring receipts.",
-      "Record the exact candidate source and model digests, the authenticated API/offline CLI receipt hash, development regressions, and pending independent and Apple evaluations.",
-      "Then compare safe Chinese fractional parsing rules. 十二点五, 十二点五六 and 一百零二点五 currently fail normalization, while 五点五 and １２．５ parse. Preserve rejection of ambiguous shorthand and malformed digits."
+      "Reproduce the unit-bearing Chinese integer part and multi-digit fractional failures with authored exact-quantity and ambiguous shorthand controls. Compare existing normalization, unconditional splitting, and parsing guarded by integer-part readings.",
+      "Replay duration, money scale, time of day, full-width numbers, malformed digits, independent conditions, and later walk attribution. Check that ambiguity cannot produce hard facts or enable confirmation.",
+      "Measure fixed public scoring, amount and unit anchors, and both transport receipts before selecting a runtime candidate."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "ba4600ca20f3dd71201b2300cf61dd856c7beaa9",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_LATER_WALK_ATTRIBUTION_RUNTIME.md",
-    "result": "The authenticated API and network-disabled CLI agreed for 59 later-turn walk cases and four controls. Twenty-two exact drafts were retired, two provenance questions held the draft for review, and 35 cases stayed unbound. All 24 attributed drafts rejected current and stale selection. Eighteen prior limits recovered, 13 independent budgets were confirmed, and two explicitly identified reports settled separately in either order. Previous route and condition receipts and fixed public scoring were identical. The existing Chinese decimal failure remains."
+    "actual_head": "826371766f573b07d8aa2fc2b070b2aaae3d3972",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_LATER_WALK_ATTRIBUTION_FREEZE.md",
+    "result": "A clean checkout with independent holdouts excluded reproduced 59 later-turn walk cases and four controls byte for byte. Prior walk condition, route ambiguity, unnamed route, outlet, refund and fixed scoring receipts also matched. All 57 scored source digests were verified. With required Git history present, 1252 Python tests, 11 subtests and four Web protocol tests passed. Chinese fractional readings still miss positional integer units and will be compared against scoped normalization."
   }
 }
