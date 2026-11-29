@@ -138,6 +138,7 @@ class Conversation:
     saved_revision: int = 0
     context_confirmed: bool = False
     scope_phase: tuple[str, str] | None = None
+    dismissed_scope_candidates: dict[str, int] = field(default_factory=dict)
     overrides: DecisionStateV05 | None = None
     state: DecisionStateV05 | None = None
     analysis: dict | None = None
@@ -732,7 +733,7 @@ class ConversationHub:
     @staticmethod
     def _current_scope_candidate(row, candidate_id):
         return next((item for item in row.semantic_turns[-1].get("scope_narrowing_candidates", ())
-                     if item["id"] == candidate_id), None)
+                     if item["id"] == candidate_id and candidate_id not in row.dismissed_scope_candidates), None)
 
     def confirm_scope_narrowing(self, session_id, revision, candidate_id, prior_claim_id, *,
                                 confirmed, session_instance):
@@ -767,6 +768,24 @@ class ConversationHub:
             if len(row.ledger.entries) != old_count + 1:
                 raise ValueError("该阶段更正已经提交。")
             row.ledger = confirm_claim(row.ledger, row.ledger.entries[-1].claim_id)
+            return self._revise_and_compute(row)
+
+    def dismiss_scope_narrowing(self, session_id, revision, candidate_id, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确确认略过这一条阶段候选。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            source_revision = next((turn["raw_turn"]["revision"] for turn in row.semantic_turns
+                                    for candidate in turn.get("scope_narrowing_candidates", ())
+                                    if candidate["id"] == candidate_id and candidate["field"] == "cost_max"), None)
+            previously_confirmed = any(
+                (claim.get("metadata") or {}).get("scope_narrowing", {}).get("candidate_id") == candidate_id
+                for claim in public_claims(row) if claim["confirmed_at"] is not None
+            )
+            if (not row.release or source_revision is None or previously_confirmed
+                    or candidate_id in row.dismissed_scope_candidates):
+                raise ValueError("请选择本会话尚未确认且未略过的预算阶段候选。")
+            row.dismissed_scope_candidates[candidate_id] = source_revision
             return self._revise_and_compute(row)
 
     def rebind_scope_narrowing(self, session_id, revision, scope_claim_id, replacement_claim_id, *,
@@ -1076,6 +1095,11 @@ class ConversationHub:
         historical = {result["claim_id"]: result for result in row.historical_results}
         spans = {turn["raw_turn"]["revision"]: list(turn["scoped_budget_spans"]) for turn in row.semantic_turns
                  if turn.get("scoped_budget_spans")}
+        for turn in row.semantic_turns:
+            for candidate in turn.get("scope_narrowing_candidates", ()):
+                revision = turn["raw_turn"]["revision"]
+                if row.dismissed_scope_candidates.get(candidate["id"]) == revision:
+                    spans.setdefault(revision, []).append(candidate["target"]["span"])
         withdrawn = {claim["id"] for claim in claims if claim["status"] == "WITHDRAWN"}
         for turn in row.semantic_turns:
             for edit in turn.get("edits", ()):
@@ -1117,7 +1141,7 @@ class ConversationHub:
         unresolved = {id(item) for item in row.blockers}
         for turn in row.semantic_turns:
             for candidate in turn.get("scope_narrowing_candidates", ()):
-                if candidate["field"] != "cost_max":
+                if candidate["field"] != "cost_max" or candidate["id"] in row.dismissed_scope_candidates:
                     continue
                 target = candidate["target"]
                 if scope and (turn["raw_turn"]["revision"], target["span"]) == scope[:2]:
@@ -1533,6 +1557,8 @@ class ConversationHub:
                     historical_rules=[rule for rule in row.historical_results
                                       if rule["status"] not in {"PROVISIONAL", "DISMISSED"}],
                 )
+            if row.dismissed_scope_candidates:
+                analysis["conversation"]["dismissed_scope_candidates"] = row.dismissed_scope_candidates
             if row.scope_phase is not None:
                 scope_id, phase = row.scope_phase
                 analysis["conversation"]["scope_phase"] = {"scope_claim_id": scope_id, "phase": phase}
@@ -1658,7 +1684,9 @@ class ConversationHub:
             **({"session_instance": row.instance, "cancel_nonce": row.cancel_nonce} if row.protocol == VERSION else {}),
             "dialogue": row.dialogue, "summary": summary, "claims": claims, "options": list(row.options.values()),
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
-            "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived},
+            "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived,
+                         **({"dismissed_scope_candidates": row.dismissed_scope_candidates}
+                            if row.dismissed_scope_candidates else {})},
             **({"historical_rules": row.historical_results} if row.release else {}),
             **({"scope_phase": {"scope_claim_id": row.scope_phase[0], "phase": row.scope_phase[1]}}
                if row.scope_phase is not None else {}),
@@ -1712,6 +1740,8 @@ def result_receipt(row, state, claims, *, purpose="temporary_analysis", summary=
     semantic_hash = _sha(row.semantic_turns)
     dependency_hash = _sha({"state": state.model_dump(mode="json"), "claims": claims,
                             "blocking_obligations": row.blockers,
+                            **({"dismissed_scope_candidates": row.dismissed_scope_candidates}
+                               if row.dismissed_scope_candidates else {}),
                             **({"scope_phase": row.scope_phase} if row.scope_phase is not None else {}),
                             **({"derived": derived} if derived else {}),
                             "knowledge": row.knowledge,

@@ -22,7 +22,7 @@ def competitor(hub, view):
     return view, claim["id"]
 
 
-def combined(hub):
+def combined(hub, *, independent=False):
     view, original, scope = prepare(hub, FACTS)
     alternate = "预算这项底线只用于正式上线，内部试运行不适用。"
     view = call(hub, "turn", view, text=alternate)
@@ -43,7 +43,32 @@ def combined(hub):
         reject(lambda: call(hub, "confirm", view, dismiss_claim_ids=[claim_id]), "string_pattern_mismatch")
         reject(lambda: call(hub, "withdraw_evidence", view, claim_ids=[claim_id], confirmed=True), "string_pattern_mismatch")
     assert active_scope(view) == current
-    return {"blocker": blocker["reason"], "source": blocker["source"],
+    if independent:
+        view = call(hub, "turn", view, text="如果下雨，若车站开放，步行最多十五分钟。")
+        view = phase(hub, view, current, "正式交付")
+    try:
+        call(hub, "dismiss_scope_narrowing", view, candidate_id=candidate["id"], confirmed=False)
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("Dismissal accepted without confirmation")
+    restored = call(hub, "dismiss_scope_narrowing", view, candidate_id=candidate["id"], confirmed=True)
+    assert active_scope(restored) == current and restored["claims"] == view["claims"]
+    assert candidate["id"] in restored["semantic"]["dismissed_scope_candidates"]
+    reject(lambda: call(hub, "dismiss_scope_narrowing", restored, candidate_id=candidate["id"], confirmed=True),
+           "尚未确认且未略过")
+    if independent:
+        assert restored["analysis"] is None
+        [remaining] = restored["semantic"]["blocking_obligations"]
+        assert remaining["source"] == "步行最多十五分钟"
+        return True
+    assert statuses(restored) == ["REJECT", "REJECT"]
+    epoch = hub.records.grant()["epoch"]
+    saved = call(hub, "save", restored, epoch=epoch, save_confirmed=True)
+    [snapshot] = hub.records.get(epoch, saved["decision_id"])["snapshots"]
+    assert snapshot["analysis"]["conversation"]["dismissed_scope_candidates"] == restored["semantic"]["dismissed_scope_candidates"]
+    reject(lambda: call(hub, "dismiss_scope_narrowing", view, candidate_id=candidate["id"], confirmed=True), "已更新")
+    return {"restored": statuses(restored), "blocker": blocker["reason"], "source": blocker["source"],
             "candidate_is_ledger_claim": False, "claim_dismissal": "REJECTED", "claim_withdrawal": "REJECTED"}
 
 
@@ -73,7 +98,7 @@ def run(hub):
     assert blocked["analysis"] is None and active_scope(blocked) == scope
     return {"second_phase_scope": "REJECTED", "competing_budget": "REJECTED",
             "after_competitor_withdrawal": recovered, "disconnected_chain": "REJECTED",
-            "old_phase_after_disconnected_rebind": "BLOCKED", "combined": combined(hub)}
+            "old_phase_after_disconnected_rebind": "BLOCKED", "combined": combined(hub), "independent_blocker_preserved": combined(hub, independent=True)}
 
 
 if __name__ == "__main__":

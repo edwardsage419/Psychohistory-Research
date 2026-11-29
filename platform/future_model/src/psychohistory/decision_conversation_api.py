@@ -449,6 +449,11 @@ class ScopeNarrowingConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class ScopeNarrowingDismissal(CloseCurrentInput):
+    candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class ScopeNarrowingRebind(CloseCurrentInput):
     scope_claim_id: Identity
     replacement_claim_id: Identity
@@ -487,6 +492,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "evaluate_destination_bound": DestinationBoundEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
                       "confirm_scope_narrowing": ScopeNarrowingConfirmation,
+                      "dismiss_scope_narrowing": ScopeNarrowingDismissal,
                       "confirm_scope_phase": ScopePhaseConfirmation,
                       "rebind_scope_narrowing": ScopeNarrowingRebind,
                       "record_destination_observation": DestinationObservationRecord,
