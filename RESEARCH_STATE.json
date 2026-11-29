@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: measure modifier and coordination distance on combined token paths",
+    "next_task": "CR06: audit source switching versus shorter token distance",
     "next_actions": [
-      "Compute the shortest token bridge for source-covering paths through aligned headings.",
-      "Compare single-path and joint-path reachable arcs within the fixed candidate radius."
+      "Separate endpoints recovered across segmenters from already aligned arcs recovered by shorter paths.",
+      "Identify which families offer new reachable targets before attempting reranking."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "9ddf4c3d0dd8065569f00cfa1e2f1ee6362614ea",
+    "actual_head": "6c79fd3738a9f1889c059bdd54c38fa80bdae034",
     "task_id": "CR06",
     "evidence": "platform/future_model/reports/CR06_UNION_SPANS.md",
-    "result": "Every union endpoint pair in four pinned public families has a complete token path. A synthetic disconnected control verifies that the bridge test can reject incompatible pairs."
+    "result": "Within 12 token positions the mixed path recovers 0 predicate and 4 nominal coordination arcs, plus 6 clausal and 38 nominal modifier arcs over either fixed path."
   }
 }

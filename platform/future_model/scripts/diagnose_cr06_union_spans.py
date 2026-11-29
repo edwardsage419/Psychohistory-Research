@@ -10,20 +10,23 @@ from audit_cr01_ud_coordination import HASHES, NOMINAL, PREDICATE, split_sentenc
 from diagnose_cr06_syntax_gates import CHAR_HASH, LATTICE_HASH, ROOT
 from diagnose_cr06_ud_coordination import family, gold_arcs
 from psychohistory.decision_syntax_characters import character_words, load_character_model
-from psychohistory.decision_syntax_zh import segment
+from psychohistory.decision_syntax_zh import RADIUS, segment
 
 
-def reachable_offsets(paths, size):
+def bridge_distances(paths, size):
     outgoing = defaultdict(set)
     for path in paths:
         for start, stop in path:
             outgoing[start].add(stop)
-    reachable = [set() for _ in range(size + 1)]
+    distances = [{} for _ in range(size + 1)]
     for start in range(size, -1, -1):
-        reachable[start].add(start)
+        distances[start][start] = 0
         for stop in outgoing[start]:
-            reachable[start].update(reachable[stop])
-    return reachable
+            for end, distance in distances[stop].items():
+                best = distances[start].get(end)
+                if best is None or 1 + distance < best:
+                    distances[start][end] = 1 + distance
+    return distances
 
 
 def audit(payload, segmenters):
@@ -40,7 +43,8 @@ def audit(payload, segmenters):
             spans[index] = (len(text), len(text) + len(form))
             text += form
         paths = [{(start, stop): tag for start, stop, tag in tokenize(text)} for tokenize in segmenters]
-        reachable = reachable_offsets(paths, len(text))
+        distances = bridge_distances(paths, len(text))
+        indexes = [{span: index for index, span in enumerate(path)} for path in paths]
         for child, head, explicit, expected in arcs:
             count = stats[expected]
             count["total"] += 1
@@ -58,12 +62,19 @@ def audit(payload, segmenters):
             union_pos = any(compatible(left, right) for left, right in cross)
             first, second = sorted((spans[child], spans[head]))
             # Each endpoint belongs to an original full path, so only the bridge is uncertain.
-            joint_path = second[0] in reachable[first[1]] if union else False
+            bridge = distances[first[1]].get(second[0]) if union else None
+            joint_path = bridge is not None
+            within_path = [compatible_pair and abs(index[spans[child]] - index[spans[head]]) <= RADIUS
+                           for index, compatible_pair in zip(indexes, single_pos, strict=True)]
+            joint_reachable = union_pos and bridge is not None and bridge < RADIUS
+            assert not any(within_path) or joint_reachable
             count.update(character_spans=single[0], lattice_spans=single[1],
                          either_path_spans=any(single), union_spans=union,
                          character_pos=single_pos[0], lattice_pos=single_pos[1],
                          either_path_pos=any(single_pos), union_pos=union_pos,
                          joint_path_spans=joint_path, joint_path_pos=joint_path and union_pos,
+                         character_radius=within_path[0], lattice_radius=within_path[1],
+                         either_path_radius=any(within_path), joint_path_radius=joint_reachable,
                          ambiguous_family=union_pos and any(
                              left and right and not compatible(left, right) for left, right in cross
                          ))
@@ -79,10 +90,10 @@ def main():
     assert sha256(lattice_raw).hexdigest() == LATTICE_HASH
     lattice = json.loads(lattice_raw)
     character = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
-    assert 3 not in reachable_offsets(({(0, 1), (1, 4)}, {(0, 3), (3, 4)}), 4)[1]
-    assert 2 in reachable_offsets(({(0, 1), (1, 2), (2, 4)}, {(0, 2), (2, 3), (3, 4)}), 4)[1]
+    assert 3 not in bridge_distances(({(0, 1), (1, 4)}, {(0, 3), (3, 4)}), 4)[1]
+    assert bridge_distances(({(0, 1), (1, 2), (2, 4)}, {(0, 2), (2, 3), (3, 4)}), 4)[1][2] == 1
     stats = audit(raw, (lambda text: character_words(text, character), lambda text: segment(text, lattice)))
-    print(json.dumps({"model_sha256": [CHAR_HASH, LATTICE_HASH], "scores": stats}, indent=2, sort_keys=True))
+    print(json.dumps({"model_sha256": [CHAR_HASH, LATTICE_HASH], "radius": RADIUS, "scores": stats}, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":
