@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: compare source-bound refund fact reversals on fixed public L03 and authored controls",
+    "next_task": "CR04: implement read-only source-bound refund candidates and prior scope review in v0.9",
     "next_actions": [
-      "Replay frozen L03, explicit negative and positive refund paraphrases, and uncertain or third-party controls; distinguish absence of a refund fact from absence of a revision marker.",
-      "Compare read-only source and scope binding for a reversal, retaining the named action, polarity, currency and possible amount without treating it as received cash.",
-      "Verify missing or conflicting prior evidence, explicit confirmation boundaries, and the fixed public scorer before any runtime change. Preserve the two remaining budget attribution patterns in the backlog."
+      "Regress L03 and positive or conflicting controls, preserving named action, polarity, monetary unit uncertainty, and exact source revisions.",
+      "Expose descriptive refund candidates and scope-review receipts without creating cash events or widening evidence confirmation authority.",
+      "Replay authenticated API and socket-denied CLI cases and test fixed public scoring, temporary confirmation rejection, and explicitly linked actual refunds."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e7e70d1da57205f55dcf3973839ae5aba8fae990",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_MIXED_BUDGET_ATTRIBUTION_FREEZE.md",
-    "result": "Clean fixed checkout reproduced two 32-case receipts, five earlier budget suites and fixed public scoring. Eight public revisions still lack structured antecedents; the priority L03 refund reversal has neither an initial claim nor a replacement edit."
+    "actual_head": "ada61cdbae2492e628d3b40390f1a3702e8d4e9d",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_REFUND_FACT_REVERSAL.md",
+    "result": "Forty-one public or authored refund probes identified nine exact scope reversals and four scope-review receipts including L03; the read-only gate matched all controls, and only an explicitly confirmed refund linked to the original payment changed cash."
   }
 }
