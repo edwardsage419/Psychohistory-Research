@@ -1,0 +1,68 @@
+{
+  "observed_guard_sources": [
+    "如果下雨",
+    "若车站开放"
+  ],
+  "policy_cases": {
+    "description_only": {
+      "worlds": [
+        "tt",
+        "tf",
+        "ft",
+        "ff"
+      ],
+      "status": "NO_GUARANTEED_POLICY",
+      "frontier_points": 0
+    },
+    "both_verified_true": {
+      "worlds": [
+        "tt"
+      ],
+      "status": "CONDITIONAL_FEASIBLE",
+      "frontier_points": 1
+    },
+    "outer_missing": {
+      "worlds": [
+        "tt",
+        "ft"
+      ],
+      "status": "NO_GUARANTEED_POLICY",
+      "frontier_points": 0
+    },
+    "outer_withdrawn": {
+      "worlds": [
+        "tt",
+        "ft"
+      ],
+      "status": "NO_GUARANTEED_POLICY",
+      "frontier_points": 0
+    },
+    "inner_missing": {
+      "worlds": [
+        "tt",
+        "tf"
+      ],
+      "status": "NO_GUARANTEED_POLICY",
+      "frontier_points": 0
+    },
+    "outer_false": {
+      "worlds": [
+        "ft"
+      ],
+      "status": "CONDITIONAL_FEASIBLE",
+      "frontier_points": 1
+    },
+    "contradiction": {
+      "worlds": [],
+      "status": "CONFLICT",
+      "frontier_points": 0
+    },
+    "incomplete_domain": {
+      "worlds": [
+        "tt"
+      ],
+      "status": "UNKNOWN_COVERAGE",
+      "frontier_points": 0
+    }
+  }
+}
