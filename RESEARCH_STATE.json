@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR06",
-    "next_task": "CR06 / CR02: benchmark predicate classification on pinned public GSD arcs",
+    "active_task": "CR03",
+    "next_task": "CR03 / CR06: compare supervised coordination labels with controlled arc negatives",
     "next_actions": [
-      "Score the frozen character and lattice outputs on public development predicate and nominal arcs.",
-      "Use arc-level labels for sentences containing multiple coordination families.",
-      "Compare lexical and structural baselines without fitting to the public development slice."
+      "Build public-train candidate pairs including nearby non-head and relation negatives.",
+      "Compare lexical and structural control arms with a small CPU classifier within existing authorization.",
+      "Keep public development for fixed comparison, preserve source hashes and no private or independent holdout access."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "62efb44adbd4de46599a92525e7b3b2ca1c68d3b",
-    "task_id": "CR01/CR06",
-    "evidence": "platform/future_model/reports/CR01_UD_COORDINATION_AUDIT.md",
-    "result": "Verified four pinned licensed source digests. Public development has 19 explicit predicate conjunction arcs, 103 nominal conjunction arcs and 179 embedded predicate arcs, with no exact sentence overlap with train."
+    "actual_head": "d3000cf720809d984811a49a75e21fd59daaeb74",
+    "task_id": "CR06/CR02",
+    "evidence": "platform/future_model/reports/CR06_PUBLIC_COORDINATION_ARCS.md",
+    "result": "On 19 explicit public predicate coordination arcs the character model recovered 16 endpoint pairs, 9 categories and 2 joint category/head cases; lattice recovered 11, 6 and 1."
   }
 }
