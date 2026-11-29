@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: compare one-path and two-path ranked arc proposals",
+    "next_task": "CR06: compare full-path coordination proposals and connective anchors",
     "next_actions": [
-      "Use existing v0.15 rankers to score exact typed heads independently on each path.",
-      "Compare union gains and false proposals without treating cross-path compatibility as sufficient evidence."
+      "Evaluate one path and deduplicated cross-path coordination proposals.",
+      "Measure exact connector and endpoints jointly before considering semantic use."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "9e2d46f723fc2aaefdafeaf56ae1b4ccd93520b7",
+    "actual_head": "3577bd9909761b73ec9e75711619472148e89ab9",
     "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_UNION_SPANS.md",
-    "result": "The 48 additional reachable arcs divide evenly between span and POS complementarity. No initially compatible arc crossed the 12-token window solely via a shorter mixed path."
+    "evidence": "platform/future_model/reports/CR06_RANKED_PATH_UNION.md",
+    "result": "Modifier proposal union gains six exact arcs per type over character-only while adding 68 clausal and 172 nominal false proposals."
   }
 }
