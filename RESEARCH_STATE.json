@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR06",
-    "next_task": "CR06 / CR02: evaluate connective-aware candidate window expansion",
+    "active_task": "CR03",
+    "next_task": "CR03 / CR06: replay ranked heads under connective-aware candidate generation",
     "next_actions": [
-      "Compare fixed windows with selective extension across exact connective anchors.",
-      "Measure additional candidate targets and negatives, including nominal coordination controls.",
-      "Keep training and public development fixed and do not alter runtime until evidence supports it."
+      "Train and calibrate baseline and selective expansion arms on the same public train partitions.",
+      "Evaluate separately on gold and frozen predicted syntax, including the embedded-predicate tradeoff.",
+      "Report actual ranked precision versus candidate ceiling without changing runtime admission."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "053b48d7ad8f34dac4511d6ab87734db9c635656",
-    "task_id": "CR06/CR03",
-    "evidence": "platform/future_model/reports/CR06_CANDIDATE_WINDOWS.md",
-    "result": "Character six-character window kept predicate coverage while reducing negatives by 3,292 versus four tokens; wider windows added many negatives. Lattice six-token window beat the near-budget eight-character control."
+    "actual_head": "ec00f87ef55f3e3cc42243ab5e698ecf70c7890b",
+    "task_id": "CR06/CR02",
+    "evidence": "platform/future_model/reports/CR06_CONNECTIVE_WINDOWS.md",
+    "result": "Character predicted-connective expansion regained 3/4 added predicate arcs with 2650 extra negatives versus 25760 under global expansion. Embedded predicate gains were limited."
   }
 }

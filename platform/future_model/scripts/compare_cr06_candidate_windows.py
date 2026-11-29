@@ -3,9 +3,10 @@ import argparse
 from collections import Counter
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 
-from audit_cr01_ud_coordination import split_sentences
+from audit_cr01_ud_coordination import NOMINAL, PREDICATE, split_sentences
 from compare_cr03_ud_arc_labels import HASHES, TAGS
 from diagnose_cr06_syntax_gates import CHAR_HASH, LATTICE_HASH, ROOT
 from diagnose_cr06_ud_coordination import FAMILIES, gold_arcs
@@ -15,9 +16,12 @@ from psychohistory.decision_syntax_zh import segment
 WINDOWS = {"token4": ("token", 4), "token6": ("token", 6), "token8": ("token", 8),
            "char6": ("char", 6), "char8": ("char", 8), "char12": ("char", 12)}
 
+CONNECTIVES = re.compile(r"以及|並且|并且|而且|或者|及|與|与|和|或")
+EXTENSIONS = ("cross_predicted_cc", "cross_lexical", "cross_lexical_same_family")
+
 
 def measure(payload, tokenize):
-    counts = {name: Counter() for name in (*WINDOWS, "union_token4_char8")}
+    counts = {name: Counter() for name in (*WINDOWS, "union_token4_char8", *EXTENSIONS)}
     totals, aligned = Counter(), Counter()
     for _, tokens, _ in split_sentences(payload):
         gold_spans = {}
@@ -37,9 +41,13 @@ def measure(payload, tokenize):
             if first is not None and second is not None:
                 target[first, second] = label
                 aligned[label] += 1
-        eligible = [(i, start) for i, (start, _, tag) in enumerate(words) if tag in TAGS]
-        for child, child_start in eligible:
-            for head, head_start in eligible:
+        boundaries = {0, *(end for _, end, _ in words)}
+        lexical = [match.span() for match in CONNECTIVES.finditer(text)
+                   if match.start() in boundaries and match.end() in boundaries]
+        predicted_cc = [(start, end) for start, end, tag in words if tag == "CCONJ"]
+        eligible = [(i, start, end, tag) for i, (start, end, tag) in enumerate(words) if tag in TAGS]
+        for child, child_start, child_end, child_tag in eligible:
+            for head, head_start, head_end, head_tag in eligible:
                 if child == head:
                     continue
                 token_distance, char_distance = abs(child - head), abs(child_start - head_start)
@@ -52,6 +60,17 @@ def measure(payload, tokenize):
                         counts[arm][label] += 1
                 if token_distance <= 4 or char_distance <= 8:
                     counts["union_token4_char8"][label] += 1
+                if token_distance <= 4:
+                    for arm in EXTENSIONS:
+                        counts[arm][label] += 1
+                elif token_distance <= 8:
+                    left, right = (child_end, head_start) if child < head else (head_end, child_start)
+                    if any(left <= start < end <= right for start, end in predicted_cc):
+                        counts["cross_predicted_cc"][label] += 1
+                    if any(left <= start < end <= right for start, end in lexical):
+                        counts["cross_lexical"][label] += 1
+                        if ({child_tag, head_tag} <= NOMINAL or {child_tag, head_tag} <= PREDICATE):
+                            counts["cross_lexical_same_family"][label] += 1
     assert [totals[label] for label in FAMILIES] == [19, 103, 179]
     baseline = counts["token4"]
     return {"gold": totals, "aligned": aligned, "windows": {
