@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02 / CR05: compare epistemic predicates and coordination marker scope",
+    "next_task": "CR02 / CR06: evaluate predicate anchors for clause versus nominal coordination",
     "next_actions": [
-      "Probe terms such as 估计 in both epistemic and action senses.",
-      "Compare explicit 以及 with embedded nominal lists and mixed coordination.",
-      "Quantify false positives before any runtime integration."
+      "Compare clause predicates, possessives and embedded coordination with exact spans.",
+      "Reuse existing syntax and word lattice evidence to reduce reliance on pronoun prefixes.",
+      "Evaluate unseen action objects and retain conservative abstention before runtime integration."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "844e647e8139f31f16a3a88b15d349826b66e3fb",
+    "actual_head": "6860851209cc36849752b95c2a5e5af236050bdd",
     "task_id": "CR02/CR05",
-    "evidence": "platform/future_model/reports/CR02_BRANCH_ELIGIBILITY.md",
-    "result": "Branch-local qualification reached 8/8 exact and 0/6 false on transfer; new author controls yielded 4/5 exact and 1/4 false, isolating unsupported coordination and an epistemic predicate."
+    "evidence": "platform/future_model/reports/CR02_EPISTEMIC_COORDINATION.md",
+    "result": "Local estimate eligibility improved exact matches from 2/5 to 4/5 versus global exclusion on new controls, with one false proposal in both. A possessive nominal still looked like a clause."
   }
 }
