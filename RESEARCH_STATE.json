@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze read-only S08 historical tardiness provenance",
+    "active_task": "CR07",
+    "next_task": "CR07: compare explicit confirmation of source-bound historical tardiness observations and corrections",
     "next_actions": [
-      "Pin the S08 runtime in a clean checkout with complete local Git history and independent holdouts excluded.",
-      "Reproduce 68 diagnostics and both transports with three controls, earlier quote, amount, route and refund receipts, fixed scoring, and source fingerprints.",
-      "After freezing, compare an explicit evidence gate for historical observations and same-scope corrections, keeping calendar, mode, unit and source identities immutable."
+      "Replay existing explicit open-quantity recording and correction for the named month and commute mode. Compare confirming the original source observation and an eligible same-scope natural-language correction through the on-device evidence gate.",
+      "Bind the exact candidate, user turn, civil month, mode and LATE_DAYS measure. Verify confirmed and unconfirmed originals, equal values across dates and modes, stale selections, repeated corrections, and withdrawals without reviving superseded facts.",
+      "Replay compatible saves and readback and compare authenticated API and offline CLI. Preserve the read-only source and fixed public scorer as controls."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "4af0377d300ba5f2830a2a9687ad2e39c1b9115f",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_TARDINESS_HISTORY.md",
-    "result": "S08 now provides read-only references to selected bicycle travel, source-specific civil month and observed late days. Scoped binding matched 14 source identities with no false selections among 54 other probes, versus one wrong target and 35 false selections in the nearest-observation baseline. Both transports reproduced 68 cases and three controls, and rejected current and stale selection of the 62 review receipts. Fixed public scoring and prior quotes and walk receipts matched."
+    "actual_head": "5a5c89f906c9b4b070c174e949e8a255d3b65fa9",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_TARDINESS_HISTORY_FREEZE.md",
+    "result": "The clean S08 candidate reproduced 68 cases and three controls byte for byte. All 59 source digests and fixed public scoring matched, 1340 Python tests, 11 subtests and four Web protocol tests passed. The existing open-quantity path confirmed the named 2026-10 bicycle observation at three days and linked a correction to two days. The natural-language receipt remains read-only pending the explicit historical evidence stage."
   }
 }
