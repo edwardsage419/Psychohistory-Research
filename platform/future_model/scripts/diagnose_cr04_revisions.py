@@ -92,6 +92,8 @@ def confirmed_scope_probe(hub, turns):
     [current] = [claim for claim in state["claims"] if claim["id"] == original["id"]]
     result = {"turn": change["id"], "original_status": current["status"],
               "edits": [edit["operation"] for edit in latest["edits"]],
+              "scope_candidates": [{key: item[key]["source"] for key in ("metric", "included", "excluded")}
+                                   for item in latest.get("scope_narrowing_candidates", ())],
               "obligations": [item["reason"] for item in latest["obligations"]],
               "analysis": bool(state["analysis"])}
     call(hub, "end", state)

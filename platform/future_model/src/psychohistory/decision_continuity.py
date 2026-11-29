@@ -10,7 +10,7 @@ from .decision_language import (
     _COUNT, _SENTENCE_ENDS, _WEEK, _explicit_choice_pair, _options, _parts, _personal_choice_scope, _qualified_number,
 )
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
-from .decision_semantics import MONTH, bound_operator, income_basis, occurrence
+from .decision_semantics import MONTH, bound_operator, income_basis, occurrence, source_anchor
 
 
 # These are lexical roles. The same edit grammar and exact ledger binding
@@ -25,6 +25,38 @@ _CONCEPTS = {
 _HEAD_WORDS = r"的|那条|这条|上条|上限|下限|底线|预算|时间|时长|数值|金额|税后|税前|到手"
 _STOP = {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}
 _ROLES = {"measurement", "constraint", "strict_constraint", "revision"}
+
+
+_SCOPE_FIELDS = {"准确率": "accuracy_min", "预算": "cost_max", "步行上限": "duration_walk_max"}
+_SCOPE_PAIRS = {("正式交付", "试验阶段"), ("正式上线", "内部试运行"), ("正式验收", "预演阶段")}
+_SCOPE_NARROWING = re.compile(
+    r"(?P<metric>准确率|预算|步行上限)(?:的要求|这项要求|这项底线)?"
+    r"(?:仅用于|只用于|只适用于)(?P<included>[\u4e00-\u9fff]{2,8})[，,]"
+    r"(?P<excluded>[\u4e00-\u9fff]{2,8}?)(?:不套用这个底线|不适用|不执行这项要求)[。.]?"
+)
+
+
+def scope_narrowing_candidate(text, prior_claims, raw_sha256):
+    """Bind an explicit stage pair to a uniquely confirmed global constraint."""
+    trimmed = text.strip()
+    match = _SCOPE_NARROWING.fullmatch(trimmed)
+    if match is None or (match["included"], match["excluded"]) not in _SCOPE_PAIRS:
+        return None
+    field = _SCOPE_FIELDS[match["metric"]]
+    matching = [item for item in prior_claims if item["field"] == field and not item["subject"].strip()
+                and item["kind"] in _ROLES and item["status"] not in _STOP]
+    if len(matching) != 1:
+        return None
+    [prior] = matching
+    if prior["kind"] != "constraint" or prior["status"] != "USER_CONFIRMED" or "source_revision" not in prior:
+        return None
+    offset = len(text) - len(text.lstrip())
+    return {"field": field, "prior_claim_id": prior["id"], "prior_source_revision": prior["source_revision"],
+            "authority": "NONE",
+            **{key: source_anchor(match[key], offset + match.start(key), raw_sha256)
+               for key in ("metric", "included", "excluded")}}
+
+
 def bind_option_pairs(text, turn, prior_turns, options):
     """Record explicit pair declarations with positions, separate from UI order."""
     known = {option["label"] for option in options}

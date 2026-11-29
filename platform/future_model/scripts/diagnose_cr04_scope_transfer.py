@@ -66,6 +66,15 @@ def run(root):
             assert before[claim["id"]] == "USER_CONFIRMED"
             result = {key: anchor(text, *match.span(key)) for key in ("metric", "included", "excluded")}
             assert all(text[slice(*item["span"])] == item["source"] for item in result.values())
+        native = current["semantic"]["turns"][-1].get("scope_narrowing_candidates", [])
+        assert len(native) == bool(result)
+        if result:
+            assert native[0]["prior_claim_id"] == claim["id"]
+            assert native[0]["authority"] == "NONE"
+            for key, expected_anchor in result.items():
+                item = native[0][key]
+                assert item["source"] == expected_anchor["source"]
+                assert [item["span"]["start"], item["span"]["end"]] == expected_anchor["span"]
         rows[name] = {"expected": expected, "restricted_text_match": bool(NARROWING.fullmatch(text)),
                       "subject_dropped": choose(text, view, preserve_subject=False) is not None,
                       "subject_preserved": result,

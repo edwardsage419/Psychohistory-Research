@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04 / CR05: add descriptive scope-narrowing candidates for unique confirmed constraints",
+    "next_task": "CR04 / CR09: evaluate phase applicability with explicit context and stale-source rejection",
     "next_actions": [
-      "Recognize the three explicit stage pairs and preserve exact source anchors.",
-      "Bind only a unique active, confirmed and correctly scoped preceding claim.",
-      "Ensure the candidate gives no ledger or native calculation authority and replay public scoring unchanged."
+      "Compare included, excluded and unknown decisions without changing the active ledger.",
+      "Bind evaluation to a current session revision and a still-confirmed original constraint.",
+      "Keep explicit scope evaluation outside native admission until confirmation and replay are verified."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "401201f606607b3dc8563c8063a4eb83dccfdb75",
+    "actual_head": "cb52e620f2e1ca5d754372f06d7e4b384e10cd9b",
     "task_id": "CR04/CR05",
-    "evidence": "platform/future_model/reports/CR04_SCOPE_TRANSFER.md",
-    "result": "Scope transfer recognized 3/5 with 0/6 false; dropping subject identity bound one named scenario to the global rule. Named accuracy constraint was absent from the native ledger."
+    "evidence": "platform/future_model/reports/CR04_NATIVE_SCOPE_CANDIDATE.md",
+    "result": "Native descriptive candidates matched 4/4 author and 3/5 transfer positives, no false proposals, and preserved the source ledger and unresolved obligations. Fixed public links remain 0/10."
   }
 }

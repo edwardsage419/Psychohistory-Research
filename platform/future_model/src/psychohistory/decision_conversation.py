@@ -14,7 +14,9 @@ from uuid import uuid4
 from unicodedata import normalize
 
 from .contracts import canonical
-from .decision_continuity import bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, reviewed_edits
+from .decision_continuity import (
+    bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, reviewed_edits, scope_narrowing_candidate,
+)
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
 from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
@@ -383,6 +385,8 @@ class ConversationHub:
             registry = self.release_candidate_parsers if row.release else self.candidate_parsers
             turn = {**turn, "raw_turn": raw_turn.describe(), "alternative_parses": registry.propose(raw_turn)}
         prior_claims = public_claims(row) if row.release else []
+        if prior_claims and (scope_candidate := scope_narrowing_candidate(text, prior_claims, turn["raw_sha256"])):
+            turn["scope_narrowing_candidates"] = [scope_candidate]
         if row.release and turn.get("edits") and "frames" in turn:
             inactive = {(claim.get("source_revision"), claim["source"], claim["field"])
                         for claim in prior_claims

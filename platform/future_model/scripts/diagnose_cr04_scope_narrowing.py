@@ -68,6 +68,14 @@ def run(root):
         assert revised["analysis"] is None
         assert before == {item["id"]: item["status"] for item in revised["claims"] if item["id"] in before}
         semantic = revised["semantic"]["turns"][-1]
+        native = semantic.get("scope_narrowing_candidates", [])
+        assert len(native) == bool(expected)
+        if chosen:
+            assert native[0]["authority"] == "NONE"
+            for key in ("metric", "included", "excluded"):
+                item = native[0][key]
+                assert item["source"] == chosen[key]["source"]
+                assert [item["span"]["start"], item["span"]["end"]] == chosen[key]["span"]
         rows[label] = {"expected": expected, "candidate": chosen, "native_edits": semantic["edits"],
                        "recognition_only": bool(NARROWING.fullmatch(text)),
                        "verification": [item["reason"] for item in semantic["obligations"]]}

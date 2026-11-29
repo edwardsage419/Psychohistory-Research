@@ -349,3 +349,26 @@ def test_scoped_route_screen_uses_confirmed_bound_and_current_option(tmp_path):
     assert call("evaluate_destination_bound", view, confirmed=True, **fields)["status"] == "UNKNOWN"
     with pytest.raises(ValueError):
         call("evaluate_destination_bound", old, confirmed=True, **fields)
+
+
+def test_phase_narrowing_candidate_keeps_confirmed_source_and_blockers():
+    hub = ConversationHub()
+    view = hub.start("准确率必须不低于九成。", release=True)
+    [original] = view["claims"]
+    view = hub.confirm(view["session_id"], view["revision"], claim_ids=[original["id"]],
+                       session_instance=view["session_instance"])
+    text = "准确率的要求仅用于正式交付，试验阶段不套用这个底线。"
+    view = hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+    [candidate] = view["semantic"]["turns"][-1]["scope_narrowing_candidates"]
+    assert candidate["authority"] == "NONE"
+    assert candidate["prior_claim_id"] == original["id"]
+    assert candidate["prior_source_revision"] == original["source_revision"]
+    for key, source in (("metric", "准确率"), ("included", "正式交付"), ("excluded", "试验阶段")):
+        span = candidate[key]["span"]
+        assert text[span["start"]:span["end"]] == candidate[key]["source"] == source
+    view = hub.confirm(view["session_id"], view["revision"], accept_context=True,
+                       session_instance=view["session_instance"])
+    [claim] = view["claims"]
+    assert claim["id"] == original["id"] and claim["status"] == "USER_CONFIRMED"
+    assert view["analysis"] is None
+    assert view["semantic"]["blocking_obligations"]
