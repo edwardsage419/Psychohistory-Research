@@ -188,22 +188,19 @@ def _predecessors(previous, raw, active_claim_ids):
     return observations
 
 
-def tardiness_confirmation_candidate(turn, candidate_id, source_revision):
-    def identity(observation):
-        return observation["observation"]["id"], observation["source_revision"]
-
-    key = (candidate_id, source_revision)
-    candidates = [(item, None, None) for item in turn.get("historical_tardiness_observations", ()) if identity(item) == key]
+def tardiness_confirmation_candidates(turn):
+    candidates = [(item, None, None) for item in turn.get("historical_tardiness_observations", ())]
     correction = turn.get("historical_tardiness_revision")
     if correction and correction["outcome"] in {"EXACT_SCOPE_REVISION", "PRIOR_SCOPE_REVIEW"}:
         current, prior = correction["current"], correction["prior"]
-        if identity(current) == key:
-            candidates.append((current, prior, correction["notice"]))
-        if "scope_source_revision" not in prior and identity(prior) == key:
+        candidates.append((current, prior, correction["notice"]))
+        if "scope_source_revision" not in prior:
             candidates.append((prior, None, None))
-    if len(candidates) != 1:
-        raise ValueError("请选择当前回执中的迟到天数及其来源修订。")
-    return candidates[0]
+    selections = {}
+    for item, prior, notice in candidates:
+        key = (item["observation"]["id"], item["source_revision"])
+        selections.setdefault(key, []).append((item, prior, notice))
+    return {key: entries[0] for key, entries in selections.items() if len(entries) == 1}
 
 
 def _stated_commute_scopes(sources, today):

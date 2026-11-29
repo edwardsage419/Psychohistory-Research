@@ -7,6 +7,7 @@ import pytest
 
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import create_conversation_root, invoke
+from psychohistory.decision_evidence import MAX_CLAIMS
 from psychohistory import decision_records
 
 
@@ -100,6 +101,37 @@ def test_published_observation_cannot_change_the_source_bound_month_or_value():
     result = approve(hub, view, item)
     [claim] = facts(result)
     assert (claim["subject"], claim["value"]) == (SUBJECT, "3")
+
+
+def test_current_view_offers_only_the_exact_tardiness_source_that_can_be_confirmed():
+    hub = ConversationHub()
+    view = request(hub, "start", question=PRIOR)
+    view = request(hub, "turn", view, text=CHANGE)
+    review = turn(view)["historical_tardiness_revision"]
+    [initial] = view["semantic"]["pending_tardiness_confirmations"]
+    assert initial == {**candidate(review["prior"]), "month": "2024-02", "mode": "BICYCLE", "value": "3",
+                       "source": "2024年二月选择了骑车上班，实际有三天迟到", "prior": None}
+    view = approve(hub, view, review["prior"])
+    [original] = facts(view)
+    [replacement] = view["semantic"]["pending_tardiness_confirmations"]
+    assert replacement == {**candidate(review["current"]), "month": "2024-02", "mode": "BICYCLE", "value": "2",
+                           "source": CHANGE.removesuffix("。"),
+                           "prior": {"id": original["id"], "value": "3", "source": original["source"]}}
+    view = approve(hub, view, review["current"], prior_claim_id=original["id"])
+    assert not view["semantic"].get("pending_tardiness_confirmations")
+    view = request(hub, "turn", view, text="记录更正一下，实际是两天迟到吗？")
+    assert not view["semantic"].get("pending_tardiness_confirmations")
+
+
+def test_full_ledger_does_not_offer_a_tardiness_confirmation():
+    hub = ConversationHub()
+    midpoint = MAX_CLAIMS // 2
+    view = request(hub, "start", question="".join(f"预算最多{amount}元。" for amount in range(1, midpoint + 1)))
+    view = request(hub, "turn", view, text="".join(f"预算最多{amount}元。" for amount in range(midpoint + 1, MAX_CLAIMS + 1)))
+    assert len(view["claims"]) == MAX_CLAIMS
+    view = request(hub, "turn", view, text=PRIOR)
+    assert turn(view)["historical_tardiness_observations"]
+    assert not view["semantic"].get("pending_tardiness_confirmations")
 
 
 def test_repeated_spans_and_equal_values_in_other_scopes_cannot_select_an_original():

@@ -35,6 +35,15 @@ export type HistoricalRule = {
   thresholds: [string, string];
 };
 type KnowledgeCard = { title: string; path: string; version: string; applicability_boundary: string | null };
+type TardinessConfirmation = {
+  candidate_id: string;
+  source_revision: number;
+  month: string;
+  mode: 'BICYCLE' | 'BUS' | 'SUBWAY' | 'WALK' | 'CAR';
+  value: string;
+  source: string;
+  prior: { id: string; value: string; source: string } | null;
+};
 export type ConversationView = SessionRevision & {
   cancel_nonce?: string;
   dialogue: { role: 'user' | 'assistant'; text: string }[];
@@ -76,6 +85,7 @@ export type ConversationView = SessionRevision & {
         }[];
       }[];
     }[];
+    pending_tardiness_confirmations?: TardinessConfirmation[];
     pending_budget_scope_candidates?: { id: string; source: string; source_revision: number }[];
     blocking_obligations: { id: string; source: string }[];
     condition_evaluations?: {

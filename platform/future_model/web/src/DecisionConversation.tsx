@@ -27,6 +27,7 @@ const displayUnits: Record<string, string> = {
   minute: '分钟', meter: '米', gram: '克', ratio: '比例', yuan: '元',
   'yuan/month': '元/月', 'hours/week': '小时/周', 'days/week': '天/周',
 };
+const commuteModes = { BICYCLE: '骑车上班', BUS: '坐公交上班', SUBWAY: '坐地铁上班', WALK: '步行上班', CAR: '开车上班' };
 const operators: Record<string, string> = { '>=': '至少', '>': '超过', '<=': '至多', '<': '低于' };
 const isPending = (claim: Claim) => claim.status === 'PROVISIONAL';
 const isConstraint = (claim: Claim) => claim.kind.endsWith('constraint') || /_max$|_min$|move_allowed/.test(claim.field);
@@ -209,11 +210,14 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const [savedRevision, setSavedRevision] = useState(0);
   const entry = useRef<HTMLTextAreaElement>(null);
   const reply = useRef<HTMLTextAreaElement>(null);
+  const confirmedTardinessView = useRef<ConversationView | null>(null);
+  const firstTardinessButton = useRef<HTMLButtonElement>(null);
   const state = view?.state ?? null;
   const dirty = !!draft && draft !== state;
   const current = !invalidating && !verificationRequired;
   const analysis = current && !dirty ? view?.analysis ?? null : null;
   const partial = current && !dirty && view ? partialObservations(view) : [];
+  const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
   const confirmed = !!state?.confirmed && !!state.constraints_confirmed;
@@ -230,11 +234,19 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
     else entry.current?.focus();
   }, [hasView]);
 
+  useLayoutEffect(() => {
+    if (!busy && current && view && confirmedTardinessView.current && confirmedTardinessView.current !== view) {
+      confirmedTardinessView.current = null;
+      (firstTardinessButton.current ?? reply.current)?.focus();
+    }
+  }, [busy, current, view]);
+
   function reset(onlyDecisionId?: string) {
     if (onlyDecisionId && liveView.current?.state.decision_id !== onlyDecisionId
         && reuseOrigin.current !== onlyDecisionId) return;
     sequence.current += 1;
     liveView.current = null;
+    confirmedTardinessView.current = null;
     reuseOrigin.current = null;
     closeConversation(undefined, invalidating || verificationRequired);
     setView(null);
@@ -395,6 +407,27 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           <h3>已核对的局部分析</h3>
           <p>以下结果仅适用于已核对的条件。仍需补充信息才能比较完整方案。</p>
           <List items={partial}/>
+        </section>}
+        {tardiness.length > 0 && <section className="conversation-confirm" aria-labelledby="tardiness-confirmations">
+          <h3 id="tardiness-confirmations">核对通勤迟到天数</h3>
+          <ul className="conversation-claim-list">{tardiness.map((item, index) => <li key={`${item.candidate_id}:${item.source_revision}`}>
+            <div>
+              <strong>{item.month} · {commuteModes[item.mode]} · {item.value} 天</strong>
+              {item.prior && <small>原记录 {item.prior.value} 天 · {item.prior.source}</small>}
+              <small>原文 · {item.source}</small>
+            </div>
+            <button ref={index === 0 ? firstTardinessButton : undefined} type="button" className="quiet" disabled={!!busy || dirty}
+              onClick={() => {
+                if (operation.current || liveView.current !== view) return;
+                confirmedTardinessView.current = view;
+                void perform('confirm_tardiness_observation', {
+                  candidate_id: item.candidate_id, source_revision: item.source_revision, confirmed: true,
+                  ...(item.prior ? { prior_claim_id: item.prior.id } : {}),
+                }, view, true);
+              }}>
+              {item.prior ? '确认更正为' : '确认记录'} {item.value} 天
+            </button>
+          </li>)}</ul>
         </section>}
         {view.dialogue.length > 1 && <details className="conversation-transcript"><summary>查看对话记录</summary><ol>{view.dialogue.map((message, index) => <li key={index}><strong>{message.role === 'user' ? '你' : '工作台'}</strong><p>{message.text}</p></li>)}</ol></details>}
         <form className="conversation-reply" onSubmit={submit}>

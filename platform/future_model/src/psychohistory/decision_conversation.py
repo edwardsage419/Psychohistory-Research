@@ -21,7 +21,7 @@ from .decision_continuity import (
     scope_narrowing_prior,
 )
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
-from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
+from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
 from .decision_knowledge import discover_knowledge
@@ -43,7 +43,7 @@ from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
 from .decision_route_scope import _source_matches, later_walk_edit_attribution, route_revision_context, walk_report_reference_spans
-from .decision_tardiness import TARDINESS_FIELD, tardiness_confirmation_candidate, tardiness_semantics, tardiness_subject
+from .decision_tardiness import TARDINESS_FIELD, tardiness_confirmation_candidates, tardiness_semantics, tardiness_subject
 from .decision_vendor_quotes import vendor_quote_semantics
 from .decision_walk_conditions import apply_walk_revision_conditions
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
@@ -927,6 +927,47 @@ class ConversationHub:
             break
         raise ValueError("无法核对这条迟到记录的原文来源。")
 
+    @staticmethod
+    def _tardiness_original(claims, subject, candidate_id, source_revision, prior):
+        scoped = [item for item in claims if (item["field"], item["subject"]) == (TARDINESS_FIELD, subject)]
+        live = [item for item in scoped if item["confirmed_at"] and item["status"] not in {"SUPERSEDED", "WITHDRAWN"}]
+        if any(item["source_revision"] == source_revision
+               and ((item.get("metadata") or {}).get("tardiness") or {}).get("candidate_id") == candidate_id
+               for item in scoped):
+            raise ValueError("这条原文已经使用，请重新陈述新的历史观察或更正。")
+        if any(item["status"] == "PROVISIONAL" for item in scoped):
+            raise ValueError("请先处理同月份和通勤方式的待核对记录。")
+        if prior is None:
+            if live:
+                raise ValueError("请核对同一范围已有的原记录并明确更正。")
+            return None
+        if len(live) != 1 or live[0]["status"] != "USER_CONFIRMED":
+            raise ValueError("请选择同月份和通勤方式中仍有效的已核对原记录。")
+        [original] = live
+        source = (original.get("metadata") or {}).get("tardiness")
+        if (not source or source["candidate_id"] != prior["observation"]["id"]
+                or original["source_revision"] != prior["source_revision"]):
+            raise ValueError("请选择回执指向的原记录。")
+        return original
+
+    def _pending_tardiness_confirmations(self, row, claims):
+        if not row.release or len(row.ledger.entries) >= MAX_CLAIMS:
+            return []
+        candidates = tardiness_confirmation_candidates(row.semantic_turns[-1])
+        previews = []
+        for (candidate_id, source_revision), (observation, prior, notice) in candidates.items():
+            scope = prior or observation
+            try:
+                original = self._tardiness_original(claims, tardiness_subject(scope["month"], scope["mode"]),
+                                                    candidate_id, source_revision, prior)
+                source, _ = self._tardiness_source(row, observation, notice)
+            except ValueError:
+                continue
+            previews.append({"candidate_id": candidate_id, "source_revision": source_revision,
+                             "month": scope["month"], "mode": scope["mode"], "value": observation["value"], "source": source,
+                             "prior": {key: original[key] for key in ("id", "value", "source")} if original else None})
+        return previews
+
     def confirm_tardiness_observation(self, session_id, revision, candidate_id, source_revision, *,
                                       confirmed, session_instance, prior_claim_id=None):
         if confirmed is not True:
@@ -936,30 +977,18 @@ class ConversationHub:
             if not row.release:
                 raise ValueError("请在当前版本会话中确认历史观察。")
             turn = row.semantic_turns[-1]
-            observation, prior, notice = tardiness_confirmation_candidate(turn, candidate_id, source_revision)
+            candidates = tardiness_confirmation_candidates(turn)
+            if (candidate_id, source_revision) not in candidates:
+                raise ValueError("请选择当前回执中的迟到天数及其来源修订。")
+            observation, prior, notice = candidates[(candidate_id, source_revision)]
             scope = prior or observation
             subject = tardiness_subject(scope["month"], scope["mode"])
-            claims = [item for item in public_claims(row)
-                      if (item["field"], item["subject"]) == (TARDINESS_FIELD, subject)]
-            live = [item for item in claims if item["confirmed_at"] and item["status"] not in {"SUPERSEDED", "WITHDRAWN"}]
-            if any(item["source_revision"] == source_revision
-                   and ((item.get("metadata") or {}).get("tardiness") or {}).get("candidate_id") == candidate_id
-                   for item in claims):
-                raise ValueError("这条原文已经使用，请重新陈述新的历史观察或更正。")
-            if any(item["status"] == "PROVISIONAL" for item in claims):
-                raise ValueError("请先处理同月份和通勤方式的待核对记录。")
-            if prior:
-                if len(live) != 1 or live[0]["id"] != prior_claim_id or live[0]["status"] != "USER_CONFIRMED":
-                    raise ValueError("请选择同月份和通勤方式中仍有效的已核对原记录。")
-                [original] = live
-                basis = (original.get("metadata") or {}).get("tardiness")
-                if (not basis or basis["candidate_id"] != prior["observation"]["id"]
-                        or original["source_revision"] != prior["source_revision"]):
-                    raise ValueError("请选择回执指向的原记录。")
-            elif live or prior_claim_id is not None:
-                raise ValueError("请核对同一范围已有的原记录并明确更正。")
-            else:
-                basis = {"basis_candidate_id": candidate_id, "basis_source_revision": source_revision}
+            original = self._tardiness_original(public_claims(row), subject, candidate_id, source_revision, prior)
+            if prior_claim_id != (original["id"] if original else None):
+                raise ValueError("请选择回执指向的原记录。")
+            basis = original["metadata"]["tardiness"] if original else {
+                "basis_candidate_id": candidate_id, "basis_source_revision": source_revision,
+            }
             source, digest = self._tardiness_source(row, observation, notice)
             metadata = {"channel": "user_self_report", "source_identity": "current_user", "version": turn["version"],
                         "tardiness": {"candidate_id": candidate_id, "source_sha256": digest,
@@ -1987,6 +2016,8 @@ class ConversationHub:
             "dialogue": row.dialogue, "summary": summary, "claims": claims, "options": list(row.options.values()),
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived,
+                         **({"pending_tardiness_confirmations": pending_tardiness}
+                            if (pending_tardiness := self._pending_tardiness_confirmations(row, claims)) else {}),
                          **({"pending_budget_scope_candidates": pending_scopes}
                             if (pending_scopes := list(self._pending_budget_scope_candidates(row, claims))) else {}),
                          **({"dismissed_scope_candidates": row.dismissed_scope_candidates}
