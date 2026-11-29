@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR06",
-    "next_task": "CR06: assess bounded nonadjacent dictionary candidates under POS constraints",
+    "active_task": "CR03",
+    "next_task": "CR03: compare pair-ranking candidates for bounded dictionary coordination",
     "next_actions": [
-      "Compare small endpoint offsets against the original adjacency baseline using the fixed dictionary and public marker inventory.",
-      "Report spurious proposals and preserve exact spans before considering an integrated decoder."
+      "Use only pinned public fitting and calibration data to compare nearest selection with lightweight pair ranking.",
+      "Measure exact gains, erroneous additions and author-control transfer at comparable proposal budgets."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "1ba712daf8932e33ccce0e1ab033538d3c093c71",
+    "actual_head": "9b5f47e48043b52700f1d5e823215958624fc98a",
     "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_CEDICT_SCRIPT_COVERAGE.md",
-    "result": "Traditional headwords raise pair coverage from 23 to 89 of 103. Training markers raise typed-length-form coverage to 77, of which adjacency retains 26."
+    "evidence": "platform/future_model/reports/CR06_CEDICT_OFFSETS.md",
+    "result": "A two-character gap under phrase POS adds 15 public exact links and 51 errors. Nearest chooses only 22 exact links total, and author positives do not increase."
   }
 }
