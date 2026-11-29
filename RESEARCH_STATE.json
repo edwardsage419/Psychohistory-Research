@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: replay the frozen candidate on the author cross-turn controls",
+    "next_task": "CR04: test revision abstention against confirmed antecedents",
     "next_actions": [
-      "Replay independent two-turn branches through the existing decision entry point.",
-      "Compare exact antecedent, proposed change and preservation separately on all eight controls."
+      "Use confirmed supported claims to test reported, conditional and ambiguous revision controls.",
+      "Record ledger preservation separately from descriptive frame binding and choose the smallest evidenced repair."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "82c87f290506351dc268e3cbd96fb434be5dc1d2",
-    "task_id": "CR01",
-    "evidence": "platform/future_model/reports/CR01_REFERENCE_CONTROLS.md",
-    "result": "Eight fictional controls across four new sequence families validate six unique bindings, one ambiguous and one absent target, and four expected preservations."
+    "actual_head": "62532ff76db7fd23b8b5a0a44bdaa4b740bd3ff0",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_REFERENCE_REPLAY.md",
+    "result": "Frozen candidate detects 8/8 edits and retains 16/16 antecedent frames, with 0/6 exact bindings and 0/4 ledger proposals. No antecedent entered the ledger; the confirmed walking-limit positive control still succeeds."
   }
 }
