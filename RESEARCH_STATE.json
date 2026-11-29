@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08 / CR10: audit linked payment correction and refund effects after rollover resume",
+    "next_task": "CR08 / CR10: prioritize known schedule payment identity over outside-plan flags",
     "next_actions": [
-      "Replay a corrected linked payment, refund and ambiguous payment against a resumed plan.",
-      "Verify stale dependency hashes cannot retain the previous witness and check what remains eligible for recovery.",
-      "Use the validated conditional trajectory to decide which evidence updates still need a separate confirmation."
+      "Prevent known linked payment or refund edits from being treated as ordinary outside-plan cash changes.",
+      "Preserve reconciliation failures and invalidate the live witness on source-only corrections.",
+      "Replay explicit restart after correction and keep unrelated qualified expenses automatic."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "53926b4ad6558076e504520bb9fd0a89de289b4d",
-    "task_id": "CR08",
-    "evidence": "platform/future_model/reports/CR08_INCREMENTAL_RESUME.md",
-    "result": "Incremental completion and payment associations can restart a retained plan after fresh review; conflicts, missing payment, wrong completion date, retired proposal and stopped drafts cannot publish a witness."
+    "actual_head": "52cba390f22eab69a35b4474976fae7019c3608b",
+    "task_id": "CR08/CR10",
+    "evidence": "platform/future_model/reports/CR08_RESUMED_PAYMENT_CHANGES.md",
+    "result": "Restored tracking invalidated witnesses after amount change, refund and ambiguous expense. A linked source-only edit tagged outside still restarted computation, revealing a payment-identity qualification gap."
   }
 }

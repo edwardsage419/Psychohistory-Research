@@ -17,6 +17,47 @@ def expect_refused(hub, view, **fields):
     raise AssertionError("Stale or unresolved tracking request was accepted")
 
 
+def audit_payment_changes(hub, first_view, second_view, payment, today):
+    """Exercise resumed trackers under edits to paid and unrelated ledger entries."""
+    basis = first_view["tracked_schedule"]
+    plan = basis["analysis"]["request"]
+    source_edit = {**payment, "source": "虚构付款来源已复核"}
+    reviewed = call(hub, "record_cash_event", first_view, event=source_edit, confirmed=True,
+                    corrects=payment["id"], outside_tracked_schedule=True)
+    assert reviewed["tracked_schedule"]["analysis"]["status"] == "FEASIBLE"
+    assert tracing_changed(basis, reviewed["tracked_schedule"])
+    amended = call(hub, "record_cash_event", reviewed, event={**source_edit, "amount": "19"}, confirmed=True,
+                   corrects=payment["id"], outside_tracked_schedule=True)
+
+    def check_pause(view, reason):
+        assert view["tracked_schedule"] == {"status": "PAUSED", "reason": reason, "authority": "NONE"}
+        assert "schedule_resume_draft" not in view
+
+    check_pause(amended, "PAYMENT_RECONCILIATION_REQUIRED")
+    assert call(hub, "ledger_joint_schedule", amended, request=plan)["analysis"]["witness"] is None
+    expect_refused(hub, first_view, request=plan, confirmed=True,
+                   proposal_sha256=basis["analysis"]["proposal_sha256"])
+
+    refund = {"id": "refund-prep", "kind": "actual_refund", "amount": "1", "date": today,
+              "refund_of": payment["id"], "source": "虚构材料退款"}
+    refunded = call(hub, "record_cash_event", second_view, event=refund, confirmed=True,
+                    outside_tracked_schedule=True)
+    check_pause(refunded, "PAYMENT_RECONCILIATION_REQUIRED")
+
+    restored = call(hub, "record_cash_event", amended, event=source_edit, confirmed=True, corrects=payment["id"])
+    check_pause(restored, "PAYMENT_RECONCILIATION_REQUIRED")
+    preview = call(hub, "track_ledger_schedule", restored, request=plan)["analysis"]
+    restarted = call(hub, "track_ledger_schedule", restored, request=plan, confirmed=True,
+                     proposal_sha256=preview["proposal_sha256"])
+    ambiguous = {"id": "uncategorized", "kind": "actual_expense", "amount": "1", "date": today,
+                 "source": "虚构未归属支出"}
+    paused = call(hub, "record_cash_event", restarted, event=ambiguous, confirmed=True)
+    check_pause(paused, "CASH_SCOPE_REVIEW_REQUIRED")
+    return {"source_only_edit": "UPDATED_WITNESS", "amount_edit": "PAYMENT_RECONCILIATION_REQUIRED",
+            "partial_refund": "PAYMENT_RECONCILIATION_REQUIRED",
+            "corrected_back": "EXPLICIT_RESTART_REQUIRED", "unclassified_expense": "CASH_SCOPE_REVIEW_REQUIRED"}
+
+
 def run(root):
     hub = create_conversation_root(root)
     first = DAY_ONE.date().isoformat()
@@ -125,7 +166,8 @@ def run(root):
         assert result["reconciled_task_payments"] == {"prep": payment["id"]}
         assert result["reconciled_task_completion"] == {"prep": first}
         assert [item["task_id"] for item in result["witness"]["placements"]] == ["submit"]
-    return {"incremental_payment_and_completion": "FEASIBLE", "missing_payment_link": "UNKNOWN",
+        payment_lifecycle = audit_payment_changes(hub, restarted, paid, payment, second)
+    return {"payment_lifecycle": payment_lifecycle, "incremental_payment_and_completion": "FEASIBLE", "missing_payment_link": "UNKNOWN",
             "witness_free_resume_draft": True, "date_pause": paused["tracked_schedule"]["reason"],
             "old_date_revision_and_proposal": "REFUSED", "current_day_completion": "REFUSED",
             "without_completion": no_completion["status"],
