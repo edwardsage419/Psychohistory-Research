@@ -60,7 +60,7 @@ def run(root):
     crossed = invoke(hub, "analyze", {**request, "state": advanced, "confirmed": True}, release=True)
     assert statuses(crossed) == ["ACCEPT", "UNRESOLVED"]
 
-    changed = call(hub, "turn", trial, text="预算上限改为450元。")
+    changed = call(hub, "turn", trial, text="预算上限改为350元。")
     [replacement] = [item for item in changed["claims"] if item["kind"] == "revision"]
     changed = call(hub, "confirm", changed, accept_context=True,
                    corrections=[{"claim_id": replacement["id"], "supersedes": original}])
@@ -68,7 +68,38 @@ def run(root):
     stale_binding = phase(hub, changed, scope, "试验阶段")
     assert stale_binding["analysis"] is None
     assert any("正式交付" in item["source"] for item in stale_binding["semantic"]["blocking_obligations"])
-    return {"missing_budget_included": statuses(included), "missing_budget_excluded": statuses(excluded),
+    for claim_id, confirmed, expected in ((replacement["id"], False, PermissionError),
+                                          (original, True, ValueError)):
+        try:
+            call(hub, "rebind_scope_narrowing", stale_binding, scope_claim_id=scope,
+                 replacement_claim_id=claim_id, confirmed=confirmed)
+        except expected:
+            pass
+        else:
+            raise AssertionError("Rebinding accepted an unconfirmed request or a retired threshold")
+    rebound = call(hub, "rebind_scope_narrowing", stale_binding, scope_claim_id=scope,
+                   replacement_claim_id=replacement["id"], confirmed=True)
+    [new_scope] = [item for item in rebound["claims"] if item["kind"] == "scope_narrowing"
+                   and item["status"] == "USER_CONFIRMED"]
+    assert new_scope["supersedes"] == scope
+    assert new_scope["metadata"]["scope_narrowing"]["prior_claim_id"] == replacement["id"]
+    assert rebound["analysis"] is None
+    new_included = phase(hub, rebound, new_scope["id"], "正式交付")
+    assert statuses(new_included) == ["REJECT", "REJECT"]
+    new_excluded = phase(hub, new_included, new_scope["id"], "试验阶段")
+    assert statuses(new_excluded) == ["ACCEPT", "REJECT"]
+    epoch = hub.records.grant()["epoch"]
+    saved = call(hub, "save", new_excluded, epoch=epoch, save_confirmed=True)
+    [snapshot] = hub.records.get(epoch, saved["decision_id"])["snapshots"]
+    persisted = snapshot["analysis"]["conversation"]
+    assert persisted["scope_phase"]["scope_claim_id"] == new_scope["id"]
+    assert {replacement["id"], new_scope["id"]} <= {item["id"] for item in persisted["confirmed_sources"]}
+    old_scope = next(item for item in persisted["evidence_history"] if item["id"] == scope)
+    assert old_scope["status"] == "SUPERSEDED"
+    revoked = call(hub, "withdraw_evidence", new_excluded, claim_ids=[new_scope["id"]], confirmed=True)
+    assert revoked["analysis"] is None
+    return {"rebound_included": statuses(new_included), "rebound_excluded": statuses(new_excluded),
+            "rebound_withdrawn": "BLOCKED", "missing_budget_included": statuses(included), "missing_budget_excluded": statuses(excluded),
             "independent_attendance": statuses(trial), "independent_crossing_interval": statuses(crossed),
             "superseded_budget_scope": "BLOCKED"}
 

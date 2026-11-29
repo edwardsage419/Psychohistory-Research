@@ -753,6 +753,38 @@ class ConversationHub:
             row.ledger = confirm_claim(row.ledger, row.ledger.entries[-1].claim_id)
             return self._revise_and_compute(row)
 
+    def rebind_scope_narrowing(self, session_id, revision, scope_claim_id, replacement_claim_id, *,
+                               confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确确认原阶段范围仍适用于已更正的预算。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中重新绑定阶段范围。")
+            claims = public_claims(row)
+            scope = next((item for item in active_claims(claims) if item["id"] == scope_claim_id
+                          and item["kind"] == "scope_narrowing" and item["field"] == "scope_narrowing:cost_max"), None)
+            budget = scope_narrowing_prior("cost_max", claims, allow_budget_revision=True)
+            if scope is None or budget is None or budget["id"] != replacement_claim_id:
+                raise ValueError("请选择仍有效的阶段范围与已确认的更正预算。")
+            binding = scope["metadata"]["scope_narrowing"]
+            if budget["supersedes"] != binding["prior_claim_id"]:
+                raise ValueError("所选预算须直接替代该阶段范围原先绑定的预算。")
+            old_count = len(row.ledger.entries)
+            row.ledger = draft_claims(row.ledger, [{
+                "kind": "fact", "role": "scope_narrowing", "field": scope["field"], "subject": "",
+                "value": scope["value"], "unit": "", "source": scope["source"],
+                "metadata": {"channel": "user_self_report", "source_identity": "current_user",
+                             "scope_narrowing": {**binding, "prior_claim_id": budget["id"],
+                                                 "prior_source_revision": budget["source_revision"]}},
+            }], source_revision=scope["source_revision"])
+            if len(row.ledger.entries) != old_count + 1:
+                raise ValueError("该阶段范围已经重新绑定。")
+            row.ledger = confirm_claim(row.ledger, row.ledger.entries[-1].claim_id,
+                                       mode="correct", supersedes=scope_claim_id)
+            row.scope_phase = None
+            return self._revise_and_compute(row)
+
     def confirm_scope_phase(self, session_id, revision, scope_claim_id, phase, *, confirmed, session_instance):
         if confirmed is not True:
             raise PermissionError("请明确核对当前适用阶段。")
@@ -778,7 +810,7 @@ class ConversationHub:
         binding = scope["metadata"]["scope_narrowing"]
         if phase not in {scope["value"], binding["excluded"]}:
             return None
-        prior = scope_narrowing_prior("cost_max", claims)
+        prior = scope_narrowing_prior("cost_max", claims, allow_budget_revision=True)
         if (prior is None or prior["id"] != binding["prior_claim_id"]
                 or prior["source_revision"] != binding["prior_source_revision"]):
             return None

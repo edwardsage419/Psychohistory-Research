@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04 / CR09: verify re-confirmation after budget threshold replacement",
+    "active_task": "CR08",
+    "next_task": "CR08: audit cross-day automatic schedule tracking against explicit calendar replay",
     "next_actions": [
-      "Compare binding a phase to an explicitly revised threshold against the old superseded source.",
-      "Keep stale correction spans blocked unless explicitly replaced with traceable lineage.",
-      "Evaluate multi-scope support only after single-scope replacement and replay are verified."
+      "Replay the already verified day-two structured path and current automatic tracking lifecycle.",
+      "Compare rollover, payment and completion evidence against live tracking authority rules.",
+      "Select one recoverable failure while retaining current date, permissions, and witness constraints."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "29597572593842b6b472b9f2ac5f39663291c0b9",
+    "actual_head": "bf4d6ca3cc349243a3b2b1a7bc282cb8a067cdf7",
     "task_id": "CR04/CR09",
-    "evidence": "platform/future_model/reports/CR04_PHASE_STRESS.md",
-    "result": "Fixed missing phase blocker under generic context confirmation. Missing or crossing evidence remained unresolved when applicable, independent attendance still rejected, and superseded budget could not reuse the old scoped release."
+    "evidence": "platform/future_model/reports/CR04_BUDGET_PHASE_REBIND.md",
+    "result": "Explicit stage rebinding accepted a directly superseding budget, retained correction lineage in saved evidence, and recomputed inclusion and exclusion without relaxing independent attendance."
   }
 }

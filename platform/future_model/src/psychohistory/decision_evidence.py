@@ -112,7 +112,9 @@ class ClaimInput(_Frozen):
                                        metadata.population, metadata.scope, metadata.channel, metadata.source_identity,
                                        metadata.published_date, metadata.retrieved_at,
                                        metadata.revision_binding.prior_claim_id if metadata.revision_binding else None)))
-        return (*key, metadata.scope_narrowing.candidate_id) if metadata.scope_narrowing else key
+        if metadata.scope_narrowing:
+            return (*key, metadata.scope_narrowing.candidate_id, metadata.scope_narrowing.prior_claim_id)
+        return key
 
     def _key(self):
         return _normalized(self.field), _normalized(self.subject)

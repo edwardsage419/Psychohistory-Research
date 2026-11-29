@@ -437,6 +437,12 @@ class ScopeNarrowingConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class ScopeNarrowingRebind(CloseCurrentInput):
+    scope_claim_id: Identity
+    replacement_claim_id: Identity
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class ScopePhaseConfirmation(CloseCurrentInput):
     scope_claim_id: Identity
     phase: str = Field(max_length=40, strict=True)
@@ -470,6 +476,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
                       "confirm_scope_narrowing": ScopeNarrowingConfirmation,
                       "confirm_scope_phase": ScopePhaseConfirmation,
+                      "rebind_scope_narrowing": ScopeNarrowingRebind,
                       "record_destination_observation": DestinationObservationRecord,
                       "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
                       "record_cash_event": CashEventChangeInput,

@@ -36,13 +36,16 @@ _SCOPE_NARROWING = re.compile(
 )
 
 
-def scope_narrowing_prior(field, prior_claims):
+def scope_narrowing_prior(field, prior_claims, *, allow_budget_revision=False):
     matching = [item for item in prior_claims if item["field"] == field and not item["subject"].strip()
                 and item["kind"] in _ROLES and item["status"] not in _STOP]
     if len(matching) != 1:
         return None
     [prior] = matching
-    if prior["kind"] == "constraint" and prior["status"] == "USER_CONFIRMED" and "source_revision" in prior:
+    eligible = prior["kind"] == "constraint" or (
+        allow_budget_revision and field == "cost_max" and prior["kind"] == "revision" and prior["supersedes"]
+    )
+    if eligible and prior["status"] == "USER_CONFIRMED" and "source_revision" in prior:
         return prior
     return None
 
