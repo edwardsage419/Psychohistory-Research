@@ -84,11 +84,9 @@
 .decision-interval figcaption { font-size: 14px; font-weight: 650; margin: 0 0 12px; }
 .decision-plot-row, .decision-plot-scale { display: grid; grid-template-columns: minmax(64px, 0.9fr) minmax(60px, 1.6fr) minmax(80px, 0.7fr); align-items: center; gap: 12px; padding: 7px 5px; font-size: 12px; }
 .decision-plot-row.highlighted { border-radius: 5px; background: #e6f3ed; }
-.decision-plot-track { position: relative; height: 2px; background: #c6d9d6; margin: 0 4px; }
-.decision-plot-range { position: absolute; height: 8px; top: -3px; min-width: 2px; background: #338a78; }
-.decision-plot-range::before, .decision-plot-range::after { content: ''; position: absolute; top: 0; width: 3px; height: 8px; background: #1c695c; }
-.decision-plot-range::before { left: -1px; }
-.decision-plot-range::after { right: -1px; }
+.decision-plot-track { display: block; width: 100%; height: 12px; overflow: visible; }
+.decision-plot-baseline { stroke: #c6d9d6; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.decision-plot-range { stroke: #216d5f; stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .decision-range-value, .decision-plot-scale { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .decision-plot-scale div { display: flex; justify-content: space-between; gap: 10px; margin: 0 4px; color: #536a70; }
 .decision-chart-control { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 10px 0 0; }
