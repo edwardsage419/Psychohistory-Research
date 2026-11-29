@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: apply source-bound later-turn attribution to pending walk revisions",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze source-bound later-turn walk attribution before the decimal parser experiment",
     "next_actions": [
-      "Implement the source-bound adjacent or one-intervening-turn rule with exact draft and source identity, separate asserted reports from questions, and reject ambiguous equal-minute references.",
-      "Make the attributed draft unselectable by short acknowledgment and explicit confirmation. Release only its linked challenge, and preserve independent challenges, withdrawals, obsolete drafts, newer proposals, and independent budgets.",
-      "Replay authenticated API and network-disabled CLI, including stale selections and fixed public scoring. Track the existing Chinese fractional quantity parsing failure separately."
+      "Freeze the later-turn walk candidate in a clean checkout with the independent holdouts excluded. Verify all 59 cases, four controls, and prior route, condition, outlet, refund, and fixed scoring receipts.",
+      "Record the exact candidate source and model digests, the authenticated API/offline CLI receipt hash, development regressions, and pending independent and Apple evaluations.",
+      "Then compare safe Chinese fractional parsing rules. 十二点五, 十二点五六 and 一百零二点五 currently fail normalization, while 五点五 and １２．５ parse. Preserve rejection of ambiguous shorthand and malformed digits."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "19b7627eef60de9468a39e04b7633bd5f9342f77",
+    "actual_head": "ba4600ca20f3dd71201b2300cf61dd856c7beaa9",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_LATER_WALK_ATTRIBUTION.md",
-    "result": "The 48-case frozen replay found 23 current explicit selections and 21 short acknowledgments on cases requiring attribution. The scoped source rule matched 22 of 23 targets with no false binding among 25 controls, recovered four delayed references over adjacent-only matching, and missed one spelled Chinese decimal. The latest-draft baseline falsely bound 14 controls. The frozen checkout replay matched byte for byte, 250 targeted tests passed, and fixed public scoring remained unchanged."
+    "evidence": "platform/future_model/reports/CR04_LATER_WALK_ATTRIBUTION_RUNTIME.md",
+    "result": "The authenticated API and network-disabled CLI agreed for 59 later-turn walk cases and four controls. Twenty-two exact drafts were retired, two provenance questions held the draft for review, and 35 cases stayed unbound. All 24 attributed drafts rejected current and stale selection. Eighteen prior limits recovered, 13 independent budgets were confirmed, and two explicitly identified reports settled separately in either order. Previous route and condition receipts and fixed public scoring were identical. The existing Chinese decimal failure remains."
   }
 }

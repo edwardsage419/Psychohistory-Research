@@ -14,6 +14,19 @@ _POSTPOSED_REPORT = re.compile(
     r"\s*(?P<cue>说|称|转述|表示|告诉我)的"
 )
 _NUMBERED_REPORT = re.compile(rf"(?P<number>{_COUNT})\s*分钟是(?P<speaker>[\u4e00-\u9fff]{{1,12}}?)的(?:建议|说法)")
+_NAMED_AMOUNT_REPORT = re.compile(
+    rf"(?:这条|那条)?(?P<number>{_COUNT})\s*分钟(?:的)?步行上限更正是\s*"
+    r"(?P<speaker>[^，,。！？!?；;\r\n]{1,12}?)\s*(?P<cue>说|称|转述|表示)的"
+)
+_REPORT_QUESTION = re.compile(r"(?:[，,]\s*)?(?:对吗|是吗|对不对|是不是|吗|么)$")
+_FIRST_PERSON_REPORTER = re.compile(r"^(?:我(?!(?:的)?(?:朋友|同事|家人|同学|老师|邻居|父母|伴侣|亲戚|老板|客户))|本人)")
+_UNASSERTED_SPEAKER = re.compile(r"(?:没有|没|不|未|不是|可能|也许|似乎|大概|好像|或许|据说)$")
+_ADOPTED_WALK_EDIT = re.compile(
+    r"我(?:本人)?(?:已(?:经)?|仍(?:然)?|也|愿意|决定|选择)?(?:接受|采纳|确认|坚持|同意)"
+    r"(?:这|那|该)(?:条|项|个)?(?:步行上限)?(?:更正|修改|改动|建议)"
+)
+_SELF_COUNTER = re.compile(r"(?:其实|实际上|事实上|的确)是(?:我|本人).{0,10}?(?:说|表示)的")
+_INDEPENDENT_BUDGET_CLAUSE = re.compile(r"(?:总)?预算(?:上限)?(?:最多|上限为|不超过|不多于|至多)")
 _STRICT_ROUTE = re.compile(
     rf"(?P<time_scope>工作日|周末)?(?:任何一套都)?必须离(?![^步]*?(?:或|与|和|到))[\u4e00-\u9fff]{{1,12}}?"
     rf"步行(?:少于|低于|不到)\s*(?P<value>{_COUNT}\s*分钟)"
@@ -118,6 +131,140 @@ def _walk_edit(text, turn):
         "destination": None, "option_scope": None,
         "time_scope": source_anchor(timing, start + match.start("timing"), digest) if timing else None,
     }
+
+
+def _walk_report_fragments(text):
+    for sentence, start in _parts(text, _SENTENCE_ENDS, protect_groups=True):
+        clauses = list(_parts(sentence, "，,", protect_groups=True))
+        if len(clauses) == 2 and any(_INDEPENDENT_BUDGET_CLAUSE.match(clause) for clause, _ in clauses):
+            yield from ((clause, start + offset) for clause, offset in clauses)
+        else:
+            yield sentence, start
+
+
+def _walk_report_match(sentence):
+    suffix = _REPORT_QUESTION.search(sentence)
+    statement = sentence[:suffix.start()].rstrip() if suffix else sentence
+    return (_NUMBERED_REPORT.fullmatch(statement) or _NAMED_AMOUNT_REPORT.fullmatch(statement)
+            or _POSTPOSED_REPORT.fullmatch(statement)), bool(suffix)
+
+
+def walk_report_reference_spans(text):
+    """A named attribution references a walk edit and cannot assert a new limit."""
+    if "步行上限更正" in text:
+        for sentence, start in _walk_report_fragments(text):
+            if "步行上限更正" in sentence and _walk_report_match(sentence)[0]:
+                yield start, start + len(sentence)
+
+
+def _later_walk_report(text, digest):
+    sentences = list(_walk_report_fragments(text))
+    reports = []
+    for index, (sentence, start) in enumerate(sentences):
+        if _ADOPTED_WALK_EDIT.fullmatch(sentence) or _SELF_COUNTER.fullmatch(sentence):
+            return None
+        match, question_particle = _walk_report_match(sentence)
+        end = start + len(sentence)
+        question = question_particle or text[end:].lstrip(" \t\r")[:1] in {"？", "?"}
+        if match is None:
+            continue
+        speaker = match["speaker"].strip()
+        groups = match.groupdict()
+        if _UNASSERTED_SPEAKER.search(speaker) or (
+            not question and _FIRST_PERSON_REPORTER.match(speaker) and groups.get("cue") != "转述"
+        ):
+            return None
+        minutes = groups.get("number")
+        amount = _qualified_number(minutes) if minutes else None
+        if minutes and amount is None:
+            continue
+        named = "步行上限更正" in sentence
+        if index:
+            previous, offset = sentences[index - 1]
+            gap = text[offset + len(previous):start].strip(" \t\r")
+            if (any(_GUARD_OPENERS.match(prefix) for prefix, _ in sentences[:index])
+                    or gap in {"；", ";", "\n"} and _is_report(_LEADING_REPORT.fullmatch(previous))):
+                return None
+        if index + 1 < len(sentences):
+            following = sentences[index + 1][0]
+            if _SUFFIX_GUARD.fullmatch(following) or _UNCERTAIN_SUFFIX.fullmatch(following):
+                return None
+        reports.append((source_anchor(sentence, start, digest), named, amount, question, index))
+    if len(reports) == 1:
+        return reports[0]
+    return None
+
+
+def _last_walk_clause(text, anchor):
+    clauses = [(clause, start + offset) for sentence, start in _parts(text, _SENTENCE_ENDS, protect_groups=True)
+               for clause, offset in _parts(sentence, "，,", protect_groups=True)
+               if not _INDEPENDENT_CONTINUATION.fullmatch(clause)]
+    return bool(clauses and clauses[-1] == (anchor["source"], anchor["span"]["start"]))
+
+
+def _competing_minutes(turn, amount, excluded_span):
+    return any(frame["span"] != excluded_span and quantity["kind"] == "scalar"
+               and quantity["lower"] == amount and quantity["unit"] == "minute"
+               for frame in turn["frames"] if (quantity := frame.get("quantity_expression")))
+
+
+def _other_walk_edit(turn, excluded_span=None):
+    return any(edit["operation"] in {"replace", "retract"} and edit["target"]["span"] != excluded_span
+               and "步行上限" in edit["target"]["source"] for edit in turn["edits"])
+
+
+def later_walk_edit_attribution(text, current, prior_turns, prior_texts, claims, *, previous_revision):
+    """Bind a later report to one still-selectable generic walk edit and its exact challenge."""
+    drafts = [item for item in claims if item["status"] == "PROVISIONAL" and item["kind"] == "revision"
+              and item["field"] == "duration_walk_max" and item["unit"] == "minute" and not item["subject"]]
+    if not drafts or not prior_turns:
+        return None
+    raw = current["raw_turn"]
+    report = _later_walk_report(text, raw["raw_sha256"])
+    if report is None:
+        return None
+    anchor, named, amount, question, index = report
+    if _other_walk_edit(current, anchor["span"]):
+        return None
+    explicit = named or amount is not None
+    latest = prior_turns[-1]
+    count = 2 if explicit and not _other_walk_edit(latest) else 1
+    history = list(zip(prior_turns[-count:], prior_texts[-count:], strict=True))
+    matches = []
+    for turn, source in history:
+        prior_raw = turn["raw_turn"]
+        revision = prior_raw["revision"]
+        if (prior_raw["session_instance"] != raw["session_instance"]
+                or prior_raw["authority_generation"] != raw["authority_generation"] or revision >= raw["revision"]):
+            continue
+        walk = _walk_edit(source, turn)
+        if walk is None:
+            continue
+        target, minutes = walk["target"], walk["duration"]["lower"]
+        if not explicit and (index or revision != previous_revision or not _last_walk_clause(source, target)):
+            continue
+        if amount is not None and (amount != minutes or (not named and (
+            _competing_minutes(current, amount, anchor["span"])
+            or any(_competing_minutes(other, amount, target["span"] if other is turn else None) for other, _ in history)
+        ))):
+            continue
+        matches.extend((draft, target, turn) for draft in drafts if draft.get("source_revision") == revision
+                       and draft["source"] == target["source"] and draft["value"] == minutes)
+    if len(matches) != 1:
+        return None
+    [(draft, target, turn)] = matches
+    binding = (draft.get("metadata") or {}).get("revision_binding")
+    prior_id = binding["prior_claim_id"] if binding else None
+    challenged = [edit for edit in turn["edits"] if prior_id and prior_id in edit.get("challenged_claim_ids", ())]
+    key = (draft["field"], draft["subject"])
+    other_challenge = turn.get("open_quantity_target") == key or any(
+        frame.get("challenges_measurement") and (frame["concept"], frame["subject"]) == key
+        and frame["span"] != target["span"] for frame in turn["frames"]
+    )
+    clears = not question and not other_challenge and len(challenged) == 1 and challenged[0]["target"] == target
+    return {"report": anchor, "target": target, "target_revision": draft["source_revision"], "draft_id": draft["id"],
+            "evidence_id": prior_id, "source_revision": raw["revision"], "disposition": "REVIEW" if question else "RETIRE",
+            "clears_measurement_challenge": clears, "authority": "NONE"}
 
 
 def _scope_review(current, identity, history, previous_revision, inactive):

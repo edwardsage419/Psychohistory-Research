@@ -1537,8 +1537,9 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                         local.append(joint)
                     numeric = []
                 else:
+                    numeric_focus = "" if compose and scoped == "revision" and "步行上限" in content else inferred_focus
                     numeric = [] if re.search(PARKING, content) else _numeric_claims(
-                        content, actual_subject, source, scoped, inferred_focus)
+                        content, actual_subject, source, scoped, numeric_focus)
                     local.extend(numeric)
                     local.extend(_components(content, actual_subject, source, scoped))
                 if numeric:

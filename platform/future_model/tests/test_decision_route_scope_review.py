@@ -245,6 +245,130 @@ def test_independent_attribution_does_not_hide_a_linked_generic_correction(suffi
     ]
 
 
+@pytest.mark.parametrize(("intervening", "report", "source"), [
+    (None, "这是朋友转述的。", "这是朋友转述的"),
+    (None, "12分钟是同事的建议。预算最多400元。", "12分钟是同事的建议"),
+    (None, "这条步行上限更正是朋友说的，预算最多400元。", "这条步行上限更正是朋友说的"),
+    ("预算最多400元。", "这条步行上限更正是朋友说的。", "这条步行上限更正是朋友说的"),
+    ("预算最多400元。", "十二分钟是同事的建议。", "十二分钟是同事的建议"),
+])
+def test_later_walk_report_disables_the_exact_draft_and_restores_its_original(intervening, report, source):
+    hub = ConversationHub()
+    view = request(hub, "start", question="步行最多二十分钟。")
+    [original] = view["claims"]
+    view = request(hub, "confirm", view, claim_ids=[original["id"]])
+    edit = request(hub, "turn", view, text=S02_CHANGE)
+    [draft] = [item for item in edit["claims"] if item["kind"] == "revision"]
+    before = request(hub, "turn", edit, text=intervening) if intervening else edit
+    after = request(hub, "turn", before, text=report)
+    attribution = latest(after)["walk_edit_attribution"]
+    assert (attribution["draft_id"], attribution["evidence_id"]) == (draft["id"], original["id"])
+    assert (attribution["target_revision"], attribution["source_revision"]) == (edit["revision"], after["revision"])
+    assert attribution["authority"] == "NONE" and attribution["disposition"] == "RETIRE"
+    assert_anchor(attribution["target"], S02_CHANGE, "步行上限改为十二分钟")
+    assert_anchor(attribution["report"], report, source)
+    assert [(item["value"], item["status"]) for item in after["claims"] if item["field"] == "duration_walk_max"] == [
+        ("20", "USER_CONFIRMED"), ("12", "DISMISSED"),
+    ]
+    correction = [{"claim_id": draft["id"], "supersedes": original["id"]}]
+    with pytest.raises(ValueError, match="仅可确认待核对的项目"):
+        request(hub, "confirm", after, corrections=correction)
+    with pytest.raises(ValueError, match="此会话已更新"):
+        request(hub, "confirm", before, corrections=correction)
+    after = request(hub, "turn", after, text="对。")
+    assert [item["value"] for item in after["claims"]
+            if item["field"] == "duration_walk_max" and item["status"] == "USER_CONFIRMED"] == ["20"]
+    if "预算" in report or intervening:
+        [budget] = [item for item in after["claims"] if item["field"] == "cost_max"]
+        if budget["status"] == "PROVISIONAL":
+            after = request(hub, "confirm", after, claim_ids=[budget["id"]])
+        assert any(item["id"] == budget["id"] and item["status"] == "USER_CONFIRMED" for item in after["claims"])
+
+
+@pytest.mark.parametrize(("report", "restatement", "value"), [
+    ("这是朋友说的？", S02_CHANGE, "12"),
+    ("这是朋友说的吗？预算最多400元。", "步行上限改为十分钟。", "10"),
+])
+def test_later_walk_attribution_question_keeps_the_draft_under_review(report, restatement, value):
+    hub = ConversationHub()
+    view = request(hub, "start", question="步行最多二十分钟。")
+    [original] = view["claims"]
+    view = request(hub, "confirm", view, claim_ids=[original["id"]])
+    edit = request(hub, "turn", view, text=S02_CHANGE)
+    [draft] = [item for item in edit["claims"] if item["kind"] == "revision"]
+    after = request(hub, "turn", edit, text=report)
+    attribution = latest(after)["walk_edit_attribution"]
+    assert attribution["draft_id"] == draft["id"] and attribution["disposition"] == "REVIEW"
+    assert attribution["authority"] == "NONE"
+    with pytest.raises(ValueError, match="仅可确认待核对的项目"):
+        request(hub, "confirm", after, corrections=[{"claim_id": draft["id"], "supersedes": original["id"]}])
+    ack = request(hub, "turn", after, text="对。")
+    assert not any(item["id"] == draft["id"] and item["status"] in {"USER_CONFIRMED", "DISMISSED"}
+                   for item in ack["claims"])
+    assert all(item["status"] == "PROVISIONAL" for item in ack["claims"] if item["field"] == "cost_max")
+    restated = request(hub, "turn", ack, text=restatement)
+    [new_draft] = [item for item in restated["claims"] if item["kind"] == "revision" and item["status"] == "PROVISIONAL"]
+    assert new_draft["id"] != draft["id"] and new_draft["source_revision"] == restated["revision"]
+    assert next(item["status"] for item in restated["claims"] if item["id"] == draft["id"]) == "OBSOLETE"
+    final = request(hub, "confirm", restated,
+                    claim_ids=[item["id"] for item in restated["claims"] if item["field"] == "cost_max"],
+                    corrections=[{"claim_id": new_draft["id"], "supersedes": original["id"]}])
+    assert any(item["id"] == new_draft["id"] and item["value"] == value and item["status"] == "USER_CONFIRMED"
+               for item in final["claims"])
+    assert not final["semantic"]["blocking_obligations"]
+    assert "尚无法完整计算" not in final["summary"]["warning"]
+
+
+@pytest.mark.parametrize(("intervening", "report", "remaining"), [
+    ("步行上限改为十分钟。", "十二分钟是同事的建议。", "10"),
+    ("等待时间最多十二分钟。", "十二分钟是同事的建议。", "12"),
+    ("车站的步行上限改为十分钟。", "这条步行上限更正是朋友说的。", "12"),
+    ("预算最多400元。", "这是朋友转述的。", "12"),
+    (None, "这是朋友没说的。", "12"),
+    (None, "这是我昨天说的。", "12"),
+    (None, "这条步行上限更正是我亲口说的。", "12"),
+    (None, "这是朋友可能说的。", "12"),
+    (None, "这条步行上限更正是同事说的。这是我说的。", "12"),
+    (None, "这条步行上限更正是同事说的。其实是我说的。", "12"),
+    (None, "这条步行上限更正是同事说的。我采纳这条更正。", "12"),
+    (None, "如果下雨；这条步行上限更正是朋友说的。", "12"),
+    (None, "这条步行上限更正是朋友说的。这只是估计。", "12"),
+    (None, "朋友说；这条步行上限更正是同事说的。", "12"),
+])
+def test_unbound_walk_report_leaves_the_eligible_draft_available(intervening, report, remaining):
+    hub = ConversationHub()
+    view = request(hub, "start", question="步行最多二十分钟。")
+    [original] = view["claims"]
+    view = request(hub, "confirm", view, claim_ids=[original["id"]])
+    edit = request(hub, "turn", view, text=S02_CHANGE)
+    before = request(hub, "turn", edit, text=intervening) if intervening else edit
+    after = request(hub, "turn", before, text=report)
+    assert not latest(after).get("walk_edit_attribution")
+    [draft] = [item for item in after["claims"] if item["kind"] == "revision" and item["status"] == "PROVISIONAL"]
+    assert draft["value"] == remaining
+    accepted = request(hub, "confirm", after, corrections=[{"claim_id": draft["id"], "supersedes": original["id"]}])
+    assert any(item["id"] == draft["id"] and item["status"] == "USER_CONFIRMED" for item in accepted["claims"])
+
+
+@pytest.mark.parametrize("report", [
+    "这条预算更正是朋友说的。这条步行上限更正是同事说的。",
+    "这条步行上限更正是同事说的。这条预算更正是朋友说的。",
+])
+def test_later_walk_and_budget_reports_resolve_their_own_drafts(report):
+    hub = ConversationHub()
+    view = request(hub, "start", question="步行最多二十分钟。预算最多600元。")
+    view = request(hub, "confirm", view, claim_ids=[item["id"] for item in view["claims"]])
+    walk = request(hub, "turn", view, text=S02_CHANGE)
+    budget = request(hub, "turn", walk, text="预算改为400元。")
+    after = request(hub, "turn", budget, text=report)
+    for name, source in (("walk", "这条步行上限更正是同事说的"), ("budget", "这条预算更正是朋友说的")):
+        assert_anchor(latest(after)[f"{name}_edit_attribution"]["report"], report, source)
+    assert [(item["value"], item["status"]) for item in after["claims"]] == [
+        ("20", "USER_CONFIRMED"), ("600", "USER_CONFIRMED"), ("12", "DISMISSED"), ("400", "DISMISSED"),
+    ]
+    assert not after["semantic"]["blocking_obligations"]
+
+
 @pytest.mark.parametrize(("change", "guard", "target", "polarity"), [
     ("如果下雨\n" + S02_CHANGE, "如果下雨", "步行上限改为十二分钟", "when_true"),
     ("除非地铁开通；" + S02_CHANGE, "除非地铁开通", "步行上限改为十二分钟", "when_false"),

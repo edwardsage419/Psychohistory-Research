@@ -42,7 +42,7 @@ from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
-from .decision_route_scope import route_revision_context
+from .decision_route_scope import later_walk_edit_attribution, route_revision_context, walk_report_reference_spans
 from .decision_walk_conditions import apply_walk_revision_conditions
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
 from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
@@ -173,17 +173,27 @@ class Conversation:
         return any(COUPLED.search(text) for text in messages)
 
 
-def public_claims(row, *, pending_attribution=None):
+def _edit_attributions(turns):
+    return (turn[key] for turn in turns for key in ("budget_edit_attribution", "walk_edit_attribution") if key in turn)
+
+
+def public_claims(row, *, pending_attributions=()):
     trace = row.ledger.trace()
     statuses = {key: group["status"] for group in trace["groups"] for key in group["active_claim_ids"]}
     previous = {i: group["active_claim_ids"] for group in trace["groups"] for i in group["provisional_claim_ids"]}
     entries = trace["entries"]
     retired = row.dismissed | {entry["claim_id"] for entry in entries if entry["status"] in {"SUPERSEDED", "WITHDRAWN"}}
     attributed = {}
-    attributions = [turn.get("budget_edit_attribution") for turn in row.semantic_turns]
-    for attribution in (*attributions, pending_attribution):
-        if attribution and attribution.get("clears_measurement_challenge", True):
+    reviews = set()
+    for attribution in (*_edit_attributions(row.semantic_turns), *pending_attributions):
+        if attribution.get("disposition") == "REVIEW":
+            reviews.add(attribution["draft_id"])
+        elif attribution.get("clears_measurement_challenge", True):
             attributed.setdefault(attribution["evidence_id"], set()).add(attribution["target_revision"])
+    latest_walk_edit = max((entry.get("source_revision") or 0 for entry in entries
+                            if entry["claim"]["field"] == "duration_walk_max" and entry["claim"]["role"] == "revision"
+                            and entry["claim"]["unit"] == "minute" and not entry["claim"]["subject"]),
+                           default=0) if reviews else 0
     claims = []
     for entry in entries:
         claim_id = entry["claim_id"]
@@ -212,6 +222,10 @@ def public_claims(row, *, pending_attribution=None):
         elif (state == "PROVISIONAL" and record["kind"] == "open_quantity"
               and challenge > source_revision):
             state, prior_ids = "OBSOLETE", []
+        if claim_id in reviews and state in {"PROVISIONAL", "OBSOLETE"}:
+            if state == "PROVISIONAL":
+                state, prior_ids = ("OBSOLETE" if latest_walk_edit > source_revision else "UNKNOWN"), []
+            record["walk_attribution_review"] = True
         claims.append({"id": claim_id, **record, "status": state, "prior_ids": prior_ids,
                        "supersedes": entry["supersedes"], "recorded_at": entry["recorded_at"],
                        "confirmed_at": entry["confirmed_at"],
@@ -295,7 +309,8 @@ def blocking_constraints(claims):
     """Unresolved hard obligations cannot disappear from the projection."""
     relevant = [c for c in claims if c["field"] in set(BOUNDS) | {"move_if_onsite_max"}
                 and c["kind"] not in {"previous", "estimate"}
-                and c["status"] not in {"DISMISSED", "SUPERSEDED", "WITHDRAWN"}]
+                and c["status"] not in {"DISMISSED", "SUPERSEDED", "WITHDRAWN"}
+                and not (c["status"] == "OBSOLETE" and c.get("walk_attribution_review"))]
     confirmed = {"USER_CONFIRMED", "EXTERNALLY_VERIFIED"}
     exceptions = [c for c in relevant if c["field"] == "move_if_onsite_max"]
     exception = exceptions[0] if len(exceptions) == 1 else None
@@ -479,11 +494,39 @@ class ConversationHub:
             "version": PARSER_VERSION, "coverage": "BOUNDED_RULES",
             "obligations": [], "candidates": [], "unknowns": [],
         })
+        prior_claims = public_claims(row) if row.release else []
+        pending_attributions = []
         if row.protocol == VERSION:
             index = len(row.semantic_turns)
             raw_turn = RawTurn(raw_text, row.instance, row.revision + bool(index), index, row.authority_generation)
+            raw = raw_turn.describe()
+            if row.release and index and self._parse is interpret:
+                prior_texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
+                walk_attribution = later_walk_edit_attribution(
+                    raw_text, {**turn, "raw_turn": raw}, row.semantic_turns, prior_texts, prior_claims,
+                    previous_revision=row.revision,
+                )
+                references = set(walk_report_reference_spans(raw_text))
+                if walk_attribution:
+                    span = walk_attribution["report"]["span"]
+                    if mixed_report and mixed_report.anchor["span"] == span:
+                        mixed_report = None
+                    references.add((span["start"], span["end"]))
+                if references:
+                    for start, end in sorted(references):
+                        text = text[:start] + " " * (end - start) + text[end:]
+                    reading = self._read_language(text, release=True, focus=None,
+                                                  known_options=(item["label"] for item in row.options.values()),
+                                                  raw_sha256=raw["raw_sha256"])
+                    turn = reading["semantic"]
+                if walk_attribution:
+                    turn["walk_edit_attribution"] = walk_attribution
+                    if walk_attribution["disposition"] == "RETIRE":
+                        row.dismissed.add(walk_attribution["draft_id"])
+                    pending_attributions.append(walk_attribution)
+                    prior_claims = public_claims(row, pending_attributions=pending_attributions)
             registry = self.release_candidate_parsers if row.release else self.candidate_parsers
-            turn = {**turn, "raw_turn": raw_turn.describe(), "alternative_parses": registry.propose(raw_turn)}
+            turn = {**turn, "raw_turn": raw, "alternative_parses": registry.propose(raw_turn)}
         if row.release and "退" in text:
             previous = None
             if row.semantic_turns:
@@ -493,7 +536,6 @@ class ConversationHub:
         if row.release and "插座" in text:
             previous_turn = row.semantic_turns[-1] if row.semantic_turns else None
             turn.update(outlet_count_semantics(raw_text, turn, previous=previous_turn))
-        prior_claims = public_claims(row) if row.release else []
         if row.release and row.semantic_turns:
             report = mixed_report.report if mixed_report else budget_report(text, turn["raw_sha256"])
         else:
@@ -505,7 +547,8 @@ class ConversationHub:
                 turn["budget_edit_attribution"] = attribution
                 if mixed_report:
                     attribution["report"] = mixed_report.anchor
-                    prior_claims = public_claims(row, pending_attribution=attribution)
+                    pending_attributions.append(attribution)
+                    prior_claims = public_claims(row, pending_attributions=pending_attributions)
             if mixed_report is None:
                 # An isolated attribution supplies no measurement or independent edit.
                 for key in ("frames", "candidates", "claim_candidates", "relations", "edits", "references",
@@ -641,6 +684,8 @@ class ConversationHub:
         obsolete = {item["id"] for item in prior_claims if item["status"] == "OBSOLETE" or (
             item["status"] == "PROVISIONAL" and (item["field"], item["subject"]) in challenge_keys
             and (item["kind"] == "open_quantity" or (item.get("metadata") or {}).get("revision_binding")))}
+        obsolete.update(attribution["draft_id"] for attribution in _edit_attributions(row.semantic_turns)
+                        if attribution.get("disposition") == "REVIEW")
         row.ledger = draft_claims(row.ledger, raw, origin="USER", dismissed=row.dismissed | obsolete,
                                   source_revision=raw_turn.revision if row.release else None)
         row.ledger = draft_scenario_claims(row.ledger, text, (item["label"] for item in row.options.values()),
@@ -1262,9 +1307,12 @@ class ConversationHub:
         historical = {result["claim_id"]: result for result in row.historical_results}
         spans = {turn["raw_turn"]["revision"]: list(turn["scoped_budget_spans"]) for turn in row.semantic_turns
                  if turn.get("scoped_budget_spans")}
-        for turn in row.semantic_turns:
-            if attribution := turn.get("budget_edit_attribution"):
+        obsolete_reviews = {claim["id"] for claim in claims
+                            if claim["status"] == "OBSOLETE" and claim.get("walk_attribution_review")}
+        for attribution in _edit_attributions(row.semantic_turns):
+            if attribution.get("disposition") != "REVIEW" or attribution["draft_id"] in obsolete_reviews:
                 spans.setdefault(attribution["target_revision"], []).append(attribution["target"]["span"])
+        for turn in row.semantic_turns:
             for candidate in turn.get("scope_narrowing_candidates", ()):
                 revision = turn["raw_turn"]["revision"]
                 if row.dismissed_scope_candidates.get(candidate["id"]) == revision:
@@ -2117,7 +2165,8 @@ def summarize(row, claims):
                              if turn.get("clarification")), None) or "能补充这项底线的口径和适用条件吗？"
             focus = None
     if row.release and row.analysis is None and row.semantic_turns:
-        edits = row.semantic_turns[-1].get("edits", ())
+        latest = row.semantic_turns[-1]
+        edits = latest.get("edits", ())
         if edit := next((item for item in edits if item.get("needs_target")), None):
             ids = set(edit.get("possible_claims", ()))
             labels = list(dict.fromkeys([*edit.get("possible_subjects", ()),
@@ -2136,8 +2185,11 @@ def summarize(row, claims):
             if prior and prior["confirmed_at"]:
                 focus = f"confirm_withdrawal:{prior_id}"
                 question = f"要停止使用原依据「{prior['source']}」吗？"
-        if open_question := row.semantic_turns[-1].get("open_quantity_question"):
+        if open_question := latest.get("open_quantity_question"):
             question, focus = open_question, None
+        if (attribution := latest.get("walk_edit_attribution")) and attribution["disposition"] == "REVIEW":
+            question = f"请重新说明「{attribution['target']['source']}」是否是你本人要执行的更正。"
+            focus = None
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,
             "warning": warning, "focus": focus}

@@ -25,8 +25,9 @@
 
 下一阶段把来源规则接到会话回执及确认入口。明确归属应让所选草案退出确认，疑问应保持待核对。核对独立质疑与旧草案状态后再复原原始值，覆盖撤回、独立预算、较新的步行草案和过期选择，再对照 API 与禁网 CLI。本阶段交付为离线诊断与回执。
 
-在 `platform/future_model` 复放。
+在冻结检出的 `platform/future_model` 复放。取检查点 `ba4600ca` 的诊断脚本和 `96d739b4` 的运行模块。
 
 ```bash
-PYTHONPATH=src:scripts python scripts/diagnose_cr04_later_walk_attribution.py
+git show ba4600ca:platform/future_model/scripts/diagnose_cr04_later_walk_attribution.py > /tmp/cr04_walk_attribution_frozen.py
+PYTHONPATH=src:scripts python /tmp/cr04_walk_attribution_frozen.py
 ```
