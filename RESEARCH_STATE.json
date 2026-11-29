@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: evaluate modifier arc classification with training-only calibration",
+    "next_task": "CR03: diagnose clausal modifier calibration transfer",
     "next_actions": [
-      "Compare simple marker baselines and lightweight structured scoring against nonmodifier pairs.",
-      "Use pinned public training and development only and report exact typed arc precision and recall."
+      "Separate upstream word and head selection error from eligibility score transfer.",
+      "Check candidate correctness by marker, distance and score strata without retuning on development."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "c416f5c6cf02960f8818bd1f25637b070e60aba1",
+    "actual_head": "c954c7deea7a9504f7b4c0fb4845845798881ddc",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_ELIGIBILITY.md",
-    "result": "Predicted-token eligibility using adjacent 的 yields 40/175 clausal and 111/315 nominal exact proposals on pinned public development."
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_CLASSIFIER.md",
+    "result": "Training-calibrated smoothing improves nominal modifier precision and recall; clausal modifier performance regresses versus adjacent 的."
   }
 }

@@ -1,0 +1,68 @@
+"""Fit and calibrate a smoothed modifier eligibility classifier on public train."""
+import argparse
+from collections import Counter
+from hashlib import sha256
+import json
+from pathlib import Path
+
+from compare_cr03_modifier_eligibility import CHAR_HASH, HASHES, ROOT, sentence_proposals
+from psychohistory.decision_syntax_characters import load_character_model
+
+KINDS = ("acl", "nmod")
+THRESHOLDS = tuple(i / 20 for i in range(21))
+
+
+def key(proposal):
+    kind, _, adjacent, tree, child_tag, head_tag, distance = proposal
+    return kind, adjacent, tree, child_tag, head_tag, min(distance, 5)
+
+
+def train(sentences):
+    counts, hits = Counter(), Counter()
+    for _, _, proposals in sentences:
+        for proposal in proposals:
+            group = key(proposal)
+            counts[group] += 1
+            hits[group] += proposal[1]
+    return lambda proposal: (1 + hits[key(proposal)]) / (10 + counts[key(proposal)])
+
+
+def measure(proposals, accept):
+    selected = [proposal for proposal in proposals if accept(proposal)]
+    return {"exact": sum(proposal[1] for proposal in selected), "proposals": len(selected)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    root = parser.parse_args().source
+    source = {name: (root / name).read_bytes() for name in HASHES}
+    assert {name: sha256(raw).hexdigest() for name, raw in source.items()} == HASHES
+    model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
+    public_train = list(sentence_proposals(source["zh_gsd-ud-train.conllu"], model))
+    fit, calibration = [], []
+    for row in public_train:
+        bucket = int.from_bytes(sha256(row[0].encode()).digest()[:2], "big") % 5
+        (calibration if bucket == 0 else fit).append(row)
+    predict = train(fit)
+    public_dev = list(sentence_proposals(source["zh_gsd-ud-dev.conllu"], model))
+    output = {}
+    for kind in KINDS:
+        cal = [item for _, _, rows in calibration for item in rows if item[0] == kind]
+        dev = [item for _, _, rows in public_dev for item in rows if item[0] == kind]
+        cal_gold = sum(label == kind for _, gold, _ in calibration for _, _, label in gold)
+        curve = [(cutoff, measure(cal, lambda row: predict(row) >= cutoff)) for cutoff in THRESHOLDS]
+        threshold, calibrated = max(curve, key=lambda pair: (
+            2 * pair[1]["exact"] / (pair[1]["proposals"] + cal_gold), pair[0]
+        ))
+        output[kind] = {"threshold": threshold, "calibration_gold": cal_gold, "calibration": calibrated,
+                        "dev_gold": sum(label == kind for _, gold, _ in public_dev for _, _, label in gold),
+                        "adjacent_de": measure(dev, lambda row: row[2]),
+                        "classifier": measure(dev, lambda row: predict(row) >= threshold)}
+    print(json.dumps({"fit_sentences": len(fit), "calibration_sentences": len(calibration),
+                      "dev_sentences": len(public_dev), "sha256": HASHES, "model_sha256": CHAR_HASH,
+                      "scores": output}, sort_keys=True, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -11,11 +11,8 @@ from psychohistory.decision_syntax_characters import character_words, load_chara
 from psychohistory.decision_syntax_zh import rank_heads, rooted_heads
 
 
-def evaluate(payload, model):
-    gold_counts = Counter()
-    scores = {name: {kind: Counter() for kind in ("acl", "nmod")}
-              for name in ("pos", "adjacent_de", "tree_de")}
-    for _, tokens, _ in split_sentences(payload):
+def sentence_proposals(payload, model):
+    for identity, tokens, _ in split_sentences(payload):
         spans, text = {}, ""
         for index, (form, _, _, _) in tokens.items():
             spans[index] = (len(text), len(text) + len(form))
@@ -24,7 +21,7 @@ def evaluate(payload, model):
                 for child, (_, tag, head, relation) in tokens.items()
                 if head and tokens[head][1] in NOMINAL
                 and ((relation == "acl" and tag in PREDICATE) or (relation == "nmod" and tag in NOMINAL))}
-        gold_counts.update(kind for _, _, kind in gold)
+        proposals = []
         words = [(-1, -1, "ROOT"), *character_words(text, model)]
         rows = rank_heads(tuple(word[2] for word in words), model["arcs"])
         tree = rooted_heads(rows)
@@ -40,11 +37,22 @@ def evaluate(payload, model):
             if head is None:
                 continue
             proposal = (words[child][:2], words[head][:2], kind)
-            for name, accepted in (("pos", True), ("adjacent_de", child + 1 in de),
-                                   ("tree_de", child in de_parents)):
+            proposals.append((kind, proposal in gold, child + 1 in de, child in de_parents,
+                              tag, words[head][2], head - child))
+        yield identity, gold, proposals
+
+
+def evaluate(payload, model):
+    gold_counts = Counter()
+    scores = {name: {kind: Counter() for kind in ("acl", "nmod")}
+              for name in ("pos", "adjacent_de", "tree_de")}
+    for _, gold, proposals in sentence_proposals(payload, model):
+        gold_counts.update(kind for _, _, kind in gold)
+        for kind, exact, adjacent, tree, *_ in proposals:
+            for name, accepted in (("pos", True), ("adjacent_de", adjacent), ("tree_de", tree)):
                 if accepted:
                     scores[name][kind]["proposals"] += 1
-                    scores[name][kind]["exact"] += proposal in gold
+                    scores[name][kind]["exact"] += exact
     return {"gold": gold_counts, "scores": scores}
 
 
