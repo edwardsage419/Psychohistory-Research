@@ -147,6 +147,83 @@ def test_bare_budget_and_explicit_correction_keep_upper_bound():
     assert edit["value"] == "450" and edit["prior_ids"] == [budget["id"]]
 
 
+def _confirmed_budget_edit_fixture():
+    hub = ConversationHub()
+    view = hub.start("小林说预算500元以内，或者提供接送，但我要求预算600元以内。", release=True)
+    [budget] = [item for item in view["claims"] if item["field"] == "cost_max"]
+    view = hub.confirm(view["session_id"], view["revision"], claim_ids=[budget["id"]],
+                       session_instance=view["session_instance"])
+    return hub, view, budget["id"]
+
+
+@pytest.mark.parametrize(("text", "reason"), [
+    ("500元的预算上限改为450元。", "VERIFY_REVISION"),
+    ("预算上限从500元改为450元。", "VERIFY_REVISION"),
+    ("预算上限从800元改为450元。", "VERIFY_REVISION"),
+    ("预算上限从600美元改为450元。", "VERIFY_REVISION"),
+    ("预算上限从美元600改为450元。", "VERIFY_REVISION"),
+    ("取消500元的预算上限。", "VERIFY_REVISION"),
+    ("小林说预算上限改为450元。", "VERIFY_SUBJECT"),
+    ("小林转述600元的预算上限改为450元。", "VERIFY_SUBJECT"),
+])
+def test_budget_edit_with_mismatched_or_reported_target_does_not_expose_a_claim(text, reason):
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+    assert [(item["id"], item["status"]) for item in view["claims"]] == [(budget, "USER_CONFIRMED")]
+    turn = view["semantic"]["turns"][-1]
+    [edit] = turn["edits"]
+    assert not edit.get("prior_ids") and not edit.get("prior_claim_ids")
+    assert any(item["source"] == text[:-1] and item["reason"] == reason for item in turn["obligations"])
+
+
+@pytest.mark.parametrize("text", ["预算上限从600元改为450元。", "600元的预算上限改为450元。",
+                                  "预算上限从人民币600改为450元。"])
+def test_budget_edit_binds_exact_active_old_value(text):
+    from types import SimpleNamespace
+
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+    [revision] = [item for item in view["claims"] if item["kind"] == "revision"]
+    assert revision["value"] == "450"
+    assert revision["metadata"]["revision_binding"]["prior_claim_id"] == budget
+    confirmed = hub.confirm(view["session_id"], view["revision"],
+                            corrections=[SimpleNamespace(claim_id=revision["id"], supersedes=budget)],
+                            session_instance=view["session_instance"])
+    states = {item["id"]: item["status"] for item in confirmed["claims"]}
+    assert states == {budget: "SUPERSEDED", revision["id"]: "USER_CONFIRMED"}
+
+
+def test_exact_old_value_withdrawal_withdraws_the_budget_without_adding_a_claim():
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = hub.turn(view["session_id"], view["revision"], "取消600元的预算上限。", session_instance=view["session_instance"])
+    [edit] = view["semantic"]["turns"][-1]["edits"]
+    assert edit["requires"] == "withdraw_evidence" and edit["prior_claim_ids"] == [budget]
+    withdrawn = hub.turn(view["session_id"], view["revision"], "对。", session_instance=view["session_instance"])
+    assert [(item["id"], item["status"]) for item in withdrawn["claims"]] == [(budget, "WITHDRAWN")]
+
+
+def test_budget_edit_without_active_old_value_remains_unresolved():
+    hub = ConversationHub()
+    view = hub.start("小林说预算500元以内，或者提供接送。", release=True)
+    view = hub.turn(view["session_id"], view["revision"], "预算上限从500元改为450元。",
+                    session_instance=view["session_instance"])
+    assert not view["claims"]
+    [edit] = view["semantic"]["turns"][-1]["edits"]
+    assert edit["status"] == "UNRESOLVED_TARGET" and edit["needs_target"]
+
+
+def test_old_value_budget_edit_keeps_condition_without_binding_the_current_limit():
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = hub.turn(view["session_id"], view["revision"], "如果能退款，预算上限从600元改为450元。",
+                    session_instance=view["session_instance"])
+    turn = view["semantic"]["turns"][-1]
+    [obligation] = [item for item in turn["obligations"] if item["source"] == "预算上限从600元改为450元"]
+    assert obligation["condition"] == "如果能退款" and obligation["reason"] == "VERIFY_CONDITION"
+    [edit] = turn["edits"]
+    assert not edit.get("prior_ids") and not edit.get("prior_claim_ids")
+    assert next(item for item in view["claims"] if item["id"] == budget)["status"] == "USER_CONFIRMED"
+
+
 @pytest.mark.parametrize("text", [
     "预算500元以内或者提供接送才考虑。",
     "预算500元以内，或者提供接送才考虑。",

@@ -11,7 +11,7 @@ from .decision_language import (
     _personal_choice_scope, _qualified_number,
 )
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
-from .decision_semantics import MONTH, bound_operator, income_basis, occurrence, source_anchor
+from .decision_semantics import CNY, MONTH, NON_CNY, REPORTING_CUES, bound_operator, income_basis, occurrence, source_anchor
 
 
 # These are lexical roles. The same edit grammar and exact ledger binding
@@ -26,6 +26,23 @@ _CONCEPTS = {
 _HEAD_WORDS = r"的|那条|这条|上条|上限|下限|底线|预算|时间|时长|数值|金额|税后|税前|到手"
 _STOP = {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}
 _ROLES = {"measurement", "constraint", "strict_constraint", "revision"}
+_YUAN_AMOUNT = rf"(?:(?:人民币|[￥¥]|CNY|RMB)\s*{_COUNT}(?:\s*(?:元|块钱?))?|{_COUNT}\s*(?:元|块钱?))"
+_OLD_BUDGET_HEAD = re.compile(
+    rf"(?:(?:把|将|那条|这条|上条)\s*)?(?:"
+    rf"(?P<before>{_YUAN_AMOUNT})\s*(?:的\s*)?(?:总)?预算(?:上限)?"
+    rf"|(?:总)?预算(?:上限)?\s*(?:从|由)\s*(?P<after>{_YUAN_AMOUNT}))",
+    re.IGNORECASE,
+)
+_BUDGET_EDIT_AMOUNT = re.compile(
+    rf"{_COUNT}\s*(?:{CNY}|{NON_CNY})|(?:{CNY}|{NON_CNY})\s*{_COUNT}"
+    rf"|预算(?:上限)?\s*(?:从|由)\s*(?={_COUNT})",
+    re.IGNORECASE,
+)
+_REPORTED_BUDGET_EDIT = re.compile(
+    rf"(?P<actor>[\u4e00-\u9fff]{{1,8}}?)\s*(?:{'|'.join(sorted(REPORTING_CUES))})\s*[:：]?\s*"
+    rf"(?=(?:把|将|取消|撤回|撤掉)?\s*(?:{_YUAN_AMOUNT}\s*(?:的\s*)?)?(?:总)?预算)",
+    re.IGNORECASE,
+)
 
 
 _SCOPE_FIELDS = {"准确率": "accuracy_min", "预算": "cost_max", "步行上限": "duration_walk_max"}
@@ -135,13 +152,59 @@ def _subjects(frame, references, pair):
     return set(ref["possible_targets"]), source
 
 
-def bind_edits(text, turn, claims):
+def prepare_budget_edits(turn):
+    """Keep unsupported old targets and reported edits out of generic claim ingestion."""
+    protected = {}
+    for edit in turn.get("edits", ()):
+        target = edit["target"]
+        source = target["source"]
+        start = target["span"]["start"]
+        marker = edit["marker"]["span"]
+        head = source[:marker["start"] - start]
+        if edit["operation"] == "retract":
+            head += source[marker["end"] - start:]
+        report = _REPORTED_BUDGET_EDIT.match(source)
+        reported = report and report["actor"] not in {"我", "本人", "我本人", "我自己"}
+        if not reported and ("预算" not in head or not _BUDGET_EDIT_AMOUNT.search(head)):
+            continue
+        old = _OLD_BUDGET_HEAD.fullmatch(head.strip()) if not reported else None
+        amount = re.search(_COUNT, old["before"] or old["after"]) if old else None
+        protected[source] = _qualified_number(amount[0]) if amount else None
+        edit.pop("prior_ids", None)
+        edit.pop("prior_source_revision", None)
+        edit.pop("possible_targets", None)
+        guard = next((item["condition"] for item in turn["obligations"] if item["span"] == target["span"]
+                      and item["condition"]), None)
+        edit.update(status="UNRESOLVED_TARGET", needs_target=not (reported or guard))
+        reason = "VERIFY_SUBJECT" if reported else "VERIFY_CONDITION" if guard else "VERIFY_REVISION"
+        reference = report["actor"] if reported else None
+        if reported:
+            actor = source_anchor(reference, start + report.start("actor"), turn["raw_sha256"])
+            relation = {"kind": "attribution", "actor": actor, "target": target,
+                        "authority": "NONE", "applicability": "UNKNOWN"}
+            if relation not in turn["relations"]:
+                turn["relations"].append(relation)
+        for key in ("obligations", "unknowns"):
+            turn[key] = [item for item in turn[key] if item["span"] != target["span"] or
+                         item["field"] not in {"cost", "cost_max", "constraint"}]
+        turn["obligations"].append(occurrence(source, start, field="constraint", subject="", hard=True,
+                                              condition=guard, reason=reason, reference=reference))
+    if protected:
+        turn["claim_candidates"] = [item for item in turn["claim_candidates"] if item["source"] not in protected]
+    return protected
+
+
+def bind_edits(text, turn, claims, budget_edits):
     """Yield provisional claim/binding pairs and keep unresolved edits visible."""
     frame_by_span = {(frame["span"]["start"], frame["span"]["end"]): frame
                      for frame in turn.get("frames", ())}
     for edit in turn.get("edits", ()):
         target = edit["target"]
         start, end = target["span"]["start"], target["span"]["end"]
+        explicit_budget = target["source"] in budget_edits
+        old_budget = budget_edits.get(target["source"])
+        if explicit_budget and old_budget is None:
+            continue
         frame = frame_by_span.get((start, end))
         if (frame is None or frame["concept"] not in _CONCEPTS or frame["actor"] or frame["guard"]
                 or frame["epistemic"] != "ASSERTED" or frame.get("qualifier")
@@ -164,6 +227,8 @@ def bind_edits(text, turn, claims):
         prefixes = "|".join(map(re.escape, [name for name in [reference, *names] if name]))
         if prefixes:
             head = re.sub(rf"^(?:{prefixes})\s*[：:]?\s*", "", head, count=1)
+        if explicit_budget:
+            head = "预算上限"
         surface = _CONCEPTS[concept]
         if not re.search(surface, head):
             continue
@@ -180,6 +245,9 @@ def bind_edits(text, turn, claims):
         if "上限" in head or "下限" in head:
             suffix = "_max" if "上限" in head else "_min"
             candidates = [item for item in candidates if item["field"].endswith(suffix)]
+        if explicit_budget:
+            candidates = [item for item in candidates if item["field"] == "cost_max" and item["unit"] == "yuan"
+                          and item["status"] == "USER_CONFIRMED" and evidence_number(item) == Decimal(old_budget)]
         # A still-unconfirmed interpretation cannot hide a unique active original.
         confirmed = [item for item in candidates if item["confirmed_at"]]
         candidates = confirmed or candidates
@@ -192,6 +260,8 @@ def bind_edits(text, turn, claims):
                             possible_subjects=sorted(subjects - {""}), needs_target=True)
             continue
         prior = candidates[0]
+        if explicit_budget:
+            edit.pop("needs_target", None)
         if edit["operation"] == "retract":
             if prior["confirmed_at"]:
                 edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]], requires="withdraw_evidence")

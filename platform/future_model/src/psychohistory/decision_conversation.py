@@ -16,7 +16,8 @@ from unicodedata import normalize
 
 from .contracts import canonical
 from .decision_continuity import (
-    bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, reviewed_edits, scope_narrowing_candidate,
+    bind_edits, bind_option_pairs, bind_resource_edits, conflicting_edits, prepare_budget_edits,
+    reviewed_edits, scope_narrowing_candidate,
     scope_narrowing_prior,
 )
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
@@ -415,6 +416,7 @@ class ConversationHub:
                         for claim in prior_claims
                         if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}}
             link_edits(turn, row.semantic_turns, inactive)
+        budget_edits = prepare_budget_edits(turn) if row.release else {}
         challenge_keys = {(frame["concept"], frame["subject"]) for frame in turn.get("frames", ())
                           if frame.get("challenges_measurement")}
         row.cutoff = datetime.now(UTC).isoformat()
@@ -437,7 +439,8 @@ class ConversationHub:
         source_metadata = {"source_identity": "current_user", "channel": "user_self_report",
                            "version": turn["version"]}
         for item in reading["claims"]:
-            if item.get("source") and item["source"] in text and all(len(str(v)) <= 400 for v in item.values()):
+            if (item.get("source") and item["source"] in text and item["source"] not in budget_edits
+                    and all(len(str(v)) <= 400 for v in item.values())):
                 role = item["kind"]
                 kind = "estimate" if role == "estimate" else "assumption" if role in {"conditional", "scenario_score"} else "fact"
                 raw.append({**item, "kind": kind, "role": role, "metadata": source_metadata})
@@ -447,7 +450,7 @@ class ConversationHub:
                     row.options.setdefault(key, {"id": key, "label": subject, "status": "PROVISIONAL"})
         if row.release:
             bind_option_pairs(text, turn, row.semantic_turns, row.options.values())
-            for proposal, binding in bind_edits(text, turn, prior_claims):
+            for proposal, binding in bind_edits(text, turn, prior_claims, budget_edits):
                 raw = [item for item in raw if item["role"] != "revision" or any(
                     item[key] != proposal[key] for key in ("source", "field", "subject")
                 )]
