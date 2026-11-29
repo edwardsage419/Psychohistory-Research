@@ -16,6 +16,7 @@ from .contracts import canonical
 from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
 from .decision_evidence import EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
+from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
 from .decision_knowledge import discover_knowledge
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import interpret
@@ -94,6 +95,7 @@ class Conversation:
     authority_generation: int = 0
     cancel_nonce: str | None = None
     ledger: EvidenceLedger = field(default_factory=EvidenceLedger)
+    measurement_challenges: dict[tuple[str, str], int] = field(default_factory=dict)
     options: dict[str, dict] = field(default_factory=dict)
     dialogue: list[dict] = field(default_factory=list)
     dismissed: set[str] = field(default_factory=set)
@@ -139,6 +141,9 @@ def public_claims(row):
         state = "DISMISSED" if claim_id in row.dismissed else entry["status"]
         if state == "USER_CONFIRMED" and statuses.get(claim_id) in {"CONFLICT", "INCOMPARABLE", "UNKNOWN"}:
             state = statuses[claim_id]
+        challenge = row.measurement_challenges.get((record["field"], record["subject"]))
+        if challenge and challenge > (entry.get("source_revision") or 0) and state == "USER_CONFIRMED":
+            state = "UNKNOWN"
         claims.append({"id": claim_id, **record, "status": state, "prior_ids": previous.get(claim_id, []),
                        "supersedes": entry["supersedes"], "recorded_at": entry["recorded_at"],
                        "confirmed_at": entry["confirmed_at"],
@@ -211,10 +216,11 @@ class ConversationHub:
         self._cancelled = {}
         self._reject_client_starts_until = 0
 
-    def status(self, *, current=False):
+    def status(self, *, current=False, release=False):
         return {"conversation_version": VERSION if current else LEGACY_VERSION, "engine_version": self.hub.hub_version,
                 "local_model": {"enabled": False, "status": "LOCAL_AI_DISABLED"},
-                "cognition": {"version": PARSER_VERSION, "coverage": "BOUNDED_RULES",
+                "cognition": {"version": COGNITION_VERSION if release else PARSER_VERSION,
+                              "coverage": "COMPOSITIONAL_FRAMES" if release else "BOUNDED_RULES",
                               "network": "OFFLINE", "open_language": "NOT_ESTABLISHED"},
                 "purpose_consent": PurposeConsent().status(), "external_verification": "NOT_CONNECTED",
                 "knowledge_network": knowledge_network_status(),
@@ -226,6 +232,11 @@ class ConversationHub:
         if not path.is_file():
             return {"platform_version": LEGACY_VERSION, "cross_end_contract": "UNAVAILABLE"}
         return json.loads(path.read_text(encoding="utf-8"))
+
+    def _read_language(self, text, *, release, **context):
+        if release and self._parse is interpret:
+            return interpret(text, compose=True, **context)
+        return self._parse(text, **context)
 
     def _expire(self):
         now = monotonic()
@@ -288,7 +299,7 @@ class ConversationHub:
             self._pending[reservation] = generation
         try:
             base = DecisionStateV05.model_validate(self.hub.start(question)["state"])
-            reading = self._parse(question)
+            reading = self._read_language(question, release=release)
             row = Conversation(sid, base, reading["domain"], protocol=protocol, release=release,
                                authority_generation=generation, cancel_nonce=nonce)
             self._ingest(row, question, reading, use_local_model)
@@ -315,6 +326,14 @@ class ConversationHub:
             raw_turn = RawTurn(text, row.instance, row.revision + bool(index), index, row.authority_generation)
             turn = {**turn, "raw_turn": raw_turn.describe(),
                     "alternative_parses": self.candidate_parsers.propose(raw_turn)}
+        if turn.get("edits") and "frames" in turn:
+            inactive = {(claim.get("source_revision"), claim["source"], claim["field"])
+                        for claim in public_claims(row)
+                        if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED"}}
+            link_edits(turn, row.semantic_turns, inactive)
+        for frame in turn.get("frames", ()):
+            if frame.get("challenges_measurement"):
+                row.measurement_challenges[frame["concept"], frame["subject"]] = raw_turn.revision
         row.semantic_turns.append(turn)
         row.cutoff = datetime.now(UTC).isoformat()
         names = reading["options"]
@@ -334,7 +353,7 @@ class ConversationHub:
                 row.options.setdefault(key, {"id": key, "label": label, "status": "PROVISIONAL"})
         raw = []
         source_metadata = {"source_identity": "current_user", "channel": "user_self_report",
-                           "version": PARSER_VERSION}
+                           "version": turn["version"]}
         for item in reading["claims"]:
             if item.get("source") and item["source"] in text and all(len(str(v)) <= 400 for v in item.values()):
                 role = item["kind"]
@@ -371,7 +390,7 @@ class ConversationHub:
         focus = snapshot.focus
         target = focus.removeprefix("confirm_claim:") if focus and focus.startswith("confirm_claim:") else None
         short_yes = text.strip().strip("。！!") in {"对", "是", "正确", "没错", "对的"}
-        reading = self._parse(text, focus=None if target else focus,
+        reading = self._read_language(text, release=snapshot.release, focus=None if target else focus,
                             known_options=(item["label"] for item in snapshot.options.values()))
         # New substantive input may contain a new obligation even when parsing misses it.
         # A short answer to the exact pending claim is the only narrow exception.
@@ -932,7 +951,7 @@ def result_receipt(row, state, claims, *, purpose="temporary_analysis", summary=
                                                   row.retained_cash[1].model_dump(mode="json"))
                                 if row.retained_cash else None} if row.release else {})})
     layers = {
-        "semantic": {"status": "BOUNDED", "version": PARSER_VERSION, "sha256": semantic_hash},
+        "semantic": {"status": "BOUNDED", "version": (row.semantic_turns[-1]["version"] if row.semantic_turns else PARSER_VERSION), "sha256": semantic_hash},
         "preparation": {"status": "READY" if state.confirmed else "NEEDS_EVIDENCE",
                         "sha256": dependency_hash, "parent_sha256": semantic_hash},
         "calculation": {"status": "COMPUTED" if row.analysis is not None else "NOT_RUN",
@@ -1029,6 +1048,9 @@ def summarize(row, claims):
         focus = f"confirm_claim:{item['id']}"
         if item["field"] in BOUNDS and not warning:
             warning = "这项可能是你的底线，核对后才会用来筛查。"
+        if row.release and item["kind"] == "revision" and item["prior_ids"]:
+            question = f"请核对「{item['source']}」，并在依据列表选出要替换的原条件。"
+            focus = None
         if item["kind"] == "conditional" and item["field"] == "onsite_max":
             question = "每周到岗上限是新增条件，还是签约或搬家的明确例外？"
             focus = None
@@ -1070,12 +1092,24 @@ def summarize(row, claims):
                         field = "onsite" if any(c["field"] == "move_required" and c["subject"] == item["label"]
                                                 for c in active) else field
                     focus = f"{field}:{item['label']}"
-                    question = f"关于「{item['label']}」，{QUESTIONS.get(field, "能核对这个方案在这项底线上的实际情况吗？")}"
+                    metric = METRICS.get(field)
+                    direction = (f"能核对{metric[0]}的实际数值或范围吗？" if metric else
+                                 QUESTIONS.get(field, "能核对这个方案在这项底线上的实际情况吗？"))
+                    question = f"关于「{item['label']}」，{direction}"
                     break
             if question:
                 break
+        typed_screen = row.release and any(
+            (item.get("metadata") or {}).get("version") == COGNITION_VERSION and item["field"] in BOUNDS
+            and BOUNDS[item["field"]][0] in METRICS for item in active
+        )
         if not question and not leader_sets:
-            question = "哪一项收益、代价或风险最会改变你的选择？"
+            accepted = [item["label"] for item in checked if item["status"] == "ACCEPT"]
+            if typed_screen and len(accepted) <= 1 and all(item["status"] != "UNRESOLVED" for item in checked):
+                initial = (f"在已核对的底线范围内，只有「{accepted[0]}」符合。"
+                           if accepted else "按已核对的底线，当前方案都不符合。")
+            else:
+                question = "哪一项收益、代价或风险最会改变你的选择？"
     elif row.options and not row.context_confirmed:
         unknowns = ["你可以直接核对下方选项和条件，也可以用一句话补充。"]
     if not pending and not conflicts and row.analysis is None and row.context_confirmed:

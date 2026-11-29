@@ -21,7 +21,7 @@ def talk(data, *, current=False, release=False):
                 raise ValueError("Invalid message")
             operation = message["operation"]
             if operation == "status" and message["data"] == {}:
-                result = hub.status(current=current)
+                result = hub.status(current=current, release=release)
             elif operation == "capabilities" and message["data"] == {}:
                 result = current_capabilities(hub, release=release) if current else hub.capabilities()
             elif isinstance(operation, str) and operation in operations:

@@ -15,7 +15,7 @@ from pydantic import ConfigDict, Field, StringConstraints, field_validator, mode
 
 from .contracts import canonical
 from .decision_history import HistoricalBinding, HistoricalUse
-from .decision_semantics import NUMERIC_BOUND_FIELDS, bound_operator, comparison, income_basis
+from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound
 from .decision_state import Identity, InputModel, Kind, Text, TextLine
 
 ClaimOrigin = Literal['USER', 'LOCAL_MODEL', 'RULES']
@@ -82,7 +82,7 @@ class ClaimInput(_Frozen):
         if self.kind != 'unknown' and not self.value.strip():
             raise ValueError('A known claim requires a value')
         if self.operator is not None and (
-            self.field not in NUMERIC_BOUND_FIELDS
+            not native_numeric_bound(self.field)
             or not bound_operator(self.field, self.role, self.source, self.operator)
         ):
             raise ValueError('The typed comparison does not match the claim')

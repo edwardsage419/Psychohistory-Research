@@ -109,6 +109,12 @@ def comparison_modality(text: str) -> str | None:
     return "UNKNOWN" if _UNCERTAIN_MODAL.search(text) or _PERMISSION.search(text) else None
 
 
+def native_numeric_bound(field):
+    from .decision_cognition import METRICS
+    concept, _, edge = field.rpartition("_")
+    return field in NUMERIC_BOUND_FIELDS or (concept in METRICS and edge in {"min", "max"})
+
+
 def bound_operator(field, role, source, operator=None):
     """Read a confirmed typed bound, with a checked fallback for legacy claims."""
     direction = ">" if field.endswith("_min") else "<"
@@ -197,9 +203,15 @@ def _covered_fingerprints(claims):
     superseded = set()
     covered = {}
 
-    def add(item, *, historical=False):
+    from .decision_cognition import METRICS
+
+    def add(item, *, historical=False, corrected_in=None):
         start = item.get("source_revision") if historical else None
         end = (item.get("withdrawn_revision") or start) if historical else None
+        if corrected_in and start and item["field"].rpartition("_")[0] in METRICS:
+            # Identical restatements deduplicate to this ledger entry. Exact
+            # occurrences before the accepted edit remain linked to its history.
+            end = max(end, corrected_in - 1)
         key = tuple(item[field] for field in CLAIM_KEYS)
         covered.setdefault(key, set()).add((start, end, item.get("operator")))
 
@@ -208,11 +220,13 @@ def _covered_fingerprints(claims):
         if item["status"] not in CONFIRMED and not withdrawn:
             continue
         add(item, historical=withdrawn)
+        descendant = item
         prior = item.get("supersedes")
         while prior in by_id and prior not in superseded and by_id[prior]["status"] == "SUPERSEDED":
             superseded.add(prior)
             predecessor = by_id[prior]
-            add(predecessor, historical=True)
+            add(predecessor, historical=True, corrected_in=descendant.get("source_revision"))
+            descendant = predecessor
             prior = predecessor.get("supersedes")
     return covered
 

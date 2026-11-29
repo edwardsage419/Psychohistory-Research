@@ -139,6 +139,7 @@ _FINANCIAL_UNITS = str.maketrans("拾佰仟萬億", "十百千万亿")
 _READING_COLLOQUIAL = re.compile(
     rf"^[{_DECIMAL_DIGITS}{_DIGIT_CHARS}十百千万亿拾佰仟萬億]*[百千万亿佰仟萬億][1-9１-９{_DIGIT_CHARS[2:]}]$"
 )
+_ADJACENT_HAN_DIGITS = re.compile(rf"[{_DIGIT_CHARS[2:]}]{{2}}")
 _MALFORMED_QUANTITY = re.compile(
     rf"[{_DECIMAL_DIGITS}][eEｅＥ][+＋−-]?[{_DECIMAL_DIGITS}]"
     rf"|[{_DECIMAL_DIGITS}][,，](?![{_DECIMAL_DIGITS}]{{3}}(?![{_DECIMAL_DIGITS}]))[{_DECIMAL_DIGITS}]"
@@ -214,7 +215,7 @@ def _number(token: str) -> str | None:
 
 def _qualified_number(token: str) -> str | None:
     value = _number(token)
-    if value is None or _READING_COLLOQUIAL.fullmatch(token):
+    if value is None or _READING_COLLOQUIAL.fullmatch(token) or _ADJACENT_HAN_DIGITS.search(token):
         return None
     return value if is_projectable_quantity(Decimal(value)) else None
 
@@ -645,6 +646,13 @@ _DURATION_BOUNDARY = re.compile(rf"{_COUNT}\s*(?:天|周|个月|月|小时)\s*�
 _LEXICAL_DATE = re.compile(
     rf"\d{{4}}[-‐‑−]\d{{1,2}}[-‐‑−]\d{{1,2}}(?:前|以后|之后)?|{_DEADLINE.pattern}"
 )
+_CLOCK = re.compile(
+    rf"(?<!{_NUMERAL})(?<!十)(?P<meridiem>凌晨|早上|上午|中午|下午|傍晚|晚上)?"
+    rf"(?P<hour>{_NUMERAL}{{1,2}}|[一二]?十[一二三四五六七八九]?)点(?:钟)?"
+    rf"(?:(?P<minute>{_COUNT})分(?!钟)|(?P<half>半))?(?P<edge>之前|以前|前|之后|以后|后)?(?!{_NUMERAL})"
+)
+_AM = {"凌晨", "早上", "上午"}
+_PM = {"下午", "傍晚", "晚上"}
 _LEXICAL_NUMERAL = re.compile(rf"(?P<percent>百分之)?(?P<count>{_COUNT})\s*(?P<suffix>[%％]|成)?")
 _LEXICAL_UNIT = re.compile(
     rf"(?P<currency>{NON_CNY}|{CNY})|(?P<hour>(?:个\s*)?(?:小时|钟头))|"
@@ -652,6 +660,10 @@ _LEXICAL_UNIT = re.compile(
     r"(?P<count>次|个|人|套)|(?P<distance>公里|千米|米)",
     re.IGNORECASE,
 )
+_COMPOSED_NUMERAL = re.compile(_LEXICAL_NUMERAL.pattern + rf"(?P<tenth_tail>(?<=成){_NUMERAL})?")
+_RANGE_CONNECTOR = r"\s*(?:到|至|[-~～—－])\s*"
+_COMPOSED_UNIT = re.compile(r"(?P<quarter_hour>刻钟)|(?P<workday>(?:个\s*)?(?:实际\s*)?工作日)|"
+                            + _LEXICAL_UNIT.pattern.replace("|(?P<workday>工作日)", ""), re.IGNORECASE)
 _PERIODS = re.compile(
     rf"(?P<month>{MONTH}|月薪)|(?P<week>{_WEEK})|(?P<year>每年|按年|[/／]\s*年|年薪)"
     r"|(?P<day>每天|每日|按日|[/／]\s*[天日])"
@@ -813,10 +825,28 @@ def _claim_candidate(item, start, guard=None, expression=None):
             "source_identity": "current_user", "authority": "NONE", "status": "PROVISIONAL"}
 
 
-def _lexical_candidates(text, raw_sha256):
+def _lexical_candidates(text, raw_sha256, *, compose=False):
+    numeral_pattern = _COMPOSED_NUMERAL if compose else _LEXICAL_NUMERAL
+    unit_pattern = _COMPOSED_UNIT if compose else _LEXICAL_UNIT
     calendars = list(_LEXICAL_DATE.finditer(text))
     durations = [match for match in calendars if _DURATION_BOUNDARY.fullmatch(match[0])]
     dates = [match for match in calendars if match not in durations]
+    clocks = []
+    if compose:
+        for match in _CLOCK.finditer(text):
+            hour = _number(match["hour"])
+            minute = "30" if match["half"] else _number(match["minute"] or "0")
+            if (hour is not None and minute is not None and int(hour) < 24
+                    and Decimal(minute) == int(Decimal(minute)) and 0 <= Decimal(minute) < 60):
+                known_hour = int(hour)
+                period = match["meridiem"]
+                if period in _AM and known_hour == 12:
+                    known_hour = 0
+                elif period in _PM and 1 <= known_hour < 12:
+                    known_hour += 12
+                elif period == "中午" and 1 <= known_hour <= 2:
+                    known_hour += 12
+                clocks.append((match, f"{known_hour:02d}:{int(Decimal(minute)):02d}"))
     segments = [(clause, start + offset) for sentence, start in _parts(text, _SENTENCE_ENDS)
                 for clause, offset in _parts(sentence, ",，")]
     candidates = [
@@ -825,16 +855,24 @@ def _lexical_candidates(text, raw_sha256):
          "period": None, "authority": "NONE"}
         for match in dates
     ]
-    for match in _LEXICAL_NUMERAL.finditer(text):
-        if any(match.start() < date.end() and match.end() > date.start() for date in dates):
+    for hit, clock in clocks:
+        candidates.append({"kind": "clock", **source_anchor(hit[0], hit.start(), raw_sha256),
+                           "reading": "UNANCHORED_CLOCK", "local_time": clock,
+                           "edge": hit["edge"], "meridiem": hit["meridiem"], "authority": "NONE"})
+    excluded = dates + [match for match, _ in clocks]
+    for match in numeral_pattern.finditer(text):
+        if any(match.start() < date.end() and match.end() > date.start() for date in excluded):
             continue
         source = match[0].rstrip()
         end = match.start() + len(source)
         unit_start = end
         while unit_start < len(text) and text[unit_start] in " \t\u3000":
             unit_start += 1
-        unit_match = _LEXICAL_UNIT.match(text, unit_start)
-        if not unit_match and not match["suffix"] and not match["percent"]:
+        unit_match = unit_pattern.match(text, unit_start)
+        if not unit_match and not match["suffix"] and not match["percent"] and not (
+            compose and (re.search(rf"(?:{NON_CNY}|{CNY})\s*$", text[max(0, match.start() - 12):match.start()], re.I)
+                         or re.match(rf"{_RANGE_CONNECTOR}{_COUNT}", text[end:]))
+        ):
             if re.search(rf"(?:{_LABEL_ROLE})\s*$", text[:match.start()]) or (
                 len(match["count"]) == 1 and match["count"] in _DIGIT_CHARS
             ):
@@ -844,10 +882,15 @@ def _lexical_candidates(text, raw_sha256):
             continue
         unit = unit_match.lastgroup if unit_match else None
         unit_source = unit_match[0] if unit_match else None
+        if unit == "quarter_hour":
+            unit = "minute"
+            value = format(Decimal(value) * 15, "f")
         if unit == "currency":
             unit = unit_match[0] if re.search(NON_CNY, unit_match[0], re.IGNORECASE) else "CNY"
         if any(duration.start() <= match.start() < duration.end() for duration in durations):
             reading = "DURATION"
+        elif compose and _ADJACENT_HAN_DIGITS.search(match["count"]):
+            reading, value = "AMBIGUOUS_ADJACENT_DIGITS", None
         elif _READING_COLLOQUIAL.fullmatch(match["count"]):
             reading = "COLLOQUIAL_ELLIPSIS"
         else:
@@ -857,6 +900,12 @@ def _lexical_candidates(text, raw_sha256):
             token = "suffix" if match["suffix"] else "percent"
             unit_source = match[token]
             unit_start = match.start(token)
+        if compose and unit is None:
+            prefix = re.search(rf"(?:{NON_CNY}|{CNY})\s*$", text[max(0, match.start() - 12):match.start()], re.I)
+            if prefix:
+                unit_source = prefix[0].rstrip()
+                unit_start = match.start() - len(prefix[0])
+                unit = unit_source if re.search(NON_CNY, unit_source, re.I) else "CNY"
         location, start = next(((part, pos) for part, pos in segments if pos <= match.start() < pos + len(part)),
                                ("", 0))
         periods = list(_PERIODS.finditer(location))
@@ -869,10 +918,38 @@ def _lexical_candidates(text, raw_sha256):
                      "period": period.lastgroup if period else None,
                      "period_anchor": source_anchor(period[0], start + period.start(), raw_sha256) if period else None,
                      "authority": "NONE"}
-        if unit in {"tenth", "percent"}:
+        if value is not None and unit in {"tenth", "percent"}:
+            tenth_tail = match.groupdict().get("tenth_tail")
+            if tenth_tail:
+                decimal_value = Decimal(value) + Decimal(_number(tenth_tail)).scaleb(-1)
+                candidate["value"] = value = format(decimal_value.normalize(), "f")
             ratio = Decimal(value).scaleb(-1 if unit == "tenth" else -2)
             candidate["ratio"] = format(ratio.normalize(), "f")
         candidates.append(candidate)
+    if compose:
+        quantities = [item for item in candidates if item["kind"] == "quantity"]
+        for left, right in zip(quantities, quantities[1:]):
+            start = max(left["span"]["end"], (left["unit_anchor"] or left)["span"]["end"])
+            end = min(right["span"]["start"], (right["unit_anchor"] or right)["span"]["start"])
+            if (start > end or not re.fullmatch(_RANGE_CONNECTOR, text[start:end])
+                    or left["unit"] not in {None, right["unit"]} or not right["unit"]
+                    or left["period"] != right["period"]
+                    or left["reading"] != "LITERAL" or right["reading"] != "LITERAL"):
+                continue
+            left_value = Decimal(left["value"])
+            if left["unit"] is None and right["unit_source"] == "刻钟":
+                left_value *= 15
+            if left_value > Decimal(right["value"]):
+                continue
+            if left["unit"] is None:
+                left.update({key: right[key] for key in ("unit", "unit_source", "unit_anchor")})
+                left["value"] = format(left_value, "f")
+                if right["unit"] == "percent" and right["unit_source"] != "百分之":
+                    left["ratio"] = format(left_value.scaleb(-2), "f")
+            begin = min(left["span"]["start"], (left["unit_anchor"] or left)["span"]["start"])
+            finish = max(right["span"]["end"], (right["unit_anchor"] or right)["span"]["end"])
+            interval = source_anchor(text[begin:finish], begin, raw_sha256)
+            left["interval"] = right["interval"] = interval
     return sorted(candidates, key=lambda item: item["span"]["start"])[:192]
 
 
@@ -974,9 +1051,13 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
                        repair=repair)]
 
 
-def interpret(text: str, focus: str | None = None, *, known_options: Iterable[str] = ()) -> dict:
+def interpret(text: str, focus: str | None = None, *, known_options: Iterable[str] = (), compose=False) -> dict:
     """Extract exact-source candidates. The conversation layer confirms or rejects them."""
+    from .decision_cognition import METRICS, VERSION, compose_clause, other_attribution, adjacent_qualifiers
+
     raw_sha256 = sha256(text.encode("utf-8")).hexdigest()
+    quantities = _lexical_candidates(text, raw_sha256, compose=compose)
+    frames = []
     field, _, focus_subject = (focus or "").partition(":")
     focus_subject = focus_subject.strip()
     sentence_spans = list(_parts(text, _SENTENCE_ENDS))
@@ -984,6 +1065,9 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     options = _options([sentence for sentence in sentences if _personal_choice_scope(sentence)], field)
     option_order = tuple(dict.fromkeys((*known_options, *options)))
     aliases = _option_aliases(option_order)
+    contextual_focus = ((field, focus_subject) if compose and field in METRICS
+                        and focus_subject in option_order and len(sentences) == 1
+                        and len(_clauses(sentences[0])) == 1 else None)
     claims = []
     claim_candidates = []
     obligations = []
@@ -992,11 +1076,16 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     references = []
     previous_seen = False
     for sentence_index, (sentence, start) in enumerate(sentence_spans):
+        inquiry = compose and text[start + len(sentence):].lstrip().startswith(("？", "?"))
         sentence_claims = []
         raw_clauses = []
         clause_spans = list(_parts(sentence, ",，"))
         clauses = [clause for clause, _ in clause_spans]
         condition_links = dict(_condition_relations(sentence, start, clause_spans, raw_sha256))
+        if compose:
+            for link in condition_links.values():
+                if link["guard"]["source"].startswith("除非") and re.match(r"(?:我|本人)?才", link["target"]["source"]):
+                    link["polarity"] = "when_true"
         if clauses and not condition_links and sentence_index + 1 < len(sentence_spans):
             suffix, suffix_start = sentence_spans[sentence_index + 1]
             target, target_start = clause_spans[-1]
@@ -1060,24 +1149,26 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 actual_subject = focus_subject
             if _REPORT_RESET.match(clause):
                 carried_actor = None
-            attribution = external_attribution(content)
+            attribution = external_attribution(content) or (other_attribution(content) if compose else None)
             actor = carried_actor
             if attribution:
                 actor_start = content_start + attribution.start("actor")
                 actor = source_anchor(attribution["actor"], actor_start, raw_sha256)
-                if attribution["cue"] in REPORTING_CUES:
+                if attribution["cue"] in REPORTING_CUES or compose and attribution["cue"] == "预估":
                     carried_actor = actor
             reference = scope_reference(content) or (actor["source"] if actor else None)
             clause_anchor = source_anchor(clause, start + pos, raw_sha256)
             if actor:
                 relations.append({"kind": "attribution", "actor": actor, "target": clause_anchor,
                                   "authority": "NONE", "applicability": "UNKNOWN"})
+            edit = None
             if marker := _EDIT_MARKER.search(content):
                 marker_pos = content_start + marker.start()
-                edits.append({"operation": marker.lastgroup,
+                edit = {"operation": marker.lastgroup,
                               "marker": source_anchor(marker[0], marker_pos, raw_sha256),
                               "target": clause_anchor, "authority": "NONE",
-                              "status": "UNRESOLVED_TARGET"})
+                              "status": "UNRESOLVED_TARGET"}
+                edits.append(edit)
             unresolved_reference = _OPTION_REFERENCE.match(content)
             if unresolved_reference and not explicit:
                 actual_subject = ""
@@ -1110,7 +1201,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                         and not any(item["field"] == "preference" for item in local)):
                     local.append(_claim(scoped or "preference", "preference", actual_subject, content, "", source))
             sentence_claims.extend(local)
-            raw_clauses.append((clause, content, start + pos, actual_subject, scoped, reference, local, actor))
+            raw_clauses.append((clause, content, start + pos, actual_subject, scoped, reference, local,
+                                actor, edit, bool(unresolved_reference and not explicit), content_start, bool(explicit)))
             if scoped == "previous":
                 previous_seen = True
         exception = None
@@ -1126,16 +1218,43 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                     "conditional", "move_if_onsite_max", "", next(iter(onsite)), "days/week", scope_text,
                 )
                 sentence_claims.append(exception)
+        qualifiers = adjacent_qualifiers([(row[0], row[2], row[-1]) for row in raw_clauses], raw_sha256) if compose else {}
         for index, raw_clause in enumerate(raw_clauses):
-            actor = raw_clause[-1]
+            actor, edit, ambiguous, content_start, _ = raw_clause[-5:]
             effective_guard = condition_links[index]["guard"]["source"] if index in condition_links else guard
-            extracted = _clause_obligations(*raw_clause[:-1], exception, effective_guard)
+            extracted = _clause_obligations(*raw_clause[:7], exception, effective_guard)
+            if compose:
+                clause, content, clause_start, subject, scope, reference, local = raw_clause[:7]
+                if (comparison_modality(content) == "PREFERENCE" and not reference and not scope
+                        and not _UNSUPPORTED_LOGIC.search(content)):
+                    extracted = [item for item in extracted if not
+                                 (item["field"] == "constraint" and item["reason"] == "VERIFY_BOUND")]
+                frame, proposal, extra = compose_clause(
+                    clause, content, clause_start, content_start, subject, scope, reference, actor,
+                    condition_links.get(index), edit,
+                    quantities, extracted, raw_sha256,
+                    ambiguous_subject=ambiguous, inquiry=inquiry, focus=contextual_focus, qualifier=qualifiers.get(index),
+                )
+                if frame:
+                    frames.append(frame)
+                if proposal:
+                    sentence_claims.append(proposal)
+                    raw_clause[6].append(proposal)
+                if extra:
+                    if proposal:
+                        extracted = [item for item in extracted
+                                     if not (item["field"] == "constraint" and item["reason"] == "VERIFY_BOUND")]
+                    extracted.append(extra)
+                if frame and frame.get("clock"):
+                    for obligation in extracted:
+                        if obligation["operator"] is None and frame["operator"] is not None:
+                            obligation["operator"] = frame["operator"]
             for obligation in extracted:
                 if actor:
                     obligation["attribution"] = actor
                     obligation["subject"] = obligation["subject"] or actor["source"]
             obligations.extend(extracted)
-            for item in raw_clause[-2]:
+            for item in raw_clause[6]:
                 claim_candidates.append(_claim_candidate(item, start if item["source"] == sentence
                                                          else raw_clause[2], effective_guard, raw_clause[1]))
         if exception:
@@ -1165,12 +1284,15 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     unknowns = [item for item in obligations if item["status"] == "UNKNOWN"]
     first_critical = next((item for item in unknowns if item["hard"]), None)
     first = first_critical or next(iter(unknowns), None)
-    semantic = {"version": SEMANTIC_VERSION, "coverage": "BOUNDED_RULES", "outside": True,
+    semantic = {"version": VERSION if compose else SEMANTIC_VERSION,
+                "coverage": "COMPOSITIONAL_FRAMES" if compose else "BOUNDED_RULES", "outside": True,
+                **({"frames": frames[:96]} if compose else {}),
                 "span_encoding": "unicode_code_points", "raw_sha256": raw_sha256,
-                "candidates": _lexical_candidates(text, raw_sha256),
+                "candidates": quantities,
                 "claim_candidates": claim_candidates[:96],
                 "relations": relations[:96], "edits": edits[:96], "references": references[:96],
-                "obligations": [item for item in obligations if item["hard"]], "unknowns": unknowns,
+                "obligations": [item for item in obligations if item["hard"] or compose and (item["subject"] or item["condition"])],
+                "unknowns": unknowns,
                 "clarification": CLARIFICATIONS[first["reason"]] if first else None}
     intent = "比较" + "与".join(f"「{option}」" for option in options) if len(options) >= 2 else text.strip()
     return {"domain": _domain(text), "intent": intent[:400], "options": options,

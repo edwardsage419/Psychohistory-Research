@@ -8,6 +8,7 @@ from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_feedback import FeedbackFreezeInput, FeedbackObservation
 from .decision_resources import CashEvent, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState
 from .decision_policy import ConditionalPolicyInput
+from .decision_cognition import VERSION as COGNITION_VERSION
 from .decision_conversation import VERSION, ConversationHub
 from .decision_public_facts import PublicFactService
 from .decision_records import DecisionRecords
@@ -210,6 +211,7 @@ def invoke(hub, operation, request, *, current=False, release=False):
 
 def current_capabilities(hub, *, release=False):
     return {**hub.capabilities(), "platform_version": RELEASE_VERSION if release else VERSION,
+            **({"cognition_version": COGNITION_VERSION} if release else {}),
             "conversation_contract": {"protocol": VERSION, "session_instance": "REQUIRED",
                                       "first_request": "CANCELLATION_NONCE_ONLY",
                                       "result_authority": ["FULL_ANALYSIS", "DESCRIPTIVE_ONLY"],
@@ -282,7 +284,7 @@ def router(hub, *, legacy=False, current=False, release=False):
 
     @api.get("/status")
     def status():
-        result = hub.status(current=current)
+        result = hub.status(current=current, release=release)
         return {**result, "platform_version": RELEASE_VERSION,
                 "knowledge_network": PublicFactService.status()} if release else result
 

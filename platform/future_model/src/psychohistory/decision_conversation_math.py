@@ -3,9 +3,10 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from unicodedata import normalize
 
+from .decision_cognition import METRICS
 from .decision_feasibility import GATE_ID, METHOD as FEASIBILITY_METHOD, check_constraint, inconsistent_measurements, metric_key
 from .decision_language import interpret, is_projectable_quantity, quantity_scope_issue
-from .decision_semantics import NUMERIC_BOUND_FIELDS, bound_operator, income_basis, monetary_scope
+from .decision_semantics import bound_operator, income_basis, monetary_scope, native_numeric_bound
 from .decision_v05 import DecisionStateV05
 
 BOUNDS = {
@@ -30,6 +31,10 @@ MEASURES = {
 }
 TYPED = {"rent_monthly": "yuan/month", "parking_monthly": "yuan/month", "rent_parking": "yuan/month",
          "night_shift_required": "presence"}
+for field, (label, unit, display_unit, _) in METRICS.items():
+    TYPED[field] = unit
+    BOUNDS[field + "_max"] = (field, label, display_unit, "<=")
+    BOUNDS[field + "_min"] = (field, label, display_unit, ">=")
 JOINT_FORMULA_VERSION = "cny-monthly-rent-parking/1"
 NIGHT_HORIZON = "当前实际排班"
 JOINT_HORIZON = "每月"
@@ -50,18 +55,35 @@ def evidence_number(item):
         return None
     if field == "night_shift_required" and item["field"] == field:
         return {"yes": Decimal(1), "no": Decimal(0)}.get(item["value"])
-    if item["field"] in NUMERIC_BOUND_FIELDS and _operator(item) is None:
+    if native_numeric_bound(item["field"]) and _operator(item) is None:
         return None
     if field == "income" and income_basis(item["source"]) is None:
         return None
-    if quantity_scope_issue(item["source"], one_time=field == "cost"):
+    if field not in METRICS and quantity_scope_issue(item["source"], one_time=field == "cost"):
         return None
     try:
         number = Decimal(item["value"])
-        if is_projectable_quantity(number):
+        if is_projectable_quantity(number) and (field != "accuracy" or number <= 1):
             return number
     except InvalidOperation:
         pass
+    return None
+
+
+def _typed_interval(item):
+    spec = METRICS.get(item["field"])
+    if not spec or item["unit"] != spec[1]:
+        return None
+    parts = item["value"].split("..")
+    if len(parts) != 2:
+        return None
+    try:
+        low, high = map(Decimal, parts)
+    except InvalidOperation:
+        return None
+    if (is_projectable_quantity(low) and is_projectable_quantity(high) and low <= high
+            and (spec[1] != "ratio" or high <= 1)):
+        return low, high
     return None
 
 
@@ -70,7 +92,8 @@ def _is_estimate(item):
 
 
 def measure(item, unit, number):
-    return {"lower": number, "upper": number, "unit": unit,
+    low, high = (number, number) if isinstance(number, Decimal) else number
+    return {"lower": low, "upper": high, "unit": unit,
             "kind": "estimate" if _is_estimate(item) else "fact", "source": item["source"]}
 
 
@@ -132,7 +155,7 @@ def _active_evidence(claims):
 
 def _operator(item):
     field = item["field"]
-    if field in NUMERIC_BOUND_FIELDS:
+    if native_numeric_bound(field):
         return bound_operator(field, item["kind"], item["source"], item.get("operator"))
     return BOUNDS[field][-1]
 
@@ -197,6 +220,8 @@ def build_state(base, options, claims, *, ready, overrides=None):
             measured = _current_evidence(value, name) if field == "night_shift_max" else (
                 evidence_number(value) if value else None
             )
+            if measured is None and value:
+                measured = _typed_interval(value)
             if measured is None or _is_estimate(value):
                 continue
             result = measure(value, unit, measured)
