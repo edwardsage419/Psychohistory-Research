@@ -11,6 +11,7 @@ S02_BEFORE = "看中东边和西边两套房。" + STATION
 S02_CHANGE = "步行上限改为十二分钟，其他条件保留。"
 CLINIC = "任何一套都必须离诊所步行二十分钟以内。"
 OLD_GENERIC_S02 = "01a68c5479f5a755d1de0aae58656437"
+OLD_LINKED_WALK_REVISION = "9e6966136bb6b9107667fb7294ce4bf1"
 
 
 def request(hub, operation, view=None, **body):
@@ -172,3 +173,73 @@ def test_v08_does_not_publish_route_scope_review():
     before = hub.start(STATION, current=True)
     after = hub.turn(before["session_id"], before["revision"], S02_CHANGE, session_instance=before["session_instance"])
     assert "route_scope_review" not in latest(after)
+
+
+@pytest.mark.parametrize(("before", "expected_sources"), [
+    (STATION + CLINIC, (STATION.rstrip("。"), CLINIC.rstrip("。"))),
+    (STATION + "必须离诊所步行少于十分钟。", (STATION.rstrip("。"), "必须离诊所步行少于十分钟")),
+    ("方案甲必须离车站步行十五分钟以内。方案乙必须离诊所步行二十分钟以内。",
+     ("方案甲必须离车站步行十五分钟以内", "方案乙必须离诊所步行二十分钟以内")),
+])
+def test_competing_routes_hold_the_new_generic_limit_without_selecting_a_route(before, expected_sources):
+    hub = ConversationHub()
+    original = request(hub, "start", question=before)
+    change = S02_CHANGE + "预算最多400元。"
+    after = request(hub, "turn", original, text=change)
+    hold = latest(after)["route_revision_hold"]
+    assert hold["reason"] == "AMBIGUOUS_ROUTE" and hold["authority"] == "NONE"
+    assert tuple(route["anchor"]["source"] for route in hold["possible_routes"]) == expected_sources
+    for route, source in zip(hold["possible_routes"], expected_sources, strict=True):
+        assert route["source_revision"] == original["revision"]
+        assert_anchor(route["anchor"], before, source)
+    assert "route_scope_review" not in latest(after)
+    assert_anchor(hold["target"], change, "步行上限改为十二分钟")
+    assert [(item["field"], item["value"]) for item in after["claims"]] == [("cost_max", "400")]
+    ack = request(hub, "turn", after, text="对。")
+    assert not any(claim["field"] == "duration_walk_max" for claim in ack["claims"])
+
+
+@pytest.mark.parametrize(("change", "source", "reason"), [
+    ("步行上限改为十二分钟。这是朋友说的。", "这是朋友说的", "ATTRIBUTED_REVISION"),
+    (S02_CHANGE + "这是朋友转述的。", "这是朋友转述的", "ATTRIBUTED_REVISION"),
+    ("步行上限改为十二分钟。12分钟是同事的建议。", "12分钟是同事的建议", "ATTRIBUTED_REVISION"),
+    ("步行上限改为十二分钟。这是我转述的。", "这是我转述的", "ATTRIBUTED_REVISION"),
+    ("步行上限改为十二分钟。这是Alice说的。", "这是Alice说的", "ATTRIBUTED_REVISION"),
+    ("朋友说；" + S02_CHANGE, "朋友说", "ATTRIBUTED_REVISION"),
+    ("步行上限改为十二分钟。这是朋友说的？", "这是朋友说的", "ATTRIBUTION_UNCLEAR"),
+])
+def test_attributed_walk_revision_keeps_the_confirmed_generic_original(change, source, reason):
+    hub = ConversationHub()
+    before = request(hub, "start", question="步行最多二十分钟。")
+    [original] = before["claims"]
+    confirmed = request(hub, "confirm", before, claim_ids=[original["id"]])
+    after = request(hub, "turn", confirmed, text=change)
+    hold = latest(after)["route_revision_hold"]
+    assert hold["reason"] == reason and hold["authority"] == "NONE"
+    assert_anchor(hold["attribution"], change, source)
+    assert [(item["id"], item["value"], item["status"]) for item in after["claims"]] == [
+        (original["id"], "20", "USER_CONFIRMED"),
+    ]
+    assert latest(after)["edits"][0].get("challenged_claim_ids") is None
+    with pytest.raises(ValueError, match="仅可核对本会话中显示的项目"):
+        request(hub, "confirm", after, claim_ids=[OLD_LINKED_WALK_REVISION])
+    ack = request(hub, "turn", after, text="对。")
+    assert ack["claims"] == after["claims"]
+    with pytest.raises(ValueError, match="此会话已更新"):
+        request(hub, "confirm", after, claim_ids=[OLD_LINKED_WALK_REVISION])
+
+
+@pytest.mark.parametrize("suffix", ["这是我说的。", "十分钟是同事的建议。", "排队十二分钟是同事的建议。"])
+def test_independent_attribution_does_not_hide_a_linked_generic_correction(suffix):
+    hub = ConversationHub()
+    before = request(hub, "start", question="步行最多二十分钟。")
+    [original] = before["claims"]
+    confirmed = request(hub, "confirm", before, claim_ids=[original["id"]])
+    after = request(hub, "turn", confirmed, text="步行上限改为十二分钟。" + suffix)
+    assert "route_revision_hold" not in latest(after)
+    [draft] = [claim for claim in after["claims"] if claim["kind"] == "revision"]
+    assert draft["prior_ids"] == [original["id"]]
+    checked = request(hub, "confirm", after, corrections=[{"claim_id": draft["id"], "supersedes": original["id"]}])
+    assert [(item["value"], item["status"]) for item in checked["claims"]] == [
+        ("20", "SUPERSEDED"), ("12", "USER_CONFIRMED"),
+    ]

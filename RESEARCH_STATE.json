@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: hold ambiguous route proposals and source-bound attributed walk revisions",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze the runtime holds for ambiguous and attributed walk revisions",
     "next_actions": [
-      "Implement an exact-source hold for multiple eligible route antecedents and an attribution hold for adjacent reported revisions, covering bounded strict routes and same-value numeric attribution.",
-      "Preserve established generic corrections when only route scope competes. When attribution applies, preserve the original confirmed limit, remove the exact linked or unbound draft and prevent both short and direct confirmation.",
-      "Replay the 49 cases and existing 58 route transports, verify independent budget and conditional obligations, named recovery, and unchanged scoring code before freezing the runtime."
+      "Pin source and v0.15 weights in a clean checkout without the two independent holdouts. Reproduce the 51 runtime cases and the 58 prior route cases through both local transports.",
+      "Verify fixed public scoring, source digests, prior outlet and refund receipts, and the full development regression before recording the freeze.",
+      "Select the next authorised priority using cross-turn attribution and remaining cross-sentence condition controls after freezing."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "3f373931b0c2815fc4c41e7794d42f1d8cd036e6",
+    "actual_head": "db3c3c839e7a59952bf88c46392c583e1cf91b13",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_ROUTE_HOLD_AMBIGUITY.md",
-    "result": "The frozen host admitted all 23 missed holds in 49 author/fixed cases, seven by short confirmation. Adding scoped ambiguity, adjacent attribution, strict-route evidence and matching numeric attribution reached 27/27 holds with 16/16 valid proposals retained. Six other controls had no initial generic draft. Replays were identical in the frozen checkout and 230 targeted tests passed."
+    "evidence": "platform/future_model/reports/CR04_ROUTE_HOLD_AMBIGUITY_RUNTIME.md",
+    "result": "Authenticated API and offline CLI matched on 51 route cases: 29 holds, 16 retained proposals and six preexisting no-draft controls. Attributed revisions preserved confirmed original limits; an attribution question remained unverified. The 58 prior route receipts and confirmation controls were preserved while nine generic drafts were withheld. Public scoring and staged revisions were unchanged, and 1222 tests plus 11 subtests passed."
   }
 }

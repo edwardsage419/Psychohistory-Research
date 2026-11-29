@@ -42,7 +42,7 @@ from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
-from .decision_route_scope import route_scope_review
+from .decision_route_scope import route_revision_context
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
 from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
 from .decision_v05 import DecisionHubV05, DecisionStateV05
@@ -522,15 +522,22 @@ class ConversationHub:
                 "scope": scope_candidate,
             })[:24]
             turn["scope_narrowing_candidates"] = [scope_candidate]
+        route_hold = None
         if row.release and turn.get("edits") and "frames" in turn:
             inactive = {(claim.get("source_revision"), claim["source"], claim["field"])
                         for claim in prior_claims
                         if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}}
-            link_edits(turn, row.semantic_turns, inactive)
-            if "步行上限" in text and row.semantic_turns:
-                prior_text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
-                if review := route_scope_review(raw_text, turn, row.semantic_turns, prior_text, inactive):
+            if "步行上限" in text:
+                prior_texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
+                review, route_hold = route_revision_context(raw_text, turn, row.semantic_turns, prior_texts, inactive)
+                if review:
                     turn["route_scope_review"] = review
+                if route_hold and "attribution" in route_hold:
+                    for frame in turn["frames"]:
+                        if frame["span"] == route_hold["target"]["span"]:
+                            frame["epistemic"] = "REPORTED" if route_hold["reason"] == "ATTRIBUTED_REVISION" else "UNKNOWN"
+                            frame.pop("challenges_measurement", None)
+            link_edits(turn, row.semantic_turns, inactive)
         budget_edits = prepare_budget_edits(text, turn) if row.release else {}
         protected_budget_sources = {text[start:end] for start, end in budget_edits}
         challenge_keys = {(frame["concept"], frame["subject"]) for frame in turn.get("frames", ())
@@ -572,20 +579,25 @@ class ConversationHub:
                 )]
                 raw.append({**proposal, "kind": "fact", "role": "revision",
                             "metadata": {**source_metadata, "revision_binding": binding}})
-            if review := turn.get("route_scope_review"):
-                target = review["current"]["target"]
-                duration = review["current"]["duration"]
+            review = turn.get("route_scope_review")
+            held = review["current"] if review else route_hold
+            if held:
+                target, duration = held["target"], held["duration"]
+                attributed = route_hold is not None and "attribution" in route_hold
                 scoped = [item for item in raw if not (
                     item["field"] == "duration_walk_max" and item["role"] == "revision" and not item["subject"]
                     and item["source"] == target["source"] and item["value"] == duration["lower"]
-                    and item["unit"] == duration["unit"] and not item["metadata"].get("revision_binding")
+                    and item["unit"] == duration["unit"] and (attributed or not item["metadata"].get("revision_binding"))
                 )]
                 if len(scoped) != len(raw):
                     raw = scoped
-                    review["generic_draft_withheld"] = True
+                    if review:
+                        review["generic_draft_withheld"] = True
+                    else:
+                        turn["route_revision_hold"] = route_hold
                     for edit in turn["edits"]:
                         if edit["target"] == target:
-                            edit.update(status="UNRESOLVED_TARGET", needs_target=True)
+                            edit.update(status="UNRESOLVED_TARGET", needs_target=not attributed)
             drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
                                       raw_turn.revision, **historical_scope(row))
             turn["scoped_budget_spans"] = [
