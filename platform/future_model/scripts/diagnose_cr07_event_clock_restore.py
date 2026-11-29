@@ -20,6 +20,27 @@ def readback(hub, reader, epoch, decision_id, subject):
             "values": [item["value"] for item in result["values"]]}
 
 
+def backup_shape(backup):
+    payload = json.loads(backup["payload"])
+    [decision] = payload["decisions"]
+    latest = decision["snapshots"][-1]
+    conversation = (latest["analysis"] or {}).get("conversation", {})
+    return {
+        "backup_version": backup["backup_version"],
+        "analysis_available": latest["analysis"] is not None,
+        "state_contains_open_quantity": "open_quantity:" in json.dumps(latest["state"], ensure_ascii=False),
+        "active_open_sources": [
+            [item["value"], item["status"], item["evidence_kind"], item["metadata"]["channel"]]
+            for item in conversation.get("confirmed_sources", [])
+            if item["field"].startswith("open_quantity:")
+        ],
+        "open_source_history": [
+            [item["value"], item["status"]] for item in conversation.get("evidence_history", [])
+            if item["field"].startswith("open_quantity:")
+        ],
+    }
+
+
 def run(root):
     hub = create_conversation_root(root)
     owner = call(hub, "start", question=QUESTION)
@@ -54,7 +75,11 @@ def run(root):
     latest = cold.records.get(epoch, decision_id)["snapshots"][-1]
     cold_reader = call(cold, "start", question="我想再次核对交接。")
     after_restore = [readback(cold, cold_reader, epoch, decision_id, item) for item in SUBJECTS]
-    return {"initial": initial, "incomplete": incomplete, "withdrawn_unsaved": unsaved,
+    reexported = cold.records.export(epoch)
+    return {"backup_shape": {"before_withdrawal": backup_shape(old_backup),
+                             "after_withdrawal": backup_shape(active_backup),
+                             "after_restore": backup_shape(reexported)},
+            "initial": initial, "incomplete": incomplete, "withdrawn_unsaved": unsaved,
             "withdrawn_saved": saved, "old_backup_eligible": old_eligible,
             "restored_decisions": restored["decision_count"], "analysis_status": latest["analysis_status"],
             "restored": after_restore}

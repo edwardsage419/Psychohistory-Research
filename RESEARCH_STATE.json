@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: audit durable open-quantity readback across restore",
+    "next_task": "CR07: persist minimal read-only open-quantity sources for authenticated restore",
     "next_actions": [
-      "Inspect existing snapshot audit and consent schemas for a non-executable source projection.",
-      "Verify that a narrow readback projection can retain live historical items without recreating analysis or restoring withdrawn items."
+      "Use a failing restore regression for the surviving source and the withdrawn peer.",
+      "Bind validated source summaries to snapshot digest and backup format while preserving legacy restore and recomputation policies."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "bbd9ec9d6f82c881b0e2d0d9eb1422cbdf304fa4",
+    "actual_head": "77bdd220af20d69d33d17349b1704de5b68647a5",
     "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_EVENT_CLOCK_RESTORE.md",
-    "result": "Exact saved readback and withdrawal isolation work. Current backup restore strips analysis and also loses authorized readback for the remaining active open quantity."
+    "evidence": "platform/future_model/reports/CR07_OPEN_SOURCE_AUDIT.md",
+    "result": "The latest authenticated backup contains one active open source only in analysis. Re-export after restoration loses both active source and history, establishing the need for a scoped durable projection."
   }
 }
