@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: audit correction targeting across unresolved budget alternatives and confirmed bounds",
+    "next_task": "CR04: require an exact active budget for explicit old-value corrections and withdrawals",
     "next_actions": [
-      "Build matched turns where an unresolved alternative's 500 CNY branch coexists with a separately confirmed 600 CNY bound.",
-      "Replay explicit old-value, ambiguous and reported corrections and compare semantic targets, authorized confirmation and resulting ledger states.",
-      "Use the frozen CR12 candidate and keep the original fixed public scoring unchanged."
+      "Add regressions for mismatched old amounts, alternative-only sources, named quotation, numeric withdrawal and matching controls.",
+      "Test filtering exact old-value targets before both descriptive links and generic pending claims can expose a correction.",
+      "Preserve valid explicit corrections, withdrawal authority and the unchanged fixed public scorer."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "37a425e6a27d8ce33e675c9e15cab6152af1504e",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_BUDGET_SCOPE_FREEZE.md",
-    "result": "Clean checkout froze source, model and development corpora. Fixed public fields and 90 budget replays matched, 1052 development tests and 11 subtests passed, and authenticated API and socket-denied CLI agreed on four budget cases."
+    "actual_head": "fc0780766177a0e2c27882a0f9431b0c85434b3f",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_ALTERNATIVE_BUDGET_EDITS.md",
+    "result": "Nineteen authored cases across three confirmation paths reproduced seven source-mismatched budget replacements and one confirmed 450 CNY bound without an active original. An old-value withdrawal could instead insert a competing or duplicate bound. Fixed public fields matched."
   }
 }
