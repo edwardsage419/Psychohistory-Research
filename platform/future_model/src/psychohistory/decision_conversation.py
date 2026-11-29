@@ -147,6 +147,7 @@ class Conversation:
     resource_result: dict | None = None
     tracked_schedule: TrackedSchedule | None = None
     schedule_pause: str | None = None
+    schedule_resume_draft: dict | None = None
     retained_cash: tuple[date, CashState] | None = None
     reuse_authority: tuple[str, str, str] | None = None
     historical_results: list[dict] = field(default_factory=list)
@@ -312,10 +313,20 @@ class ConversationHub:
         return row
 
     @staticmethod
-    def _pause_schedule(row, reason):
-        if row.tracked_schedule is not None:
-            row.tracked_schedule = None
-            row.schedule_pause = reason
+    def _pause_schedule(row, reason, *, retain_on_rollover=False):
+        tracked = row.tracked_schedule
+        if tracked is None:
+            return
+        row.schedule_resume_draft = None
+        if ((retain_on_rollover or reason == "DATE_OR_AUTHORITY_CHANGED")
+                and tracked.as_of < datetime.now(UTC).date()
+                and tracked.authority_generation == row.authority_generation
+                and row.reuse_authority is None
+                and tracked.proposal.get("schedule_origin") == "STRUCTURED"
+                and tracked.request.calendar_start is not None):
+            row.schedule_resume_draft = {**tracked.request.model_dump(mode="json"), "confirmed": False}
+        row.tracked_schedule = None
+        row.schedule_pause = reason
 
     def _update(self, row):
         if row.reuse_authority is not None:
@@ -1172,7 +1183,9 @@ class ConversationHub:
                 elif local_cash is not None:
                     self._check_cash_lineage(local_cash, resources)
             if resources != row.resources:
-                self._pause_schedule(row, "RESOURCE_SNAPSHOT_CHANGED")
+                self._pause_schedule(row, "RESOURCE_SNAPSHOT_CHANGED", retain_on_rollover=resources is not None)
+            if resources is None:
+                row.schedule_resume_draft = None
             row.resources = resources
             row.retained_cash = local_cash if resources is None else None
             if resources is None:
@@ -1253,6 +1266,7 @@ class ConversationHub:
             row.resources = ResourceState.model_validate(self.records.resource_for_reuse(*authority))
             self._pause_schedule(row, "RESOURCE_SNAPSHOT_CHANGED")
             row.reuse_authority = authority
+            row.schedule_resume_draft = None
             return self._revise_and_compute(row)
 
     def recall_saved_route(self, session_id, revision, epoch, decision_id, claim_id, *, confirmed, session_instance):
@@ -1325,6 +1339,7 @@ class ConversationHub:
             raise ValueError("当前账本或排程仍有未知项，请核对后再启动自动重算。")
         updated.tracked_schedule = tracked
         updated.schedule_pause = None
+        updated.schedule_resume_draft = None
         updated.revision += 1
         return self._update(updated)
 
@@ -1368,6 +1383,7 @@ class ConversationHub:
                 raise ValueError("请在当前版本会话中停止自动排程。")
             row.tracked_schedule = None
             row.schedule_pause = None
+            row.schedule_resume_draft = None
             row.revision += 1
             return self._update(row)
 
@@ -1599,6 +1615,9 @@ class ConversationHub:
                if row.scope_phase is not None else {}),
             "knowledge": row.knowledge,
             **({"tracked_schedule": tracking} if tracking else {}),
+            **({"schedule_resume_draft": {"status": "NEEDS_CONFIRMATION", "authority": "NONE",
+                                          "request": row.schedule_resume_draft}}
+               if row.schedule_resume_draft is not None else {}),
             "resources": {"state": row.resources.model_dump(mode="json"), "result": row.resource_result,
                           "reused": row.reuse_authority is not None} if row.resources is not None else None,
             "result": receipt,

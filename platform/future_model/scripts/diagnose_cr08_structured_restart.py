@@ -46,6 +46,9 @@ def run(root):
         first_view = call(hub, "track_ledger_schedule", ready, request=request,
                           confirmed=True, proposal_sha256=old_digest)
         first_tracking = first_view["tracked_schedule"]
+        direct = update(hub, call(hub, "start", question="直接核对第二日账本"), DAY_ONE.date(), [payment])
+        direct = call(hub, "track_ledger_schedule", direct, request=request,
+                      confirmed=True, proposal_sha256=draft(direct, request))
         assert [item["task_id"] for item in first_tracking["analysis"]["witness"]["placements"]] == ["prep", "submit"]
 
     with ExitStack() as clock:
@@ -54,19 +57,30 @@ def run(root):
         paused = call(hub, "turn", first_view, text="昨天已完成准备，今天要提交。")
         assert paused["tracked_schedule"] == {"status": "PAUSED", "reason": "DATE_OR_AUTHORITY_CHANGED",
                                               "authority": "NONE"}
+        retained = paused["schedule_resume_draft"]
+        assert retained == {"status": "NEEDS_CONFIRMATION", "authority": "NONE",
+                            "request": {**first_tracking["analysis"]["request"], "confirmed": False}}
+        assert not ({"witness", "proposal_sha256", "dependency_sha256"} & retained.keys())
         refreshed = update(hub, paused, day_two.date(), [payment])
         assert refreshed["tracked_schedule"] == paused["tracked_schedule"]
+        assert refreshed["schedule_resume_draft"] == retained
+        direct = update(hub, direct, day_two.date(), [payment])
+        assert direct["tracked_schedule"]["status"] == "PAUSED"
+        assert direct["schedule_resume_draft"] == retained
+        stopped = call(hub, "stop_schedule_tracking", direct)
+        assert not ({"tracked_schedule", "schedule_resume_draft"} & stopped.keys())
         expect_refused(hub, first_view, request=request, confirmed=True, proposal_sha256=old_digest)
         expect_refused(hub, refreshed, request=request, confirmed=True, proposal_sha256=old_digest)
         no_completion = call(hub, "ledger_joint_schedule", refreshed, request=request)["analysis"]
         assert no_completion["status"] == "INFEASIBLE" and no_completion["witness"] is None
         unproven = {**request, "task_completed_on": {"prep": second}}
         expect_refused(hub, refreshed, request=unproven, confirmed=True, proposal_sha256=draft(refreshed, unproven))
-        confirmed = {**request, "task_completed_on": {"prep": first}}
+        confirmed = {**retained["request"], "confirmed": True, "task_completed_on": {"prep": first}}
         new_digest = draft(refreshed, confirmed)
         assert new_digest != old_digest
         restarted = call(hub, "track_ledger_schedule", refreshed, request=confirmed,
                          confirmed=True, proposal_sha256=new_digest)
+        assert "schedule_resume_draft" not in restarted
         tracking = restarted["tracked_schedule"]
         result = tracking["analysis"]
         assert tracing_changed(first_tracking, tracking)
@@ -75,7 +89,7 @@ def run(root):
         assert result["reconciled_task_payments"] == {"prep": payment["id"]}
         assert result["reconciled_task_completion"] == {"prep": first}
         assert [item["task_id"] for item in result["witness"]["placements"]] == ["submit"]
-    return {"date_pause": paused["tracked_schedule"]["reason"],
+    return {"witness_free_resume_draft": True, "date_pause": paused["tracked_schedule"]["reason"],
             "old_date_revision_and_proposal": "REFUSED", "current_day_completion": "REFUSED",
             "without_completion": no_completion["status"],
             "resumed": {"status": result["status"], "budget_minor": result["budget_minor"],

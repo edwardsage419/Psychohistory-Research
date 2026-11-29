@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: retain a witness-free structured schedule draft for explicit rollover review",
+    "next_task": "CR08: verify narrow continuation requests against retained structured plan and current evidence",
     "next_actions": [
-      "Preserve only the previously confirmed fixed calendar plan when date rollover pauses tracking.",
-      "Require current ledger and freshly confirmed completion or payment evidence for a resume preview.",
-      "Prove paused drafts cannot reissue the old witness or bypass same-day confirmation."
+      "Accept only explicit completion and payment updates against the witness-free server draft.",
+      "Bind continuation previews to the current local ledger and calendar without accepting old witness material.",
+      "Test clear, stale revision, conflicting payment and same-day continuation controls."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "a3de93368f6647aac5efd111f67828990719d0b1",
+    "actual_head": "ad6122d4d4492359daab9d9fd79fb54d42a975f9",
     "task_id": "CR08",
-    "evidence": "platform/future_model/reports/CR08_STRUCTURED_RESTART.md",
-    "result": "Explicit day-two restart retained calendar and payment identity, rejected stale requests and current-day completion, and produced a new residual-only witness."
+    "evidence": "platform/future_model/reports/CR08_ROLLOVER_RESUME_DRAFT.md",
+    "result": "Day rollover preserves a witness-free fixed calendar request, clears confirmation, and reuses only after fresh current-ledger confirmation. Both date-pause and direct resource refresh paths replay."
   }
 }
