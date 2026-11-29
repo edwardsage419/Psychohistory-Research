@@ -23,13 +23,15 @@
 
 分解头用满量平衡训练复现了 897/1,152。仅使用原来的词面特征得 513，去掉词面后得 972，方向和边界错误归零，但带来 144 次非硬误提。提高原创样本权重从 3 到 8 后得 915，复杂必需帧从 13 增到 15。词面和训练分布会影响方向及边界，陈述资格仍需要单独建模。当前消融提供关联证据，尚未识别所有目标冲突和容量因素。 [分解消融](v15_factor_diagnosis.json)
 
-中文句法从原文执行分词、词性推断与单根依存解码。500 句公共开发集上，最长词基线的词及 POS 完全吻合数为 9,040/12,665，词格为 9,524/12,665，整句词性 3→10。给定真实词和词性时，新依存解码为 6,506/12,665、完整树 6/500，v0.14 分别为 5,016 与 0/500。原文端到端为 3,707/12,665、完整树仍 0/500。两个开放词边界先验的词及 POS F1 均低于词格基线，保留为反例。句法权重仅供研究复算。 [句法回执](v15_ud.json)
+中文句法从原文执行分词、词性推断与单根依存解码。500 句公共开发集上，最长词基线的词及 POS 完全吻合数为 9,040/12,665，词格为 9,524/12,665，整句词性 3→10。给定真实词和词性时，新依存解码为 6,506/12,665、完整树 6/500，v0.14 分别为 5,016 与 0/500。原文词格端到端为 3,707/12,665、完整树 0/500。两个开放词边界先验的词及 POS F1 均低于词格基线。
+
+随后用字符起始词性和词内连续标签直接监督序列，沿用同一依存解码。导出模型的词及 POS 联合 F1 由词格的 69.3% 升至 81.0%，纯逐字符独立标签为 75.6%。原文预测的正确依存边 3,707→4,840/12,665，完整树 0→4/500。固定作者决策样例上，字符句法的词边界只容纳 70/93 个语义标注跨度，包括 13/16 个数量跨度。保留句法为显式研究入口，不用词边界排除原文语义候选。 [词格回执](v15_ud.json) · [字符句法回执](v15_ud_characters.json)
 
 固定公开集及评分器复跑。修订链 0/10，数量和单位 10/23，硬义务 19/27，比较方向 7/10，条件 4/5，他人归属 4/4，明确未知 17/18，40/64 轮追问，未经确认触发完整筛查 0。开发证据支持组合数量候选和当日复算的局部增量，公开集、旧结构集和原文依存表现仍限制进一步接入。 [固定公开成绩](v15_fixed_public.json)
 
 ## 数据、资源与复算
 
-训练含 84 条 v0.14 和 30 条 v0.15 项目原创虚构表达。18 条新作者开发数据按新情节提供组合跨度监督；原开发集继续参与对照。中文句法用已核验 UD Chinese GSD 2.17 的 3,997 句训练、500 句公共开发，模型遵循 CC BY-SA 4.0。没有再次尝试 MASSIVE。全部训练使用现有 Codex Cloud 的 2 核 CPU、8 GiB RAM 配额。语义训练与对照约 15 秒 CPU、峰值约 48 MiB，句法约 12 秒 CPU、峰值约 92 MiB，不含安装及完整回归。两组权重均从零拟合。独立保管数据和私人决策记录没有进入训练。研发使用已有资源，未购买或启动新增计费资源。 [语义训练](../data/v15_sequence_train.tsv) · [新开发数据](../data/v15_sequence_dev.tsv) · [公开语料署名](../models/V15_UD_ATTRIBUTION.md)
+训练含 84 条 v0.14 和 30 条 v0.15 项目原创虚构表达。18 条新作者开发数据按新情节提供组合跨度监督；原开发集继续参与对照。中文句法用已核验 UD Chinese GSD 2.17 的 3,997 句训练、500 句公共开发，模型遵循 CC BY-SA 4.0。另核对了 UD Chinese-HK 和 Chinese-CFL 的 v2.17 发布元数据，两库均为 CC BY-SA 4.0 且只提供测试分片，本轮未下载文本或用于拟合。没有再次尝试 MASSIVE。全部训练使用现有 Codex Cloud 的 2 核 CPU、8 GiB RAM 配额。语义训练与对照约 15 秒 CPU、峰值约 48 MiB，词格句法约 12 秒 CPU、峰值约 92 MiB，字符句法约 16 秒 CPU、峰值约 375 MiB。上述不含安装及完整回归。三组权重均从零拟合。独立保管数据和私人决策记录没有进入训练。研发使用已有资源，未购买或启动新增计费资源。 [语义训练](../data/v15_sequence_train.tsv) · [新开发数据](../data/v15_sequence_dev.tsv) · [公开语料署名](../models/V15_UD_ATTRIBUTION.md)
 
 从 `platform/future_model` 执行下列复算。启用语义候选时用同一模型路径与 SHA-256 传给 `serve` 或 `decision-v09`。省略这两个参数使用宿主默认路径。句法输入文件按 [固定来源](../scripts/train_v14_ud.py) 获取。
 
@@ -43,11 +45,15 @@ cmp "$model" "$out/semantic.json"
 python scripts/diagnose_v14_factorization.py --output "$out/factor.json"
 python scripts/train_v15_ud.py /path/to/pinned-ud-files --model "$out/ud.json" --receipt "$out/ud-report.json"
 cmp models/v15_ud_zh.json "$out/ud.json"
+# 用带 NumPy 2.3.5 的 Python 重训。独立推断入口只需 Python 标准库。
+python scripts/compare_v15_ud_characters.py /path/to/pinned-ud-files --existing-model models/v15_ud_zh.json --model "$out/characters.json.gz" --receipt "$out/characters-report.json"
+cmp models/v15_ud_characters.json.gz "$out/characters.json.gz"
+printf '%s\n' '借展人說展期內費用大約三百元。' | python -S -m psychohistory.decision_syntax_characters models/v15_ud_characters.json.gz 61d50691a7d9aa11f1c66c1a7bdaa70b95d1ee0bd6e7c38a6e0494e13de0e33b
 python scripts/verify_v15_runtime.py "$model" "$digest" --output "$out/runtime.json"
 python scripts/verify_v13_candidate.py --candidate-model "$model" --candidate-sha256 "$digest" --prefix /api/v9/decisions --label v015 --summary-only --output "$out/public.json"
 python scripts/browser_v15.py "$model" "$digest"
 ```
 
-Python 开发回归 935 项及 11 个子测试通过。按文件排除两套独立保管入口，本轮另筛去两项。Web 构建、4 项协议测试、Chromium v0.15 和 v0.14 回读、移动 PWA 84 项及 Apple 离线 JavaScript 3 项通过。两组模型在同环境重训后逐字节相同。Linux 未执行 Apple SDK 构建和真机验收。
+Python 开发回归 935 项及 11 个子测试通过。按文件排除两套独立保管入口，本轮另筛去两项。Web 构建、4 项协议测试、Chromium v0.15 和 v0.14 回读、移动 PWA 84 项及 Apple 离线 JavaScript 3 项通过。三组模型在同环境重训后逐字节相同。Linux 未执行 Apple SDK 构建和真机验收。
 
-代码、两组权重及分析回执保留在叠加 Draft。尚缺开放事件的跨轮归属和同类多层范围、跨日执行状态、任务付款与未来承诺对账、跨会话对象合并、公开修订链、真实决策对话、Apple 原生移植和独立准入。此轮以混合候选的局部收益和端到端退步均已复算为研发检查点。当前监督无法将角色、作用域和执行义务安全地自动绑定到预算及长期计划。
+代码、三组权重及分析回执保留在叠加 Draft。尚缺开放事件的跨轮归属和同类多层范围、跨日执行状态、任务付款与未来承诺对账、跨会话对象合并、公开修订链、真实决策对话、Apple 原生移植和独立准入。此轮以混合候选的局部收益和端到端退步均已复算为研发检查点。当前监督无法将角色、作用域和执行义务安全地自动绑定到预算及长期计划。
