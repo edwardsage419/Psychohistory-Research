@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR11",
-    "next_task": "CR11: audit current offline Apple runtime coverage on supported local hosts",
+    "active_task": "CR12",
+    "next_task": "CR12: audit current candidate readiness and independent evaluation boundaries",
     "next_actions": [
-      "Check locally available build and execution tools without assuming Apple SDK or hardware.",
-      "Verify current offline JavaScript regression and record exact gaps for the Apple host."
+      "Compare the previous freeze with current changes and identify an updated reproducible candidate.",
+      "Verify public-only evidence and document independent evaluation and Apple validation dependencies."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "011361dc65c43c37068418f763b878c7103c3060",
-    "task_id": "CR10",
-    "evidence": "platform/future_model/reports/CR10_RESTORED_PHASE_FEEDBACK.md",
-    "result": "Two restored revisions retain independent phase audits; the actual-action revision alone sees feedback and withdrawal. Both predictions replay exactly."
+    "actual_head": "75529d8b2ca84c1db510f46ba3962747a6bddf4c",
+    "task_id": "CR11",
+    "evidence": "platform/future_model/reports/CR11_OFFLINE_HOST.md",
+    "result": "Current Linux host reproduces the bundled offline JS tests and records size and execution resources. Apple SDK and device verification are unavailable here."
   }
 }
