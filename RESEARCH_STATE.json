@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: audit cross-day automatic schedule tracking against explicit calendar replay",
+    "next_task": "CR08: add explicitly confirmed structured schedules to same-day tracking",
     "next_actions": [
-      "Replay the already verified day-two structured path and current automatic tracking lifecycle.",
-      "Compare rollover, payment and completion evidence against live tracking authority rules.",
-      "Select one recoverable failure while retaining current date, permissions, and witness constraints."
+      "Reuse fixed calendar, payment and completion validation for structured tracking opt-in.",
+      "Require current ledger, explicit tracking approval and a revision-bound proposal.",
+      "Retain rollover and cash-scope pauses before enabling any next-day continuation."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "bf4d6ca3cc349243a3b2b1a7bc282cb8a067cdf7",
-    "task_id": "CR04/CR09",
-    "evidence": "platform/future_model/reports/CR04_BUDGET_PHASE_REBIND.md",
-    "result": "Explicit stage rebinding accepted a directly superseding budget, retained correction lineage in saved evidence, and recomputed inclusion and exclusion without relaxing independent attendance."
+    "actual_head": "aff0586fa2ba4a5f524d63f4307a5f417893385f",
+    "task_id": "CR08",
+    "evidence": "platform/future_model/reports/CR08_TRACKING_ROLLOVER.md",
+    "result": "Old day, old proposal, and unlinked payment cannot republish a tracking witness. Day-two structured completion reduces the plan to the residual task, while language-only tracking stays paused."
   }
 }
