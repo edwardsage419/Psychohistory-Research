@@ -3,7 +3,7 @@
 from decimal import Decimal
 import re
 
-from .decision_quantities import quantity_expression
+from .decision_quantities import quantity_edges, quantity_expression
 from .decision_semantics import (
     COMPARATORS, EXACT_COMPARATORS, comparison, comparison_modality, occurrence, source_anchor,
 )
@@ -57,6 +57,10 @@ _EXPLICIT_CEILING = re.compile(r"上限|最多|至多|顶多|封顶|只能|可�
 _COMPARISON_SYMBOL = re.compile(r"[<>＜＞≤≥=＝]+")
 _SYMBOLS = re.compile(r"[<>＜＞](?:[=＝])?|[≤≥]")
 _POST_BOUND = re.compile(r"^\s*(以内|以下|以上|内)(?:\s|$)")
+_DESTINATION_BOUND = re.compile(
+    r"(?P<scope>任何一套都)?必须离(?P<destination>(?![^步]*?(?:或|与|和|到))[\u4e00-\u9fff]{1,12}?)"
+    r"(?P<mode>步行)(?P<amount>[^，,。！？!?]+?)(?P<comparison>以内|以下)"
+)
 _DECISION_BOUND_HEAD = re.compile(r"(?:门票|票价|费用|价格|补贴|预算)\s*[：:]?\s*")
 _DECISION_BOUND_TAIL = re.compile(r"\s*(以内|以下|以上)\s*(才考虑)")
 _DIRECTION = {"<": "_max", "<=": "_max", ">": "_min", ">=": "_min"}
@@ -180,6 +184,22 @@ def _property_relation(content, offset, expression, concept, operator, digest):
             "relation": "BOUND" if operator else "OBSERVATION", "authority": "NONE"}
 
 
+def _destination_bound(content, offset, numbers, digest):
+    match = _DESTINATION_BOUND.fullmatch(content)
+    if not match:
+        return None
+    start, end = (offset + boundary for boundary in match.span("amount"))
+    local = [item for item in numbers
+             if start <= quantity_edges(item)[0] and quantity_edges(item)[1] <= end]
+    duration = quantity_expression(match["amount"], start, local, digest)
+    if (not duration or duration["unit"] != "minute" or duration["kind"] != "scalar"
+            or duration["period"] or duration["anchor"]["span"] != {"start": start, "end": end}):
+        return None
+    return {"operator": "<=", "duration": duration, "authority": "NONE",
+            **{key: source_anchor(match[key], offset + match.start(key), digest)
+               for key in ("destination", "mode", "comparison", "scope") if match[key]}}
+
+
 def compose_clause(clause, content, start, offset, subject, scope, reference, actor, branch, edit,
                    quantities, prior_obligations, digest, *, ambiguous_subject=False, inquiry=False, focus=None, qualifier=None):
     """Bind independent quantity, actor, predicate, and clause scope anchors."""
@@ -251,6 +271,10 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
             }
         if (not actor or concept) and (relation := _property_relation(content, offset, quantity, concept, operator, digest)):
             frame["property"] = relation
+    if (metric == "duration_walk" and epistemic == "ASSERTED" and not (subject or branch or scope or edit or qualifier
+            or ambiguous_subject) and content == clause
+            and (route := _destination_bound(content, offset, numbers, digest))):
+        frame["destination_bound"] = route
     if qualifier:
         frame["qualifier"] = qualifier
     proposal = (_typed_measure(frame, content, offset, native[0] if native else None, edit)

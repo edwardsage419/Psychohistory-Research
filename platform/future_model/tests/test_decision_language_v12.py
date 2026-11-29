@@ -184,3 +184,32 @@ def test_nested_guard_retains_outer_endpoint_without_authority():
 def test_nested_guard_candidate_has_bounded_scope(text):
     view = ConversationHub().start(text, release=True)
     assert not view["semantic"]["turns"][-1].get("nested_guard_candidates")
+
+
+@pytest.mark.parametrize(("text", "destination"), [
+    ("必须离诊所步行十分钟以内。", "诊所"),
+    ("看中东边和西边两套房。任何一套都必须离车站步行十五分钟以内。", "车站"),
+])
+def test_destination_bound_frame_keeps_route_identity(text, destination):
+    view = ConversationHub().start(text, release=True)
+    [route] = [frame["destination_bound"] for frame in view["semantic"]["turns"][-1]["frames"]
+               if "destination_bound" in frame]
+    assert route["authority"] == "NONE" and route["operator"] == "<="
+    assert route["duration"]["lower"] == ("15" if destination == "车站" else "10")
+    assert route["duration"]["unit"] == "minute"
+    assert (route.get("scope") or {}).get("source") == ("任何一套都" if destination == "车站" else None)
+    anchor = route["destination"]
+    assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"] == destination
+    assert not any(claim["kind"] in {"constraint", "strict_constraint"} for claim in view["claims"])
+    assert view["analysis"] is None
+
+
+@pytest.mark.parametrize("text", [
+    "房东说必须离车站步行十五分钟以内。",
+    "如果下雨，必须离车站步行十五分钟以内。",
+    "必须离车站步行十五分钟以内吗？",
+    "必须离车站或诊所步行十五分钟以内。",
+])
+def test_uncertain_route_does_not_gain_descriptive_destination_bound(text):
+    view = ConversationHub().start(text, release=True)
+    assert not any("destination_bound" in frame for frame in view["semantic"]["turns"][-1]["frames"])
