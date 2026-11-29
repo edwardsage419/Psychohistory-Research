@@ -81,9 +81,27 @@ def antecedent_controls(hub):
     return cases
 
 
+def confirmed_scope_probe(hub, turns):
+    """Check whether confirming S13's real antecedent repairs scope narrowing."""
+    initial, change = [turn for turn in turns if turn["id"].split(".")[0] == "S13"]
+    state = call(hub, "start", question=initial["text"])
+    [original] = [claim for claim in state["claims"] if claim["field"] == "accuracy_min"]
+    state = call(hub, "confirm", state, claim_ids=[original["id"]])
+    state = call(hub, "turn", state, text=change["text"])
+    latest = state["semantic"]["turns"][-1]
+    [current] = [claim for claim in state["claims"] if claim["id"] == original["id"]]
+    result = {"turn": change["id"], "original_status": current["status"],
+              "edits": [edit["operation"] for edit in latest["edits"]],
+              "obligations": [item["reason"] for item in latest["obligations"]],
+              "analysis": bool(state["analysis"])}
+    call(hub, "end", state)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("public_receipt", type=Path)
+    parser.add_argument("--confirmed-scope-probe", action="store_true")
     args = parser.parse_args()
     turns = json.loads(args.public_receipt.read_text())["turns"]
     with TemporaryDirectory() as root:
@@ -93,8 +111,10 @@ def main():
                   for trace in replay(hub, episode)]
         control = confirmed_control(hub)
         antecedents = antecedent_controls(hub)
-    print(json.dumps({"public": traces, "confirmed_control": control, "antecedents": antecedents},
-                     ensure_ascii=False, indent=2))
+        payload = {"public": traces, "confirmed_control": control, "antecedents": antecedents}
+        if args.confirmed_scope_probe:
+            payload["confirmed_scope_probe"] = confirmed_scope_probe(hub, turns)
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
