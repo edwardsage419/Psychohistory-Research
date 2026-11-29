@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: probe preservation of clock anchors in multi-clock semantic clauses",
+    "next_task": "CR02: compare descriptive clock relation candidates on matched connector contrasts",
     "next_actions": [
-      "Use frozen clock evidence to test same-clause multi-clock ranges and alternatives.",
-      "Distinguish supported clock bounds from revisions and compare conservative abstention without altering the frozen candidate."
+      "Construct matched connector controls with ranges, alternatives, event conjunctions and revisions.",
+      "Compare surface relation detection with an abstaining single-clock baseline and check exact spans."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "1df7d930b805e1b93728dd2d381a7c14be052659",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_CLOCK_ATTRIBUTION_FREEZE.md",
-    "result": "CR09 runtime frozen at 1df7d930; 999 development tests plus 11 subtests, fixed public equivalence, offline CLI, Web and packaged JS checks passed."
+    "actual_head": "1c8ebee91607886529117663d7553d84f3154bf4",
+    "task_id": "CR02",
+    "evidence": "platform/future_model/reports/CR02_MULTI_CLOCK.md",
+    "result": "17/17 clock spans are exact and five clocks attach to frames. Range, alternative, conjunction and revision retain lexical clocks without relation-level attachment."
   }
 }
