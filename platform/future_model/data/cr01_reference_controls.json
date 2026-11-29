@@ -1,0 +1,53 @@
+{
+  "purpose": "Project-authored fictional development controls",
+  "families": [
+    {
+      "id": "canal-rental",
+      "prior": "东闸的船位租金是四十元，西闸的船位租金是五十元。",
+      "targets": {
+        "east": "东闸的船位租金是四十元",
+        "west": "西闸的船位租金是五十元"
+      },
+      "cases": [
+        {"text": "把东边那个闸口的船位租金改到六十元。", "reference": "东边那个闸口", "candidates": ["east"], "target": "east", "assertion": "direct", "operation": "replace", "transition": "propose_replace"},
+        {"text": "把那个闸口的船位租金改到六十元。", "reference": "那个闸口", "candidates": ["east", "west"], "target": null, "assertion": "direct", "operation": "replace", "transition": "preserve"}
+      ]
+    },
+    {
+      "id": "dye-batch",
+      "prior": "赤铜批的静置时间定为六小时，青铜批的静置时间定为八小时。",
+      "targets": {
+        "red": "赤铜批的静置时间定为六小时",
+        "green": "青铜批的静置时间定为八小时"
+      },
+      "cases": [
+        {"text": "把六小时的那批静置时间改成九小时。", "reference": "六小时的那批", "candidates": ["red"], "target": "red", "assertion": "direct", "operation": "replace", "transition": "propose_replace"},
+        {"text": "工头说，把六小时的那批静置时间改成九小时。", "reference": "六小时的那批", "candidates": ["red"], "target": "red", "assertion": "reported", "operation": "replace", "transition": "preserve"}
+      ]
+    },
+    {
+      "id": "mosaic-workshop",
+      "prior": "石纹厅最多收二十人，砂纹厅最多收十五人。",
+      "targets": {
+        "stone": "石纹厅最多收二十人",
+        "sand": "砂纹厅最多收十五人"
+      },
+      "cases": [
+        {"text": "取消原来最多收十五人的那厅的人数上限。", "reference": "原来最多收十五人的那厅", "candidates": ["sand"], "target": "sand", "assertion": "direct", "operation": "retract", "transition": "propose_retract"},
+        {"text": "如果通过消防复核，就取消原来最多收十五人的那厅的人数上限。", "reference": "原来最多收十五人的那厅", "candidates": ["sand"], "target": "sand", "assertion": "conditional", "operation": "retract", "transition": "preserve"}
+      ]
+    },
+    {
+      "id": "seedling-trays",
+      "prior": "靠窗的苗盘每天浇水两次，靠门的苗盘每天浇水三次。",
+      "targets": {
+        "window": "靠窗的苗盘每天浇水两次",
+        "door": "靠门的苗盘每天浇水三次"
+      },
+      "cases": [
+        {"text": "把门边那盘的浇水次数改成每天一次。", "reference": "门边那盘", "candidates": ["door"], "target": "door", "assertion": "direct", "operation": "replace", "transition": "propose_replace"},
+        {"text": "把架顶那盘的浇水次数改成每天一次。", "reference": "架顶那盘", "candidates": [], "target": null, "assertion": "direct", "operation": "replace", "transition": "preserve"}
+      ]
+    }
+  ]
+}
