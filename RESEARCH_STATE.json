@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: enforce explicit adjacent-sentence budget edit attribution and old-value authority",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze the guarded cross-sentence budget candidate with the separate-turn limitation",
     "next_actions": [
-      "Add release regressions for cross-sentence attribution, nominal edit references, exact old-value continuation and independent adjacent sentences.",
-      "Use anchored quote-aware boundaries to withhold unsafe edits and bind authorized old-value targets without making attribution clauses separate edits.",
-      "Replay all 27 cross-sentence probes, 24 same-sentence cases and 57 previous confirmation paths before comparing fixed public scoring."
+      "Pin the new candidate source and reproduce fixed public scoring and authorized development regressions from clean source.",
+      "Verify same-turn cross-sentence corrections and withdrawals across authenticated API and socket-denied CLI.",
+      "Record separate-turn attribution after a pending edit as an explicit unresolved boundary before subsequent CR04 work."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "606b4c69b837535a5a8ce351865cb556a7a30f02",
+    "actual_head": "93551039c8b433654edb56e6f788a5758d9d9b4b",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_CROSS_SENTENCE_BUDGET_EDITS.md",
-    "result": "A quote-aware read-only guard matched 18 controls and six transfers, with one remaining indirect attribution error in three boundary cases. Frozen-host replay and fixed public scoring were reproduced."
+    "evidence": "platform/future_model/reports/CR04_CROSS_SENTENCE_BUDGET_RUNTIME.md",
+    "result": "The host matched all 27 same-turn cross-sentence probes, removed 12 mismatches and restored one exact elliptic continuation. Prior replays and public fields matched. A following-turn attribution can still leave a pending edit confirmable."
   }
 }

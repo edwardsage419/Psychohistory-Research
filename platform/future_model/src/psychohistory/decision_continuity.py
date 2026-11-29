@@ -8,7 +8,7 @@ from typing import NamedTuple
 from .decision_cognition import METRICS
 from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
-    _COUNT, _SENTENCE_ENDS, _WEEK, _clock_separators, _explicit_choice_pair, _options, _parts,
+    _COUNT, _QUOTES, _SENTENCE_ENDS, _WEEK, _clock_separators, _explicit_choice_pair, _options, _parts,
     _personal_choice_scope, _qualified_number,
 )
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
@@ -52,9 +52,13 @@ _ADJACENT_OLD_BUDGET = re.compile(
     re.IGNORECASE,
 )
 _ADJACENT_BUDGET_EDIT_HEAD = re.compile(r"(?:这次\s*)?(?:(?:总)?预算(?:上限)?)?")
+_CROSS_SENTENCE_BUDGET_HEAD = re.compile(r"(?:这次|那条|上条)\s*(?:总)?预算(?:上限)?")
+_CROSS_SENTENCE_BOUNDARY = re.compile(r"[ \t\r]*(?:[。；;]|\n)[ \t\r]*")
+_YUAN_REPLACEMENT = re.compile(_YUAN_AMOUNT, re.IGNORECASE)
 _POSTPOSED_BUDGET_REPORT = re.compile(
-    rf"(?:(?:这是|这话是|这条是)\s*(?P<actor>[\u4e00-\u9fff]{{1,8}}?)\s*"
-    rf"(?:{'|'.join(sorted(REPORTING_CUES))})的|(?:这只是|这是)\s*(?P<adviser>[\u4e00-\u9fff]{{1,8}}?)\s*的建议)"
+    rf"(?:(?:这是|这话是|这条(?:预算更正)?是)\s*(?P<actor>[\u4e00-\u9fff]{{1,8}}?)\s*"
+    rf"(?:{'|'.join(sorted(REPORTING_CUES))})的|(?:这只是|这是)\s*(?P<adviser>[\u4e00-\u9fff]{{1,8}}?)\s*的建议"
+    r"|这个(?:改动|更正)来自\s*(?P<source_actor>[\u4e00-\u9fff]{1,8}?)\s*的转述)"
 )
 _SELF_SPEAKERS = {"我", "本人", "我本人", "我自己"}
 
@@ -175,6 +179,24 @@ def _historical_budget_clause(clause):
     return "预算" in clause and re.search(_HISTORICAL_BUDGET_CUE, clause) and _BUDGET_EDIT_AMOUNT.search(clause)
 
 
+def _budget_history_frame(previous, current):
+    return (previous and previous["scope"] == "previous" and not previous["guard"] and not previous["actor"]
+            and not previous["ambiguous_subject"] and not current["ambiguous_subject"]
+            and previous["subject"] == current["subject"])
+
+
+def _edit_for_old_amounts(sources):
+    amounts = set()
+    for source in sources:
+        old = _ADJACENT_OLD_BUDGET.fullmatch(source)
+        amount = re.search(_COUNT, old["amount"]) if old else None
+        value = _qualified_number(amount[0]) if amount else None
+        if value is None:
+            return _BudgetEdit(None)
+        amounts.add(value)
+    return _BudgetEdit(amounts.pop(), adjacent=True) if len(amounts) == 1 else _BudgetEdit(None)
+
+
 def _adjacent_budget_edit(clauses, index, head, frame, frames):
     if not index or not _historical_budget_clause(clauses[index - 1][0]):
         return None
@@ -185,20 +207,41 @@ def _adjacent_budget_edit(clauses, index, head, frame, frames):
     previous = frames.get((start, end))
     qualifier = frame.get("qualifier") or {}
     if (not _ADJACENT_BUDGET_EDIT_HEAD.fullmatch(head.strip()) or qualifier.get("span") != {"start": start, "end": end}
-            or not previous or previous["scope"] != "previous" or previous["guard"] or previous["actor"]
-            or previous["ambiguous_subject"] or frame["ambiguous_subject"] or previous["subject"] != frame["subject"]):
+            or not _budget_history_frame(previous, frame)):
         return _BudgetEdit(None)
-    amounts = set()
+    sources = []
     for clause, _ in reversed(clauses[:index]):
         if not _historical_budget_clause(clause):
             break
-        old = _ADJACENT_OLD_BUDGET.fullmatch(clause)
-        amount = re.search(_COUNT, old["amount"]) if old else None
-        value = _qualified_number(amount[0]) if amount else None
-        if value is None:
-            return _BudgetEdit(None)
-        amounts.add(value)
-    return _BudgetEdit(amounts.pop(), adjacent=True) if len(amounts) == 1 else _BudgetEdit(None)
+        sources.append(clause)
+    return _edit_for_old_amounts(sources)
+
+
+def _historical_budget_sentence(sentence):
+    quote = next((index for index, char in enumerate(sentence) if char in _QUOTES or char == '"'), len(sentence))
+    return _historical_budget_clause(sentence[:quote])
+
+
+def _cross_sentence_budget_edit(text, sentences, index, head, tail, frame, frames):
+    if not index or ("预算" not in head and head.strip()):
+        return None
+    start = sentences[index][1]
+    sources = []
+    for source, offset in reversed(sentences[:index]):
+        end = offset + len(source)
+        if not _CROSS_SENTENCE_BOUNDARY.fullmatch(text[end:start]) or not _historical_budget_sentence(source):
+            break
+        sources.append(source)
+        start = offset
+    if not sources:
+        return None
+    source, offset = sentences[index - 1]
+    previous = frames.get((offset, offset + len(source)))
+    if ((head.strip() and not _CROSS_SENTENCE_BUDGET_HEAD.fullmatch(head.strip()))
+            or not _YUAN_REPLACEMENT.fullmatch(tail.strip()) or frame.get("qualifier")
+            or not _budget_history_frame(previous, frame)):
+        return _BudgetEdit(None)
+    return _edit_for_old_amounts(sources)
 
 
 def prepare_budget_edits(text, turn):
@@ -207,15 +250,19 @@ def prepare_budget_edits(text, turn):
     if "预算" not in text or not turn.get("edits"):
         return protected
     frames = {(frame["span"]["start"], frame["span"]["end"]): frame for frame in turn.get("frames", ())}
+    sentences = list(_parts(text, _SENTENCE_ENDS))
     locations = {}
-    for sentence, sentence_start in _parts(text, _SENTENCE_ENDS):
+    attribution_only = set()
+    for sentence_index, (sentence, sentence_start) in enumerate(sentences):
         clauses = [(clause, sentence_start + offset) for clause, offset in _parts(sentence, ",，")]
-        locations.update({offset: (clauses, index) for index, (_, offset) in enumerate(clauses)})
+        locations.update({offset: (clauses, index, sentence_index) for index, (_, offset) in enumerate(clauses)})
     for edit in turn.get("edits", ()):
         target = edit["target"]
         source = target["source"]
         start = target["span"]["start"]
         span = start, target["span"]["end"]
+        if span in attribution_only:
+            continue
         marker = edit["marker"]["span"]
         head = source[:marker["start"] - start]
         if edit["operation"] == "retract":
@@ -223,14 +270,26 @@ def prepare_budget_edits(text, turn):
         report = _REPORTED_BUDGET_EDIT.match(source)
         reporter = (report["actor"], start + report.start("actor")) if report else None
         adjacent = None
-        if edit["operation"] == "replace" and start in locations and (frame := frames.get(span)):
-            clauses, index = locations[start]
-            adjacent = _adjacent_budget_edit(clauses, index, head, frame, frames)
-            if ("预算" in head or adjacent is not None) and index + 1 < len(clauses):
-                suffix, offset = clauses[index + 1]
+        if start in locations and (frame := frames.get(span)):
+            clauses, index, sentence_index = locations[start]
+            sentence, sentence_start = sentences[sentence_index]
+            if edit["operation"] == "replace":
+                adjacent = _adjacent_budget_edit(clauses, index, head, frame, frames)
+                if adjacent is None and start == sentence_start:
+                    adjacent = _cross_sentence_budget_edit(text, sentences, sentence_index, head,
+                                                            text[marker["end"]:span[1]], frame, frames)
+            if "预算" in head or adjacent is not None:
+                suffix, offset = clauses[index + 1] if index + 1 < len(clauses) else ("", 0)
+                if not suffix and span[1] == sentence_start + len(sentence) and sentence_index + 1 < len(sentences):
+                    following, after = sentences[sentence_index + 1]
+                    if _CROSS_SENTENCE_BOUNDARY.fullmatch(text[span[1]:after]):
+                        first = next(_parts(following, ",，"), None)
+                        if first:
+                            suffix, offset = first[0], after + first[1]
                 if attribution := _POSTPOSED_BUDGET_REPORT.fullmatch(suffix):
                     group = attribution.lastgroup
                     reporter = attribution[group], offset + attribution.start(group)
+                    attribution_only.add((offset, offset + len(suffix)))
         reported = reporter is not None and reporter[0] not in _SELF_SPEAKERS
         explicit = "预算" in head and _BUDGET_EDIT_AMOUNT.search(head)
         if not reported and not explicit and adjacent is None:
@@ -260,6 +319,13 @@ def prepare_budget_edits(text, turn):
                          item["field"] not in {"cost", "cost_max", "constraint"}]
         turn["obligations"].append(occurrence(source, start, field="constraint", subject="", hard=True,
                                               condition=guard, reason=reason, reference=reference))
+    if attribution_only:
+        turn["edits"] = [edit for edit in turn["edits"] if
+                         (edit["target"]["span"]["start"], edit["target"]["span"]["end"]) not in attribution_only]
+        for key in ("obligations", "unknowns"):
+            turn[key] = [item for item in turn[key]
+                         if (item["span"]["start"], item["span"]["end"]) not in attribution_only]
+        protected.update({span: _BudgetEdit(None) for span in attribution_only})
     if protected:
         turn["claim_candidates"] = [item for item in turn["claim_candidates"]
                                     if (item["span"]["start"], item["span"]["end"]) not in protected]
