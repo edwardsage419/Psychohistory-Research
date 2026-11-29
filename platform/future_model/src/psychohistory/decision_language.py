@@ -682,6 +682,14 @@ _CLOCK = re.compile(
     rf"(?P<hour>{_NUMERAL}{{1,2}}|[一二]?十[一二三四五六七八九]?)点(?:钟)?"
     rf"(?:(?P<minute>{_COUNT})分(?!钟)|(?P<half>半))?(?P<edge>之前|以前|前|之后|以后|后)?(?!{_NUMERAL})"
 )
+_COLON_CLOCK = re.compile(
+    r"(?<![A-Za-zＡ-Ｚａ-ｚ0-9０-９:：])(?P<hour>[0-9０-９]{1,2})[:：](?P<minute>[0-9０-９]{2})"
+    r"(?![A-Za-zＡ-Ｚａ-ｚ0-9０-９:：])(?P<edge>之前|以前|前|之后|以后|后)?"
+)
+_CLOCK_ACTION = re.compile(r"\s*(?:开始|签到|开会|发车)")
+_CLOCK_NON_TIME_PREFIX = re.compile(r"(?:配比|比例|版本|编号|按|题目中的)\s*$")
+_CLOCK_WINDOW = re.compile(r"维护窗口\s*(?:从)?\s*$")
+_CLOCK_WINDOW_END = re.compile(r"\s*(?:之间)?\s*(?:[，,。！？!?；;]|$)")
 _AM = {"凌晨", "早上", "上午"}
 _PM = {"下午", "傍晚", "晚上"}
 _LEXICAL_NUMERAL = re.compile(rf"(?P<percent>百分之)?(?P<count>{_COUNT})\s*(?P<suffix>[%％]|成)?")
@@ -917,6 +925,28 @@ def _period_context(clause, offset, digest, *, compose):
     return scopes
 
 
+def _colon_clocks(text, spoken):
+    candidates = []
+    accepted = set()
+    for match in _COLON_CLOCK.finditer(text):
+        hour, minute = int(match["hour"]), int(match["minute"])
+        if hour > 23 or minute > 59:
+            continue
+        candidates.append((match, f"{hour:02d}:{minute:02d}"))
+        if (_CLOCK_ACTION.match(text, match.end())
+                and not _CLOCK_NON_TIME_PREFIX.search(text, 0, match.start())):
+            accepted.add(match.start())
+
+    ordered = sorted((*spoken, *candidates), key=lambda item: item[0].start())
+    for (first, first_time), (last, last_time) in zip(ordered, ordered[1:]):
+        if (not first["edge"] and not last["edge"] and first_time < last_time
+                and text[first.end():last.start()] == "到"
+                and _CLOCK_WINDOW.search(text, 0, first.start())
+                and _CLOCK_WINDOW_END.match(text, last.end())):
+            accepted.update((first.start(), last.start()))
+    return [item for item in candidates if item[0].start() in accepted]
+
+
 def _lexical_candidates(text, raw_sha256, *, compose=False):
     numeral_pattern = _COMPOSED_NUMERAL if compose else _LEXICAL_NUMERAL
     unit_pattern = _COMPOSED_UNIT if compose else _LEXICAL_UNIT
@@ -939,6 +969,8 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
                 elif period == "中午" and 1 <= known_hour <= 2:
                     known_hour += 12
                 clocks.append((match, f"{known_hour:02d}:{int(Decimal(minute)):02d}"))
+        clocks.extend(_colon_clocks(text, clocks))
+        clocks.sort(key=lambda item: item[0].start())
     segments = []
     for sentence, start in _parts(text, _SENTENCE_ENDS):
         for clause, offset in _parts(sentence, ",，"):
@@ -953,7 +985,7 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
     for hit, clock in clocks:
         candidates.append({"kind": "clock", **source_anchor(hit[0], hit.start(), raw_sha256),
                            "reading": "UNANCHORED_CLOCK", "local_time": clock,
-                           "edge": hit["edge"], "meridiem": hit["meridiem"], "authority": "NONE"})
+                           "edge": hit["edge"], "meridiem": hit.groupdict().get("meridiem"), "authority": "NONE"})
     excluded = dates + [match for match, _ in clocks]
     occupied_end = 0
     for match in numeral_pattern.finditer(text):

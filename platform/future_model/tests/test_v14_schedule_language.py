@@ -85,3 +85,31 @@ def test_reported_schedule_clock_respects_clause_scope(tmp_path, text, time, sta
     assert frame["epistemic"] == status
     assert [item["reason"] for item in turn["obligations"] if item["source"] == frame["source"]] == [reason]
     assert view["claims"] == []
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("🗓️ ０９：３０开始检修。", [("０９：３０", "09:30")]),
+    ("配比9:05，9:05开始搅拌。", [("9:05", "09:05")]),
+    ("维护窗口九点到10:30。", [("九点", "09:00"), ("10:30", "10:30")]),
+    ("必须11:45前签到。", [("11:45前", "11:45")]),
+    ("按9:05掺入后开始搅拌。", []),
+    ("版本09:30已归档。", []),
+    ("片段00:09:30开始播放。", []),
+    ("09:60开始检修。", []),
+])
+def test_colon_clock_candidates_preserve_local_evidence(tmp_path, text, expected):
+    hub = create_conversation_root(tmp_path)
+    view = invoke(hub, "start", {"question": text}, release=True)
+    turn = view["semantic"]["turns"][-1]
+    clocks = [item for item in turn["candidates"] if item["kind"] == "clock"]
+    assert [(item["source"], item["local_time"]) for item in clocks] == expected
+    assert turn["span_encoding"] == "unicode_code_points"
+    for item in clocks:
+        span = item["span"]
+        assert text[span["start"]:span["end"]] == item["source"]
+        assert item["authority"] == "NONE"
+    if text.startswith("配比"):
+        assert clocks[0]["span"]["start"] == text.rindex("9:05")
+    if text.startswith("必须"):
+        assert clocks[0]["edge"] == "前"
+    assert view["claims"] == []

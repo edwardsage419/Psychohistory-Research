@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: integrate a bounded colon-clock candidate path",
+    "next_task": "CR02: preserve colon-clock tokens through clause label detection",
     "next_actions": [
-      "Add release-entry regressions for adjacent schedule predicates, mixed units and exact spans.",
-      "Keep ratio and identifier exclusions and require public scorer equivalence before freezing."
+      "Reproduce an attached deadline with the lexical candidate inside an apparent label.",
+      "Verify actual option labels and documented coordinate format while fixing the clause boundary."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "2ff1937bb71f1478c4d97f31738d71fa01084a44",
+    "actual_head": "5fd31d4b8744e7086a04127cc676f5b4cff9cacc",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_LOCAL_CLOCK_ATTACHMENT.md",
-    "result": "Local clock attachment improves exact utterance results from 18/27 to 26/27. One unfamiliar closing predicate is missed."
+    "evidence": "platform/future_model/reports/CR02_COLON_CLOCK_CANDIDATES.md",
+    "result": "Bounded colon clock candidates now enter release output. 108 regressions pass and fixed public statistics match. An apparent subject label still prevents deadline frame attachment."
   }
 }
