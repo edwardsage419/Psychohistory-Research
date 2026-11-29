@@ -329,6 +329,13 @@ class TrackLedgerScheduleRequest(LedgerJointScheduleRequest):
     proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
+class ResumeLedgerScheduleRequest(CloseCurrentInput):
+    task_payments: dict[Key, Key] = Field(default_factory=dict, max_length=MAX_TASKS)
+    task_completed_on: dict[Key, CivilDate] = Field(default_factory=dict, max_length=MAX_TASKS)
+    confirmed: bool = Field(default=False, strict=True)
+    proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
 class LedgerScheduleLanguage(InputModel):
     track: bool = Field(default=False, strict=True)
     text: Original
@@ -489,6 +496,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                        "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest,
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
                       "track_ledger_schedule": TrackLedgerScheduleRequest,
+                      "resume_ledger_schedule": ResumeLedgerScheduleRequest,
                       "stop_schedule_tracking": CloseCurrentInput,
                       "recall_open_quantity": RecallOpenQuantityRequest,
                       "recall_saved_route": SavedRouteRequest,

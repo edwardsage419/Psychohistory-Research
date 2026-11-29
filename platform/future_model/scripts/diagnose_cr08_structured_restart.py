@@ -49,6 +49,10 @@ def run(root):
         direct = update(hub, call(hub, "start", question="直接核对第二日账本"), DAY_ONE.date(), [payment])
         direct = call(hub, "track_ledger_schedule", direct, request=request,
                       confirmed=True, proposal_sha256=draft(direct, request))
+        unpaid_request = {**request, "task_payments": {}}
+        unpaid = update(hub, call(hub, "start", question="翌日补充付款关联"), DAY_ONE.date(), [])
+        unpaid = call(hub, "track_ledger_schedule", unpaid, request=unpaid_request,
+                      confirmed=True, proposal_sha256=draft(unpaid, unpaid_request))
         assert [item["task_id"] for item in first_tracking["analysis"]["witness"]["placements"]] == ["prep", "submit"]
 
     with ExitStack() as clock:
@@ -69,17 +73,49 @@ def run(root):
         assert direct["schedule_resume_draft"] == retained
         stopped = call(hub, "stop_schedule_tracking", direct)
         assert not ({"tracked_schedule", "schedule_resume_draft"} & stopped.keys())
+        try:
+            call(hub, "resume_ledger_schedule", stopped, task_completed_on={"prep": first})
+        except ValueError as exc:
+            assert "没有可恢复" in str(exc)
+        else:
+            raise AssertionError("Stopped plan could be resumed")
+        try:
+            call(hub, "resume_ledger_schedule", refreshed, task_payments={"prep": "other"})
+        except ValueError as exc:
+            assert "已记录依据" in str(exc)
+        else:
+            raise AssertionError("Continuation changed an existing payment identity")
         expect_refused(hub, first_view, request=request, confirmed=True, proposal_sha256=old_digest)
         expect_refused(hub, refreshed, request=request, confirmed=True, proposal_sha256=old_digest)
         no_completion = call(hub, "ledger_joint_schedule", refreshed, request=request)["analysis"]
         assert no_completion["status"] == "INFEASIBLE" and no_completion["witness"] is None
         unproven = {**request, "task_completed_on": {"prep": second}}
         expect_refused(hub, refreshed, request=unproven, confirmed=True, proposal_sha256=draft(refreshed, unproven))
-        confirmed = {**retained["request"], "confirmed": True, "task_completed_on": {"prep": first}}
-        new_digest = draft(refreshed, confirmed)
+        with_wrong_day = call(hub, "resume_ledger_schedule", refreshed,
+                              task_completed_on={"prep": second})["analysis"]
+        assert with_wrong_day["status"] == "UNKNOWN" and "proposal_sha256" not in with_wrong_day
+        delta = {"task_completed_on": {"prep": first}}
+        preview = call(hub, "resume_ledger_schedule", refreshed, **delta)["analysis"]
+        assert preview["status"] == "NEEDS_CONFIRMATION" and "witness" not in preview
+        new_digest = preview["proposal_sha256"]
         assert new_digest != old_digest
-        restarted = call(hub, "track_ledger_schedule", refreshed, request=confirmed,
+        try:
+            call(hub, "resume_ledger_schedule", refreshed, **delta, confirmed=True, proposal_sha256=old_digest)
+        except ValueError as exc:
+            assert "已过期" in str(exc)
+        else:
+            raise AssertionError("Old digest authorized continuation")
+        restarted = call(hub, "resume_ledger_schedule", refreshed, **delta,
                          confirmed=True, proposal_sha256=new_digest)
+        unpaid = update(hub, unpaid, day_two.date(), [payment])
+        missing_link = call(hub, "resume_ledger_schedule", unpaid, **delta)["analysis"]
+        assert missing_link["status"] == "UNKNOWN" and "witness" not in missing_link
+        paid_delta = {**delta, "task_payments": {"prep": payment["id"]}}
+        paid_draft = call(hub, "resume_ledger_schedule", unpaid, **paid_delta)["analysis"]
+        paid = call(hub, "resume_ledger_schedule", unpaid, **paid_delta, confirmed=True,
+                    proposal_sha256=paid_draft["proposal_sha256"])
+        assert paid["tracked_schedule"]["analysis"]["reconciled_task_payments"] == paid_delta["task_payments"]
+        assert paid["tracked_schedule"]["analysis"]["status"] == "FEASIBLE"
         assert "schedule_resume_draft" not in restarted
         tracking = restarted["tracked_schedule"]
         result = tracking["analysis"]
@@ -89,7 +125,8 @@ def run(root):
         assert result["reconciled_task_payments"] == {"prep": payment["id"]}
         assert result["reconciled_task_completion"] == {"prep": first}
         assert [item["task_id"] for item in result["witness"]["placements"]] == ["submit"]
-    return {"witness_free_resume_draft": True, "date_pause": paused["tracked_schedule"]["reason"],
+    return {"incremental_payment_and_completion": "FEASIBLE", "missing_payment_link": "UNKNOWN",
+            "witness_free_resume_draft": True, "date_pause": paused["tracked_schedule"]["reason"],
             "old_date_revision_and_proposal": "REFUSED", "current_day_completion": "REFUSED",
             "without_completion": no_completion["status"],
             "resumed": {"status": result["status"], "budget_minor": result["budget_minor"],

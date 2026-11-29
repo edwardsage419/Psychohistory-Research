@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: verify narrow continuation requests against retained structured plan and current evidence",
+    "next_task": "CR08 / CR10: audit linked payment correction and refund effects after rollover resume",
     "next_actions": [
-      "Accept only explicit completion and payment updates against the witness-free server draft.",
-      "Bind continuation previews to the current local ledger and calendar without accepting old witness material.",
-      "Test clear, stale revision, conflicting payment and same-day continuation controls."
+      "Replay a corrected linked payment, refund and ambiguous payment against a resumed plan.",
+      "Verify stale dependency hashes cannot retain the previous witness and check what remains eligible for recovery.",
+      "Use the validated conditional trajectory to decide which evidence updates still need a separate confirmation."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "ad6122d4d4492359daab9d9fd79fb54d42a975f9",
+    "actual_head": "53926b4ad6558076e504520bb9fd0a89de289b4d",
     "task_id": "CR08",
-    "evidence": "platform/future_model/reports/CR08_ROLLOVER_RESUME_DRAFT.md",
-    "result": "Day rollover preserves a witness-free fixed calendar request, clears confirmation, and reuses only after fresh current-ledger confirmation. Both date-pause and direct resource refresh paths replay."
+    "evidence": "platform/future_model/reports/CR08_INCREMENTAL_RESUME.md",
+    "result": "Incremental completion and payment associations can restart a retained plan after fresh review; conflicts, missing payment, wrong completion date, retired proposal and stopped drafts cannot publish a witness."
   }
 }

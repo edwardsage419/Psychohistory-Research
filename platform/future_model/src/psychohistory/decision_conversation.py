@@ -1343,26 +1343,57 @@ class ConversationHub:
         updated.revision += 1
         return self._update(updated)
 
+    def _structured_tracking(self, row, request, publish, *, confirmed, proposal_sha256, continuation=False):
+        fields = request.model_dump(mode="json")
+        proposal = {"tracking_scope": "SAME_DAY_OUTSIDE_SCHEDULE_CASH",
+                    "schedule_origin": "STRUCTURED", "request": fields}
+        if continuation:
+            proposal["continuation"] = "FIXED_CALENDAR_ROLLOVER"
+        digest = _sha({"proposal": proposal, "session_instance": row.instance, "revision": row.revision,
+                       "authority_generation": row.authority_generation,
+                       "resources": row.resources.model_dump(mode="json")})
+        proposal["proposal_sha256"] = digest
+        if not confirmed:
+            return publish({**proposal, "status": "NEEDS_CONFIRMATION",
+                            "authority": "NONE", "admission": "NOT_ADMITTED"}, evaluated_request=request)
+        if not proposal_sha256 or not compare_digest(proposal_sha256, digest):
+            raise ValueError("排程回读已过期，请重新核对当前请求。")
+        return self._start_schedule_tracking(row, request, proposal)
+
     def track_ledger_schedule(self, session_id, revision, request, *, confirmed, proposal_sha256, session_instance):
         def evaluate(row, publish):
             self._require_tracking_resources(row)
             if not request.confirmed:
                 raise PermissionError("请先核对时间窗口、任务、付款和完成依据。")
-            fields = request.model_dump(mode="json")
-            proposal = {"tracking_scope": "SAME_DAY_OUTSIDE_SCHEDULE_CASH",
-                        "schedule_origin": "STRUCTURED", "request": fields}
-            digest = _sha({"proposal": proposal, "session_instance": row.instance, "revision": row.revision,
-                           "authority_generation": row.authority_generation,
-                           "resources": row.resources.model_dump(mode="json")})
-            proposal["proposal_sha256"] = digest
-            if not confirmed:
-                return publish({**proposal, "status": "NEEDS_CONFIRMATION",
-                                "authority": "NONE", "admission": "NOT_ADMITTED"})
-            if not proposal_sha256 or not compare_digest(proposal_sha256, digest):
-                raise ValueError("排程回读已过期，请重新核对当前请求。")
-            return self._start_schedule_tracking(row, request, proposal)
+            return self._structured_tracking(row, request, publish, confirmed=confirmed, proposal_sha256=proposal_sha256)
 
         return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
+
+    def resume_ledger_schedule(self, session_id, revision, task_payments, task_completed_on, *,
+                               confirmed, proposal_sha256, session_instance):
+        from .decision_conversation_api import StructuredLedgerScheduleInputs
+
+        def evaluate(row, publish):
+            self._require_tracking_resources(row)
+            if row.schedule_resume_draft is None:
+                raise ValueError("当前会话没有可恢复的固定日历计划。")
+            fields = {**row.schedule_resume_draft, "confirmed": True}
+            completion = {task: when.isoformat() for task, when in task_completed_on.items()}
+            for key, additions in (("task_payments", task_payments), ("task_completed_on", completion)):
+                existing = fields[key]
+                if any(task_id in existing and existing[task_id] != value for task_id, value in additions.items()):
+                    raise ValueError("续算只能补充付款和完成依据，已记录依据的更正须重新核对完整计划。")
+                fields[key] = {**existing, **additions}
+            request = StructuredLedgerScheduleInputs.model_validate(fields)
+            if not confirmed:
+                result = request.evaluate(row.resources)
+                if result["status"] == "UNKNOWN":
+                    return publish({"status": "UNKNOWN", "reason": result["reason"], "authority": "NONE",
+                                    "admission": "NOT_ADMITTED"}, evaluated_request=request)
+            return self._structured_tracking(row, request, publish, confirmed=confirmed, proposal_sha256=proposal_sha256,
+                                             continuation=True)
+
+        return self._resource_query(session_id, revision, None, session_instance, None, scoped=evaluate)
 
     def ledger_schedule_language(self, session_id, revision, request, *, session_instance):
         def evaluate(row, publish):
@@ -1408,14 +1439,14 @@ class ConversationHub:
             self._check_resource_date(row)
             if row.resources is None:
                 raise ValueError("请先核对本次共同资源。")
-            def publish(result):
+            def publish(result, *, evaluated_request=request):
                 self._read(session_id, revision, session_instance)
                 self._check_resource_date(row)
                 return {"analysis": result, "authority": "NONE", "session_id": session_id,
                         "session_instance": session_instance, "revision": revision,
                         "authority_generation": row.authority_generation,
                         "dependency_sha256": _sha({"resources": row.resources.model_dump(mode="json"),
-                                                   "request": request.model_dump(mode="json"),
+                                                   "request": evaluated_request.model_dump(mode="json"),
                                                    "result": result})}
 
             if scoped is not None:
