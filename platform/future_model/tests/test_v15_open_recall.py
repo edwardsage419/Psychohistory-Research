@@ -30,3 +30,26 @@ def test_open_subject_is_recalled_from_latest_authorized_local_snapshot(tmp_path
     hub.records.revoke(epoch)
     with pytest.raises(PermissionError):
         call("recall_open_quantity", updated, confirmed=True, **fields)
+
+
+def test_unmodeled_route_obligation_does_not_pass_save_gate(tmp_path):
+    hub = create_conversation_root(tmp_path)
+
+    def call(operation, view=None, **data):
+        if view:
+            data.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, data, release=True)
+
+    view = call("start", question="我该选「方案甲」，还是「方案乙」？方案甲每周到岗1天，方案乙每周到岗4天。我每周最多到岗2天。")
+    view = call("confirm", view, claim_ids=[item["id"] for item in view["claims"] if item["status"] == "PROVISIONAL"],
+                option_ids=[item["id"] for item in view["options"]], accept_context=True)
+    view = call("turn", view, text="工作日必须离车站步行十五分钟以内。周末必须离车站步行十分钟以内。")
+    weekday, weekend = view["semantic"]["turns"][-1]["frames"]
+    for frame in (weekday, weekend):
+        view = call("confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+
+    epoch = hub.records.grant()["epoch"]
+    assert view["analysis"] is None
+    with pytest.raises(ValueError, match="完成当前分析"):
+        call("save", view, epoch=epoch, save_confirmed=True)
+    assert hub.records.list(epoch) == []

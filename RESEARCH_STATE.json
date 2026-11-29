@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07 / CR04: verify persisted route evidence and destination-specific readback",
+    "next_task": "CR07 / CR04: assess scoped route evaluation against verified observations",
     "next_actions": [
-      "Exercise saved history and restore with the new native route evidence entries.",
-      "Audit how a later session may inspect explicit route identity with local permission and current revision.",
-      "Keep generic route calculations off until separate measurement and source qualification are verified."
+      "Keep full-decision save gating for unresolved route obligations.",
+      "Compare scoped observed route measurements and upper bounds independently of generic duration.",
+      "Determine whether descriptive evidence should have a separately governed persistence path."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "821881d58f0667e53e13d3073cc542eb3d981fdb",
-    "task_id": "CR07/CR04",
-    "evidence": "platform/future_model/reports/CR07_NATIVE_ROUTE_CONFIRMATION.md",
-    "result": "Native current-turn route confirmation, exact prior identity on correction and withdrawal verified; 70 targeted tests and unchanged public score."
+    "actual_head": "f9bdedf291e153ff5eb9f22e71667f34ed1cf48d",
+    "task_id": "CR07",
+    "evidence": "platform/future_model/reports/CR07_ROUTE_SNAPSHOT.md",
+    "result": "Native save refused unresolved route obligation; standalone snapshot codec preserved route identity and superseded/withdrawn history. 21 tests passed."
   }
 }
