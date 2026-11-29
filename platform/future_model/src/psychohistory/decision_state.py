@@ -84,10 +84,13 @@ class Constraint(InputModel):
     horizon: Text | None = None
 
 
+MAX_CONSTRAINTS = 24
+
+
 class Option(InputModel):
     id: Key
     label: Text
-    measurements: Annotated[dict[Key, Quantity], Field(max_length=24)] = Field(default_factory=dict)
+    measurements: Annotated[dict[Key, Quantity], Field(max_length=MAX_CONSTRAINTS)] = Field(default_factory=dict)
     scores: Annotated[dict[Key, Quantity], Field(max_length=16)] = Field(default_factory=dict)
 
 
@@ -123,7 +126,7 @@ class DecisionState(InputModel):
     deadline: Text | None = None
     constraints_confirmed: bool = Field(default=False, strict=True)
     objectives: list[Objective] = Field(default_factory=list, max_length=16)
-    constraints: list[Constraint] = Field(default_factory=list, max_length=24)
+    constraints: list[Constraint] = Field(default_factory=list, max_length=MAX_CONSTRAINTS)
     options: list[Option] = Field(default_factory=list, max_length=24)
     weights_confirmed: bool = Field(default=False, strict=True)
     weights: Annotated[dict[Key, Weight], Field(max_length=16)] = Field(default_factory=dict)

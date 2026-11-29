@@ -24,7 +24,7 @@ from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import interpret
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
-from .decision_state import Constraint
+from .decision_state import MAX_CONSTRAINTS, Constraint, Quantity
 from .decision_open_quantity import open_quantity_command, recall_target
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
@@ -803,6 +803,52 @@ class ConversationHub:
             row.historical_results = historical_rules(claims, row.options, self._clock().astimezone(UTC).date(),
                                                       row.revision, **historical_scope(row))
 
+    @staticmethod
+    def _confirmed_route_constraints(row, active):
+        """Discharge an original route span only when every option has decisive evidence."""
+        confirmed = [item["id"] for item in row.options.values() if item["status"] == "CONFIRMED"]
+        if not row.release or len(confirmed) < 2 or len(confirmed) != len(row.options):
+            return []
+        observations = {(item["field"], item["subject"]): item for item in active
+                        if item["kind"] in {"route_observation", "revision"}
+                        and item["evidence_kind"] == "fact" and item["unit"] == "minute"}
+        turns = {turn["raw_turn"]["revision"]: turn for turn in row.semantic_turns}
+        results = []
+        for bound in active:
+            if bound["kind"] != "route_bound" or not bound["field"].endswith(":任何一套都"):
+                continue
+            revision = bound["source_revision"]
+            turn = turns.get(revision)
+            if turn is None:
+                continue
+            _, timing, scope = bound["field"].split(":")
+            destination = bound["subject"]
+            frames = [frame for frame in turn["frames"]
+                      if frame.get("destination_bound") and frame["source"] == bound["source"]]
+            if len(frames) != 1:
+                continue
+            [frame] = frames
+            span = frame["span"]
+            obligations = [item for item in turn["obligations"] if item["hard"]
+                           and span["start"] <= item["span"]["start"] <= item["span"]["end"] <= span["end"]]
+            if len(obligations) != 1 or obligations[0]["span"] != span or obligations[0]["source"] != frame["source"]:
+                continue
+            constraint = Constraint(id="talk-route-" + bound["id"], label=f"{timing}{destination}步行上限",
+                                    unit="minute", threshold=bound["value"], operator="<=", source=bound["source"])
+            readings = {}
+            for option_id in confirmed:
+                observed = observations.get((f"route_walk_observed:{option_id}:{timing}:{scope}", destination))
+                if observed is None:
+                    break
+                lower, upper = observed["value"].split("..")
+                reading = Quantity(lower=lower, upper=upper, unit="minute", kind="fact", source=observed["source"])
+                if check_constraint(constraint, reading, None)[0] not in {"CERTAIN_PASS", "CERTAIN_FAIL"}:
+                    break
+                readings[option_id] = reading
+            if len(readings) == len(confirmed):
+                results.append((revision, span, constraint, readings))
+        return results
+
     def _project(self, row):
         claims = public_claims(row)
         self._refresh_historical_results(row, claims)
@@ -827,14 +873,29 @@ class ConversationHub:
             scoped_blockers.append({"id": claim["id"], "source": claim["source"], "span": span,
                                     "status": "UNKNOWN", "hard": True, "field": "historical_condition",
                                     "reason": "VERIFY_CONDITION", "matches": []})
+        chosen = row.base.model_copy(update={"revision": row.saved_revision + 1})
+        active = active_claims(claims)
+        routes = self._confirmed_route_constraints(row, active)
+        if routes:
+            preliminary = build_state(chosen, row.options.values(), active, ready=False, overrides=row.overrides)
+            resource_slots = int(row.resources is not None or row.retained_cash is not None)
+            if len(preliminary.constraints) + len(routes) + resource_slots > MAX_CONSTRAINTS:
+                routes = []
+        for revision, span, _, _ in routes:
+            spans.setdefault(revision, []).append(span)
         row.blockers = blocking_obligations(row.semantic_turns, claims, row.options.values(), scoped_spans=spans)
         row.blockers.extend(scoped_blockers)
         blocking = blocking_constraints(claims)
         ready = row.context_confirmed and not blocking and not row.blockers and sum(
             opt["status"] == "CONFIRMED" for opt in row.options.values()) >= 2
-        chosen = row.base.model_copy(update={"revision": row.saved_revision + 1})
-        projected = build_state(chosen, row.options.values(), active_claims(claims), ready=ready,
-                                overrides=row.overrides)
+        projected = build_state(chosen, row.options.values(), active, ready=ready, overrides=row.overrides)
+        if routes:
+            data = projected.model_dump(mode="python")
+            for _, _, constraint, readings in routes:
+                data["constraints"].append(constraint)
+                for option in data["options"]:
+                    option["measurements"][constraint.id] = readings[option["id"]]
+            projected = DecisionStateV05.model_validate(data)
         scenarios = confirmed_scenarios(claims, row.options.values())
         if scenarios is not None or any(item.id.startswith("talk-") for item in projected.scenarios):
             data = projected.model_dump(mode="python")
