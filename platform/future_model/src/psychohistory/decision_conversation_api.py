@@ -173,7 +173,7 @@ class JointScheduleInputs(InputModel):
     fixed_slots: list[Annotated[int, Field(strict=True, ge=0, le=MAX_HORIZON - 1)]] = Field(default_factory=list, max_length=MAX_HORIZON)
     tasks: list[JointScheduleTask] = Field(max_length=MAX_TASKS)
 
-    def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=(), completed_tasks=()):
+    def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=(), completed_tasks=(), elapsed_days=0):
         problem = ScheduleProblem(
             horizon=self.horizon, budget=budget, required_goals=self.required_goals,
             fixed_slots=tuple(self.fixed_slots),
@@ -187,9 +187,10 @@ class JointScheduleInputs(InputModel):
             ),
         )
         completed_goals = 0
-        if completed_tasks:
+        if completed_tasks or elapsed_days:
             _validate(problem)
             _ordered_tasks(problem.tasks)
+        if completed_tasks:
             remaining = []
             for task in problem.tasks:
                 if task.task_id in completed_tasks:
@@ -199,6 +200,17 @@ class JointScheduleInputs(InputModel):
                         predecessor for predecessor in task.predecessors if predecessor not in completed_tasks
                     )))
             problem = replace(problem, tasks=tuple(remaining), required_goals=problem.required_goals & ~completed_goals)
+        if elapsed_days:
+            # Keep original absolute deadlines and occupancy. Expired modes
+            # have an empty window, so they are still visible as dependencies.
+            tasks = tuple(replace(task, modes=tuple(
+                replace(mode, release=max(0, mode.release - elapsed_days),
+                        deadline=max(0, mode.deadline - elapsed_days))
+                for mode in task.modes
+            )) for task in problem.tasks)
+            problem = replace(problem, tasks=tasks, horizon=max(0, problem.horizon - elapsed_days),
+                              fixed_slots=tuple(slot - elapsed_days for slot in problem.fixed_slots
+                                                if slot >= elapsed_days))
         try:
             witness = solve_joint_schedule(problem)
         except ScheduleSearchLimit:
@@ -240,6 +252,7 @@ class LedgerScheduleInputs(JointScheduleInputs):
 
     task_payments: dict[Key, Key] = Field(default_factory=dict, max_length=MAX_TASKS)
     task_completed_on: dict[Key, CivilDate] = Field(default_factory=dict, max_length=MAX_TASKS)
+    calendar_start: CivilDate | None = None
 
     def evaluate(self, resources, *, diagnose_budget=False):
         result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
@@ -291,8 +304,14 @@ class LedgerScheduleInputs(JointScheduleInputs):
                 return {**result, "status": "UNKNOWN", "reason": "TASK_COMPLETION_RECONCILIATION_REQUIRED",
                         "witness": None}
             result["reconciled_task_completion"] = {task_id: when.isoformat() for task_id, when in completed.items()}
-        return self._solve(budget, result, diagnose_budget=diagnose_budget,
-                           paid_tasks=self.task_payments, completed_tasks=self.task_completed_on)
+        elapsed_days = 0
+        if self.calendar_start is not None:
+            elapsed_days = (today - self.calendar_start).days
+            if elapsed_days < 0:
+                return {**result, "status": "UNKNOWN", "reason": "SCHEDULE_CALENDAR_NOT_STARTED", "witness": None}
+            result.update(calendar_start=self.calendar_start.isoformat(), remaining_calendar_start=today.isoformat())
+        return self._solve(budget, result, diagnose_budget=diagnose_budget, paid_tasks=self.task_payments,
+                           completed_tasks=self.task_completed_on, elapsed_days=elapsed_days)
 
 
 class LedgerJointScheduleRequest(CloseCurrentInput):

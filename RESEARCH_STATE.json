@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: evaluate explicit calendar anchoring for rolling schedule requests",
+    "next_task": "CR08 / CR09: validate combined replay and keep method scope grounded",
     "next_actions": [
-      "Determine how the structured request can distinguish the current calendar from a prior relative window.",
-      "Preserve the native old-date and stale-revision checks when carrying confirmed progress.",
-      "Leave rolled-up payments unresolved until an explicit verification path is available."
+      "Replay dated windows with recorded payments and explicit completion across more than one simulated day.",
+      "Check absolute date interpretation, occupancy, expiry, and residual goals against an independent reference.",
+      "Keep date-anchored receipt eligibility separate from background tracking."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "836c86e79cb36f26cf635580395b0172bac9d2bd",
+    "actual_head": "22707c67a4a97b49418a1942087b309a6ec9f03b",
     "task_id": "CR08",
-    "evidence": "platform/future_model/reports/CR08_NATIVE_DAY_TWO.md",
-    "result": "Confirmed day-two replay produced residual witness; stale date and revision refused, rolled-up balance produced no witness."
+    "evidence": "platform/future_model/reports/CR08_CALENDAR_ANCHOR.md",
+    "result": "Structured schedules can anchor windows to dates and project remaining occupied slots and deadlines without postponing them. 14 regressions passed."
   }
 }

@@ -110,6 +110,18 @@ def test_ledger_schedule_reconciles_exact_payment_without_removing_predecessor(t
     assert result["status"] == "FEASIBLE"
     assert result["witness"] == {"cost": 0, "covered_goals": 1, "placements": ()}
 
+    anchored = {**completed, "calendar_start": yesterday}
+    rolled = call("ledger_joint_schedule", view, request=anchored)["analysis"]
+    assert (rolled["calendar_start"], rolled["remaining_calendar_start"]) == (yesterday, day)
+    assert rolled["witness"]["placements"][0]["start"] == 0
+    expired = call("ledger_joint_schedule", view, request={**anchored, "calendar_start": earlier})["analysis"]
+    assert expired["status"] == "INFEASIBLE" and expired["witness"] is None
+    blocked_today = call("ledger_joint_schedule", view, request={**anchored, "fixed_slots": [1]})["analysis"]
+    assert blocked_today["status"] == "INFEASIBLE"
+    future = (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat()
+    assert call("ledger_joint_schedule", view, request={**anchored, "calendar_start": future})["analysis"][
+        "reason"] == "SCHEDULE_CALENDAR_NOT_STARTED"
+
     for links, reason in [
         ({"unknown": "receipt"}, "TASK_PAYMENT_SCOPE_REQUIRED"),
         ({"prep": "missing"}, "PAYMENT_RECONCILIATION_REQUIRED"),
