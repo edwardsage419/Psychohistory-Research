@@ -89,11 +89,13 @@ def test_candidate_respects_utf8_input_limit():
     assert result["status"] == "INPUT_LIMIT"
 
 
-@pytest.mark.parametrize(("text", "marker", "operator"), [
-    ("门票120元以内才考虑。", "以内", "<="),
-    ("补贴120元以上才考虑。", "以上", ">="),
+@pytest.mark.parametrize(("text", "marker", "operator", "legacy_operator"), [
+    ("门票120元以内才考虑。", "以内", "<=", None),
+    ("补贴120元以上才考虑。", "以上", ">=", None),
+    ("票价：八十元以下才考虑。", "以下", "<=", None),
+    ("费用 六百元 以内 才考虑。", "以内", "<=", "<="),
 ])
-def test_postfix_decision_bound_is_grounded_and_descriptive(text, marker, operator):
+def test_postfix_decision_bound_is_grounded_and_descriptive(text, marker, operator, legacy_operator):
     state = ConversationHub().start(text, release=True)
     [frame] = state["semantic"]["turns"][-1]["frames"]
     bound = frame["qualified_bound"]
@@ -102,7 +104,7 @@ def test_postfix_decision_bound_is_grounded_and_descriptive(text, marker, operat
     for key, expected in (("comparison", marker), ("qualification", "才考虑")):
         anchor = bound[key]
         assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"] == expected
-    assert frame["operator"] is None
+    assert frame["operator"] == legacy_operator
     assert not state["claims"]
     assert state["analysis"] is None
 

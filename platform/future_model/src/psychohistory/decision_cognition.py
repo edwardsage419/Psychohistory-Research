@@ -238,10 +238,11 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
              "action": action[0] if action else None, "authority": "NONE"}
     if quantity:
         frame["quantity_expression"] = quantity
-        if (epistemic == "ASSERTED" and not operator and not (scope or branch or edit or qualifier or ambiguous_subject)
+        if (epistemic == "ASSERTED" and not (scope or branch or edit or qualifier or ambiguous_subject)
                 and quantity["kind"] == "scalar" and quantity["unit"] == "CNY" and not quantity["period"]
-                and _DECISION_BOUND_HEAD.fullmatch(prefix)
-                and (bound := _DECISION_BOUND_TAIL.fullmatch(content[edge:]))):
+                and _DECISION_BOUND_HEAD.fullmatch(clause[:quantity["anchor"]["span"]["start"] - start])
+                and (bound := _DECISION_BOUND_TAIL.fullmatch(content[edge:]))
+                and (operator is None or operator == (">=" if bound[1] == "以上" else "<="))):
             frame["qualified_bound"] = {
                 "operator": ">=" if bound[1] == "以上" else "<=",
                 "comparison": source_anchor(bound[1], offset + edge + bound.start(1), digest),
