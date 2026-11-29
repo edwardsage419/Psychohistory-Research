@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07 / CR10: qualify persistent option-route observations and receipt invalidation",
+    "next_task": "CR07 / CR10: compare full-route gating against observation lifecycle and save semantics",
     "next_actions": [
-      "Use native route scope screening as a descriptive verification control.",
-      "Examine how an observation may be corrected or withdrawn without reviving a stale result.",
-      "Preserve full-decision gate and local authorization boundaries."
+      "Review admission conditions for a current option when all required scoped route observations have been confirmed.",
+      "Test change propagation across corrections and withdrawal before any full-screen connection.",
+      "Keep the session-only observation path explicit and preserve historical data permissions."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "c60db4db9b2ab13c1485a07b9c6820db06aa37b9",
-    "task_id": "CR07/CR04",
-    "evidence": "platform/future_model/reports/CR07_NATIVE_ROUTE_SCREEN.md",
-    "result": "Native read-only route evaluation compares confirmed exact scoped bounds to supplied observations. 67 tests passed, including interval outcomes and withdrawal."
+    "actual_head": "008b2c6274d1c369b51c45b525c32f6748f9de13",
+    "task_id": "CR07/CR10",
+    "evidence": "platform/future_model/reports/CR07_ROUTE_OBSERVATIONS.md",
+    "result": "Native session observations support exact option-route correction and withdrawal, and bound queries reject changed or retired evidence. 67 tests passed."
   }
 }

@@ -428,12 +428,21 @@ class DestinationBoundEvaluation(CloseCurrentInput):
     bound_claim_id: Identity
     option_id: Key
     observation: DestinationObservation
+    observation_claim_id: Identity | None = None
+    confirmed: bool = Field(default=False, strict=True)
+
+
+class DestinationObservationRecord(CloseCurrentInput):
+    option_id: Key
+    observation: DestinationObservation
+    prior_claim_id: Identity | None = None
     confirmed: bool = Field(default=False, strict=True)
 
 
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
                       "confirm_destination_bound": DestinationBoundConfirmation,
                       "evaluate_destination_bound": DestinationBoundEvaluation,
+                      "record_destination_observation": DestinationObservationRecord,
                       "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
                       "record_cash_event": CashEventChangeInput,
                       "conditional_policy": ConditionalPolicyRequest,

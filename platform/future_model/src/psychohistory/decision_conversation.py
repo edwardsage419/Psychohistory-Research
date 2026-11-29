@@ -657,8 +657,53 @@ class ConversationHub:
                           if edits else confirm_claim(row.ledger, claim_id))
             return self._revise_and_compute(row)
 
+    @staticmethod
+    def _destination_observation_key(option_id, observation):
+        scope = "任何一套都" if observation.all_options else ""
+        return f"route_walk_observed:{option_id}:{observation.time_scope}:{scope}", observation.destination
+
+    @staticmethod
+    def _destination_observation_value(interval):
+        if (interval.kind != "fact" or interval.horizon is not None or interval.unit.strip() != "minute"
+                or interval.lower is None or interval.upper is None or interval.lower < 0
+                or not interval.source.strip()):
+            return None
+        return "..".join(format(number.normalize(), "f") for number in (interval.lower, interval.upper))
+
+    def record_destination_observation(self, session_id, revision, option_id, observation, *,
+                                       confirmed, session_instance, prior_claim_id=None):
+        if confirmed is not True:
+            raise PermissionError("请明确确认路线实测区间及来源。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release or row.options.get(option_id, {}).get("status") != "CONFIRMED":
+                raise ValueError("请选择当前已核对的方案。")
+            field, destination = self._destination_observation_key(option_id, observation)
+            value = self._destination_observation_value(observation.interval)
+            if value is None:
+                raise ValueError("请提供有来源的分钟区间。")
+            active = [item for item in active_claims(public_claims(row))
+                      if (item["field"], item["subject"]) == (field, destination)]
+            if [item["id"] for item in active] != ([prior_claim_id] if prior_claim_id else []):
+                raise ValueError("请明确选择同方案和路线的有效原观测。")
+            metadata = {"channel": "user_self_report", "source_identity": "current_user"}
+            if prior_claim_id:
+                metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
+            old_count = len(row.ledger.entries)
+            row.ledger = draft_claims(row.ledger, [{
+                "kind": "fact", "role": "revision" if prior_claim_id else "route_observation",
+                "field": field, "subject": destination, "value": value, "unit": "minute",
+                "source": observation.interval.source, "metadata": metadata,
+            }], source_revision=row.revision + 1)
+            if len(row.ledger.entries) != old_count + 1:
+                raise ValueError("路线观测已经提交。")
+            claim_id = row.ledger.entries[-1].claim_id
+            row.ledger = (confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
+                          if prior_claim_id else confirm_claim(row.ledger, claim_id))
+            return self._revise_and_compute(row)
+
     def evaluate_destination_bound(self, session_id, revision, bound_claim_id, option_id, observation, *,
-                                   confirmed, session_instance):
+                                   confirmed, session_instance, observation_claim_id=None):
         if confirmed is not True:
             raise PermissionError("请明确核对方案及路线观测的原始依据。")
         with self._lock:
@@ -667,15 +712,24 @@ class ConversationHub:
                 raise ValueError("请在当前版本会话中核对路线。")
             scope = "任何一套都" if observation.all_options else ""
             field = f"route_walk_max:{observation.time_scope}:{scope}"
-            bound = next((claim for claim in active_claims(public_claims(row))
+            claims = active_claims(public_claims(row))
+            bound = next((claim for claim in claims
                           if claim["id"] == bound_claim_id and claim["field"] == field
                           and claim["subject"] == observation.destination and claim["unit"] == "minute"), None)
             option = row.options.get(option_id)
             interval = observation.interval
+            observation_key = self._destination_observation_key(option_id, observation)
+            linked = observation_claim_id is None or any(
+                claim["id"] == observation_claim_id and (claim["field"], claim["subject"]) == observation_key
+                and claim["value"] == self._destination_observation_value(interval)
+                and claim["source"] == interval.source for claim in claims
+            )
             if option is None or option["status"] != "CONFIRMED":
                 status, reason = "UNKNOWN", "OPTION_CONFIRMATION_REQUIRED"
             elif bound is None:
                 status, reason = "UNKNOWN", "ROUTE_SCOPE_REQUIRED"
+            elif not linked:
+                status, reason = "UNKNOWN", "CURRENT_ROUTE_OBSERVATION_REQUIRED"
             elif interval.kind != "fact" or interval.horizon is not None or (
                     interval.lower is not None and interval.lower < 0):
                 status, reason = "UNKNOWN", "ROUTE_OBSERVATION_REQUIRED"
@@ -687,6 +741,8 @@ class ConversationHub:
                       "session_instance": row.instance, "revision": row.revision,
                       "bound_claim_id": bound_claim_id, "option_id": option_id,
                       "observation": observation.model_dump(mode="json")}
+            if observation_claim_id is not None:
+                result["observation_claim_id"] = observation_claim_id
             if bound:
                 result["bound"] = {"operator": "<=", "value": bound["value"], "unit": bound["unit"], "source": bound["source"]}
             return {**result, "dependency_sha256": _sha({

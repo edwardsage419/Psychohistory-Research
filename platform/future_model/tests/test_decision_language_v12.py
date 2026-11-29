@@ -323,6 +323,25 @@ def test_scoped_route_screen_uses_confirmed_bound_and_current_option(tmp_path):
         changed = {**observation, "interval": {**observation["interval"], "lower": lower, "upper": upper}}
         replay = call("evaluate_destination_bound", view, confirmed=True, **{**fields, "observation": changed})
         assert replay["status"] == status and replay["dependency_sha256"] != result["dependency_sha256"]
+    view = call("record_destination_observation", view, confirmed=True, option_id=option_id, observation=observation)
+    observed = view["claims"][-1]
+    linked = {**fields, "observation_claim_id": observed["id"]}
+    assert call("evaluate_destination_bound", view, confirmed=True, **linked)["status"] == "CERTAIN_PASS"
+    with pytest.raises(ValueError):
+        call("record_destination_observation", view, confirmed=True, option_id=option_id, observation=observation)
+    mismatched_source = {**observation, "interval": {**observation["interval"], "source": "另一条来源"}}
+    assert call("evaluate_destination_bound", view, confirmed=True,
+                **{**linked, "observation": mismatched_source})["status"] == "UNKNOWN"
+    updated_observation = {**observation, "interval": {**observation["interval"], "lower": "11", "upper": "12"}}
+    view = call("record_destination_observation", view, confirmed=True, option_id=option_id,
+                observation=updated_observation, prior_claim_id=observed["id"])
+    corrected = view["claims"][-1]
+    assert corrected["supersedes"] == observed["id"]
+    assert call("evaluate_destination_bound", view, confirmed=True, **linked)["status"] == "UNKNOWN"
+    latest = {**linked, "observation": updated_observation, "observation_claim_id": corrected["id"]}
+    assert call("evaluate_destination_bound", view, confirmed=True, **latest)["status"] == "CERTAIN_FAIL"
+    view = call("withdraw_evidence", view, claim_ids=[corrected["id"]], confirmed=True)
+    assert call("evaluate_destination_bound", view, confirmed=True, **latest)["status"] == "UNKNOWN"
     old = view
     view = call("withdraw_evidence", view, claim_ids=[claim["id"]], confirmed=True)
     assert call("evaluate_destination_bound", view, confirmed=True, **fields)["status"] == "UNKNOWN"
