@@ -58,10 +58,10 @@ _COMPARISON_SYMBOL = re.compile(r"[<>＜＞≤≥=＝]+")
 _SYMBOLS = re.compile(r"[<>＜＞](?:[=＝])?|[≤≥]")
 _POST_BOUND = re.compile(r"^\s*(以内|以下|以上|内)(?:\s|$)")
 _DESTINATION_BOUND = re.compile(
-    r"(?P<scope>任何一套都)?必须离(?P<destination>(?![^步]*?(?:或|与|和|到))[\u4e00-\u9fff]{1,12}?)"
+    r"(?P<time_scope>工作日|周末)?(?P<scope>任何一套都)?必须离(?P<destination>(?![^步]*?(?:或|与|和|到))[\u4e00-\u9fff]{1,12}?)"
     r"(?P<mode>步行)(?P<amount>[^，,。！？!?]+?)(?P<comparison>以内|以下)"
 )
-_DESTINATION_EDIT_HEAD = re.compile(r"(?P<destination>[\u4e00-\u9fff]{1,12}?)的步行上限")
+_DESTINATION_EDIT_HEAD = re.compile(r"(?P<time_scope>工作日|周末)?(?P<destination>[\u4e00-\u9fff]{1,12}?)的步行上限")
 _DECISION_BOUND_HEAD = re.compile(r"(?:门票|票价|费用|价格|补贴|预算)\s*[：:]?\s*")
 _DECISION_BOUND_TAIL = re.compile(r"\s*(以内|以下|以上)\s*(才考虑)")
 _DIRECTION = {"<": "_max", "<=": "_max", ">": "_min", ">=": "_min"}
@@ -198,7 +198,7 @@ def _destination_bound(content, offset, numbers, digest):
         return None
     return {"operator": "<=", "duration": duration, "authority": "NONE",
             **{key: source_anchor(match[key], offset + match.start(key), digest)
-               for key in ("destination", "mode", "comparison", "scope") if match[key]}}
+               for key in ("destination", "mode", "comparison", "scope", "time_scope") if match[key]}}
 
 
 def compose_clause(clause, content, start, offset, subject, scope, reference, actor, branch, edit,
@@ -333,11 +333,16 @@ def link_edits(turn, prior_turns, inactive):
             destination = route["destination"]
             matches = [old for old in prior if old.get("destination_bound", {}).get("destination", {}).get("source")
                        == destination]
-            if len(matches) == 1:
+            time_scope = route["time_scope"]
+            if time_scope:
+                matches = [old for old in matches if
+                           old["destination_bound"].get("time_scope", {}).get("source") == time_scope]
+            if len(matches) == 1 and bool(matches[0]["destination_bound"].get("time_scope")) == bool(time_scope):
                 [previous] = matches
                 digest = turn["raw_sha256"]
                 turn.setdefault("destination_edit_candidates", []).append({
-                    "destination": source_anchor(destination, target["span"]["start"] + route.start("destination"), digest),
+                    **{key: source_anchor(route[key], target["span"]["start"] + route.start(key), digest)
+                       for key in ("destination", "time_scope") if route[key]},
                     "duration": duration,
                     "prior_frame_id": previous["id"],
                     "prior_source_revision": previous["source_revision"],

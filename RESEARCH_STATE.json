@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04 / CR07: qualify confirmed route constraints and clarify shorthand corrections",
+    "next_task": "CR04 / CR07: design verified route-bound ledger identity and lifecycle",
     "next_actions": [
-      "Test multiple same-destination temporal scopes and explicit selection without silent merging.",
-      "Keep generic walk measurements and route-bound obligations distinct in the ledger design.",
-      "Compare fixed public evidence without granting descriptive candidates authority."
+      "Use the separate destination and time spans to specify a confirmation payload.",
+      "Test authorization, repeated records, supersession, and withdrawal before any computation.",
+      "Preserve native generic walk fields and independent holdout isolation."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "984292df8673859145e101094d37dbbc394ccd39",
+    "actual_head": "3a89a0fe50672939bdea78ba7d6450a1b1914dbf",
     "task_id": "CR04/CR07",
-    "evidence": "platform/future_model/reports/CR04_DESTINATION_EDIT.md",
-    "result": "Explicit named route correction now links one descriptive prior frame without authorizing a ledger revision. 64 tests and fixed scorer verified."
+    "evidence": "platform/future_model/reports/CR04_DESTINATION_TIME_SCOPE.md",
+    "result": "Weekday/weekend destination corrections match only exact explicit scope and do not merge; 65 targeted tests passed."
   }
 }

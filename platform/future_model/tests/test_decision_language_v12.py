@@ -231,3 +231,22 @@ def test_destination_correction_matches_one_explicit_destination_descriptively()
     assert edit["destination"]["source"] == "车站"
     assert edit["duration"]["lower"] == "12" and edit["authority"] == "NONE"
     assert not matched["claims"] and matched["analysis"] is None
+
+
+def test_destination_correction_requires_matching_explicit_time_scope():
+    hub = ConversationHub()
+    view = hub.start("工作日必须离车站步行十五分钟以内。周末必须离车站步行十分钟以内。", release=True)
+    frames = view["semantic"]["turns"][-1]["frames"]
+    assert [frame["destination_bound"]["time_scope"]["source"] for frame in frames] == ["工作日", "周末"]
+
+    def turn(state, text):
+        return hub.turn(state["session_id"], state["revision"], text, session_instance=state["session_instance"])
+
+    vague = turn(view, "车站的步行上限改为十二分钟。")
+    assert not vague["semantic"]["turns"][-1].get("destination_edit_candidates")
+    qualified = turn(vague, "周末车站的步行上限改为十二分钟。")
+    [edit] = qualified["semantic"]["turns"][-1]["destination_edit_candidates"]
+    assert edit["prior_frame_id"] == frames[1]["id"]
+    assert edit["time_scope"]["source"] == "周末"
+    assert edit["authority"] == "NONE"
+    assert not qualified["claims"] and qualified["analysis"] is None
