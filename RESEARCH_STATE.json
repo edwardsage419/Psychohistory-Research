@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: test revision abstention against confirmed antecedents",
+    "next_task": "CR04: evaluate descriptive antecedent ranking using existing frame evidence",
     "next_actions": [
-      "Use confirmed supported claims to test reported, conditional and ambiguous revision controls.",
-      "Record ledger preservation separately from descriptive frame binding and choose the smallest evidenced repair."
+      "Inspect frozen semantic frames for subject and old-value evidence on author controls.",
+      "Compare exact subject or old-value ranking with abstention and retain the confirmed-ledger controls."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "62532ff76db7fd23b8b5a0a44bdaa4b740bd3ff0",
+    "actual_head": "61d2a32be17610e71af93703a0e70297e0cfcdb4",
     "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_REFERENCE_REPLAY.md",
-    "result": "Frozen candidate detects 8/8 edits and retains 16/16 antecedent frames, with 0/6 exact bindings and 0/4 ledger proposals. No antecedent entered the ledger; the confirmed walking-limit positive control still succeeds."
+    "evidence": "platform/future_model/reports/CR04_CONFIRMED_REVISIONS.md",
+    "result": "Reported, conditional and ambiguous edits preserve confirmed records after acknowledgment. Direct replacement and withdrawal challenge the old record before acknowledgment and take effect afterward."
   }
 }
