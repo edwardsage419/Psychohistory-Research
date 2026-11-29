@@ -225,6 +225,59 @@ def test_old_value_budget_edit_keeps_condition_without_binding_the_current_limit
 
 
 @pytest.mark.parametrize("text", [
+    "之前预算是500元，这次预算上限改为450元。",
+    "预算上限原来是500元，改为450元。",
+    "之前预算是500元，之前预算是600元，这次预算上限改为450元。",
+    "之前预算是美元600，这次预算上限改为450元。",
+    "试验阶段预算原来是600元，预算上限改为450元。",
+])
+def test_adjacent_old_budget_edit_needs_matching_unambiguous_scope(text):
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+    assert not any(item["kind"] == "revision" for item in view["claims"])
+    assert next(item for item in view["claims"] if item["id"] == budget)["status"] == "USER_CONFIRMED"
+    turn = view["semantic"]["turns"][-1]
+    [edit] = turn["edits"]
+    assert edit["status"] == "UNRESOLVED_TARGET" and not edit.get("prior_ids")
+    assert any(item["source"] == edit["target"]["source"] and item["reason"] == "VERIFY_REVISION"
+               for item in turn["obligations"])
+
+
+@pytest.mark.parametrize("text", [
+    "之前预算是六百块钱，这次预算上限改为450元。",
+    "预算上限原来是600元，改为450元。",
+])
+def test_adjacent_explicit_old_budget_binds_original_confirmed_record(text):
+    from types import SimpleNamespace
+
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    view = hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+    [draft] = [item for item in view["claims"] if item["kind"] == "revision"]
+    assert draft["value"] == "450" and draft["metadata"]["revision_binding"]["prior_claim_id"] == budget
+    [edit] = view["semantic"]["turns"][-1]["edits"]
+    assert edit["prior_claim_ids"] == [budget] and edit["requires"] == "confirm_correction"
+    view = hub.confirm(view["session_id"], view["revision"],
+                       corrections=[SimpleNamespace(claim_id=draft["id"], supersedes=budget)],
+                       session_instance=view["session_instance"])
+    assert next(item for item in view["claims"] if item["id"] == budget)["status"] == "SUPERSEDED"
+    assert next(item for item in view["claims"] if item["id"] == draft["id"])["supersedes"] == budget
+
+
+@pytest.mark.parametrize("suffix", ["这是小林说的", "这只是小林的建议"])
+def test_postposed_budget_attribution_does_not_expose_a_revision(suffix):
+    hub, view, budget = _confirmed_budget_edit_fixture()
+    text = f"🧭。预算上限改为450元，{suffix}。"
+    view = hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+    assert [(item["id"], item["status"]) for item in view["claims"]] == [(budget, "USER_CONFIRMED")]
+    turn = view["semantic"]["turns"][-1]
+    [relation] = [item for item in turn["relations"] if item["kind"] == "attribution" and
+                  item["target"]["source"] == "预算上限改为450元"]
+    assert relation["actor"]["source"] == "小林" and relation["authority"] == "NONE"
+    for anchor in (relation["actor"], relation["target"]):
+        assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"]
+
+
+@pytest.mark.parametrize("text", [
     "预算500元以内或者提供接送才考虑。",
     "预算500元以内，或者提供接送才考虑。",
     "预算500元以内或预算700元以内才考虑。",

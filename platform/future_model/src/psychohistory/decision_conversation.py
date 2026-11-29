@@ -416,7 +416,8 @@ class ConversationHub:
                         for claim in prior_claims
                         if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}}
             link_edits(turn, row.semantic_turns, inactive)
-        budget_edits = prepare_budget_edits(turn) if row.release else {}
+        budget_edits = prepare_budget_edits(text, turn) if row.release else {}
+        protected_budget_sources = {text[start:end] for start, end in budget_edits}
         challenge_keys = {(frame["concept"], frame["subject"]) for frame in turn.get("frames", ())
                           if frame.get("challenges_measurement")}
         row.cutoff = datetime.now(UTC).isoformat()
@@ -439,7 +440,7 @@ class ConversationHub:
         source_metadata = {"source_identity": "current_user", "channel": "user_self_report",
                            "version": turn["version"]}
         for item in reading["claims"]:
-            if (item.get("source") and item["source"] in text and item["source"] not in budget_edits
+            if (item.get("source") and item["source"] in text and item["source"] not in protected_budget_sources
                     and all(len(str(v)) <= 400 for v in item.values())):
                 role = item["kind"]
                 kind = "estimate" if role == "estimate" else "assumption" if role in {"conditional", "scenario_score"} else "fact"

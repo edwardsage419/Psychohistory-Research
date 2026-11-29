@@ -3,6 +3,7 @@
 from collections import Counter
 from decimal import Decimal
 import re
+from typing import NamedTuple
 
 from .decision_cognition import METRICS
 from .decision_conversation_math import evidence_number, income_scope
@@ -43,6 +44,19 @@ _REPORTED_BUDGET_EDIT = re.compile(
     rf"(?=(?:把|将|取消|撤回|撤掉)?\s*(?:{_YUAN_AMOUNT}\s*(?:的\s*)?)?(?:总)?预算)",
     re.IGNORECASE,
 )
+_HISTORICAL_BUDGET_CUE = r"之前|原先|原来|此前|先前|原本"
+_ADJACENT_OLD_BUDGET = re.compile(
+    rf"(?:(?:{_HISTORICAL_BUDGET_CUE})(?:的)?\s*(?:总)?预算(?:上限)?"
+    rf"|(?:总)?预算(?:上限)?\s*(?:{_HISTORICAL_BUDGET_CUE}))"
+    rf"\s*(?:是|为)?\s*(?P<amount>{_YUAN_AMOUNT})",
+    re.IGNORECASE,
+)
+_ADJACENT_BUDGET_EDIT_HEAD = re.compile(r"(?:这次\s*)?(?:(?:总)?预算(?:上限)?)?")
+_POSTPOSED_BUDGET_REPORT = re.compile(
+    rf"(?:(?:这是|这话是|这条是)\s*(?P<actor>[\u4e00-\u9fff]{{1,8}}?)\s*"
+    rf"(?:{'|'.join(sorted(REPORTING_CUES))})的|(?:这只是|这是)\s*(?P<adviser>[\u4e00-\u9fff]{{1,8}}?)\s*的建议)"
+)
+_SELF_SPEAKERS = {"我", "本人", "我本人", "我自己"}
 
 
 _SCOPE_FIELDS = {"准确率": "accuracy_min", "预算": "cost_max", "步行上限": "duration_walk_max"}
@@ -152,24 +166,81 @@ def _subjects(frame, references, pair):
     return set(ref["possible_targets"]), source
 
 
-def prepare_budget_edits(turn):
+class _BudgetEdit(NamedTuple):
+    old_amount: str | None
+    adjacent: bool = False
+
+
+def _historical_budget_clause(clause):
+    return "预算" in clause and re.search(_HISTORICAL_BUDGET_CUE, clause) and _BUDGET_EDIT_AMOUNT.search(clause)
+
+
+def _adjacent_budget_edit(clauses, index, head, frame, frames):
+    if not index or not _historical_budget_clause(clauses[index - 1][0]):
+        return None
+    if not ("预算" in head or _ADJACENT_BUDGET_EDIT_HEAD.fullmatch(head.strip())):
+        return None
+    source, start = clauses[index - 1]
+    end = start + len(source)
+    previous = frames.get((start, end))
+    qualifier = frame.get("qualifier") or {}
+    if (not _ADJACENT_BUDGET_EDIT_HEAD.fullmatch(head.strip()) or qualifier.get("span") != {"start": start, "end": end}
+            or not previous or previous["scope"] != "previous" or previous["guard"] or previous["actor"]
+            or previous["ambiguous_subject"] or frame["ambiguous_subject"] or previous["subject"] != frame["subject"]):
+        return _BudgetEdit(None)
+    amounts = set()
+    for clause, _ in reversed(clauses[:index]):
+        if not _historical_budget_clause(clause):
+            break
+        old = _ADJACENT_OLD_BUDGET.fullmatch(clause)
+        amount = re.search(_COUNT, old["amount"]) if old else None
+        value = _qualified_number(amount[0]) if amount else None
+        if value is None:
+            return _BudgetEdit(None)
+        amounts.add(value)
+    return _BudgetEdit(amounts.pop(), adjacent=True) if len(amounts) == 1 else _BudgetEdit(None)
+
+
+def prepare_budget_edits(text, turn):
     """Keep unsupported old targets and reported edits out of generic claim ingestion."""
     protected = {}
+    if "预算" not in text or not turn.get("edits"):
+        return protected
+    frames = {(frame["span"]["start"], frame["span"]["end"]): frame for frame in turn.get("frames", ())}
+    locations = {}
+    for sentence, sentence_start in _parts(text, _SENTENCE_ENDS):
+        clauses = [(clause, sentence_start + offset) for clause, offset in _parts(sentence, ",，")]
+        locations.update({offset: (clauses, index) for index, (_, offset) in enumerate(clauses)})
     for edit in turn.get("edits", ()):
         target = edit["target"]
         source = target["source"]
         start = target["span"]["start"]
+        span = start, target["span"]["end"]
         marker = edit["marker"]["span"]
         head = source[:marker["start"] - start]
         if edit["operation"] == "retract":
             head += source[marker["end"] - start:]
         report = _REPORTED_BUDGET_EDIT.match(source)
-        reported = report and report["actor"] not in {"我", "本人", "我本人", "我自己"}
-        if not reported and ("预算" not in head or not _BUDGET_EDIT_AMOUNT.search(head)):
+        reporter = (report["actor"], start + report.start("actor")) if report else None
+        adjacent = None
+        if edit["operation"] == "replace" and start in locations and (frame := frames.get(span)):
+            clauses, index = locations[start]
+            adjacent = _adjacent_budget_edit(clauses, index, head, frame, frames)
+            if ("预算" in head or adjacent is not None) and index + 1 < len(clauses):
+                suffix, offset = clauses[index + 1]
+                if attribution := _POSTPOSED_BUDGET_REPORT.fullmatch(suffix):
+                    group = attribution.lastgroup
+                    reporter = attribution[group], offset + attribution.start(group)
+        reported = reporter is not None and reporter[0] not in _SELF_SPEAKERS
+        explicit = "预算" in head and _BUDGET_EDIT_AMOUNT.search(head)
+        if not reported and not explicit and adjacent is None:
             continue
         old = _OLD_BUDGET_HEAD.fullmatch(head.strip()) if not reported else None
         amount = re.search(_COUNT, old["before"] or old["after"]) if old else None
-        protected[source] = _qualified_number(amount[0]) if amount else None
+        if reported or explicit:
+            protected[span] = _BudgetEdit(_qualified_number(amount[0]) if amount else None)
+        else:
+            protected[span] = adjacent
         edit.pop("prior_ids", None)
         edit.pop("prior_source_revision", None)
         edit.pop("possible_targets", None)
@@ -177,9 +248,9 @@ def prepare_budget_edits(turn):
                       and item["condition"]), None)
         edit.update(status="UNRESOLVED_TARGET", needs_target=not (reported or guard))
         reason = "VERIFY_SUBJECT" if reported else "VERIFY_CONDITION" if guard else "VERIFY_REVISION"
-        reference = report["actor"] if reported else None
+        reference = reporter[0] if reported else None
         if reported:
-            actor = source_anchor(reference, start + report.start("actor"), turn["raw_sha256"])
+            actor = source_anchor(reference, reporter[1], turn["raw_sha256"])
             relation = {"kind": "attribution", "actor": actor, "target": target,
                         "authority": "NONE", "applicability": "UNKNOWN"}
             if relation not in turn["relations"]:
@@ -190,7 +261,8 @@ def prepare_budget_edits(turn):
         turn["obligations"].append(occurrence(source, start, field="constraint", subject="", hard=True,
                                               condition=guard, reason=reason, reference=reference))
     if protected:
-        turn["claim_candidates"] = [item for item in turn["claim_candidates"] if item["source"] not in protected]
+        turn["claim_candidates"] = [item for item in turn["claim_candidates"]
+                                    if (item["span"]["start"], item["span"]["end"]) not in protected]
     return protected
 
 
@@ -201,16 +273,16 @@ def bind_edits(text, turn, claims, budget_edits):
     for edit in turn.get("edits", ()):
         target = edit["target"]
         start, end = target["span"]["start"], target["span"]["end"]
-        explicit_budget = target["source"] in budget_edits
-        old_budget = budget_edits.get(target["source"])
-        if explicit_budget and old_budget is None:
+        budget_edit = budget_edits.get((start, end))
+        if budget_edit is not None and budget_edit.old_amount is None:
             continue
         frame = frame_by_span.get((start, end))
-        if (frame is None or frame["concept"] not in _CONCEPTS or frame["actor"] or frame["guard"]
-                or frame["epistemic"] != "ASSERTED" or frame.get("qualifier")
+        adjacent_budget = budget_edit is not None and budget_edit.adjacent
+        if (frame is None or (not adjacent_budget and frame["concept"] not in _CONCEPTS) or frame["actor"] or frame["guard"]
+                or frame["epistemic"] != "ASSERTED" or (frame.get("qualifier") and not adjacent_budget)
                 or frame["scope"] not in {"", "revision"}):
             continue
-        concept = frame["concept"]
+        concept = "cost" if adjacent_budget else frame["concept"]
         refs = [ref for ref in turn["references"] if ref["anchor"]["span"]["start"] == start]
         subjects, reference = _subjects(frame, refs, reference_pair_at(turn, start))
         if refs:
@@ -227,7 +299,7 @@ def bind_edits(text, turn, claims, budget_edits):
         prefixes = "|".join(map(re.escape, [name for name in [reference, *names] if name]))
         if prefixes:
             head = re.sub(rf"^(?:{prefixes})\s*[：:]?\s*", "", head, count=1)
-        if explicit_budget:
+        if budget_edit is not None:
             head = "预算上限"
         surface = _CONCEPTS[concept]
         if not re.search(surface, head):
@@ -245,9 +317,10 @@ def bind_edits(text, turn, claims, budget_edits):
         if "上限" in head or "下限" in head:
             suffix = "_max" if "上限" in head else "_min"
             candidates = [item for item in candidates if item["field"].endswith(suffix)]
-        if explicit_budget:
+        if budget_edit is not None:
+            old_amount = Decimal(budget_edit.old_amount)
             candidates = [item for item in candidates if item["field"] == "cost_max" and item["unit"] == "yuan"
-                          and item["status"] == "USER_CONFIRMED" and evidence_number(item) == Decimal(old_budget)]
+                          and item["status"] == "USER_CONFIRMED" and evidence_number(item) == old_amount]
         # A still-unconfirmed interpretation cannot hide a unique active original.
         confirmed = [item for item in candidates if item["confirmed_at"]]
         candidates = confirmed or candidates
@@ -260,7 +333,7 @@ def bind_edits(text, turn, claims, budget_edits):
                             possible_subjects=sorted(subjects - {""}), needs_target=True)
             continue
         prior = candidates[0]
-        if explicit_budget:
+        if budget_edit is not None:
             edit.pop("needs_target", None)
         if edit["operation"] == "retract":
             if prior["confirmed_at"]:
