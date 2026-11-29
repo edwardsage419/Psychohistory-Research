@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: verify explicit next-day restart of structured tracking using the same calendar identity",
+    "next_task": "CR08: retain a witness-free structured schedule draft for explicit rollover review",
     "next_actions": [
-      "Replay a tracked plan through date invalidation and review a new day-two ledger.",
-      "Require newly confirmed completion and retained payment identities before starting residual tracking.",
-      "Verify that the old proposal, witness and session revision cannot authorize a new tracking run."
+      "Preserve only the previously confirmed fixed calendar plan when date rollover pauses tracking.",
+      "Require current ledger and freshly confirmed completion or payment evidence for a resume preview.",
+      "Prove paused drafts cannot reissue the old witness or bypass same-day confirmation."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "b33a09c8f044b12a1c6ce08c656b75da5f7552d9",
+    "actual_head": "a3de93368f6647aac5efd111f67828990719d0b1",
     "task_id": "CR08",
-    "evidence": "platform/future_model/reports/CR08_STRUCTURED_TRACKING.md",
-    "result": "Structured day-local tracking admits a reviewed plan with verified payment and completion links. Outside cash recomputes, unlinked expenses pause, and stale or altered requests are rejected."
+    "evidence": "platform/future_model/reports/CR08_STRUCTURED_RESTART.md",
+    "result": "Explicit day-two restart retained calendar and payment identity, rejected stale requests and current-day completion, and produced a new residual-only witness."
   }
 }
