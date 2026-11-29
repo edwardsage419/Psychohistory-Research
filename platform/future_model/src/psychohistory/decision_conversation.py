@@ -43,6 +43,7 @@ from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
 from .decision_route_scope import later_walk_edit_attribution, route_revision_context, walk_report_reference_spans
+from .decision_vendor_quotes import vendor_quote_semantics
 from .decision_walk_conditions import apply_walk_revision_conditions
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
 from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
@@ -527,12 +528,15 @@ class ConversationHub:
                     prior_claims = public_claims(row, pending_attributions=pending_attributions)
             registry = self.release_candidate_parsers if row.release else self.candidate_parsers
             turn = {**turn, "raw_turn": raw, "alternative_parses": registry.propose(raw_turn)}
-        if row.release and "退" in text:
+        if row.release and ("退" in text or "修" in text):
             previous = None
             if row.semantic_turns:
                 previous_text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
                 previous = previous_text, row.semantic_turns[-1]["raw_turn"]
-            turn.update(refund_semantics(text, turn["raw_turn"], previous=previous))
+            if "退" in text:
+                turn.update(refund_semantics(text, turn["raw_turn"], previous=previous))
+            if "修" in text:
+                turn.update(vendor_quote_semantics(text, turn["raw_turn"], previous=previous))
         if row.release and "插座" in text:
             previous_turn = row.semantic_turns[-1] if row.semantic_turns else None
             turn.update(outlet_count_semantics(raw_text, turn, previous=previous_turn))
@@ -2190,6 +2194,8 @@ def summarize(row, claims):
         if (attribution := latest.get("walk_edit_attribution")) and attribution["disposition"] == "REVIEW":
             question = f"请重新说明「{attribution['target']['source']}」是否是你本人要执行的更正。"
             focus = None
+        if any(quote["scope"] == "QUESTION" for quote in latest.get("vendor_quote_candidates", ())):
+            question, focus = "你要核对的是报价金额、币种，还是维修方案？", None
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,
             "warning": warning, "focus": focus}

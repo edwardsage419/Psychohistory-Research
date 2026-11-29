@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: compare source-bound unverified vendor quotes in public revision S12",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze read-only S12 vendor quote provenance and confirmation boundaries",
     "next_actions": [
-      "Replay public S12 and authored quote controls with unspecified and explicit currency, an exact repair option, competing repair options, written versus verbal quotes, and source uncertainty.",
-      "Compare literal observation, nearest repair option and exact source-and-option binding. Record a read-only provenance candidate and the missing authorization or denomination evidence explicitly.",
-      "Verify that explicit user action, reported or conditional quotations, a previously confirmed cost, and an independent budget preserve their own lifecycle. Keep fixed public scoring and authority gates as comparators."
+      "Pin the vendor quote runtime in a clean checkout with complete local Git history and the independent holdouts excluded.",
+      "Repeat 50 quote diagnostics, the authenticated API and offline CLI with four controls, and the fixed public, prior amount, route and refund receipts. Verify exact source digests.",
+      "After freezing, replay public S08 historical tardiness correction and distinguish prior observed days, the associated option and period, delayed duration, and unobserved alternatives."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "4c85da6dd149c02052973a7bd0163808551ab259",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_CHINESE_DECIMAL_FREEZE.md",
-    "result": "The clean Chinese decimal candidate reproduced 43 token and 20 sentence diagnostics, 62 dual-transport walk cases and six controls, and earlier route, outlet, refund and fixed scoring receipts. All 57 source digests matched. 1288 Python tests, 11 subtests and four Web protocol tests passed. Public S12 still lacks a source-bound quote, with amount and supplier roles remaining descriptive."
+    "actual_head": "100abc2cbfc1856a423706a58020d66e58537f9d",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_VENDOR_QUOTE_PROVENANCE.md",
+    "result": "S12 now has read-only quote provenance with vendor, repair source, 700 and missing written quote while currency remains unknown. The scoped rule matched 20 source identities with no false binding among 30 other cases, versus 19 false bindings by the nearest-reference rule. Both transports reproduced 50 cases and four controls and rejected current and stale quote selection. Fixed scoring, walk and refund receipts matched."
   }
 }
