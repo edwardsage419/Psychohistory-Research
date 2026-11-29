@@ -1,0 +1,288 @@
+{
+  "model_sha256": [
+    "61d50691a7d9aa11f1c66c1a7bdaa70b95d1ee0bd6e7c38a6e0494e13de0e33b",
+    "9fcc97e4c2eece5a697cbac537025d3697eec802c4dd6ceb08638aa2e5ebf43c",
+    "d9be4da83b893b1c6a2006bc6bb769c3549c013e2fe3f65fa0f3cdd657141fd5"
+  ],
+  "dev": {
+    "v15_sequence_dev.tsv": {
+      "sha256": "36b1ced7325eff803170b63f66a21e72517e7b111cc4ecc478658fb4e006e491",
+      "ungated": {
+        "frames": 16,
+        "anchor_recall": 15,
+        "required_frame_exact": 9,
+        "combined_scope_exact": 5,
+        "extra_anchors": 4,
+        "hard_false_proposal": 0,
+        "hard_miss": 1
+      },
+      "granularity": {
+        "character": {
+          "characters": 385,
+          "words": 236
+        },
+        "lattice": {
+          "characters": 385,
+          "words": 364
+        }
+      },
+      "character": {
+        "gold_alignment": {
+          "all_total": 93,
+          "speaker_total": 6,
+          "guard_total": 8,
+          "all_aligned": 70,
+          "guard_aligned": 8,
+          "time_total": 10,
+          "subject_total": 13,
+          "metric_total": 16,
+          "uncertainty_total": 4,
+          "operator_total": 15,
+          "quantity_total": 16,
+          "quantity_aligned": 13,
+          "time_aligned": 7,
+          "subject_aligned": 10,
+          "metric_aligned": 14,
+          "operator_aligned": 11,
+          "speaker_aligned": 1,
+          "question_total": 1,
+          "reference_total": 1,
+          "reference_aligned": 1,
+          "revision_marker_total": 1,
+          "revision_marker_aligned": 1,
+          "hypothesis_total": 1,
+          "hypothesis_aligned": 1,
+          "uncertainty_aligned": 2,
+          "negation_total": 1,
+          "negation_aligned": 1
+        },
+        "gated": {
+          "frames": 16,
+          "anchor_recall": 12,
+          "required_frame_exact": 6,
+          "combined_scope_exact": 4,
+          "extra_anchors": 3,
+          "hard_false_proposal": 0,
+          "hard_miss": 2
+        }
+      },
+      "lattice": {
+        "gold_alignment": {
+          "all_total": 93,
+          "speaker_total": 6,
+          "all_aligned": 93,
+          "speaker_aligned": 6,
+          "guard_total": 8,
+          "guard_aligned": 8,
+          "time_total": 10,
+          "time_aligned": 10,
+          "subject_total": 13,
+          "subject_aligned": 13,
+          "metric_total": 16,
+          "metric_aligned": 16,
+          "uncertainty_total": 4,
+          "uncertainty_aligned": 4,
+          "operator_total": 15,
+          "operator_aligned": 15,
+          "quantity_total": 16,
+          "quantity_aligned": 16,
+          "question_total": 1,
+          "question_aligned": 1,
+          "reference_total": 1,
+          "reference_aligned": 1,
+          "revision_marker_total": 1,
+          "revision_marker_aligned": 1,
+          "hypothesis_total": 1,
+          "hypothesis_aligned": 1,
+          "negation_total": 1,
+          "negation_aligned": 1
+        },
+        "gated": {
+          "frames": 16,
+          "anchor_recall": 15,
+          "required_frame_exact": 9,
+          "combined_scope_exact": 5,
+          "extra_anchors": 3,
+          "hard_false_proposal": 0,
+          "hard_miss": 1
+        }
+      },
+      "either_segmentation": {
+        "gold_alignment": {
+          "all_total": 93,
+          "speaker_total": 6,
+          "all_aligned": 93,
+          "speaker_aligned": 6,
+          "guard_total": 8,
+          "guard_aligned": 8,
+          "time_total": 10,
+          "time_aligned": 10,
+          "subject_total": 13,
+          "subject_aligned": 13,
+          "metric_total": 16,
+          "metric_aligned": 16,
+          "uncertainty_total": 4,
+          "uncertainty_aligned": 4,
+          "operator_total": 15,
+          "operator_aligned": 15,
+          "quantity_total": 16,
+          "quantity_aligned": 16,
+          "question_total": 1,
+          "question_aligned": 1,
+          "reference_total": 1,
+          "reference_aligned": 1,
+          "revision_marker_total": 1,
+          "revision_marker_aligned": 1,
+          "hypothesis_total": 1,
+          "hypothesis_aligned": 1,
+          "negation_total": 1,
+          "negation_aligned": 1
+        },
+        "gated": {
+          "frames": 16,
+          "anchor_recall": 15,
+          "required_frame_exact": 9,
+          "combined_scope_exact": 5,
+          "extra_anchors": 3,
+          "hard_false_proposal": 0,
+          "hard_miss": 1
+        }
+      }
+    },
+    "cr01_sequence_dev.tsv": {
+      "sha256": "2320fb0fe2aecb68c6a3c99931c374846052a9a9cc227ffe3c8e1bb5fd0145c4",
+      "ungated": {
+        "frames": 8,
+        "anchor_recall": 7,
+        "required_frame_exact": 0,
+        "combined_scope_exact": 0,
+        "extra_anchors": 1,
+        "hard_false_proposal": 0,
+        "hard_miss": 1
+      },
+      "granularity": {
+        "character": {
+          "characters": 209,
+          "words": 132
+        },
+        "lattice": {
+          "characters": 209,
+          "words": 201
+        }
+      },
+      "character": {
+        "gold_alignment": {
+          "all_total": 40,
+          "subject_total": 6,
+          "all_aligned": 21,
+          "subject_aligned": 4,
+          "metric_total": 8,
+          "operator_total": 7,
+          "quantity_total": 8,
+          "negation_total": 1,
+          "negation_aligned": 1,
+          "metric_aligned": 3,
+          "operator_aligned": 3,
+          "quantity_aligned": 5,
+          "guard_total": 2,
+          "guard_aligned": 2,
+          "speaker_total": 1,
+          "time_total": 2,
+          "uncertainty_total": 1,
+          "uncertainty_aligned": 1,
+          "reference_total": 2,
+          "reference_aligned": 2,
+          "revision_marker_total": 1,
+          "question_total": 1
+        },
+        "gated": {
+          "frames": 8,
+          "anchor_recall": 5,
+          "required_frame_exact": 0,
+          "combined_scope_exact": 0,
+          "extra_anchors": 0,
+          "hard_false_proposal": 0,
+          "hard_miss": 1
+        }
+      },
+      "lattice": {
+        "gold_alignment": {
+          "all_total": 40,
+          "subject_total": 6,
+          "all_aligned": 40,
+          "subject_aligned": 6,
+          "metric_total": 8,
+          "metric_aligned": 8,
+          "operator_total": 7,
+          "operator_aligned": 7,
+          "quantity_total": 8,
+          "quantity_aligned": 8,
+          "negation_total": 1,
+          "negation_aligned": 1,
+          "guard_total": 2,
+          "guard_aligned": 2,
+          "speaker_total": 1,
+          "speaker_aligned": 1,
+          "time_total": 2,
+          "time_aligned": 2,
+          "uncertainty_total": 1,
+          "uncertainty_aligned": 1,
+          "reference_total": 2,
+          "reference_aligned": 2,
+          "revision_marker_total": 1,
+          "revision_marker_aligned": 1,
+          "question_total": 1,
+          "question_aligned": 1
+        },
+        "gated": {
+          "frames": 8,
+          "anchor_recall": 7,
+          "required_frame_exact": 0,
+          "combined_scope_exact": 0,
+          "extra_anchors": 1,
+          "hard_false_proposal": 0,
+          "hard_miss": 1
+        }
+      },
+      "either_segmentation": {
+        "gold_alignment": {
+          "all_total": 40,
+          "subject_total": 6,
+          "all_aligned": 40,
+          "subject_aligned": 6,
+          "metric_total": 8,
+          "metric_aligned": 8,
+          "operator_total": 7,
+          "operator_aligned": 7,
+          "quantity_total": 8,
+          "quantity_aligned": 8,
+          "negation_total": 1,
+          "negation_aligned": 1,
+          "guard_total": 2,
+          "guard_aligned": 2,
+          "speaker_total": 1,
+          "speaker_aligned": 1,
+          "time_total": 2,
+          "time_aligned": 2,
+          "uncertainty_total": 1,
+          "uncertainty_aligned": 1,
+          "reference_total": 2,
+          "reference_aligned": 2,
+          "revision_marker_total": 1,
+          "revision_marker_aligned": 1,
+          "question_total": 1,
+          "question_aligned": 1
+        },
+        "gated": {
+          "frames": 8,
+          "anchor_recall": 7,
+          "required_frame_exact": 0,
+          "combined_scope_exact": 0,
+          "extra_anchors": 1,
+          "hard_false_proposal": 0,
+          "hard_miss": 1
+        }
+      }
+    }
+  }
+}

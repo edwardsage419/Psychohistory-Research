@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR06",
-    "next_task": "CR06 / CR02: exercise vocabulary and syntax boundary interaction with author decision spans",
+    "active_task": "CR02",
+    "next_task": "CR02 / CR01: add explicit graph edges for nested conditions and revisions",
     "next_actions": [
-      "Compare fixed character segmentation boundaries with annotated old and new author development spans.",
-      "Measure fixed frame recovery under diagnostic token-boundary gating and preserve byte offsets.",
-      "Keep public and independent evaluation data separated and preserve the fixed scorer."
+      "Build author-only graph fixtures with relation endpoints and assertion qualification.",
+      "Evaluate independent tagging versus constrained edge binding on disjoint families.",
+      "Record the full-frame and safety effects alongside graph scores."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "dcfa4c8b5669ebf349ff79735fd4900e4c8dcfba",
-    "task_id": "CR09/CR10",
-    "evidence": "platform/future_model/reports/CR10_FEEDBACK_METHODS.md",
-    "result": "Native feedback reports remained bound to the action revision; synthetic-only reviews did not qualify. Modified public source triggered method review in an isolated index. 23 regressions passed."
+    "actual_head": "5d5acf65b570be3d36b8dd37f720ca6ac7167c36",
+    "task_id": "CR06/CR02",
+    "evidence": "platform/future_model/reports/CR06_SYNTAX_GATES.md",
+    "result": "Character syntax gating cut anchor recall 15->12 and 7->5; lattice aligned all gold spans but split 364/385 and 201/209 characters into word tokens."
   }
 }
