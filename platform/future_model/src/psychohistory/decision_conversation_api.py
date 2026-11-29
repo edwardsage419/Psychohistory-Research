@@ -322,9 +322,11 @@ class StructuredLedgerScheduleInputs(LedgerScheduleInputs):
 
 class LedgerJointScheduleRequest(CloseCurrentInput):
     request: StructuredLedgerScheduleInputs
+    diagnose_budget: bool = Field(default=False, strict=True)
 
 
-class TrackLedgerScheduleRequest(LedgerJointScheduleRequest):
+class TrackLedgerScheduleRequest(CloseCurrentInput):
+    request: StructuredLedgerScheduleInputs
     confirmed: bool = Field(default=False, strict=True)
     proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 

@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: expose optional budget diagnostics for read-only fixed-calendar evaluation",
+    "next_task": "CR08: audit opt-in diagnostics at known constraints and solver limits",
     "next_actions": [
-      "Reuse existing tracking budget diagnosis and preserve default read-only responses.",
-      "Verify shortfall, calendar conflict, and unknown payment cases through release dispatch."
+      "Compare budget-tight, budget-already-sufficient, and invalid predecessor controls.",
+      "Check the bounded solver and verify that unknown states do not imply infeasibility."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "4b550ad7fd89e4f17231d3978d79e519bb82ec18",
+    "actual_head": "66fc49a365caf8a82ece4f55cc16be569e46c51f",
     "task_id": "CR08",
     "evidence": "platform/future_model/reports/CR08_PAYMENT_REVIEW_RESUME.md",
-    "result": "Tracking diagnosis quantifies a 1400-minor-unit shortfall and separates it from a blocked calendar slot where added funds cannot help."
+    "result": "Read-only structural scheduling can opt into budget diagnostics and distinguishes 1400-minor-unit cash shortfall, calendar conflict, and unresolved payment without starting tracking."
   }
 }

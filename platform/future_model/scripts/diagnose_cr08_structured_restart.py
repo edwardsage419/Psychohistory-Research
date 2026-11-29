@@ -71,6 +71,18 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
     assert partial["status"] == "INFEASIBLE" and partial["witness"] is None
     assert partial["reconciled_task_payments"] == replacement and partial["budget_minor"] == 2100
     assert repayment["id"] in partial["applied_event_ids"]
+    for request, reason, adjustment in (
+        (amended_plan, "INSUFFICIENT_BUDGET", 1400),
+        ({**amended_plan, "fixed_slots": [1]}, "NO_SCHEDULE_MEETS_ALL_SUPPLIED_CONSTRAINTS", None),
+        (plan, "PAYMENT_RECONCILIATION_REQUIRED", None),
+    ):
+        readback = call(hub, "ledger_joint_schedule", renewed, request=request, diagnose_budget=True)
+        diagnostic = readback["analysis"]
+        assert readback["revision"] == renewed["revision"] and readback["authority"] == "NONE"
+        assert diagnostic["reason"] == reason and diagnostic["witness"] is None
+        assert diagnostic.get("budget_adjustment_minor") == adjustment
+        if request.get("fixed_slots"):
+            assert diagnostic["budget_diagnosis"] == "CONFLICT_EVEN_WITH_BUDGET_RELAXED"
     try:
         call(hub, "resume_ledger_schedule", renewed, task_payments=replacement)
     except ValueError as exc:

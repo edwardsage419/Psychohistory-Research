@@ -1368,9 +1368,9 @@ class ConversationHub:
     def joint_resources(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_joint_resources)
 
-    def ledger_joint_schedule(self, session_id, revision, request, *, session_instance):
+    def ledger_joint_schedule(self, session_id, revision, request, *, session_instance, diagnose_budget=False):
         return self._resource_query(session_id, revision, request, session_instance,
-                                    lambda resources, schedule: schedule.evaluate(resources))
+                                    lambda resources, schedule: schedule.evaluate(resources, diagnose_budget=diagnose_budget))
 
     @staticmethod
     def _require_tracking_resources(row):
