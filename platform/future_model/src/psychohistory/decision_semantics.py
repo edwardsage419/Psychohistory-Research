@@ -166,7 +166,11 @@ def scope_reference(text: str) -> str | None:
     match = external_attribution(text)
     if match:
         return match[0]
-    match = re.search(QUOTE_OR_REPORT, text)
+    # The 据 in this explicit self-attribution is part of 根据, not a report cue.
+    # Continue searching the remainder for quotes or a separate report.
+    self_basis = "根据我的要求"
+    evidence = text[len(self_basis):] if text.startswith(self_basis) else text
+    match = re.search(QUOTE_OR_REPORT, evidence)
     return match[0] if match else None
 
 

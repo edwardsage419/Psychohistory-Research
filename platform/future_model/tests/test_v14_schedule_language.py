@@ -49,3 +49,21 @@ def test_schedule_questions_are_not_compiled_as_affirmed_commitments():
     with pytest.raises(ValueError):
         compile_schedule("接下来六天可以排程。培训可在第一到第四天安排，耗时一天，花费20元。"
                          "必须完成培训。没有其他未入账承诺支出？")
+
+
+@pytest.mark.parametrize(("text", "epistemic", "reason"), [
+    ("根据我的要求必须十点前开会。", "ASSERTED", "VERIFY_BOUND"),
+    ("根据场地负责人要求必须十点前开会。", "REPORTED", "VERIFY_SUBJECT"),
+    ("根据我的要求据说必须十点前开会。", "REPORTED", "VERIFY_SUBJECT"),
+    ("根据我的要求“必须十点前开会”。", "REPORTED", "VERIFY_SUBJECT"),
+])
+def test_clock_bound_distinguishes_self_basis_from_report(tmp_path, text, epistemic, reason):
+    hub = create_conversation_root(tmp_path)
+    view = invoke(hub, "start", {"question": text}, release=True)
+    turn = view["semantic"]["turns"][-1]
+    [frame] = turn["frames"]
+    assert frame["clock"]["local_time"] == "10:00"
+    assert frame["clock"]["source"] == "十点前"
+    assert frame["epistemic"] == epistemic
+    assert [item["reason"] for item in turn["obligations"]] == [reason]
+    assert view["claims"] == []
