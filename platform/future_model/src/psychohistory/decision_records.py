@@ -14,9 +14,11 @@ import stat
 from uuid import uuid4
 
 from .contracts import canonical
+from .decision_evidence import ClaimInput, MAX_CLAIMS
 from .decision_preferences import AdoptedPreference, Hindsight
 from .decision_resources import ResourceState, evaluate_resources
 from .decision_state import DecisionState, HUB_VERSION, SCHEMA_VERSION
+from .decision_tardiness import TARDINESS_FIELD
 from .storage import checked_path, fsync_directory
 
 
@@ -29,8 +31,11 @@ _V05_BACKUP_VERSION = '1.1.0'
 _RESOURCE_BACKUP_VERSION = '1.2.0'
 _PHASE_AUDIT_BACKUP_VERSION = '1.3.0'
 _OPEN_QUANTITY_BACKUP_VERSION = '1.4.0'
+_TARDINESS_HISTORY_BACKUP_VERSION = '1.5.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
-_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources'}
+_TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
+_WITHDRAWAL_FIELDS = {'withdrawn_at', 'withdrawn_revision'}
+_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -161,6 +166,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('tardiness_history' in snapshot for record in records for snapshot in record['snapshots']):
+        return _TARDINESS_HISTORY_BACKUP_VERSION
     if any('open_quantity_sources' in snapshot for record in records for snapshot in record['snapshots']):
         return _OPEN_QUANTITY_BACKUP_VERSION
     if any('phase_audit' in snapshot for record in records for snapshot in record['snapshots']):
@@ -231,6 +238,84 @@ def _check_open_quantity_receipts(receipts):
         _time(source['confirmed_at'])
 
 
+def _tardiness_history(analysis):
+    conversation = analysis.get('conversation')
+    history = conversation.get('evidence_history') if isinstance(conversation, dict) else None
+    receipts = []
+    for item in history if isinstance(history, list) else ():
+        metadata = item.get('metadata') if isinstance(item, dict) and item.get('field') == TARDINESS_FIELD else None
+        if isinstance(metadata, dict) and metadata.get('tardiness') is not None:
+            receipts.append({**{key: item[key] for key in _TARDINESS_HISTORY_FIELDS if key in item},
+                             **{key: item[key] for key in _WITHDRAWAL_FIELDS if key in item},
+                             'binding': metadata['tardiness']})
+    return receipts
+
+
+def _check_tardiness_history(history, open_sources):
+    if not isinstance(history, list) or not 1 <= len(history) <= MAX_CLAIMS:
+        raise ValueError('Invalid tardiness history')
+    required = {*_TARDINESS_HISTORY_FIELDS, 'binding'}
+    open_by_id = {item['id']: item for item in open_sources}
+    seen, linked, candidates = {}, set(), set()
+    for item in history:
+        if not isinstance(item, dict) or set(item) - _WITHDRAWAL_FIELDS != required:
+            raise ValueError('Invalid tardiness history entry')
+        identity = _decision_id(item['id'])
+        prior = item['supersedes']
+        status, source_revision = item['status'], item['source_revision']
+        confirmed = _time(item['confirmed_at'])
+        if (identity in seen or type(source_revision) is not int or source_revision < 1
+                or status not in ('USER_CONFIRMED', 'SUPERSEDED', 'WITHDRAWN', 'UNKNOWN', 'CONFLICT', 'INCOMPARABLE')):
+            raise ValueError('Invalid tardiness history identity or status')
+        claim = ClaimInput(kind='fact', role='open_quantity' if prior is None else 'revision', field=TARDINESS_FIELD,
+                           **{key: item[key] for key in ('subject', 'value', 'unit', 'source')},
+                           metadata={'channel': 'user_self_report', 'tardiness': item['binding']})
+        binding = claim.metadata.tardiness
+        if binding is None or (binding.candidate_id, source_revision) in candidates:
+            raise ValueError('Invalid or repeated tardiness source')
+        candidates.add((binding.candidate_id, source_revision))
+        basis = binding.basis_candidate_id, binding.basis_source_revision
+        if prior is None:
+            if basis != (binding.candidate_id, source_revision):
+                raise ValueError('An original tardiness observation must retain its source identity')
+        else:
+            previous = seen.get(_decision_id(prior))
+            if (previous is None or prior in linked or previous[0]['status'] != 'SUPERSEDED'
+                    or previous[0]['subject'] != item['subject'] or previous[0]['source_revision'] >= source_revision
+                    or _time(previous[0]['confirmed_at']) > confirmed or previous[1] != basis):
+                raise ValueError('Invalid tardiness supersession')
+            linked.add(prior)
+        if status == 'WITHDRAWN':
+            if (type(item.get('withdrawn_revision')) is not int or item['withdrawn_revision'] <= source_revision
+                    or _time(item.get('withdrawn_at')) < confirmed):
+                raise ValueError('Invalid tardiness withdrawal')
+        elif _WITHDRAWAL_FIELDS.intersection(item):
+            raise ValueError('An active or superseded tardiness entry cannot contain a withdrawal')
+        if status == 'USER_CONFIRMED':
+            expected = {key: item[key] for key in _OPEN_QUANTITY_FIELDS if key != 'field'} | {'field': TARDINESS_FIELD}
+            if open_by_id.get(identity) != expected:
+                raise ValueError('Active tardiness history must match its authorized readback')
+        elif identity in open_by_id:
+            raise ValueError('Inactive tardiness history cannot appear in readback')
+        seen[identity] = (item, basis)
+    if linked != {key for key, (item, _) in seen.items() if item['status'] == 'SUPERSEDED'}:
+        raise ValueError('Superseded tardiness history requires a recorded correction')
+
+
+def _recover_tardiness_history(snapshot):
+    analysis = snapshot['analysis']
+    if 'tardiness_history' in snapshot or not _valid_analysis(snapshot['state'], analysis):
+        return []
+    history = _tardiness_history(analysis)
+    if history:
+        try:
+            _check_tardiness_history(history, snapshot.get('open_quantity_sources', ()))
+        except ValueError:
+            # The older format did not commit derived analysis to its history digest.
+            return []
+    return history
+
+
 def _validate_exported_record(record):
     if not isinstance(record, dict) or set(record) != {'decision_id', 'snapshots', 'action', 'reviews'}:
         raise ValueError('The export contains an invalid decision record')
@@ -254,6 +339,8 @@ def _validate_exported_record(record):
             _check_phase_audit(snapshot['phase_audit'])
         if 'open_quantity_sources' in snapshot:
             _check_open_quantity_receipts(snapshot['open_quantity_sources'])
+        if 'tardiness_history' in snapshot:
+            _check_tardiness_history(snapshot['tardiness_history'], snapshot.get('open_quantity_sources', ()))
         if 'resource_state' in snapshot:
             _check_resource(snapshot['resource_state'], snapshot['state'])
             if not isinstance(snapshot['resource_prediction'], dict):
@@ -566,6 +653,9 @@ class DecisionRecords:
                 if open_quantity_sources != open_quantity_receipts(analysis):
                     raise ValueError('Open quantity sources do not match the saved analysis')
                 open_quantity_sources = json.loads(canonical(open_quantity_sources))
+            tardiness_history = _tardiness_history(analysis)
+            if tardiness_history:
+                _check_tardiness_history(tardiness_history, open_quantity_sources or ())
             resource = _check_resource(resource_state, state) if resource_state is not None else None
             resource_data = resource.model_dump(mode='json') if resource is not None else None
             history = self._history(db, decision_id)
@@ -587,6 +677,7 @@ class DecisionRecords:
                     existing = record['snapshots'][revision - 1]
                     if (state == existing['state'] and existing.get('resource_state') == resource_data
                             and existing.get('phase_audit') == phase_audit
+                            and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
                             and ('open_quantity_sources' not in existing
                                  or existing['open_quantity_sources'] == open_quantity_sources)):
                         return _present(existing)
@@ -610,6 +701,8 @@ class DecisionRecords:
                 snapshot['phase_audit'] = phase_audit
             if open_quantity_sources:
                 snapshot['open_quantity_sources'] = open_quantity_sources
+            if tardiness_history:
+                snapshot['tardiness_history'] = tardiness_history
             record['snapshots'].append(snapshot)
             self._write_record(db, record)
             self._remove_resource_reuse(db, decision_id)
@@ -948,8 +1041,10 @@ class DecisionRecords:
                 coverage.update(resource_snapshots=True, resource_predictions=True)
             if any('phase_audit' in item for record in records for item in record['snapshots']):
                 coverage['phase_audit'] = True
-            if version == _OPEN_QUANTITY_BACKUP_VERSION:
+            if any('open_quantity_sources' in item for record in records for item in record['snapshots']):
                 coverage['open_quantity_sources'] = True
+            if version == _TARDINESS_HISTORY_BACKUP_VERSION:
+                coverage['tardiness_history'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -964,7 +1059,7 @@ class DecisionRecords:
     def _restore_records(self, db, epoch, key, backup):
         if not isinstance(backup, dict) or backup.get('backup_version') not in (
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
-            _OPEN_QUANTITY_BACKUP_VERSION,
+            _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']
@@ -990,16 +1085,24 @@ class DecisionRecords:
         expected = db.execute('SELECT COUNT(*) FROM main.history WHERE deleted=0').fetchone()[0]
         if len(records) != expected:
             raise ValueError('The export does not cover the current personal history')
-        seen = set()
+        current_history = {}
         for record in records:
             decision_id = _validate_exported_record(record)
             history = self._history(db, decision_id)
-            if history is None or history[2] or decision_id in seen:
+            if history is None or history[2] or decision_id in current_history:
                 raise ValueError('The export contains deleted or unrecognized decisions')
-            self._verify_record(record, history)
-            seen.add(decision_id)
+            current_history[decision_id] = history
         if _backup_version(records) != version:
             raise ValueError('The export version does not match its decision records')
+        for record in records:
+            history = current_history[record['decision_id']]
+            legacy_match = self._matches_record(record, history)
+            for snapshot in record['snapshots']:
+                if recovered := _recover_tardiness_history(snapshot):
+                    snapshot['tardiness_history'] = recovered
+            # A retry of the same signed export may match the checkpoint after recovery.
+            if not legacy_match:
+                self._verify_record(record, history)
         return records
 
     def restore(self, epoch, backup, confirm=False):
@@ -1023,11 +1126,18 @@ class DecisionRecords:
                         current = self._record(db, decision_id)
                     except json.JSONDecodeError:
                         current = None
-                    if self._matches_record(current, self._history(db, decision_id)):
-                        continue
-                    for snapshot in record['snapshots']:
-                        snapshot['analysis'] = None
-                        snapshot.pop('analysis_status', None)
+                    checkpoint = self._history(db, decision_id)
+                    if self._matches_record(current, checkpoint):
+                        if _record_digest(record) == checkpoint[3]:
+                            continue
+                        for saved, imported in zip(current['snapshots'], record['snapshots'], strict=True):
+                            if 'tardiness_history' in imported and 'tardiness_history' not in saved:
+                                saved['tardiness_history'] = imported['tardiness_history']
+                        record = current
+                    else:
+                        for snapshot in record['snapshots']:
+                            snapshot['analysis'] = None
+                            snapshot.pop('analysis_status', None)
                     self._write_record(db, record)
                     restored += 1
             return {'mode': 'restored', 'isolated': False, 'decision_count': restored}

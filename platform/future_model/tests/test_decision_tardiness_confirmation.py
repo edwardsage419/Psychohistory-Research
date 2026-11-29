@@ -1,9 +1,13 @@
 from datetime import UTC, datetime
+import hmac
+import json
+import sqlite3
 
 import pytest
 
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import create_conversation_root, invoke
+from psychohistory import decision_records
 
 
 PRIOR = "2024年二月选择了骑车上班，实际有三天迟到。坐公交会怎样我不知道。"
@@ -179,7 +183,7 @@ def test_qualified_raw_observation_cannot_be_selected_for_a_full_month(qualifica
         approve(hub, view, candidate)
 
 
-def test_saved_readback_uses_the_confirmed_historical_source_and_local_grant(tmp_path):
+def prepared_tardiness(tmp_path):
     hub = create_conversation_root(tmp_path)
     view = request(hub, "start", question=DECISION)
     view = request(hub, "turn", view, text=PRIOR)
@@ -191,7 +195,18 @@ def test_saved_readback_uses_the_confirmed_historical_source_and_local_grant(tmp
     view = request(hub, "confirm", view, claim_ids=[c["id"] for c in view["claims"] if c["status"] == "PROVISIONAL"],
                    option_ids=[o["id"] for o in view["options"]], accept_context=True)
     epoch = hub.records.grant()["epoch"]
+    return hub, view, epoch
+
+
+@pytest.fixture
+def saved_tardiness(tmp_path):
+    hub, view, epoch = prepared_tardiness(tmp_path)
     saved = request(hub, "save", view, epoch=epoch, save_confirmed=True)
+    return hub, view, saved, epoch
+
+
+def test_saved_readback_uses_the_confirmed_historical_source_and_local_grant(saved_tardiness):
+    hub, view, saved, epoch = saved_tardiness
     reader = request(hub, "start", question="查看以前的通勤记录。")
     options = {"epoch": epoch, "decision_id": saved["decision_id"], "text": f"查前次记录的「{SUBJECT}」的「迟到天数」。"}
     with pytest.raises(PermissionError):
@@ -212,3 +227,106 @@ def test_saved_readback_uses_the_confirmed_historical_source_and_local_grant(tmp
     hub.records.revoke(epoch)
     with pytest.raises(PermissionError):
         request(hub, "recall_open_quantity", reader, confirmed=True, **options)
+
+
+@pytest.mark.parametrize("withdraw", [False, True], ids=["active", "withdrawn"])
+def test_cold_restore_preserves_the_signed_tardiness_history(tmp_path, saved_tardiness, withdraw):
+    hub, view, saved, epoch = saved_tardiness
+    decision_id = saved["decision_id"]
+    original, latest = facts(view)
+    early_backup = hub.records.export(epoch)
+    if withdraw:
+        view = request(hub, "withdraw_evidence", view, claim_ids=[latest["id"]], confirmed=True)
+        request(hub, "save", view, epoch=epoch, save_confirmed=True)
+        assert not hub.records.restore(epoch, early_backup)["eligible"]
+
+    backup = hub.records.export(epoch)
+    assert backup["backup_version"] == "1.5.0"
+    payload = json.loads(backup["payload"])
+    assert payload["coverage"]["tardiness_history"] is True
+    [record] = payload["decisions"]
+    history = record["snapshots"][-1]["tardiness_history"]
+    assert [entry["status"] for entry in history] == ["SUPERSEDED", "WITHDRAWN" if withdraw else "USER_CONFIRMED"]
+    assert [entry["binding"] for entry in history] == [c["metadata"]["tardiness"] for c in facts(view)]
+    assert history[-1]["supersedes"] == original["id"]
+    assert history[-1]["source"] == CHANGE.removesuffix("。")
+    assert history[-1].get("withdrawn_revision") == facts(view)[-1].get("withdrawn_revision")
+    tampered = backup["payload"].replace(history[-1]["binding"]["source_sha256"], "0" * 64)
+    assert tampered != backup["payload"]
+    assert not hub.records.restore(epoch, {**backup, "payload": tampered})["eligible"]
+    with sqlite3.connect(hub.records.root / "consent.sqlite3") as db:
+        key = db.execute("SELECT signing_key FROM consent").fetchone()[0]
+    signature = hmac.new(key, tampered.encode(), "sha256").hexdigest()
+    amended = hub.records.restore(epoch, {**backup, "payload": tampered, "signature": signature})
+    assert not amended["eligible"] and "incomplete or corrupted" in amended["reason"]
+
+    database = hub.records.root / "records.sqlite3"
+    for cycle in (1, 2):
+        database.rename(tmp_path / f"copy-before-restore-{cycle}.sqlite3")
+        hub = create_conversation_root(tmp_path)
+        preview = hub.records.restore(epoch, backup)
+        assert preview["eligible"] and preview["isolated"] and not database.exists()
+        assert hub.records.restore(epoch, backup, confirm=True)["decision_count"] == 1
+        restored = hub.records.get(epoch, decision_id)["snapshots"][-1]
+        assert restored["analysis_status"] == "RECOMPUTE_REQUIRED" and restored["analysis"] is None
+        assert restored["tardiness_history"] == history
+        reader = request(hub, "start", question="查看以前的通勤记录。")
+        readback = request(hub, "recall_open_quantity", reader, epoch=epoch, decision_id=decision_id, confirmed=True,
+                           text=f"查前次记录的「{SUBJECT}」的「迟到天数」。")
+        assert readback["authority"] == "NONE"
+        assert readback["status"] == ("NO_CONFIRMED_MATCH" if withdraw else "HISTORICAL_READBACK")
+        assert [item["value"] for item in readback["values"]] == ([] if withdraw else ["2"])
+        backup = hub.records.export(epoch)
+        [exported] = json.loads(backup["payload"])["decisions"]
+        assert exported["snapshots"][-1]["tardiness_history"] == history
+    hub.records.revoke(epoch)
+    with pytest.raises(PermissionError):
+        hub.records.get(epoch, decision_id)
+
+
+@pytest.mark.parametrize("upgrade", ["intact_restore", "restore", "mixed_restore", "multi_snapshot_restore"])
+def test_legacy_tardiness_analysis_can_admit_its_original_audit(tmp_path, monkeypatch, upgrade):
+    hub, view, epoch = prepared_tardiness(tmp_path)
+    with monkeypatch.context() as legacy:
+        legacy.setattr(decision_records, "_tardiness_history", lambda analysis: [])
+        saved = request(hub, "save", view, epoch=epoch, save_confirmed=True)
+    legacy_backup = hub.records.export(epoch)
+    assert legacy_backup["backup_version"] == "1.4.0" and "tardiness_history" not in saved
+    total_decisions = 1
+    if upgrade == "mixed_restore":
+        new_hub, new_view, same_epoch = prepared_tardiness(tmp_path)
+        assert same_epoch == epoch
+        request(new_hub, "save", new_view, epoch=epoch, save_confirmed=True)
+        legacy_backup = hub.records.export(epoch)
+        assert legacy_backup["backup_version"] == "1.5.0"
+        total_decisions = 2
+    elif upgrade == "multi_snapshot_restore":
+        [current] = [entry for entry in facts(view) if entry["status"] == "USER_CONFIRMED"]
+        view = request(hub, "withdraw_evidence", view, claim_ids=[current["id"]], confirmed=True)
+        with monkeypatch.context() as legacy:
+            legacy.setattr(decision_records, "_tardiness_history", lambda analysis: [])
+            saved = request(hub, "save", view, epoch=epoch, save_confirmed=True)
+        legacy_backup = hub.records.export(epoch)
+        assert legacy_backup["backup_version"] == "1.4.0"
+
+    if upgrade in {"intact_restore", "multi_snapshot_restore"}:
+        assert request(hub, "save", view, epoch=epoch, save_confirmed=True) == saved
+        assert hub.records.restore(epoch, legacy_backup)["eligible"]
+        assert hub.records.export(epoch)["backup_version"] == "1.4.0"
+        assert hub.records.restore(epoch, legacy_backup, confirm=True)["decision_count"] == 1
+    else:
+        database = hub.records.root / "records.sqlite3"
+        database.rename(tmp_path / "legacy-records.sqlite3")
+        hub = create_conversation_root(tmp_path)
+        assert hub.records.restore(epoch, legacy_backup)["eligible"] and not database.exists()
+        assert hub.records.restore(epoch, legacy_backup, confirm=True)["decision_count"] == total_decisions
+    snapshots = hub.records.get(epoch, saved["decision_id"])["snapshots"]
+    assert all(snapshot["tardiness_history"] for snapshot in snapshots)
+    upgraded = snapshots[-1]
+    assert upgraded["revision"] == saved["revision"]
+    assert upgraded["analysis_status"] == ("AVAILABLE" if upgrade in {"intact_restore", "multi_snapshot_restore"} else "RECOMPUTE_REQUIRED")
+    assert [entry["binding"] for entry in upgraded.get("tardiness_history", [])] == [
+        entry["metadata"]["tardiness"] for entry in facts(view)
+    ]
+    assert hub.records.export(epoch)["backup_version"] == "1.5.0"
+    assert hub.records.restore(epoch, legacy_backup, confirm=True)["decision_count"] == 0
