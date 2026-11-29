@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: audit read-only scope provenance across restore and re-export",
+    "next_task": "CR07: design validated read-only phase audit persistence",
     "next_actions": [
-      "Trace where authenticated evidence lineage is separated from derived analysis in the snapshot contract.",
-      "Check whether a second export after cold restore retains any stage audit fields."
+      "Evaluate an optional schema extension with compatibility for existing signed backups.",
+      "Keep restored analysis invalidated and stage metadata isolated from live candidate authority."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "778a3e29ddcd5a2364f642f39523b3f64fea47e1",
+    "actual_head": "64189ca6c1d6e0113d1be012b086cb9f6037c375",
     "task_id": "CR07",
     "evidence": "platform/future_model/reports/CR07_PHASE_BACKUP.md",
-    "result": "Authenticated backup contains staged dismissal provenance, but cold restore intentionally clears analysis. New sessions reject the old candidate identifier."
+    "result": "A second authenticated export and cold restore preserve the recovered core snapshot but cannot recover missing phase receipts; no existing separate audit field carries them."
   }
 }

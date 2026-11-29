@@ -12,7 +12,9 @@ def run(root):
     combined(hub)
     epoch = hub.records.grant()["epoch"]
     backup = hub.records.export(epoch)
-    [decision] = json.loads(backup["payload"])["decisions"]
+    original_payload = json.loads(backup["payload"])
+    assert original_payload["coverage"]["analysis"]
+    [decision] = original_payload["decisions"]
     [original] = decision["snapshots"]
     receipt = original["analysis"]["conversation"]
     [dismissed] = receipt["dismissed_scope_candidates"]
@@ -31,6 +33,22 @@ def run(root):
     assert snapshot["analysis"] is None and snapshot["analysis_status"] == "RECOMPUTE_REQUIRED"
     assert cold.records.restore(epoch, backup, confirm=True)["decision_count"] == 0
 
+    exported_again = cold.records.export(epoch)
+    second_payload = json.loads(exported_again["payload"])
+    assert not second_payload["coverage"]["analysis"]
+    [second_record] = second_payload["decisions"]
+    [second_snapshot] = second_record["snapshots"]
+    assert second_snapshot == snapshot
+    assert {key for key in original if original[key] != second_snapshot[key]} == {"analysis", "analysis_status"}
+
+    database.rename(root / "first-restore.sqlite3")
+    cold = create_conversation_root(root)
+    preview_again = cold.records.restore(epoch, exported_again)
+    assert preview_again["eligible"] and preview_again["isolated"] and not database.exists()
+    assert cold.records.restore(epoch, exported_again, confirm=True)["decision_count"] == 1
+    [recovered_again] = cold.records.get(epoch, decision["decision_id"])["snapshots"]
+    assert recovered_again == second_snapshot
+
     view, _, _ = prepare(cold, "方案乙费用为六百元。")
     source = "预算这项底线只用于正式上线，内部试运行不适用。"
     view = call(cold, "turn", view, text=source)
@@ -41,7 +59,8 @@ def run(root):
     assert not view["semantic"].get("dismissed_scope_candidates")
     return {"backup_contains_phase_and_dismissal": True, "preview_isolated": True,
             "restored_state_equal": True, "restored_analysis": snapshot["analysis_status"],
-            "restored_receipt_available": False, "repeat_restore_count": 0, "old_dismissal_rejected": True}
+            "restored_receipt_available": False, "repeat_restore_count": 0, "old_dismissal_rejected": True,
+            "reexport_analysis_coverage": False, "second_restore_matches_reexport": True}
 
 
 if __name__ == "__main__":
