@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR03",
-    "next_task": "CR03 / CR06: evaluate a head-competitive training objective against the frozen pair model",
+    "active_task": "CR06",
+    "next_task": "CR06 / CR03: replay trained head rankers using frozen predicted syntax",
     "next_actions": [
-      "Train a lightweight within-child ranking arm on the same public fit partition.",
-      "Compare abstention and precision-recall under the fixed training-only calibration split.",
-      "Track candidate ceiling and keep runtime and independent holdout isolated."
+      "Compare exact-span candidate reachability on frozen character and lattice outputs against gold inputs.",
+      "Apply the existing trained ranker and calibration unchanged; isolate tokenization and POS effects.",
+      "Measure all false proposals using public development only, without updating the runtime."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "2575d9837ffcc6509f204d713a6a19708a429703",
+    "actual_head": "da10701765e28b9ac4f16a7ca091f5179baeb9e3",
     "task_id": "CR03/CR06",
-    "evidence": "platform/future_model/reports/CR03_HEAD_COMPETITION.md",
-    "result": "Combined one-head selection reduced proposals from 2644 to 1790. Calibration selected 15/30 on train-internal and transferred as 10/26 on public dev; structure abstained under the fixed rule."
+    "evidence": "platform/future_model/reports/CR03_HEAD_RANKING.md",
+    "result": "Child-level averaged ranking scored 125/190 after train-only calibration versus 10/26 for the combined pair baseline, with seven of 19 predicate arcs and oracle POS/span inputs."
   }
 }
