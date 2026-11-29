@@ -43,6 +43,7 @@ from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
 from .decision_route_scope import later_walk_edit_attribution, route_revision_context, walk_report_reference_spans
+from .decision_tardiness import tardiness_semantics
 from .decision_vendor_quotes import vendor_quote_semantics
 from .decision_walk_conditions import apply_walk_revision_conditions
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
@@ -540,6 +541,9 @@ class ConversationHub:
         if row.release and "插座" in text:
             previous_turn = row.semantic_turns[-1] if row.semantic_turns else None
             turn.update(outlet_count_semantics(raw_text, turn, previous=previous_turn))
+        if row.release and "迟到" in text:
+            previous_turn = row.semantic_turns[-1] if row.semantic_turns else None
+            turn.update(tardiness_semantics(text, turn["raw_turn"], self._clock().astimezone(UTC).date(), previous=previous_turn))
         if row.release and row.semantic_turns:
             report = mixed_report.report if mixed_report else budget_report(text, turn["raw_sha256"])
         else:
@@ -2196,6 +2200,8 @@ def summarize(row, claims):
             focus = None
         if any(quote["scope"] == "QUESTION" for quote in latest.get("vendor_quote_candidates", ())):
             question, focus = "你要核对的是报价金额、币种，还是维修方案？", None
+        if (tardiness := latest.get("historical_tardiness_revision")) and tardiness["current"]["scope"] == "QUESTION":
+            question, focus = "你要核对的是迟到天数、通勤方式，还是记录月份？", None
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,
             "warning": warning, "focus": focus}
