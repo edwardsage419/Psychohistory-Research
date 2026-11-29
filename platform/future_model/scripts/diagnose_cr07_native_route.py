@@ -73,22 +73,44 @@ def run(root):
     assert withdrawn["route_statuses"] == ["UNKNOWN", "CERTAIN_FAIL"]
     restored = record(state, option_a, observation("7", "10"))
     assert restored["analysis"] is not None
-    unrelated = call(hub, "turn", restored, text="必须拿到单位盖章。")
+    def revise(view, prior, minutes):
+        changed = call(hub, "turn", view, text=f"周末车站的步行上限改为{minutes}分钟。")
+        [edit] = changed["semantic"]["turns"][-1]["destination_edit_candidates"]
+        changed = call(hub, "confirm", changed, accept_context=True)
+        summary(changed, [])
+        return call(hub, "confirm_destination_bound", changed, candidate_id=edit["destination"]["id"],
+                    prior_claim_id=prior, confirmed=True)
+
+    revised = revise(restored, bound["id"], "十二")
+    assert [item["status"] for item in revised["analysis"]["feasibility"]] == ["ACCEPT", "ACCEPT"]
+    revised_id = revised["claims"][-1]["id"]
+    try:
+        call(hub, "save", restored, epoch=epoch, save_confirmed=True)
+    except ValueError as exc:
+        assert "此会话已更新" in str(exc)
+    else:
+        raise AssertionError("A stale native route result was saved")
+    saved = call(hub, "save", revised, epoch=epoch, save_confirmed=True)
+    original_snapshot, revised_snapshot = hub.records.get(epoch, saved["decision_id"])["snapshots"]
+    original_sources = original_snapshot["analysis"]["conversation"]["confirmed_sources"]
+    revised_sources = revised_snapshot["analysis"]["conversation"]["confirmed_sources"]
+    assert bound["id"] in {claim["id"] for claim in original_sources}
+    assert {claim["id"] for claim in revised_sources if claim["field"] == bound["field"]} == {revised_id}
+    revised = revise(revised, revised_id, "十")
+    assert [item["status"] for item in revised["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+    revised_id = revised["claims"][-1]["id"]
+    unrelated = call(hub, "turn", revised, text="必须拿到单位盖章。周末任何一套都必须离车站步行十分钟以内。")
     unrelated = call(hub, "confirm", unrelated, accept_context=True)
     summary(unrelated, [])
-    assert any("盖章" in item["source"] for item in unrelated["semantic"]["blocking_obligations"])
+    assert {item["source"] for item in unrelated["semantic"]["blocking_obligations"]} == {
+        "必须拿到单位盖章", "周末任何一套都必须离车站步行十分钟以内",
+    }
+    withdrawn_bound = call(hub, "withdraw_evidence", unrelated, confirmed=True, claim_ids=[revised_id])
+    summary(withdrawn_bound, [])
+    assert sum("车站" in item["source"] for item in withdrawn_bound["semantic"]["blocking_obligations"]) == 4
     assert len(hub.records.list(epoch)) == 1
-    revised = call(hub, "turn", unrelated, text="周末车站的步行上限改为十二分钟。")
-    [edit] = revised["semantic"]["turns"][-1]["destination_edit_candidates"]
-    revised = call(hub, "confirm", revised, accept_context=True)
-    summary(revised, [])
-    revised = call(hub, "confirm_destination_bound", revised, candidate_id=edit["destination"]["id"],
-                   prior_claim_id=bound["id"], confirmed=True)
-    assert sum(item["reason"] == "VERIFY_BOUND" and "车站" in item["source"]
-               for item in revised["semantic"]["blocking_obligations"]) == 2
-    summary(revised, [])
     return {"pending": pending, "wrong_scope": "REFUSED", "covered": full_coverage, "save_with_coverage": "SAVED",
-            "unrelated_obligation": "REFUSED", "revised_bound": "REFUSED", "superseded_reference": stale,
+            "unrelated_obligation": "REFUSED", "revised_bound": ["ACCEPT", "ACCEPT"], "revised_snapshot_saved": True, "withdrawn_bound": "REFUSED", "superseded_reference": stale,
             "corrected": corrected, "withdrawn": withdrawn}
 
 
