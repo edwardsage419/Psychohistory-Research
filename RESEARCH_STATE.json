@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR02",
-    "next_task": "CR02: preserve colon-clock tokens through clause label detection",
+    "next_task": "CR02: verify clock candidate format competition on mixed surface ranges",
     "next_actions": [
-      "Reproduce an attached deadline with the lexical candidate inside an apparent label.",
-      "Verify actual option labels and documented coordinate format while fixing the clause boundary."
+      "Replay mixed spoken and colon ranges and independently verify source spans and relation eligibility.",
+      "Decide whether a bounded descriptive range candidate holds under interval, revision and sequence controls."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "5fd31d4b8744e7086a04127cc676f5b4cff9cacc",
+    "actual_head": "26969f732d8c4c1f1af37737dbbdcfc7ce6fbccb",
     "task_id": "CR02",
-    "evidence": "platform/future_model/reports/CR02_COLON_CLOCK_CANDIDATES.md",
-    "result": "Bounded colon clock candidates now enter release output. 108 regressions pass and fixed public statistics match. An apparent subject label still prevents deadline frame attachment."
+    "evidence": "platform/future_model/reports/CR02_CLOCK_LABEL_BOUNDARY.md",
+    "result": "Known clock separators no longer interfere with clause and option labels. 175 targeted regressions pass and the fixed public scoring matches."
   }
 }

@@ -43,7 +43,7 @@ _ASCII_LABEL = r"[A-Za-zＡ-Ｚａ-ｚ][0-9０-９]{0,3}(?![A-Za-zＡ-Ｚａ-ｚ
 _HAN_LABEL = r"[甲乙丙丁戊己庚辛]"
 _LABEL_ROLE = r"方案|选项|岗位|工作|课程|培训|项目|房源|房子|公寓|计划|[Oo]ffer"
 _LABEL = rf"(?:(?:{_LABEL_ROLE})\s*(?:{_ASCII_LABEL}|{_HAN_LABEL}|[一二三四五六七八九十0-9０-９]{{1,3}})|{_ASCII_LABEL}|{_HAN_LABEL})"
-_LABELED_CLAUSE = re.compile(r"^\s*(?P<label>[^：:\s，,]{1,30})\s*[:：]\s*")
+_LABELED_CLAUSE = re.compile(r"^\s*(?P<label>[^：:\s，,]{1,30})\s*(?P<separator>[:：])\s*")
 _NON_OPTION_LABEL = re.compile(r"预算|目标|偏好|限制|底线|约束|截止|时间|费用|成本|学费|租金|收入|工资|薪资|希望|备注|问题|^(?:我|我的|本次)$")
 _OPTION_DECLARATION = re.compile(rf"^(?P<label>{_LABEL})(?:\s*)(?:是|为|[:：])(?=\S)")
 
@@ -275,6 +275,21 @@ def _clauses(sentence: str) -> list[str]:
     return [clause for clause, _ in _parts(sentence, ",，")]
 
 
+def _clock_separators(candidates):
+    return {
+        item["span"]["start"] + offset
+        for item in candidates if item["kind"] == "clock"
+        for offset, value in enumerate(item["source"]) if value in ":："
+    }
+
+
+def _labeled_clause(text: str, start: int, clock_separators: set[int]) -> re.Match | None:
+    match = _LABELED_CLAUSE.match(text)
+    if match and start + match.start("separator") not in clock_separators:
+        return match
+    return None
+
+
 def _looks_labeled(label: str) -> bool:
     return bool(re.fullmatch(_LABEL, label)) or not bool(_NON_OPTION_LABEL.search(label))
 
@@ -321,11 +336,11 @@ def _explicit_choice_pair(sentence):
     return ()
 
 
-def _options(sentences: list[str], focus: str) -> list[str]:
+def _options(sentences: list[tuple[str, int]], focus: str, clock_separators: set[int]) -> list[str]:
     options = []
-    for sentence in sentences:
+    for sentence, start in sentences:
         options.extend(_explicit_choice_pair(sentence))
-        labeled = _LABELED_CLAUSE.match(sentence)
+        labeled = _labeled_clause(sentence, start, clock_separators)
         if labeled and _looks_labeled(labeled["label"]) and not scope_reference(labeled["label"]) and (
             re.fullmatch(_LABEL, labeled["label"])
             or re.search(f"{_MOVE}|{_ONSITE}|{_COST}|{_INCOME}|{_HOUR}", sentence[labeled.end():])
@@ -349,7 +364,7 @@ def _options(sentences: list[str], focus: str) -> list[str]:
                 entries = [_left_option(part) for part in re.split(r"[、/]|\s+或\s+|\s+和\s+", listed)]
                 options.extend(part for part in entries if 0 < len(part) <= 100)
     declarations = [
-        marker["label"] for sentence in sentences for clause in _clauses(sentence)
+        marker["label"] for sentence, _ in sentences for clause in _clauses(sentence)
         if (marker := _OPTION_DECLARATION.match(clause))
     ]
     if len(set(declarations)) >= 2:
@@ -386,9 +401,10 @@ def _option_aliases(options: Iterable[str]) -> dict[str, str]:
     return aliases
 
 
-def _subject(clause: str, aliases: dict[str, str]) -> tuple[str, str]:
-    clause = re.sub(_CONDITION_PREFIX, "", clause, count=1).lstrip()
-    labeled = _LABELED_CLAUSE.match(clause)
+def _subject(clause: str, aliases: dict[str, str], start: int, clock_separators: set[int]) -> tuple[str, str]:
+    content = re.sub(_CONDITION_PREFIX, "", clause, count=1).lstrip()
+    labeled = _labeled_clause(content, start + len(clause) - len(content), clock_separators)
+    clause = content
     if labeled and _looks_labeled(labeled["label"]) and not scope_reference(labeled["label"]):
         name = labeled["label"]
         return aliases.get(name, name), clause[labeled.end():]
@@ -805,8 +821,8 @@ def _condition_relations(sentence, start, clauses, raw_sha256):
     return relations
 
 
-def _personal_choice_scope(sentence):
-    label = _LABELED_CLAUSE.match(sentence)
+def _personal_choice_scope(sentence, start, clock_separators):
+    label = _labeled_clause(sentence, start, clock_separators)
     if label and re.fullmatch(_LABEL, label["label"]):
         return True
     attribution = external_attribution(sentence)
@@ -1225,6 +1241,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
 
     raw_sha256 = sha256(text.encode("utf-8")).hexdigest()
     quantities = _lexical_candidates(text, raw_sha256, compose=compose)
+    clock_separators = _clock_separators(quantities)
     frames = []
     nested_guard_candidates = []
     field, _, focus_subject = (focus or "").partition(":")
@@ -1232,10 +1249,10 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     sentence_spans = list(_parts(text, _SENTENCE_ENDS))
     sentences = [sentence for sentence, _ in sentence_spans]
     budget_alternatives = {sentence for sentence in sentences if compose and _BUDGET_ALTERNATIVE.search(sentence)}
-    options = _options([sentence for sentence in sentences
+    options = _options([(sentence, start) for sentence, start in sentence_spans
                         if sentence not in budget_alternatives
                         and not (compose and _OPTION_EXAMPLE_SUFFIX.search(sentence))
-                        and _personal_choice_scope(sentence)], field)
+                        and _personal_choice_scope(sentence, start, clock_separators)], field, clock_separators)
     option_order = tuple(dict.fromkeys((*known_options, *options)))
     aliases = _option_aliases(option_order)
     contextual_focus = ((field, focus_subject) if compose and field in METRICS
@@ -1310,7 +1327,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 subject_clause, subject_start = target["source"], target["span"]["start"]
             else:
                 subject_clause, subject_start = clause, start + pos
-            explicit, content = _subject(subject_clause, aliases)
+            explicit, content = _subject(subject_clause, aliases, subject_start, clock_separators)
             content_start = subject_start + len(subject_clause) - len(content)
             if explicit:
                 subject = explicit

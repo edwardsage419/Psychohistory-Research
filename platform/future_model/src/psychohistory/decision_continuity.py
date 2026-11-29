@@ -7,7 +7,8 @@ import re
 from .decision_cognition import METRICS
 from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
-    _COUNT, _SENTENCE_ENDS, _WEEK, _explicit_choice_pair, _options, _parts, _personal_choice_scope, _qualified_number,
+    _COUNT, _SENTENCE_ENDS, _WEEK, _clock_separators, _explicit_choice_pair, _options, _parts,
+    _personal_choice_scope, _qualified_number,
 )
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
 from .decision_semantics import MONTH, bound_operator, income_basis, occurrence, source_anchor
@@ -72,10 +73,11 @@ def bind_option_pairs(text, turn, prior_turns, options):
     known = {option["label"] for option in options}
     turn["inherited_pair"] = prior_turns[-1].get("reference_pair") if prior_turns else None
     declarations = []
+    clock_separators = _clock_separators(turn["candidates"])
     for sentence, start in _parts(text, _SENTENCE_ENDS):
-        if not _personal_choice_scope(sentence):
+        if not _personal_choice_scope(sentence, start, clock_separators):
             continue
-        names = list(_explicit_choice_pair(sentence)) or _options([sentence], "")
+        names = list(_explicit_choice_pair(sentence)) or _options([(sentence, start)], "", clock_separators)
         if len(names) >= 2 and set(names) <= known:
             declarations.append({"end": start + len(sentence), "pair": names if len(names) == 2 else None})
     turn["pair_declarations"] = declarations

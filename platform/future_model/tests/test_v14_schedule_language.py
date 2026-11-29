@@ -113,3 +113,23 @@ def test_colon_clock_candidates_preserve_local_evidence(tmp_path, text, expected
     if text.startswith("必须"):
         assert clocks[0]["edge"] == "前"
     assert view["claims"] == []
+
+
+@pytest.mark.parametrize(("prefix", "clock_source", "expected_subject"), [
+    ("必须", "11:45前", ""),
+    ("必须", "１１：４５前", ""),
+    ("方案甲：必须", "11:45前", "方案甲"),
+])
+def test_colon_clock_deadline_preserves_subject_and_obligation(tmp_path, prefix, clock_source, expected_subject):
+    text = prefix + clock_source + "签到。"
+    hub = create_conversation_root(tmp_path)
+    view = invoke(hub, "start", {"question": text}, release=True)
+    turn = view["semantic"]["turns"][-1]
+    [frame] = turn["frames"]
+    assert frame["subject"] == expected_subject
+    assert frame["operator"] == "<"
+    assert frame["clock"]["local_time"] == "11:45"
+    assert frame["clock"]["source"] == clock_source
+    assert [item["reason"] for item in turn["obligations"]] == ([] if expected_subject else ["VERIFY_BOUND"])
+    assert [item["label"] for item in view["options"]] == ([expected_subject] if expected_subject else [])
+    assert view["claims"] == []
