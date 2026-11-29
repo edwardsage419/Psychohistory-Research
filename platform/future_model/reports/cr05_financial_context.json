@@ -1,0 +1,210 @@
+{
+  "cases": [
+    {
+      "case": "prefix_upper",
+      "text": "我最多接受门票120元。",
+      "surface_operator": "<=",
+      "expected_current_hard": true,
+      "frames": [
+        {
+          "operator": "<=",
+          "hard": true,
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "suffix_upper",
+      "text": "门票120元以内才考虑。",
+      "surface_operator": "<=",
+      "expected_current_hard": true,
+      "frames": [
+        {
+          "operator": null,
+          "hard": false,
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "suffix_lower",
+      "text": "补贴120元以上才考虑。",
+      "surface_operator": ">=",
+      "expected_current_hard": true,
+      "frames": [
+        {
+          "operator": null,
+          "hard": false,
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "strict_upper",
+      "text": "门票低于120元才考虑。",
+      "surface_operator": "<",
+      "expected_current_hard": true,
+      "frames": [
+        {
+          "operator": "<",
+          "hard": true,
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "range",
+      "text": "门票预估80-120元。",
+      "surface_operator": null,
+      "expected_current_hard": false,
+      "frames": [
+        {
+          "operator": null,
+          "hard": false,
+          "epistemic": "FORECAST",
+          "guarded": false,
+          "amounts": [
+            "80",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "reported",
+      "text": "店主说门票最多120元。",
+      "surface_operator": "<=",
+      "expected_current_hard": false,
+      "frames": [
+        {
+          "operator": "<=",
+          "hard": true,
+          "epistemic": "REPORTED",
+          "guarded": false,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "quoted",
+      "text": "门票最多120元只是广告文案。",
+      "surface_operator": "<=",
+      "expected_current_hard": false,
+      "frames": [
+        {
+          "operator": "<=",
+          "hard": true,
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "withdrawn",
+      "text": "门票最多120元这条要求作废。",
+      "surface_operator": "<=",
+      "expected_current_hard": false,
+      "frames": [
+        {
+          "operator": "<=",
+          "hard": true,
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "conditional",
+      "text": "如果能改期，门票最多120元。",
+      "surface_operator": "<=",
+      "expected_current_hard": false,
+      "frames": [
+        {
+          "operator": "<=",
+          "hard": true,
+          "epistemic": "ASSERTED",
+          "guarded": true,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    },
+    {
+      "case": "qualified",
+      "text": "门票最多120元只适用于夜场。",
+      "surface_operator": "<=",
+      "expected_current_hard": false,
+      "frames": [
+        {
+          "operator": "<=",
+          "hard": true,
+          "epistemic": "ASSERTED",
+          "guarded": false,
+          "amounts": [
+            "120",
+            "120"
+          ]
+        }
+      ],
+      "ledger_constraints": [],
+      "analysis_published": false
+    }
+  ],
+  "metrics": {
+    "surface_direction_matches": 8,
+    "qualified_hard_claims": 0,
+    "out_of_scope_hard_claims": 0,
+    "analysis_published": 0
+  }
+}
