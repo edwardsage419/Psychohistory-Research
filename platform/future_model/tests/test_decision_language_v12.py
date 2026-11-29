@@ -145,3 +145,17 @@ def test_bare_budget_and_explicit_correction_keep_upper_bound():
                      session_instance=state["session_instance"])
     [edit] = [claim for claim in state["claims"] if claim["kind"] == "revision"]
     assert edit["value"] == "450" and edit["prior_ids"] == [budget["id"]]
+
+
+@pytest.mark.parametrize("text", [
+    "预算500元以内或者提供接送才考虑。",
+    "预算500元以内，或者提供接送才考虑。",
+    "预算500元以内或预算700元以内才考虑。",
+])
+def test_disjunctive_budget_stays_in_one_unresolved_scope(text):
+    state = ConversationHub().start(text, release=True)
+    assert not any(claim["field"] in {"cost", "cost_max"} for claim in state["claims"])
+    assert all(option["label"] not in text for option in state["options"])
+    [item] = state["semantic"]["turns"][-1]["obligations"]
+    assert item["source"] == text[:-1] and item["reason"] == "VERIFY_EXPRESSION"
+    assert state["analysis"] is None

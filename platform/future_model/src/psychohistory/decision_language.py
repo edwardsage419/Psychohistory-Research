@@ -666,6 +666,7 @@ _MISSING_EVIDENCE = re.compile(
     r"未核实|未确认|未知|没谱|没法查|无法查|预测不了|有待核实|得问|要问|待确认|待核实|是真是假"
 )
 _CONDITIONAL_REFUSAL = re.compile(r"(?:我(?:就|也)?|(?:那|那么|则|就)我?)(?:不(?:去|选|签|做|干|买|租|上|报名|参加|接受|考虑|换)|拒绝)")
+_BUDGET_ALTERNATIVE = re.compile(r"^预算[^，,]*?(?:以内|以下)\s*[,，]?\s*或(?:者)?[^。！？!?]+才考虑$")
 _UNSUPPORTED_LOGIC = re.compile(r"或者|要么|二者择一|至少一项|两者之一|但(?:我(?:只|还|又)|是)|除非|否则")
 _DURATION_BOUNDARY = re.compile(rf"{_COUNT}\s*(?:天|周|个月|月|小时)\s*内")
 _LEXICAL_DATE = re.compile(
@@ -1190,7 +1191,9 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     focus_subject = focus_subject.strip()
     sentence_spans = list(_parts(text, _SENTENCE_ENDS))
     sentences = [sentence for sentence, _ in sentence_spans]
-    options = _options([sentence for sentence in sentences if _personal_choice_scope(sentence)], field)
+    budget_alternatives = {sentence for sentence in sentences if compose and _BUDGET_ALTERNATIVE.search(sentence)}
+    options = _options([sentence for sentence in sentences
+                        if sentence not in budget_alternatives and _personal_choice_scope(sentence)], field)
     option_order = tuple(dict.fromkeys((*known_options, *options)))
     aliases = _option_aliases(option_order)
     contextual_focus = ((field, focus_subject) if compose and field in METRICS
@@ -1204,6 +1207,10 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     references = []
     previous_seen = False
     for sentence_index, (sentence, start) in enumerate(sentence_spans):
+        if sentence in budget_alternatives:
+            obligations.append(occurrence(sentence, start, field="constraint", subject="", hard=True,
+                                          reason="VERIFY_EXPRESSION"))
+            continue
         inquiry = compose and text[start + len(sentence):].lstrip().startswith(("？", "?"))
         sentence_claims = []
         raw_clauses = []
