@@ -344,3 +344,27 @@ def test_small_correlated_frontiers_match_independent_path_and_threshold_replay(
         assert result["frontier_complete"]
         assert points(result) == [(k, f"{v}.00") for k, v in expected.items()], payload
     assert comparisons == 1440
+
+
+def test_policy_cash_basis_distinguishes_replayed_and_unapplied_events():
+    earlier = (TODAY - timedelta(days=1)).isoformat()
+    events = [
+        {"id": "earlier", "kind": "actual_expense", "amount": 2, "date": earlier, "source": "fictional"},
+        {"id": "today", "kind": "actual_expense", "amount": 1, "date": FIRST, "source": "fictional"},
+        {"id": "estimate", "kind": "estimated_income", "amount": 100, "date": SECOND, "source": "fictional"},
+    ]
+    reported = resources(cash=4, events=events).model_dump(mode="python")
+    result = query(sample(), ResourceState.model_validate(reported))
+    assert result["cash_basis"] == {
+        "kind": "REPORTED_BALANCE", "anchor_date": FIRST, "applied_event_ids": [],
+        "unreplayed_actual_event_ids": ["earlier", "today"], "estimated_event_ids": ["estimate"],
+    }
+    assert result["opening_balance"] == "4.00"
+    replayed = {**reported, "cash": {**reported["cash"], "balance_includes_through": None,
+                                  "opening_date": FIRST, "covered_through": FIRST}}
+    result = query(sample(), ResourceState.model_validate(replayed))
+    assert result["cash_basis"] == {
+        "kind": "REPLAYED_OPENING_BALANCE", "anchor_date": FIRST, "applied_event_ids": ["today"],
+        "unreplayed_actual_event_ids": ["earlier"], "estimated_event_ids": ["estimate"],
+    }
+    assert result["opening_balance"] == "3.00"

@@ -14,7 +14,7 @@ from .contracts import canonical
 from .decision_composition import CompositionScope
 from .decision_knowledge_updates import ParameterScope, PublicFactCache
 from .decision_resources import (
-    CivilDate, DayCapacity, NonnegativeMoney, ResourceOption, ResourceState,
+    ACTUAL, CivilDate, DayCapacity, NonnegativeMoney, ResourceOption, ResourceState,
     _cash_position, _matches_reflected_payment, _money, _reflected_payments, _time_feasibility,
 )
 from .decision_state import InputModel, Key
@@ -370,8 +370,18 @@ def evaluate_conditional_policy(state: ResourceState, request: ConditionalPolicy
     receipt = _digest([CANDIDATE, scope.model_dump(mode="json"), request.model_dump(mode="json"),
                        state.model_dump(mode="json"), source_snapshot.receipt_sha256 if source_snapshot else None])
 
+    applied = position["applied_event_ids"]
+    cash = state.cash
+    cash_basis = {
+        "kind": "REPLAYED_OPENING_BALANCE" if cash.opening_date is not None else "REPORTED_BALANCE",
+        "anchor_date": (cash.opening_date or cash.balance_includes_through).isoformat(),
+        "applied_event_ids": applied,
+        "unreplayed_actual_event_ids": [event.id for event in cash.events if event.kind in ACTUAL and event.id not in applied],
+        "estimated_event_ids": [event["id"] for event in position["estimates"]],
+    }
+
     def publish_result():
-        return finish(status, modeled_status=modeled_status,
+        return finish(status, modeled_status=modeled_status, cash_basis=cash_basis,
                       opening_balance=position["balance"], reserve=_money(state.reserve),
                       frontier=[{**row.point, "policy": row.policy} for row in known],
                       optimistic_bounds=[row.point for row in optimistic],

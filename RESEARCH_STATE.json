@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR09",
-    "next_task": "CR09: audit cash-basis evidence explanation on conditional-policy receipts",
+    "next_task": "CR09: compare reflected fee eligibility across cash balance bases",
     "next_actions": [
-      "Compare replayed expense, opening-balance aggregation, and excluded future entries.",
-      "Preserve conservative evidence hashes while exposing only actual applied event identifiers if verified.",
-      "Check amount correction, stale receipts and standalone provenance without broadening authority."
+      "Replay fee coverage with a replayed, pre-opening, and reported-balance payment.",
+      "Contrast conditional policy and tracked schedules for refund and source-binding treatment.",
+      "Separate evidence counts and applicability from formal admission."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "21da7f98413667194ea5cacca41bef7d9b8ec5f0",
+    "actual_head": "109aff646dc61eae47735b0f94bab4c7e442f17e",
     "task_id": "CR09",
-    "evidence": "platform/future_model/reports/CR09_POLICY_CASH_SOURCE_REPLAY.md",
-    "result": "Same-amount source correction changed both receipts but preserved policy frontier; larger applied expense removed the guaranteed policy. Applied cash-event attribution remains an explanation gap."
+    "evidence": "platform/future_model/reports/CR09_POLICY_CASH_BASIS.md",
+    "result": "Policy receipts distinguish applied actual cash movements, unreplayed actuals, and estimates under a declared opening or reported balance basis."
   }
 }
