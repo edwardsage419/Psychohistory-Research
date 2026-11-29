@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR10",
-    "next_task": "CR10 / CR09: audit withdrawal, stale scope, and revision-bound policy receipts",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze the post-v0.15 continuous candidate and audit remaining release gates",
     "next_actions": [
-      "Reuse the nested support controls in native receipt-scope tests.",
-      "Verify a revision that restores the same support still invalidates an old decision receipt.",
-      "Keep historical records and confirmed evidence with their existing lifecycles."
+      "Pin latest implementation files and fixed public scorer output.",
+      "Verify candidate contracts and compare supported development regressions.",
+      "Identify remaining independently governed acceptance gates without reading held-out data."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "d64c1e9c4f85356d20544598254179d632449e5d",
-    "task_id": "CR09/CR02",
-    "evidence": "platform/future_model/reports/CR09_NESTED_POLICY.md",
-    "result": "Eight synthetic policy states preserved scope, uncertainty, conflict and withdrawal distinctions. 47 tests passed."
+    "actual_head": "9c7e5fa04f09713eccf05e51d65ab54dc4033d4b",
+    "task_id": "CR10/CR09",
+    "evidence": "platform/future_model/reports/CR10_POLICY_RECEIPTS.md",
+    "result": "Native policy scope restored the same frontier but issued new inner and outer digests and rejected both preceding revisions. 14 targeted tests passed."
   }
 }
