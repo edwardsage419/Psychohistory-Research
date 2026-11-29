@@ -4,13 +4,14 @@ from hashlib import sha256
 import re
 from unicodedata import normalize
 
-from .decision_language import _COUNT, _lexical_candidates, _qualified_number
+from .decision_language import _COUNT, _colon_clock_matches, _lexical_candidates, _qualified_number
 from .decision_quantities import quantity_expression
 from .decision_semantics import source_anchor
 
 
 _NAME = r"[^「」。，！？；：,?!;:\r\n]{1,80}"
-_TARGET = rf"「(?P<subject>{_NAME})」的「(?P<field>{_NAME})」"
+_QUOTED_SUBJECT = r"[^「」。，！？；,?!;\r\n]{1,80}"
+_TARGET = rf"「(?P<subject>{_QUOTED_SUBJECT})」的「(?P<field>{_NAME})」"
 _BARE_TARGET = r"(?P<subject>[\w· -]{1,40}?)的(?P<field>[\w· -]{1,40}?)"
 _REFERENCE = {"前者": 0, "后者": 1, "後者": 1}
 _VALUE = r"(?P<value>[^。！!？?；;，,\r\n]{1,160})"
@@ -27,6 +28,11 @@ _ELLIPTIC_RETRACT = re.compile(r"(?P<marker>撤回)刚才那项")
 _INACTIVE = {"SUPERSEDED", "OBSOLETE", "WITHDRAWN", "DISMISSED"}
 
 
+def _valid_subject(subject):
+    separators = subject.count(":") + subject.count("：")
+    return bool(subject) and (not separators or separators == sum(1 for _ in _colon_clock_matches(subject)))
+
+
 def open_quantity_command(text, turn, claims, *, recent_target=None):
     """Resolve a named target, declared pair reference, or immediate correction.
 
@@ -37,7 +43,7 @@ def open_quantity_command(text, turn, claims, *, recent_target=None):
     for action, bare, pattern in _PATTERNS:
         if match := pattern.fullmatch(source):
             subject, name = (normalize("NFC", match[key].strip()) for key in ("subject", "field"))
-            if not subject or not name:
+            if not _valid_subject(subject) or not name:
                 return []
             field = "open_quantity:" + name
             reference = bare and subject in _REFERENCE
@@ -118,7 +124,7 @@ def recall_target(text):
     for pattern in _RECALL:
         if match := pattern.fullmatch(source):
             subject, field = (normalize("NFC", match[key].strip()) for key in ("subject", "field"))
-            if subject and field and subject not in _REFERENCE:
+            if _valid_subject(subject) and field and subject not in _REFERENCE:
                 return subject, "open_quantity:" + field
     raise ValueError("请用对象名称和属性查询，可用「查前次记录的青榆棚的保温层厚度」。")
 

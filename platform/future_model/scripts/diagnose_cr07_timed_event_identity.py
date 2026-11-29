@@ -16,6 +16,8 @@ NARRATIVES = (
 INSTANCES = (
     ("same_clock_different_dates", ("11月12日九点半的设备交接", "11月13日九点半的设备交接")),
     ("same_date_different_clocks", ("11月12日九点半的设备交接", "11月12日下午三点半的设备交接")),
+    ("same_date_ascii_clocks", ("11月12日09:30的设备交接", "11月12日15:30的设备交接")),
+    ("same_date_fullwidth_clocks", ("11月12日09：30的设备交接", "11月12日15：30的设备交接")),
 )
 
 

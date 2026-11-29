@@ -941,14 +941,17 @@ def _period_context(clause, offset, digest, *, compose):
     return scopes
 
 
-def _colon_clocks(text, spoken):
-    candidates = []
-    accepted = set()
+def _colon_clock_matches(text):
     for match in _COLON_CLOCK.finditer(text):
         hour, minute = int(match["hour"]), int(match["minute"])
-        if hour > 23 or minute > 59:
-            continue
-        candidates.append((match, f"{hour:02d}:{minute:02d}"))
+        if hour <= 23 and minute <= 59:
+            yield match, f"{hour:02d}:{minute:02d}"
+
+
+def _colon_clocks(text, spoken):
+    candidates = list(_colon_clock_matches(text))
+    accepted = set()
+    for match, _ in candidates:
         if (_CLOCK_ACTION.match(text, match.end())
                 and not _CLOCK_NON_TIME_PREFIX.search(text, 0, match.start())):
             accepted.add(match.start())

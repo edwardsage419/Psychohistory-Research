@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR07",
-    "next_task": "CR07: verify bounded colon clocks in explicit event names",
+    "next_task": "CR07: verify saved recall and withdrawal for clock-bearing event names",
     "next_actions": [
-      "Compare quoted subject names containing valid clock separators with punctuation, malformed clock and field-name controls.",
-      "Verify exact-name revisions and ambiguous-name abstention before changing durable identity handling."
+      "Use two confirmed event instances in a temporary persisted workspace.",
+      "Check exact recall, missing identity, withdrawal and restoration through the existing saved-record entry points."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "12fdf0ae94461707ebc2a78ad9754f882f849f36",
+    "actual_head": "5ee0b21da5c004aae1b5b2debffec7a8020063b6",
     "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_TIMED_EVENT_IDENTITY.md",
-    "result": "Open narratives retain 14 exact lexical anchors but no event identity. Explicit spoken-time subjects support isolated revisions; both colon spellings fail the quoted name grammar."
+    "evidence": "platform/future_model/reports/CR07_COLON_EVENT_NAMES.md",
+    "result": "Quoted event subjects accept valid colon clocks while exact identity and invalid delimiters remain checked. 113 related tests and the fixed public replay pass."
   }
 }

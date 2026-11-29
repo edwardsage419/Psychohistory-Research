@@ -51,3 +51,46 @@ def test_exact_edit_invalidates_a_pending_open_quantity():
     with pytest.raises(ValueError):
         hub.confirm(view["session_id"], view["revision"], claim_ids=[claim["id"]],
                     session_instance=view["session_instance"])
+
+
+@pytest.mark.parametrize("separator", [":", "："])
+def test_quoted_event_clock_preserves_exact_revision_identity(separator):
+    hub = ConversationHub()
+    subjects = [f"11月12日09{separator}30的设备交接", f"11月13日09{separator}30的设备交接"]
+    view = hub.start("我想核对设备交接记录。", release=True)
+
+    def turn(text):
+        return hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+
+    original = []
+    for subject in subjects:
+        view = turn(f"记录「{subject}」的「实测耗时」为15分钟。")
+        [draft] = [claim for claim in view["claims"] if claim["subject"] == subject]
+        assert draft["status"] == "PROVISIONAL"
+        original.append(draft["id"])
+        view = hub.confirm(view["session_id"], view["revision"], claim_ids=[draft["id"]],
+                           session_instance=view["session_instance"])
+
+    view = turn(f"把「09{separator}30的设备交接」的「实测耗时」改为12分钟。")
+    assert {claim["id"] for claim in view["claims"]} == set(original)
+    assert all(claim["status"] == "USER_CONFIRMED" for claim in view["claims"])
+    view = turn(f"把「{subjects[0]}」的「实测耗时」改为12分钟。")
+    [replacement] = [claim for claim in view["claims"] if claim["kind"] == "revision"]
+    assert replacement["prior_ids"] == [original[0]]
+    view = turn("对。")
+    by_id = {claim["id"]: claim for claim in view["claims"]}
+    assert by_id[replacement["id"]]["supersedes"] == original[0]
+    assert by_id[original[1]]["status"] == "USER_CONFIRMED"
+
+
+@pytest.mark.parametrize(("subject", "field"), [
+    ("11月12日24:30的设备交接", "实测耗时"),
+    ("11月12日09:60的设备交接", "实测耗时"),
+    ("11月12日00:09:30的设备交接", "实测耗时"),
+    ("设备：交接", "实测耗时"),
+    ("设备；交接", "实测耗时"),
+    ("11月12日09:30的设备交接", "时刻09:30"),
+])
+def test_invalid_open_quantity_clock_name_does_not_create_claim(subject, field):
+    view = ConversationHub().start(f"记录「{subject}」的「{field}」为15分钟。", release=True)
+    assert not any(claim["kind"] == "open_quantity" for claim in view["claims"])
