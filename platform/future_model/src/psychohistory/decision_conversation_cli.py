@@ -8,10 +8,10 @@ from .decision_conversation_api import (
 )
 
 
-def talk(data, *, current=False, release=False):
+def talk(data, *, current=False, release=False, candidate_model=None, candidate_sha256=None):
     current = current or release
     operations = operation_schemas(current=current, release=release)
-    hub = create_conversation_root(data)
+    hub = create_conversation_root(data, candidate_model=candidate_model, candidate_sha256=candidate_sha256)
     while raw := sys.stdin.buffer.readline(262145):
         try:
             if len(raw) > 262144:

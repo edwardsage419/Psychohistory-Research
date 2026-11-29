@@ -1,5 +1,6 @@
 """Same-origin, versioned conversation routes. No execution or provider authority."""
 from dataclasses import asdict
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter
@@ -9,11 +10,13 @@ from .decision_api import EpochToken
 from .decision_candidates import default_candidate_registry
 from .decision_joint_schedule import (
     MAX_GOALS, MAX_HORIZON, MAX_MODES_PER_TASK, MAX_TASKS,
-    ScheduleMode, ScheduleProblem, ScheduleTask, solve_joint_schedule,
+    ScheduleMode, ScheduleProblem, ScheduleSearchLimit, ScheduleTask, solve_joint_schedule,
 )
 from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_feedback import FeedbackFreezeInput, FeedbackObservation
-from .decision_resources import CashEvent, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState
+from .decision_resources import (
+    CashEvent, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState, _cash_position,
+)
 from .decision_policy import ConditionalPolicyInput
 from .decision_parser_registry import compositional_registry
 from .decision_cognition import VERSION as COGNITION_VERSION
@@ -153,36 +156,77 @@ class JointScheduleMode(InputModel):
 class JointScheduleTask(InputModel):
     id: Key
     modes: list[JointScheduleMode] = Field(min_length=1, max_length=MAX_MODES_PER_TASK)
+    predecessors: list[Key] = Field(default_factory=list, max_length=MAX_TASKS - 1)
 
 
-class JointScheduleRequest(InputModel):
+class JointScheduleInputs(InputModel):
     confirmed: bool = Field(default=False, strict=True)
     horizon: int = Field(strict=True, ge=1, le=MAX_HORIZON)
-    budget: int = Field(strict=True, ge=0, le=10**12)
     required_goals: int = Field(strict=True, ge=0, le=(1 << MAX_GOALS) - 1)
     fixed_slots: list[Annotated[int, Field(strict=True, ge=0, le=MAX_HORIZON - 1)]] = Field(default_factory=list, max_length=MAX_HORIZON)
     tasks: list[JointScheduleTask] = Field(max_length=MAX_TASKS)
 
-    def evaluate(self):
-        if not self.confirmed:
-            raise PermissionError("请先核对时间窗口、已占用时段、净预算及目标。")
+    def _solve(self, budget, result):
         problem = ScheduleProblem(
-            horizon=self.horizon, budget=self.budget, required_goals=self.required_goals,
+            horizon=self.horizon, budget=budget, required_goals=self.required_goals,
             fixed_slots=tuple(self.fixed_slots),
             tasks=tuple(
                 ScheduleTask(task.id, tuple(
                     ScheduleMode(mode.id, mode.release, mode.deadline, mode.duration, mode.cost, mode.goals)
                     for mode in task.modes
-                ))
+                ), tuple(task.predecessors))
                 for task in self.tasks
             ),
         )
-        witness = solve_joint_schedule(problem)
-        result = {"scope": "SUPPLIED_SCHEDULE", "authority": "NONE", "admission": "NOT_ADMITTED"}
+        try:
+            witness = solve_joint_schedule(problem)
+        except ScheduleSearchLimit:
+            return {**result, "status": "UNKNOWN", "reason": "SEARCH_LIMIT", "witness": None}
         if witness is None:
             return {**result, "status": "INFEASIBLE",
                     "reason": "NO_SCHEDULE_MEETS_ALL_SUPPLIED_CONSTRAINTS", "witness": None}
         return {**result, "status": "FEASIBLE", "reason": None, "witness": asdict(witness)}
+
+
+class JointScheduleRequest(JointScheduleInputs):
+    budget: int = Field(strict=True, ge=0, le=10**12)
+
+    def evaluate(self):
+        if not self.confirmed:
+            raise PermissionError("请先核对时间窗口、已占用时段、净预算及目标。")
+        return self._solve(self.budget, {"scope": "SUPPLIED_SCHEDULE", "authority": "NONE",
+                                         "admission": "NOT_ADMITTED"})
+
+
+class LedgerScheduleInputs(JointScheduleInputs):
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    minor_unit_digits: int = Field(strict=True, ge=0, le=8)
+    committed_minor: int = Field(strict=True, ge=0, le=10**12)
+
+    def evaluate(self, resources):
+        result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
+                  "admission": "NOT_ADMITTED", "currency": self.currency}
+        if not self.confirmed:
+            return {**result, "status": "UNKNOWN", "reason": "SCHEDULE_SCOPE_CONFIRMATION_REQUIRED", "witness": None}
+        cash, balance = _cash_position(resources, datetime.now(UTC).date())
+        if balance is None:
+            return {**result, "status": "UNKNOWN", "reason": cash["reason"], "witness": None}
+        if cash["currency"] != self.currency or resources.reserve is None:
+            reason = "CURRENCY_MISMATCH" if cash["currency"] != self.currency else "RESERVE_REQUIRED"
+            return {**result, "status": "UNKNOWN", "reason": reason, "witness": None}
+        headroom = (balance - resources.reserve).scaleb(self.minor_unit_digits)
+        if headroom != headroom.to_integral_value():
+            return {**result, "status": "UNKNOWN", "reason": "EXACT_MINOR_UNITS_REQUIRED", "witness": None}
+        budget = int(headroom) - self.committed_minor
+        result.update(budget_minor=budget, committed_minor=self.committed_minor,
+                      minor_unit_digits=self.minor_unit_digits, applied_event_ids=cash["applied_event_ids"])
+        if budget < 0:
+            return {**result, "status": "INFEASIBLE", "reason": "BALANCE_BELOW_RESERVE_AND_COMMITMENTS", "witness": None}
+        return self._solve(budget, result)
+
+
+class LedgerJointScheduleRequest(CloseCurrentInput):
+    request: LedgerScheduleInputs
 
 
 class RecurringBenefitRequest(CloseCurrentInput):
@@ -237,7 +281,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
                       "record_cash_event": CashEventChangeInput,
                       "conditional_policy": ConditionalPolicyRequest,
-                      "joint_schedule": JointScheduleRequest}
+                      "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest}
 
 
 def operation_schemas(*, current=False, release=False):
@@ -276,6 +320,7 @@ def current_capabilities(hub, *, release=False):
                                       **({"conditional_policy": "NOT_ADMITTED",
                                           "historical_review": "DESCRIPTIVE_ONLY",
                                           "joint_schedule": "NOT_ADMITTED",
+                                          "ledger_joint_schedule": "NOT_ADMITTED",
                                           "compositional_conditions": "DESCRIPTIVE_ONLY",
                                           "shared_time_language": "DESCRIPTIVE_ONLY",
                                           "contextual_evidence_revision": "CONFIRMATION_REQUIRED",
@@ -289,9 +334,15 @@ def current_capabilities(hub, *, release=False):
             "language_adapters": (hub.release_candidate_parsers if release else hub.candidate_parsers).describe()}
 
 
-def create_conversation_root(root):
-    return ConversationHub(records=DecisionRecords(personal_data_root(root)),
-                           release_candidate_parsers=compositional_registry())
+def create_conversation_root(root, *, candidate_model=None, candidate_sha256=None):
+    registry = compositional_registry()
+    if (candidate_model is None) != (candidate_sha256 is None):
+        raise ValueError("Supply both the local candidate model path and its SHA-256")
+    if candidate_model is not None:
+        from .decision_learned_language import load_model, register_candidate
+
+        register_candidate(registry, load_model(candidate_model, candidate_sha256))
+    return ConversationHub(records=DecisionRecords(personal_data_root(root)), release_candidate_parsers=registry)
 
 
 class PublicReferenceRequest(InputModel):

@@ -66,6 +66,12 @@ export type ConversationView = SessionRevision & {
     reused: boolean;
   } | null;
   semantic: {
+    turns?: {
+      alternative_parses?: {
+        key: string;
+        candidates: { source: string; span: { start: number }; kind: string; parts?: { quantity?: { source: string } } }[];
+      }[];
+    }[];
     blocking_obligations: { id: string; source: string }[];
     condition_evaluations?: {
       guard_id: string; target_id: string; source_revision: number;

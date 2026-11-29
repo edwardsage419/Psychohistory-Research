@@ -8,6 +8,7 @@ studies of 2026-11-29 and uses only the Python standard library.
 """
 
 from dataclasses import dataclass
+from graphlib import CycleError, TopologicalSorter
 
 MAX_HORIZON = 12
 MAX_TASKS = 12
@@ -30,6 +31,7 @@ class ScheduleMode:
 class ScheduleTask:
     task_id: str
     modes: tuple[ScheduleMode, ...]
+    predecessors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -100,22 +102,49 @@ def _validate(problem: ScheduleProblem) -> int:
     return occupied
 
 
+class ScheduleSearchLimit(Exception):
+    """The exact search stopped before it could classify feasibility."""
+
+
+def _ordered_tasks(tasks):
+    by_id = {task.task_id: task for task in tasks}
+    graph = {}
+    for task in tasks:
+        predecessors = task.predecessors
+        if (not isinstance(predecessors, tuple) or any(not isinstance(key, str) for key in predecessors)
+                or len(set(predecessors)) != len(predecessors) or not set(predecessors) <= by_id.keys()):
+            raise ValueError("Unknown or duplicate schedule predecessor")
+        graph[task.task_id] = predecessors
+    if not any(graph.values()):
+        return tasks
+    try:
+        return tuple(by_id[key] for key in TopologicalSorter(graph).static_order())
+    except CycleError as error:
+        raise ValueError("Schedule dependency cycle") from error
+
+
 def solve_joint_schedule(problem: ScheduleProblem) -> ScheduleWitness | None:
     """Return a minimum-cost witness, or None for bounded infeasibility.
 
-    Invalid or unsupported input raises ValueError. Equal-cost ties use
-    deterministic traversal in input order. After each task, occupancy and
-    covered goals determine every future continuation. Keeping only the
-    cheapest prefix per state therefore preserves the minimum feasible cost.
-    At most 2**(horizon + MAX_GOALS) states are retained per layer.
+    Equal-cost ties use deterministic traversal. Occupancy, covered goals
+    and the finish times of predecessors still needed determine every
+    future continuation. A zero finish time marks a skipped predecessor.
+    The cheapest prefix per state preserves the minimum feasible cost.
     """
     fixed = _validate(problem)
+    tasks = _ordered_tasks(problem.tasks)
+    last_consumer = {key: index for index, task in enumerate(tasks) for key in task.predecessors}
+    positions = {key: index for index, key in enumerate(last_consumer)}
     required = problem.required_goals
     if not required:
         return ScheduleWitness(0, 0, ())
 
-    rows = {(fixed, 0): ScheduleWitness(0, 0, ())}
-    for task in problem.tasks:
+    rows = {(fixed, 0, (0,) * len(positions)): ScheduleWitness(0, 0, ())}
+    work = 0
+    for index, task in enumerate(tasks):
+        requirements = tuple(positions[key] for key in task.predecessors)
+        expired = {positions[key] for key in task.predecessors if last_consumer[key] == index}
+        position = positions.get(task.task_id)
         options = []
         for mode in task.modes:
             for start in range(mode.release, mode.deadline - mode.duration + 1):
@@ -124,14 +153,33 @@ def solve_joint_schedule(problem: ScheduleProblem) -> ScheduleWitness | None:
                     placement = SchedulePlacement(task.task_id, mode.mode_id, start, start + mode.duration)
                     options.append((mask, mode, placement))
 
+        # Bound the extra predecessor search without classifying unfinished work.
+        work += len(rows) * (1 + len(options))
+        if positions and work > 2_000_000:
+            raise ScheduleSearchLimit
         next_rows = rows.copy()  # Skipping the task.
-        for (occupied, goals), witness in rows.items():
+        if expired:
+            next_rows = {}
+            for (occupied, goals, finishes), witness in rows.items():
+                future = tuple(0 if i in expired else value for i, value in enumerate(finishes))
+                key = (occupied, goals, future)
+                if key not in next_rows or witness.cost < next_rows[key].cost:
+                    next_rows[key] = witness
+        for (occupied, goals, finishes), witness in rows.items():
+            earliest = max((finishes[i] for i in requirements), default=0)
+            if any(finishes[i] == 0 for i in requirements):
+                continue
+            future = list(finishes)
+            for i in expired:
+                future[i] = 0
             for mask, mode, placement in options:
                 cost = witness.cost + mode.cost
-                if occupied & mask or cost > problem.budget:
+                if occupied & mask or cost > problem.budget or placement.start < earliest:
                     continue
                 covered = goals | mode.goals
-                key = (occupied | mask, covered)
+                if position is not None:
+                    future[position] = placement.end
+                key = (occupied | mask, covered, tuple(future))
                 previous = next_rows.get(key)
                 if previous is None or cost < previous.cost:
                     next_rows[key] = ScheduleWitness(cost, covered, witness.placements + (placement,))

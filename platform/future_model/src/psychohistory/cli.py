@@ -16,7 +16,7 @@ def main(argv=None):
     from . import decision_cli
     decision_cli.add_parser(sub)
     decision_cli.add_parser(sub, advanced=True)
-    sub.add_parser('decision-v09', help='v0.9 autonomous conversation over JSON lines')
+    release = sub.add_parser('decision-v09', help='v0.9 autonomous conversation over JSON lines')
     sub.add_parser('decision-v08', help='instance-bound autonomous conversation over JSON lines')
     sub.add_parser('decision-v07', aliases=['decision-v06'], help='autonomous conversation over JSON lines on stdin')
     sub.add_parser('models')
@@ -29,6 +29,9 @@ def main(argv=None):
     backup=sub.add_parser('backup');backup.add_argument('destination',type=Path)
     restore=sub.add_parser('restore');restore.add_argument('source',type=Path)
     serve=sub.add_parser('serve');serve.add_argument('--port',type=int,default=8765)
+    for entry in (release, serve):
+        entry.add_argument('--candidate-model', type=Path, help='Offline experimental quantity model')
+        entry.add_argument('--candidate-sha256', help='Expected candidate file SHA-256')
     sub.add_parser('token')
     research = sub.add_parser("research", help="v0.2 sources, protocols and experiments")
     actions = research.add_subparsers(dest="action", required=True)
@@ -63,7 +66,9 @@ def main(argv=None):
     try:
         if args.command in {"decision-v09", "decision-v08", "decision-v07", "decision-v06"}:
             from .decision_conversation_cli import talk
-            return talk(args.data, current=args.command == "decision-v08", release=args.command == "decision-v09")
+            return talk(args.data, current=args.command == "decision-v08", release=args.command == "decision-v09",
+                        candidate_model=getattr(args, "candidate_model", None),
+                        candidate_sha256=getattr(args, "candidate_sha256", None))
         if args.command in {"decision", "decision-v05"}:
             output = decision_cli.run(args)
         elif args.command == "research":
@@ -84,7 +89,10 @@ def main(argv=None):
             import uvicorn
             local_token(args.data)
             print('Local token file:',args.data/'token','(never commit or paste into logs)',file=sys.stderr)
-            uvicorn.run(create_app(args.data,args.repo),host='127.0.0.1',port=args.port,access_log=False);return 0
+            app = create_app(args.data, args.repo, candidate_model=args.candidate_model,
+                             candidate_sha256=args.candidate_sha256)
+            uvicorn.run(app, host='127.0.0.1', port=args.port, access_log=False)
+            return 0
         elif args.command in {'runs','status','result','discover'}:
             from .storage import Store
             store=Store(args.data)
