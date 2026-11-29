@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR10",
-    "next_task": "CR10: audit preference adoption after source review correction",
+    "next_task": "CR10: evaluate explicit outcome feedback withdrawal without losing history",
     "next_actions": [
-      "Verify which historical preference adoptions remain attributable after a review is superseded.",
-      "Test unauthorized new adoption, idempotency, and restore compatibility.",
-      "Keep outcome evidence separate from training and formal admission."
+      "Model active, superseded and withdrawn report lineage on one authorized action revision.",
+      "Verify replay outcome coverage after withdrawal, backup restore and idempotent retries.",
+      "Keep prior preference decisions and training authority separately governed."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "0ca3ed1a7a7403aba8ba4e45350b6fe66c592b34",
+    "actual_head": "db1878f46d0c5df651dfa8ce3cbba1bacaf98c1f",
     "task_id": "CR10",
-    "evidence": "platform/future_model/reports/CR10_EXPLICIT_REVIEW_CORRECTION.md",
-    "result": "Explicit correction appends immutable lineage and excludes the prior observation from current replay while preserving historical records and authenticated restore."
+    "evidence": "platform/future_model/reports/CR10_PREFERENCE_ADOPTION_BOUNDARY.md",
+    "result": "Blocked first-time preference adoption from a superseded review while preserving previously confirmed adoptions after authenticated restore."
   }
 }

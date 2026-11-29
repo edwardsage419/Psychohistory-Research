@@ -400,3 +400,33 @@ def test_saved_route_scope_requires_unique_source_even_after_one_is_withdrawn(tm
     assert result["status"] == "AMBIGUOUS_SOURCE" and "claim" not in result
     result = store.saved_route_by_scope(epoch, decision_id, ("车站", "周末", True))
     assert result["status"] == "WITHDRAWN" and "claim" not in result
+
+
+@pytest.mark.parametrize("previously_adopted", [False, True])
+def test_feedback_correction_respects_preference_adoption_history(tmp_path, previously_adopted):
+    store = DecisionRecords(tmp_path)
+    epoch = store.grant()["epoch"]
+    state, analysis = snapshot()
+    decision_id = state["decision_id"]
+    store.save(epoch, state, analysis)
+    store.action(epoch, decision_id, "a", now(), 1)
+    store.review(epoch, decision_id, "Fictional retrospective", now(), "real", hindsight={
+        "evidence": "Fictional user review",
+        "current_preferences": {"values": [{"label": "Time", "value": "Prefer shorter trips"}],
+                                "applicability": "Fictional commute", "provenance": "User report"},
+    })
+    prior = store.adopt_preferences(epoch, decision_id, 1, True) if previously_adopted else None
+    corrected = store.correct_review(epoch, decision_id, "Fictional replacement", now(), "real",
+                                     review_index=1, action_revision=1, confirmed=True)
+    assert corrected["supersedes_review"] == 1
+    backup = store.export(epoch)
+    (tmp_path / "records.sqlite3").unlink()
+    assert store.restore(epoch, backup, confirm=True)["decision_count"] == 1
+    assert store.get(epoch, decision_id)["reviews"][-1] == corrected
+    if prior is not None:
+        assert store.adopt_preferences(epoch, decision_id, 1, True) == prior
+        assert store.preferences(epoch) == [prior]
+    else:
+        with pytest.raises(ValueError, match="current review"):
+            store.adopt_preferences(epoch, decision_id, 1, True)
+        assert store.preferences(epoch) == []

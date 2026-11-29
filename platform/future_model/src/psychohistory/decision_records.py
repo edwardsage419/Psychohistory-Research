@@ -794,6 +794,8 @@ class DecisionRecords:
             if preferences is None:
                 raise ValueError('The selected review has no current preference statement')
             if 'adopted_preferences' not in review:
+                if review_index in _superseded_reviews(record['reviews']):
+                    raise ValueError('Select a current review to adopt preferences')
                 review['adopted_preferences'] = {
                     'version_id': uuid4().hex, 'adopted_at': datetime.now(UTC).isoformat(),
                     'decision_id': decision_id, 'review_index': review_index,
