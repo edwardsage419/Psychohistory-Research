@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02",
-    "next_task": "CR02 / CR06: evaluate predicate anchors for clause versus nominal coordination",
+    "active_task": "CR01",
+    "next_task": "CR01 / CR06: expand public predicate supervision for nominal versus clausal coordination",
     "next_actions": [
-      "Compare clause predicates, possessives and embedded coordination with exact spans.",
-      "Reuse existing syntax and word lattice evidence to reduce reliance on pronoun prefixes.",
-      "Evaluate unseen action objects and retain conservative abstention before runtime integration."
+      "Identify a licensed public development slice with nominal modification and verbal coordination annotations.",
+      "Record immutable corpus hashes and de-duplication checks before deriving examples.",
+      "Separate structurally similar examples by family for follow-up predicate model comparison."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "6860851209cc36849752b95c2a5e5af236050bdd",
-    "task_id": "CR02/CR05",
-    "evidence": "platform/future_model/reports/CR02_EPISTEMIC_COORDINATION.md",
-    "result": "Local estimate eligibility improved exact matches from 2/5 to 4/5 versus global exclusion on new controls, with one false proposal in both. A possessive nominal still looked like a clause."
+    "actual_head": "141dfd75cad3b78e5cd0897d3c74c0a927823259",
+    "task_id": "CR06/CR02",
+    "evidence": "platform/future_model/reports/CR06_COORDINATION_PREDICATES.md",
+    "result": "Full sentence character syntax matched 5/6 with 1/6 false; union matched 6/6 with 2/6 false and exact agreement matched 3/6 with none. Embedded nominal predicates remained a key error."
   }
 }
