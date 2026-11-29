@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR03",
-    "next_task": "CR03: calibrate abstention for dictionary pair ranking",
+    "active_task": "CR06",
+    "next_task": "CR06: distinguish empty-gold marker groups from missing dictionary endpoints",
     "next_actions": [
-      "Separate markers with no correct candidate from ranker errors.",
-      "Calibrate score or margin abstention on public train and compare precision and coverage on existing development and author controls."
+      "Trace exact gold marker presence and per-endpoint rejection on the pinned public and author controls.",
+      "Compare rejection opportunities for false connectors versus candidates with incomplete spans or phrase tags."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "a84c39399078c840e9be46f6e50016f8dde3ec06",
+    "actual_head": "bae9a4ea1d197dd22925cce263ae50dcb4518869",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_CEDICT_PAIR_RANKING.md",
-    "result": "Calibrated contextual pair ranking improves fixed-budget public exact proposals from 22/83 to 31/83; author remains 4/5 and reaches its candidate ceiling."
+    "evidence": "platform/future_model/reports/CR03_CEDICT_PAIR_ABSTENTION.md",
+    "result": "Absolute-score abstention yields 27/61 rather than 31/83 public exact/proposed, removing 18 errors and four hits. 48 of 52 original errors had no exact candidate."
   }
 }

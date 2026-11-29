@@ -67,10 +67,57 @@ def score(dataset, rank):
     return counts
 
 
+def selection_rows(dataset, rank):
+    observations = []
+    for _, _, groups in dataset:
+        for group in groups:
+            scored = sorted(((rank(row), row) for row in group),
+                            key=lambda pair: (-pair[0], gap(pair[1][0]), pair[1][0]))
+            best_score, best = scored[0]
+            margin = best_score - scored[1][0] if len(scored) > 1 else 0.0
+            observations.append((best_score, margin, best[1], any(row[1] for row in group)))
+    return sum(gold for _, gold, _ in dataset), observations
+
+
+def abstention_score(dataset, feature, threshold):
+    gold, observations = dataset
+    counts = Counter(gold=gold, groups=len(observations), proposed=0, exact=0,
+                     no_exact_candidate=0, ranking_error=0, rejected_exact=0)
+    for observation in observations:
+        _, _, exact, possible = observation
+        if observation[feature] >= threshold:
+            counts.update(proposed=1, exact=exact, no_exact_candidate=not possible,
+                          ranking_error=possible and not exact)
+        else:
+            counts["rejected_exact"] += exact
+    return counts
+
+
+def calibrate_abstention(calibration, development, authored, rank):
+    splits = {name: selection_rows(dataset, rank) for name, dataset in
+              (("calibration", calibration), ("public", development), ("authored", authored))}
+    output = {"always": {name: abstention_score(dataset, 0, float("-inf")) for name, dataset in splits.items()},
+              "singleton_groups": {name: sum(len(group) == 1 for _, _, groups in dataset for group in groups)
+                                   for name, dataset in (("calibration", calibration), ("public", development),
+                                                         ("authored", authored))}}
+    for feature, method in enumerate(("absolute_score", "runner_up_margin")):
+        thresholds = sorted({row[feature] for row in splits["calibration"][1]})
+        curve = [(threshold, abstention_score(splits["calibration"], feature, threshold))
+                 for threshold in thresholds]
+        threshold, _ = max(curve, key=lambda item: (
+            2 * item[1]["exact"] / (item[1]["gold"] + item[1]["proposed"]), item[0]
+        ))
+        output[method] = {"threshold": threshold, **{
+            name: abstention_score(dataset, feature, threshold) for name, dataset in splits.items()
+        }}
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("source", type=Path)
+    parser.add_argument("--abstention", action="store_true")
     args = parser.parse_args()
     corpora = {split: (args.source / f"zh_gsd-ud-{split}.conllu").read_bytes() for split in ("train", "dev")}
     if any(sha256(raw).hexdigest() != HASHES[f"zh_gsd-ud-{name}.conllu"] for name, raw in corpora.items()):
@@ -91,9 +138,12 @@ def main():
                       (("calibration", calibration), ("public", development), ("authored", authored))}
                for name, rank in arms.items()}
     selected = max(arms, key=lambda name: results[name]["calibration"]["exact"])
-    print(json.dumps({"dictionary_sha256": ARCHIVE_HASH, "model_sha256": CHAR_HASH, "weights_sha256": digest,
-                      "fit_sentences": len(training), "calibration_sentences": len(calibration),
-                      "selected_on_calibration": selected, "results": results}, indent=2, sort_keys=True))
+    receipt = {"dictionary_sha256": ARCHIVE_HASH, "model_sha256": CHAR_HASH, "weights_sha256": digest,
+               "fit_sentences": len(training), "calibration_sentences": len(calibration),
+               "selected_on_calibration": selected, "results": results}
+    if args.abstention:
+        receipt["abstention"] = calibrate_abstention(calibration, development, authored, arms[selected])
+    print(json.dumps(receipt, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":
