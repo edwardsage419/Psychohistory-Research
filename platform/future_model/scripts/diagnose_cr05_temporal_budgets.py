@@ -41,8 +41,9 @@ def main():
         }
         assert not rows[name]["analysis"]
         if name in {"open_global", "open_both_bounds"}:
-            confirmed = call(hub, "confirm", view, claim_ids=[view["claims"][0]["id"]],
+            confirmed = call(hub, "confirm", view, claim_ids=[row["id"] for row in view["claims"] if row["status"] == "PROVISIONAL"],
                              option_ids=[item["id"] for item in view["options"]], accept_context=True)
+            assert confirmed["analysis"] is None and not confirmed["claims"]
             rows[name]["partial_confirmation"] = {
                 "published": confirmed["analysis"] is not None,
                 "confirmed_fields": [row["field"] for row in confirmed["claims"] if row["status"] == "USER_CONFIRMED"],

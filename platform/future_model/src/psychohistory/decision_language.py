@@ -668,7 +668,8 @@ _MISSING_EVIDENCE = re.compile(
 _CONDITIONAL_REFUSAL = re.compile(r"(?:我(?:就|也)?|(?:那|那么|则|就)我?)(?:不(?:去|选|签|做|干|买|租|上|报名|参加|接受|考虑|换)|拒绝)")
 _BUDGET_ALTERNATIVE = re.compile(
     r"^(?:(?:本|下|每|这)(?:周|月|季度|年)\s*)?预算[^，,]*?(?:以内|以下)"
-    r"\s*[,，]?\s*或(?:者)?[^。！？!?]+才考虑$"
+    r"\s*(?:[,，]\s*(?:或者|或(?!者|许|然))[^，,。！？!?]+"
+    r"|[,，]?\s*或(?:者)?[^。！？!?]+才考虑)$"
 )
 _UNSUPPORTED_LOGIC = re.compile(r"或者|要么|二者择一|至少一项|两者之一|但(?:我(?:只|还|又)|是)|除非|否则")
 _DURATION_BOUNDARY = re.compile(rf"{_COUNT}\s*(?:天|周|个月|月|小时)\s*内")

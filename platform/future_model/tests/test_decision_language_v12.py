@@ -154,6 +154,9 @@ def test_bare_budget_and_explicit_correction_keep_upper_bound():
     "本月预算500元以内，或者下月提供接送才考虑。",
     "本月预算500元以内，或者下月预算800元以内才考虑。",
     "每月预算500元以内，或者每周补贴100元才考虑。",
+    "预算500元以内，或者提供接送。",
+    "预算500元以内，或者预算800元以内。",
+    "本月预算500元以内，或下月提供接送。",
 ])
 def test_disjunctive_budget_stays_in_one_unresolved_scope(text):
     state = ConversationHub().start(text, release=True)
