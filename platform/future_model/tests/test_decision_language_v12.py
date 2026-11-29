@@ -457,7 +457,11 @@ def test_confirmed_phase_scope_records_lineage_without_releasing_gate():
     assert withdrawn["analysis"] is None and withdrawn["semantic"]["blocking_obligations"]
 
 
-def test_phase_projection_applies_budget_only_in_confirmed_included_phase(tmp_path):
+@pytest.mark.parametrize(("second_cost", "included_status"), [
+    ("方案乙费用为六百元。", "REJECT"),
+    ("", "UNRESOLVED"),
+])
+def test_phase_projection_applies_budget_only_in_confirmed_included_phase(tmp_path, second_cost, included_status):
     from psychohistory.decision_conversation_api import invoke
 
     from psychohistory.decision_records import DecisionRecords
@@ -470,7 +474,7 @@ def test_phase_projection_applies_budget_only_in_confirmed_included_phase(tmp_pa
         return invoke(hub, operation, params, release=True)
 
     view = call("start", question=(
-        "我该选「方案甲」，还是「方案乙」？方案甲费用为四百元。方案乙费用为六百元。预算五百元以内。"
+        f"我该选「方案甲」，还是「方案乙」？方案甲费用为四百元。{second_cost}预算五百元以内。"
     ))
     [original] = [item for item in view["claims"] if item["field"] == "cost_max"]
     view = call("confirm", view, claim_ids=[item["id"] for item in view["claims"]],
@@ -489,7 +493,7 @@ def test_phase_projection_applies_budget_only_in_confirmed_included_phase(tmp_pa
     with pytest.raises(PermissionError):
         call("confirm_scope_phase", view, scope_claim_id=scope_id, phase="正式交付")
     included = set_phase(view, "正式交付")
-    assert [item["status"] for item in included["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+    assert [item["status"] for item in included["analysis"]["feasibility"]] == ["ACCEPT", included_status]
     excluded = set_phase(included, "试验阶段")
     assert [item["status"] for item in excluded["analysis"]["feasibility"]] == ["ACCEPT", "ACCEPT"]
     epoch = hub.records.grant()["epoch"]

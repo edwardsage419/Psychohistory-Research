@@ -1058,6 +1058,21 @@ class ConversationHub:
                 spans.setdefault(revision, []).append(span)
         row.blockers = blocking_obligations(row.semantic_turns, claims, row.options.values(), scoped_spans=spans)
         row.blockers.extend(scoped_blockers)
+        # A recognized phase edit needs its own blocker when generic claim coverage leaves none.
+        unresolved = {id(item) for item in row.blockers}
+        for turn in row.semantic_turns:
+            for candidate in turn.get("scope_narrowing_candidates", ()):
+                if candidate["field"] != "cost_max":
+                    continue
+                target = candidate["target"]
+                if scope and (turn["raw_turn"]["revision"], target["span"]) == scope[:2]:
+                    continue
+                if any(id(item) in unresolved and target["span"]["start"] <= item["span"]["start"]
+                       and item["span"]["end"] <= target["span"]["end"] for item in turn["obligations"]):
+                    continue
+                row.blockers.append({"id": candidate["id"], "source": target["source"], "span": target["span"],
+                                     "status": "UNKNOWN", "hard": True, "field": candidate["field"],
+                                     "reason": "VERIFY_CONDITION", "matches": []})
         blocking = blocking_constraints(claims)
         ready = row.context_confirmed and not blocking and not row.blockers and sum(
             opt["status"] == "CONFIRMED" for opt in row.options.values()) >= 2

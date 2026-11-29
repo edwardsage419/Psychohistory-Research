@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04 / CR09: stress phase-aware screening under multiple bounds and missing observations",
+    "next_task": "CR04 / CR09: verify re-confirmation after budget threshold replacement",
     "next_actions": [
-      "Replay independent numeric constraints, missing observations and cross-threshold feasibility.",
-      "Verify replacing or withdrawing the original threshold invalidates prior stage projection.",
-      "Compare multi-constraint phase identity and saved provenance without generalizing unsupported fields."
+      "Compare binding a phase to an explicitly revised threshold against the old superseded source.",
+      "Keep stale correction spans blocked unless explicitly replaced with traceable lineage.",
+      "Evaluate multi-scope support only after single-scope replacement and replay are verified."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "097ffbc3ea82a819c0487da72016c1d2d126a1bd",
+    "actual_head": "29597572593842b6b472b9f2ac5f39663291c0b9",
     "task_id": "CR04/CR09",
-    "evidence": "platform/future_model/reports/CR04_NATIVE_PHASE_PROJECTION.md",
-    "result": "Explicit phase context now projects one confirmed global budget restriction. Inclusion rejects the over-budget option; exclusion accepts both. Unknown phase, stale save, withdrawal and unrelated obligations remain blocked."
+    "evidence": "platform/future_model/reports/CR04_PHASE_STRESS.md",
+    "result": "Fixed missing phase blocker under generic context confirmation. Missing or crossing evidence remained unresolved when applicable, independent attendance still rejected, and superseded budget could not reuse the old scoped release."
   }
 }
