@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: compare nominal candidate filtering and attachment direction",
+    "next_task": "CR03: replay modifier candidate filtering on predicted tokens and tags",
     "next_actions": [
-      "Compare shared ranker with a nominal-only search and rightward baselines on the fixed public development split.",
-      "Break out dependent 的 and distance to isolate remaining ranking errors."
+      "Measure exact child and head alignment with frozen character and lattice outputs.",
+      "Separate failed token alignment, POS exclusion, window reachability, and ranking errors on public development."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "535cced54b1a3742529a4fb034c8b9f24d61c4d9",
+    "actual_head": "acdaa18a1635431edc70dd03f7e2e05d1295e650",
     "task_id": "CR03",
     "evidence": "platform/future_model/reports/CR03_MODIFIER_HEADS.md",
-    "result": "Fixed shared arc weights pick 48/179 clausal and 855/1292 nominal heads locally; the rooted tree retains or recovers 45 and 848 respectively."
+    "result": "With gold modifier and POS, a rightward nominal gate recovers 100/179 clausal and 974/1292 nominal heads. Each family has one gold leftward attachment."
   }
 }

@@ -13,7 +13,9 @@ from psychohistory.decision_syntax_zh import RADIUS, rank_heads, rooted_heads
 
 def evaluate(payload, models):
     counts = {"acl": Counter(), "nmod": Counter()}
+    strata = {}
     for _, tokens, _ in split_sentences(payload):
+        de_heads = {head for form, _, head, _ in tokens.values() if form == "的"}
         tags = ("ROOT", *(row[1] for row in tokens.values()))
         targets = [(child, head, relation) for child, (_, tag, head, relation) in tokens.items()
                    if head and tags[head] in NOMINAL
@@ -30,6 +32,22 @@ def evaluate(payload, models):
                            if tag in NOMINAL and 0 < abs(child - index) <= RADIUS),
                           key=lambda index: (abs(child - index), index), default=None)
             count["nearest_nominal"] += nearest == head
+            key = f"{relation}/{'de' if child in de_heads else 'no_de'}"
+            subset = strata.setdefault(key, Counter())
+            subset["total"] += 1
+            subset["gold_right"] += head > child
+            subset["reachable"] += abs(head - child) <= RADIUS
+            right = next((index for index in range(child + 1, min(len(tags), child + RADIUS + 1))
+                          if tags[index] in NOMINAL), None)
+            subset["nearest_right"] += right == head
+            subset["nearest_nominal"] += nearest == head
+            for name, rows in scores.items():
+                row = rows[child - 1]
+                nominal = [index for index in row if tags[index] in NOMINAL]
+                rightward = [index for index in nominal if index > child]
+                for label, candidates in (("all", row), ("nominal", nominal), ("right", rightward)):
+                    choice = min(candidates, key=lambda index: (-row[index], index), default=None)
+                    subset[f"{name}_{label}"] += choice == head
             for name, rows in scores.items():
                 row = rows[child - 1]
                 local = min(row, key=lambda index: (-row[index], index))
@@ -38,7 +56,7 @@ def evaluate(payload, models):
                 count[f"{name}_tree"] += tree == head
                 count[f"{name}_tree_losses"] += local == head and tree != head
                 count[f"{name}_tree_gains"] += local != head and tree == head
-    return counts
+    return {"aggregate": counts, "by_de": strata}
 
 
 def main():
