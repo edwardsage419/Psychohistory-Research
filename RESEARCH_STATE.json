@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: audit source switching versus shorter token distance",
+    "next_task": "CR06: compare one-path and two-path ranked arc proposals",
     "next_actions": [
-      "Separate endpoints recovered across segmenters from already aligned arcs recovered by shorter paths.",
-      "Identify which families offer new reachable targets before attempting reranking."
+      "Use existing v0.15 rankers to score exact typed heads independently on each path.",
+      "Compare union gains and false proposals without treating cross-path compatibility as sufficient evidence."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "6c79fd3738a9f1889c059bdd54c38fa80bdae034",
+    "actual_head": "9e2d46f723fc2aaefdafeaf56ae1b4ccd93520b7",
     "task_id": "CR06",
     "evidence": "platform/future_model/reports/CR06_UNION_SPANS.md",
-    "result": "Within 12 token positions the mixed path recovers 0 predicate and 4 nominal coordination arcs, plus 6 clausal and 38 nominal modifier arcs over either fixed path."
+    "result": "The 48 additional reachable arcs divide evenly between span and POS complementarity. No initially compatible arc crossed the 12-token window solely via a shorter mixed path."
   }
 }

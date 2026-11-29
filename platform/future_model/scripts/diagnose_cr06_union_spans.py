@@ -68,6 +68,12 @@ def audit(payload, segmenters):
                            for index, compatible_pair in zip(indexes, single_pos, strict=True)]
             joint_reachable = union_pos and bridge is not None and bridge < RADIUS
             assert not any(within_path) or joint_reachable
+            gain = joint_reachable and not any(within_path)
+            count.update(
+                gained_by_spans=gain and not any(single),
+                gained_by_pos=gain and any(single) and not any(single_pos),
+                gained_by_distance=gain and any(single_pos),
+            )
             count.update(character_spans=single[0], lattice_spans=single[1],
                          either_path_spans=any(single), union_spans=union,
                          character_pos=single_pos[0], lattice_pos=single_pos[1],
@@ -78,6 +84,10 @@ def audit(payload, segmenters):
                          ambiguous_family=union_pos and any(
                              left and right and not compatible(left, right) for left, right in cross
                          ))
+    for count in stats.values():
+        assert count["joint_path_radius"] - count["either_path_radius"] == sum(
+            count[key] for key in ("gained_by_spans", "gained_by_pos", "gained_by_distance")
+        )
     return stats
 
 
