@@ -58,6 +58,31 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
                     outside_tracked_schedule=True)
     check_pause(refunded, "PAYMENT_RECONCILIATION_REQUIRED")
     assert call(hub, "resume_ledger_schedule", refunded)["analysis"]["status"] == "UNKNOWN"
+    fully_refunded = call(hub, "record_cash_event", refunded, event={**refund, "amount": "20"},
+                          confirmed=True, corrects=refund["id"])
+    repayment = {"id": "replacement-prep", "kind": "actual_expense", "amount": "19", "date": today,
+                 "source": "虚构重新付款"}
+    renewed = call(hub, "record_cash_event", fully_refunded, event=repayment, confirmed=True)
+    replacement = {"prep": repayment["id"]}
+    amended_plan = {**plan, "task_payments": replacement}
+    wrong = call(hub, "ledger_joint_schedule", renewed, request=amended_plan)["analysis"]
+    assert wrong["reason"] == "PAYMENT_RECONCILIATION_REQUIRED" and wrong["witness"] is None
+    renewed = call(hub, "record_cash_event", renewed, event={**repayment, "amount": "20"},
+                   confirmed=True, corrects=repayment["id"])
+    try:
+        call(hub, "resume_ledger_schedule", renewed, task_payments=replacement)
+    except ValueError as exc:
+        assert "已记录依据" in str(exc)
+    else:
+        raise AssertionError("Incremental continuation accepted changed payment identity")
+    preview = call(hub, "track_ledger_schedule", renewed, request=amended_plan)["analysis"]
+    assert preview["status"] == "NEEDS_CONFIRMATION" and "witness" not in preview
+    requalified = call(hub, "track_ledger_schedule", renewed, request=amended_plan,
+                       confirmed=True, proposal_sha256=preview["proposal_sha256"])["tracked_schedule"]
+    assert requalified["analysis"]["reconciled_task_payments"] == replacement
+    assert tracing_changed(second_view["tracked_schedule"], requalified)
+    assert requalified["analysis"]["status"] == "FEASIBLE"
+    assert [row["task_id"] for row in requalified["analysis"]["witness"]["placements"]] == ["submit"]
 
     restored = call(hub, "record_cash_event", amended, event=source_edit, confirmed=True, corrects=payment["id"])
     check_pause(restored, "PAYMENT_RECONCILIATION_REQUIRED")
@@ -75,6 +100,8 @@ def audit_payment_changes(hub, first_view, second_view, payment, today):
     check_pause(paused, "CASH_SCOPE_REVIEW_REQUIRED", retained=False)
     return {"source_only_edit": "LINKED_PAYMENT_REVIEW_REQUIRED", "amount_edit": "PAYMENT_RECONCILIATION_REQUIRED",
             "partial_refund": "PAYMENT_RECONCILIATION_REQUIRED",
+            "wrong_repayment": "PAYMENT_RECONCILIATION_REQUIRED",
+            "exact_repayment": "FRESH_FULL_PLAN_CONFIRMATION",
             "corrected_back": "FRESH_CONFIRMATION_FROM_DRAFT", "unclassified_expense": "CASH_SCOPE_REVIEW_REQUIRED"}
 
 

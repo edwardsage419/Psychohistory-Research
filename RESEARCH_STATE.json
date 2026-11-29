@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR08",
-    "next_task": "CR08: audit reconciliation after a linked refund",
+    "next_task": "CR08: compare repayment qualification and remaining cash feasibility",
     "next_actions": [
-      "Replay the outstanding refund cases with matching and mismatched replacement payments.",
-      "Check which recovery paths retain pause and which can produce a fresh witness."
+      "Separate matched replacement receipt from sufficient remaining cash after partial and full refunds.",
+      "Verify waiting states and distinct evidence locations before witness publication."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "8bff18748644f22d61535ac3e2251549dc8a7371",
-    "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_PHASE_BACKUP.md",
-    "result": "Local Web history reads restored stage and dismissal metadata while presenting recompute status separately. Chromium verifies read-only behavior."
+    "actual_head": "0aada76e94efb0988fb6ecd1876d95a34e368450",
+    "task_id": "CR08",
+    "evidence": "platform/future_model/reports/CR08_PAYMENT_REVIEW_RESUME.md",
+    "result": "A replacement of the refunded linked payment can produce a fresh witness through full plan confirmation once the replacement amount matches. Incremental resume rejects identity changes."
   }
 }
