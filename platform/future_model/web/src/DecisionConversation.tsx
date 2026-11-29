@@ -424,6 +424,16 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           </article>;
         })}</div>
         {version === 'v9' && analysis && <ConstraintComparison view={view}/>}
+        {current && !!view.semantic.pending_budget_scope_candidates?.length && <section aria-label="待核对的预算阶段">
+          <h3>待核对的预算阶段</h3>
+          {view.semantic.pending_budget_scope_candidates.map(candidate => <details key={candidate.id}>
+            <summary><span>{candidate.source}</span> <small>原文修订 {candidate.source_revision}</small></summary>
+            <button type="button" className="quiet" disabled={!!busy || dirty}
+              onClick={() => void perform('dismiss_scope_narrowing', { candidate_id: candidate.id, confirmed: true }, view, true)}>
+              确认略过这条阶段表述
+            </button>
+          </details>)}
+        </section>}
         <ConfirmGroup key={`${view.session_instance ?? view.session_id}:${view.revision}`} view={view} busy={!!busy || verificationRequired} onConfirm={choice => void perform('confirm', choice, view, true)}/>
         <div className="decision-actions conversation-compute">
           {confirmed && <button type="button" disabled={!!busy || dirty || verificationRequired} onClick={() => void perform('analyze', {}, view, true)}>计算并比较</button>}

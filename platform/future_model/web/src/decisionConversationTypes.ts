@@ -76,6 +76,7 @@ export type ConversationView = SessionRevision & {
         }[];
       }[];
     }[];
+    pending_budget_scope_candidates?: { id: string; source: string; source_revision: number }[];
     blocking_obligations: { id: string; source: string }[];
     condition_evaluations?: {
       guard_id: string; target_id: string; source_revision: number;

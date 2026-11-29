@@ -770,22 +770,29 @@ class ConversationHub:
             row.ledger = confirm_claim(row.ledger, row.ledger.entries[-1].claim_id)
             return self._revise_and_compute(row)
 
+    @staticmethod
+    def _pending_budget_scope_candidates(row, claims):
+        if not row.release:
+            return
+        settled = set(row.dismissed_scope_candidates)
+        settled.update((claim.get("metadata") or {}).get("scope_narrowing", {}).get("candidate_id")
+                       for claim in claims if claim["confirmed_at"] is not None)
+        for turn in row.semantic_turns:
+            for candidate in turn.get("scope_narrowing_candidates", ()):
+                if candidate["field"] == "cost_max" and candidate["id"] not in settled:
+                    yield {"id": candidate["id"], "source": candidate["target"]["source"],
+                           "source_revision": turn["raw_turn"]["revision"]}
+
     def dismiss_scope_narrowing(self, session_id, revision, candidate_id, *, confirmed, session_instance):
         if confirmed is not True:
             raise PermissionError("请明确确认略过这一条阶段候选。")
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
-            source_revision = next((turn["raw_turn"]["revision"] for turn in row.semantic_turns
-                                    for candidate in turn.get("scope_narrowing_candidates", ())
-                                    if candidate["id"] == candidate_id and candidate["field"] == "cost_max"), None)
-            previously_confirmed = any(
-                (claim.get("metadata") or {}).get("scope_narrowing", {}).get("candidate_id") == candidate_id
-                for claim in public_claims(row) if claim["confirmed_at"] is not None
-            )
-            if (not row.release or source_revision is None or previously_confirmed
-                    or candidate_id in row.dismissed_scope_candidates):
+            candidate = next((item for item in self._pending_budget_scope_candidates(row, public_claims(row))
+                              if item["id"] == candidate_id), None)
+            if candidate is None:
                 raise ValueError("请选择本会话尚未确认且未略过的预算阶段候选。")
-            row.dismissed_scope_candidates[candidate_id] = source_revision
+            row.dismissed_scope_candidates[candidate_id] = candidate["source_revision"]
             return self._revise_and_compute(row)
 
     def rebind_scope_narrowing(self, session_id, revision, scope_claim_id, replacement_claim_id, *,
@@ -1685,6 +1692,8 @@ class ConversationHub:
             "dialogue": row.dialogue, "summary": summary, "claims": claims, "options": list(row.options.values()),
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived,
+                         **({"pending_budget_scope_candidates": pending_scopes}
+                            if (pending_scopes := list(self._pending_budget_scope_candidates(row, claims))) else {}),
                          **({"dismissed_scope_candidates": row.dismissed_scope_candidates}
                             if row.dismissed_scope_candidates else {})},
             **({"historical_rules": row.historical_results} if row.release else {}),

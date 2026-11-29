@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: expose explicit phase candidate dismissal in local web conversation",
+    "active_task": "CR07",
+    "next_task": "CR07: verify phase dismissal receipt after backup and restore",
     "next_actions": [
-      "Reuse current session bindings and display exact source text for the eligible candidate.",
-      "Verify the action and refresh using the existing local web test flow."
+      "Use fictional saved decisions with dismissed and active phase evidence.",
+      "Verify backup preview and restoration preserve the audit fields and do not reactivate dismissed candidates."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "73cd51278661bf5b4c83fe34ed9e5dd475008faf",
+    "actual_head": "475f881a512f5dd0c8e2bf478c3f443141603a8d",
     "task_id": "CR04",
     "evidence": "platform/future_model/reports/CR04_BUDGET_SCOPE.md",
-    "result": "Identical stage wording in separate revisions needs separate dismissals and current context confirmation. Swift and React do not expose candidate-specific dismissal."
+    "result": "The local Web exposes candidate-specific scope dismissal with source text and revision. Chromium verifies both repeated source requests and refreshed server state."
   }
 }
