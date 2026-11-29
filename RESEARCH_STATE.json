@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: compare source-bound attribution in later user turns for pending walk revisions",
+    "next_task": "CR04: apply source-bound later-turn attribution to pending walk revisions",
     "next_actions": [
-      "Replay adjacent and delayed reports for pending walk revisions, including explicit named and equal-value references, a newer 10-minute draft, already confirmed evidence, and intervening budget.",
-      "Compare immediate attribution with source-bound identity of the current pending draft and its exact original challenge. Preserve earlier confirmed evidence, newer proposals, and unrelated independent claims.",
-      "Verify direct and short acknowledgments, stale selections, and fixed public scoring before selecting a candidate to implement."
+      "Implement the source-bound adjacent or one-intervening-turn rule with exact draft and source identity, separate asserted reports from questions, and reject ambiguous equal-minute references.",
+      "Make the attributed draft unselectable by short acknowledgment and explicit confirmation. Release only its linked challenge, and preserve independent challenges, withdrawals, obsolete drafts, newer proposals, and independent budgets.",
+      "Replay authenticated API and network-disabled CLI, including stale selections and fixed public scoring. Track the existing Chinese fractional quantity parsing failure separately."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "96d739b44dfeffd0813d4c28012bd384a9a5eef6",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_WALK_CONDITION_BOUNDARY_FREEZE.md",
-    "result": "Clean checkout reproduced 42 cross-sentence condition cases and earlier route, outlet and refund receipts. Fixed scoring remained unchanged; 1229 tests, 11 subtests and four Web protocol tests passed. Later-turn attribution can still leave the pending walk correction confirmable, including adjacent, numeric, and named reports after an independent budget."
+    "actual_head": "19b7627eef60de9468a39e04b7633bd5f9342f77",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_LATER_WALK_ATTRIBUTION.md",
+    "result": "The 48-case frozen replay found 23 current explicit selections and 21 short acknowledgments on cases requiring attribution. The scoped source rule matched 22 of 23 targets with no false binding among 25 controls, recovered four delayed references over adjacent-only matching, and missed one spelled Chinese decimal. The latest-draft baseline falsely bound 14 controls. The frozen checkout replay matched byte for byte, 250 targeted tests passed, and fixed public scoring remained unchanged."
   }
 }
