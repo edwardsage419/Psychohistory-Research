@@ -98,6 +98,9 @@ QUESTIONS = {
 }
 
 
+_PAYMENT_REVIEW_PAUSES = {"LINKED_PAYMENT_REVIEW_REQUIRED", "PAYMENT_RECONCILIATION_REQUIRED"}
+
+
 @dataclass
 class TrackedSchedule:
     request: "LedgerScheduleInputs"
@@ -318,9 +321,10 @@ class ConversationHub:
         if tracked is None:
             return
         row.schedule_resume_draft = None
-        if ((retain_on_rollover or reason == "DATE_OR_AUTHORITY_CHANGED")
-                and tracked.as_of < datetime.now(UTC).date()
-                and tracked.authority_generation == row.authority_generation
+        today = datetime.now(UTC).date()
+        rollover = (retain_on_rollover or reason == "DATE_OR_AUTHORITY_CHANGED") and tracked.as_of < today
+        payment_review = reason in _PAYMENT_REVIEW_PAUSES and tracked.as_of == today
+        if ((rollover or payment_review) and tracked.authority_generation == row.authority_generation
                 and row.reuse_authority is None
                 and tracked.proposal.get("schedule_origin") == "STRUCTURED"
                 and tracked.request.calendar_start is not None):
@@ -1348,12 +1352,12 @@ class ConversationHub:
         updated.revision += 1
         return self._update(updated)
 
-    def _structured_tracking(self, row, request, publish, *, confirmed, proposal_sha256, continuation=False):
+    def _structured_tracking(self, row, request, publish, *, confirmed, proposal_sha256, continuation=None):
         fields = request.model_dump(mode="json")
         proposal = {"tracking_scope": "SAME_DAY_OUTSIDE_SCHEDULE_CASH",
                     "schedule_origin": "STRUCTURED", "request": fields}
         if continuation:
-            proposal["continuation"] = "FIXED_CALENDAR_ROLLOVER"
+            proposal["continuation"] = continuation
         digest = _sha({"proposal": proposal, "session_instance": row.instance, "revision": row.revision,
                        "authority_generation": row.authority_generation,
                        "resources": row.resources.model_dump(mode="json")})
@@ -1395,8 +1399,10 @@ class ConversationHub:
                 if result["status"] == "UNKNOWN":
                     return publish({"status": "UNKNOWN", "reason": result["reason"], "authority": "NONE",
                                     "admission": "NOT_ADMITTED"}, evaluated_request=request)
+            continuation = ("LINKED_PAYMENT_REVIEW" if row.schedule_pause in _PAYMENT_REVIEW_PAUSES
+                            else "FIXED_CALENDAR_ROLLOVER")
             return self._structured_tracking(row, request, publish, confirmed=confirmed, proposal_sha256=proposal_sha256,
-                                             continuation=True)
+                                             continuation=continuation)
 
         return self._resource_query(session_id, revision, None, session_instance, None, scoped=evaluate)
 

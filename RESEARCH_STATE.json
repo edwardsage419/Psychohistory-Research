@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR08",
-    "next_task": "CR08 / CR10: compare witness-free recovery after linked payment re-review",
+    "active_task": "CR10",
+    "next_task": "CR10: audit outcome feedback correction and replay across saved revisions",
     "next_actions": [
-      "Distinguish recoverable same-amount source review from unresolved amount changes and refunds.",
-      "Evaluate retaining a witness-free fixed plan under the same local authority after linked payment pauses.",
-      "Require a fresh receipt and complete reconciliation before generating any new witness."
+      "Replay the existing local decision action and feedback authorization lifecycle against current code.",
+      "Compare what edits, withdrawal, backup recovery and revision binding do to saved outcome evidence.",
+      "Select a small recoverable feedback correction gap without using private data or changing admission."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "af83399a8be34bd0b7838b0704a1a9aba5a90c5d",
+    "actual_head": "9bb7c150e86ce012d1fa98c49e3090c2fd004113",
     "task_id": "CR08/CR10",
-    "evidence": "platform/future_model/reports/CR08_LINKED_PAYMENT_GUARD.md",
-    "result": "Known linked payment and refund identities now override outside-plan flags. Same-amount source changes pause and require fresh review; reconciliation errors stay blocked."
+    "evidence": "platform/future_model/reports/CR08_PAYMENT_REVIEW_RESUME.md",
+    "result": "Linked payment pauses now retain a witness-free draft. Corrected consistent payments can resume under a fresh receipt; amount mismatches and refunds still return unconfirmable UNKNOWN."
   }
 }
