@@ -666,6 +666,7 @@ _MISSING_EVIDENCE = re.compile(
     r"未核实|未确认|未知|没谱|没法查|无法查|预测不了|有待核实|得问|要问|待确认|待核实|是真是假"
 )
 _CONDITIONAL_REFUSAL = re.compile(r"(?:我(?:就|也)?|(?:那|那么|则|就)我?)(?:不(?:去|选|签|做|干|买|租|上|报名|参加|接受|考虑|换)|拒绝)")
+_OPTION_EXAMPLE_SUFFIX = re.compile(r'(?:[」』”"]|[,，]\s*这)\s*只是举例$')
 _BUDGET_ALTERNATIVE = re.compile(
     r"^(?:(?:本|下|每|这)(?:周|月|季度|年)\s*)?预算[^，,]*?(?:以内|以下)"
     r"\s*(?:[,，]\s*(?:或者|或(?!者|许|然))[^，,。！？!?]+"
@@ -1200,7 +1201,9 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     sentences = [sentence for sentence, _ in sentence_spans]
     budget_alternatives = {sentence for sentence in sentences if compose and _BUDGET_ALTERNATIVE.search(sentence)}
     options = _options([sentence for sentence in sentences
-                        if sentence not in budget_alternatives and _personal_choice_scope(sentence)], field)
+                        if sentence not in budget_alternatives
+                        and not (compose and _OPTION_EXAMPLE_SUFFIX.search(sentence))
+                        and _personal_choice_scope(sentence)], field)
     option_order = tuple(dict.fromkeys((*known_options, *options)))
     aliases = _option_aliases(option_order)
     contextual_focus = ((field, focus_subject) if compose and field in METRICS

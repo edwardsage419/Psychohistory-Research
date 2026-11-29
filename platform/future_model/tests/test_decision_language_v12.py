@@ -523,3 +523,17 @@ def test_phase_projection_applies_budget_only_in_confirmed_included_phase(tmp_pa
     withdrawn = call("withdraw_evidence", blocked, claim_ids=[scope_id], confirmed=True)
     assert withdrawn["analysis"] is None
     assert len(withdrawn["semantic"]["blocking_obligations"]) > 1
+
+
+@pytest.mark.parametrize("text", [
+    "「本月预算500元以内，或者下月提供接送才考虑」只是举例。",
+    "本月预算500元以内，或者下月提供接送才考虑，这只是举例。",
+])
+def test_budget_example_keeps_obligation_without_option_labels(text):
+    from psychohistory.decision_language import interpret
+
+    result = interpret(text, compose=True)
+    assert result["options"] == []
+    assert result["semantic"]["obligations"]
+    view = ConversationHub().start(text + "我该选「方案甲」，还是「方案乙」？", release=True)
+    assert [option["label"] for option in view["options"]] == ["方案甲", "方案乙"]
