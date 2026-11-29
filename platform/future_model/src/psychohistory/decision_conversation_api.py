@@ -431,6 +431,12 @@ class DestinationObservation(InputModel):
     interval: Quantity
 
 
+class ScopeNarrowingConfirmation(CloseCurrentInput):
+    candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    prior_claim_id: Identity
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class ScopeNarrowingEvaluation(CloseCurrentInput):
     candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
     phase: str = Field(max_length=40, strict=True)
@@ -456,6 +462,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "confirm_destination_bound": DestinationBoundConfirmation,
                       "evaluate_destination_bound": DestinationBoundEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
+                      "confirm_scope_narrowing": ScopeNarrowingConfirmation,
                       "record_destination_observation": DestinationObservationRecord,
                       "carry_forward": EvidenceChangeInput, "reorder_options": ReorderOptionsInput,
                       "record_cash_event": CashEventChangeInput,

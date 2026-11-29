@@ -711,6 +711,46 @@ class ConversationHub:
                           if prior_claim_id else confirm_claim(row.ledger, claim_id))
             return self._revise_and_compute(row)
 
+    @staticmethod
+    def _current_scope_candidate(row, candidate_id):
+        return next((item for item in row.semantic_turns[-1].get("scope_narrowing_candidates", ())
+                     if item["id"] == candidate_id), None)
+
+    def confirm_scope_narrowing(self, session_id, revision, candidate_id, prior_claim_id, *,
+                                confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确确认更正所指的原约束及适用阶段。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中确认阶段更正。")
+            candidate = self._current_scope_candidate(row, candidate_id)
+            if candidate is None or candidate["prior_claim_id"] != prior_claim_id:
+                raise ValueError("请选择本轮阶段更正及其对应的原约束。")
+            claims = public_claims(row)
+            prior = scope_narrowing_prior(candidate["field"], claims)
+            if (prior is None or prior["id"] != prior_claim_id
+                    or prior["source_revision"] != candidate["prior_source_revision"]):
+                raise ValueError("原约束已失效，请重新核对。")
+            field = f"scope_narrowing:{candidate['field']}"
+            if any(item["field"] == field for item in active_claims(claims)):
+                raise ValueError("该约束已有确认的阶段更正，请先处理当前依据。")
+            turn = row.semantic_turns[-1]
+            source = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user").strip()
+            old_count = len(row.ledger.entries)
+            row.ledger = draft_claims(row.ledger, [{
+                "kind": "fact", "role": "scope_narrowing", "field": field, "subject": "",
+                "value": candidate["included"]["source"], "unit": "", "source": source,
+                "metadata": {"channel": "user_self_report", "source_identity": "current_user",
+                             "scope_narrowing": {"candidate_id": candidate_id, "prior_claim_id": prior_claim_id,
+                                                 "prior_source_revision": prior["source_revision"],
+                                                 "excluded": candidate["excluded"]["source"]}},
+            }], source_revision=turn["raw_turn"]["revision"])
+            if len(row.ledger.entries) != old_count + 1:
+                raise ValueError("该阶段更正已经提交。")
+            row.ledger = confirm_claim(row.ledger, row.ledger.entries[-1].claim_id)
+            return self._revise_and_compute(row)
+
     def evaluate_scope_narrowing(self, session_id, revision, candidate_id, phase, *, confirmed, session_instance):
         if confirmed is not True:
             raise PermissionError("请明确核对本次查询使用的阶段。")
@@ -718,8 +758,7 @@ class ConversationHub:
             row = self._read(session_id, revision, session_instance)
             if not row.release:
                 raise ValueError("请在当前版本会话中查询阶段适用性。")
-            candidate = next((item for item in row.semantic_turns[-1].get("scope_narrowing_candidates", ())
-                              if item["id"] == candidate_id), None)
+            candidate = self._current_scope_candidate(row, candidate_id)
             phase = phase.strip()
             status, reason = "UNKNOWN", "CURRENT_SCOPE_CANDIDATE_REQUIRED"
             if candidate:

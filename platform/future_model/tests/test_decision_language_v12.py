@@ -410,3 +410,48 @@ def test_phase_scope_evaluation_rejects_stale_revision_and_withdrawn_source():
     assert withdrawn["semantic"]["blocking_obligations"]
     advanced = call("turn", withdrawn, text="我还要核对预算。")
     assert evaluate(advanced, "试验阶段")["reason"] == "CURRENT_SCOPE_CANDIDATE_REQUIRED"
+
+
+def test_confirmed_phase_scope_records_lineage_without_releasing_gate():
+    from psychohistory.decision_conversation_api import invoke
+
+    hub = ConversationHub()
+
+    def call(operation, view=None, **params):
+        if view:
+            params.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, params, release=True)
+
+    view = call("start", question=(
+        "我该选「方案甲」，还是「方案乙」？方案甲每周到岗1天，方案乙每周到岗2天。我每周最多到岗2天。"
+        "准确率必须不低于九成。"
+    ))
+    [original] = [claim for claim in view["claims"] if claim["field"] == "accuracy_min"]
+    view = call("confirm", view, claim_ids=[claim["id"] for claim in view["claims"]],
+                option_ids=[option["id"] for option in view["options"]], accept_context=True)
+    assert view["analysis"] is not None
+    correction = "准确率的要求仅用于正式交付，试验阶段不套用这个底线。"
+    view = call("turn", view, text=correction)
+    [proposal] = view["semantic"]["turns"][-1]["scope_narrowing_candidates"]
+    args = {"candidate_id": proposal["id"], "prior_claim_id": original["id"]}
+    with pytest.raises(PermissionError):
+        call("confirm_scope_narrowing", view, **args)
+    with pytest.raises(ValueError):
+        call("confirm_scope_narrowing", view, **{**args, "prior_claim_id": "0" * 32}, confirmed=True)
+    saved = call("confirm_scope_narrowing", view, **args, confirmed=True)
+    prior, scope = saved["claims"][-2:]
+    assert prior["id"] == original["id"] and prior["status"] == "USER_CONFIRMED"
+    assert scope["kind"] == "scope_narrowing" and scope["status"] == "USER_CONFIRMED"
+    assert scope["source"] == correction and scope["supersedes"] is None
+    assert scope["metadata"]["scope_narrowing"] == {
+        "candidate_id": proposal["id"], "prior_claim_id": original["id"],
+        "prior_source_revision": original["source_revision"], "excluded": "试验阶段",
+    }
+    saved = call("confirm", saved, accept_context=True)
+    assert saved["analysis"] is None and saved["semantic"]["blocking_obligations"]
+    with pytest.raises(ValueError):
+        call("confirm_scope_narrowing", saved, **args, confirmed=True)
+    withdrawn = call("withdraw_evidence", saved, confirmed=True, claim_ids=[scope["id"]])
+    assert withdrawn["claims"][-1]["status"] == "WITHDRAWN"
+    assert withdrawn["claims"][-2]["status"] == "USER_CONFIRMED"
+    assert withdrawn["analysis"] is None and withdrawn["semantic"]["blocking_obligations"]

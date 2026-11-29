@@ -59,6 +59,13 @@ class RevisionBinding(_Frozen):
     income_basis: Literal["税前", "税后"] | None = None
 
 
+class ScopeNarrowingBinding(_Frozen):
+    candidate_id: str = Field(pattern=r'^[a-f0-9]{24}$')
+    prior_claim_id: Identity
+    prior_source_revision: int = Field(ge=1, strict=True)
+    excluded: Text
+
+
 class SourceMetadata(_Frozen):
     version: Text | None = None
     observed_at: Text | None = None
@@ -70,6 +77,7 @@ class SourceMetadata(_Frozen):
     retrieved_at: Text | None = None
     revision_binding: RevisionBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     history: HistoricalBinding | None = Field(default=None, exclude_if=lambda value: value is None)
+    scope_narrowing: ScopeNarrowingBinding | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ClaimInput(_Frozen):
@@ -100,10 +108,11 @@ class ClaimInput(_Frozen):
     def _duplicate_key(self):
         fields = (self.kind, self.field, self.subject, self.value, self.unit, self.source, self.role, self.operator)
         metadata = self.metadata or SourceMetadata()
-        return tuple(map(_normalized, (*fields, metadata.version, metadata.observed_at,
+        key = tuple(map(_normalized, (*fields, metadata.version, metadata.observed_at,
                                        metadata.population, metadata.scope, metadata.channel, metadata.source_identity,
                                        metadata.published_date, metadata.retrieved_at,
                                        metadata.revision_binding.prior_claim_id if metadata.revision_binding else None)))
+        return (*key, metadata.scope_narrowing.candidate_id) if metadata.scope_narrowing else key
 
     def _key(self):
         return _normalized(self.field), _normalized(self.subject)
