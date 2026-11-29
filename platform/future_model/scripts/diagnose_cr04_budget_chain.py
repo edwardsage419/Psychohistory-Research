@@ -42,23 +42,29 @@ def replay(hub, stepwise):
         pass
     else:
         raise AssertionError("Retired budget accepted")
-    if not stepwise:
-        try:
-            rebind(hub, view, scope, latest)
-        except ValueError as error:
-            return {"status": "BLOCKED", "reason": str(error), "retired_budget_rejected": True}
-        raise AssertionError("Current method unexpectedly supports a skipped replacement")
     view = rebind(hub, view, scope, latest)
     final_scope = active_scope(view)
+    [scope_entry] = [item for item in view["claims"] if item["id"] == final_scope]
+    assert scope_entry["metadata"]["scope_narrowing"]["prior_claim_id"] == latest
+    assert view["analysis"] is None
     included = phase(hub, view, final_scope, "正式交付")
     trial = phase(hub, included, final_scope, "试验阶段")
     assert statuses(included) == statuses(trial) == ["ACCEPT", "REJECT"]
     assert {item["id"] for item in trial["state"]["constraints"]} == {"talk-onsite_max"}
-    withdrawn = call(hub, "withdraw_evidence", trial, claim_ids=[final_scope], confirmed=True)
+    withdrawn_budget = call(hub, "withdraw_evidence", trial, claim_ids=[latest], confirmed=True)
+    assert withdrawn_budget["analysis"] is None
+    for selected in (latest, intermediate):
+        try:
+            rebind(hub, withdrawn_budget, final_scope, selected)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("A withdrawn budget or retired predecessor was accepted")
+    withdrawn = call(hub, "withdraw_evidence", withdrawn_budget, claim_ids=[final_scope], confirmed=True)
     assert withdrawn["analysis"] is None
     return {"included": statuses(included), "excluded": statuses(trial),
             "unrelated_constraint_preserved": True, "withdrawal_blocks_analysis": True,
-            "retired_budget_rejected": True}
+            "retired_budget_rejected": True, "withdrawn_budget_rejected": True}
 
 
 if __name__ == "__main__":

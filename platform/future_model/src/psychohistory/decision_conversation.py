@@ -784,8 +784,15 @@ class ConversationHub:
             if scope is None or budget is None or budget["id"] != replacement_claim_id:
                 raise ValueError("请选择仍有效的阶段范围与已确认的更正预算。")
             binding = scope["metadata"]["scope_narrowing"]
-            if budget["supersedes"] != binding["prior_claim_id"]:
-                raise ValueError("所选预算须直接替代该阶段范围原先绑定的预算。")
+            predecessors = {item["id"]: item for item in claims
+                            if item["status"] == "SUPERSEDED" and item["field"] == "cost_max"
+                            and item["kind"] in {"constraint", "revision"} and not item["subject"].strip()
+                            and item["unit"] == budget["unit"]}
+            ancestor = predecessors.pop(budget["supersedes"], None)
+            while ancestor is not None and ancestor["id"] != binding["prior_claim_id"]:
+                ancestor = predecessors.pop(ancestor["supersedes"], None)
+            if ancestor is None or ancestor["source_revision"] != binding["prior_source_revision"]:
+                raise ValueError("所选预算须沿已确认的替代链追溯到该阶段范围原先绑定的预算。")
             old_count = len(row.ledger.entries)
             row.ledger = draft_claims(row.ledger, [{
                 "kind": "fact", "role": "scope_narrowing", "field": scope["field"], "subject": "",

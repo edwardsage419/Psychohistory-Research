@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR04",
-    "next_task": "CR04: implement verified transitive budget replacement rebinding",
+    "next_task": "CR04: audit disjoint and competing budget scope rebinding",
     "next_actions": [
-      "Reuse authoritative evidence history to validate a continuous replacement chain.",
-      "Preserve explicit confirmation, active unique budget, scope provenance, and withdrawal behavior."
+      "Replay parallel stage evidence and unrelated budget provenance.",
+      "Verify that ambiguity and disconnected chains block mutation while valid state remains recoverable."
     ],
     "stop_reason": null
   },
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "468f55509cccc20f7a76052342f80ca99b1dc84b",
+    "actual_head": "9fb7a756d38c8c88af276a10450210334f338e55",
     "task_id": "CR04",
     "evidence": "platform/future_model/reports/CR04_BUDGET_CHAIN.md",
-    "result": "Stepwise rebinding succeeds across two budget corrections and preserves attendance; delaying rebinding until after both corrections is blocked by a direct-link requirement."
+    "result": "Explicit delayed rebinding now follows verified superseded global budget predecessors. Both sequential and delayed paths reject retired and withdrawn budget IDs."
   }
 }
