@@ -8,6 +8,8 @@
 
 两次复算逐字节一致，SHA-256 为 `4f0029f0cc26f3d4e30f6fd3210767b5e9ff045d2f74e502e1221e945a813c8c`。下一步接入精确来源回执，明确确认前保留当前真值未知。新增费用为零。
 
+历史对照在 `d9a1187d5858f54a18b385477af71e7c63e2b5ed` 复算。 [后续只读接入](CR05_CURRENCY_FOLLOWUP_RUNTIME.md)
+
 ```bash
 cd platform/future_model
 PYTHONPATH=src:scripts python scripts/diagnose_cr05_currency_followup.py

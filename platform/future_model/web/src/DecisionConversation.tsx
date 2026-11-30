@@ -230,6 +230,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const cancellation = latestTurn?.conditional_cancellation_review;
   const countedWindows = latestTurn?.counted_window_candidates ?? [];
   const weeklyLimit = latestTurn?.weekly_limit_disposition;
+  const jointCurrency = latestTurn?.joint_currency_review;
   const weeklyWithdrawal = version === 'v9' && current && [...(view?.semantic.turns ?? [])].reverse()
     .map(turn => turn.weekly_limit_withdrawal_review)
     .find(item => item?.authority === 'NONE' && view?.claims.some(claim => claim.id === item.prior.claim_id
@@ -577,6 +578,9 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           onClick={() => void perform('withdraw_evidence', { claim_ids: [weeklyWithdrawal.prior.claim_id], confirmed: true }, view, true, 'reply')}>
           确认停止使用「{weeklyWithdrawal.prior.source}」
         </button>
+      </section>}
+      {jointCurrency?.authority === 'NONE' && <section className="conversation-details" aria-label="合计上限的币种补充">
+        <p>「{jointCurrency.currency_anchor.source}」对应原上限「{jointCurrency.prior.anchor.source}」。币种仍待核对。</p>
       </section>}
       {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
         <summary>条件求值</summary>

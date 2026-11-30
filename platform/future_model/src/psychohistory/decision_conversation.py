@@ -23,6 +23,7 @@ from .decision_continuity import (
 )
 from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, descriptive_analysis, evidence_number
 from .decision_counted_windows import counted_window_candidates, weekly_followup_candidate
+from .decision_currency_clarification import joint_currency_candidate
 from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
@@ -651,6 +652,18 @@ class ConversationHub:
         row.cutoff = datetime.now(UTC).isoformat()
         if row.release and row.semantic_turns:
             prior_texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
+            if "币种" in raw_text and (currency := joint_currency_candidate(
+                raw_text, raw, prior_texts, row.semantic_turns, row.blockers,
+            )):
+                turn["joint_currency_review"] = currency
+                for key in ("obligations", "unknowns"):
+                    turn[key] = [item for item in turn.get(key, ()) if item["reason"] != "VERIFY_JOINT"]
+                if not turn["obligations"]:
+                    turn["clarification"] = None
+                bind_option_pairs(raw_text, turn, row.semantic_turns, row.options.values())
+                row.semantic_turns.append(turn)
+                row.dialogue.append({"role": "user", "text": raw_text})
+                return
             weekly_followup = weekly_followup_candidate(raw_text, raw, prior_texts, row.semantic_turns, prior_claims)
             if weekly_followup:
                 if weekly_followup["prior"]["claim_status"] == "PROVISIONAL":
@@ -2771,7 +2784,8 @@ def summarize(row, claims):
             initial = "当前可以核对部分资料，完整底线筛查仍待补证。"
             label = "共用上限" if row.coupled else "底线"
             warning = f"尚待核对的{label}：{obligation['source']}"
-            unknowns = [obligation.get("repair") or "请核对条件、主体或计量口径。"]
+            unknowns = [f"原文「{obligation['source']}」仍需核对。" if obligation.get("repair")
+                        else "请核对条件、主体或计量口径。"]
             question = next((turn.get("clarification") for turn in reversed(row.semantic_turns)
                              if turn.get("clarification")), None) or "能补充这项底线的口径和适用条件吗？"
             focus = None

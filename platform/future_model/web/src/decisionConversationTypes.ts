@@ -102,6 +102,11 @@ type WeeklyLimitWithdrawal = {
   prior: { claim_id: string; source: string };
   authority: 'NONE';
 };
+type JointCurrencyReview = {
+  prior: { anchor: { source: string } };
+  currency_anchor: { source: string };
+  authority: 'NONE';
+};
 export type RouteMeasurementTarget = {
   bound_claim_id: string;
   destination: string;
@@ -150,6 +155,7 @@ export type ConversationView = SessionRevision & {
       counted_window_candidates?: CountedWindowCandidate[];
       weekly_limit_disposition?: WeeklyLimitDisposition;
       weekly_limit_withdrawal_review?: WeeklyLimitWithdrawal;
+      joint_currency_review?: JointCurrencyReview;
       alternative_parses?: {
         key: string;
         candidates: {
