@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: measure pairwise modifier ranking transfer across fixed character and lattice predictions",
+    "next_task": "CR06: compare combined modifier proposals against fixed character counts",
     "next_actions": [
-      "Build character and lattice proposals over the same pinned public sentence split. Calibrate only on the designated author-training subset.",
-      "Compare the global ranker, transferred character preferences and lattice refit at equal retained proposal counts with frozen span scoring.",
-      "Keep runtime and independent holdout outside this public diagnostic."
+      "Measure exact source-span overlap between fixed character and lattice shortlist candidates without changing either predictor.",
+      "Use author calibration to choose whether to reserve part of the same proposal count for lattice candidates, deduplicating by exact typed child span.",
+      "Replay the preselected budget split on the fixed public development sentences before any runtime decision."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "28079f15919c70cb17e57d8c571d285b916ea333",
+    "actual_head": "ac9a249d934018186db24cc5474c3ed851f30a80",
     "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_MODIFIER_TREE_SELECTION.md",
-    "result": "In 500 public development trees, greedy, deferred and maximum feasible subset selection produced identical trees under both frozen rankings. All trees retained the original root and remained acyclic. The strongest tested path kept 4921 exact span edges and 671 exact typed modifier proposals."
+    "evidence": "platform/future_model/reports/CR06_MODIFIER_LATTICE_TRANSFER.md",
+    "result": "At matching proposal counts, the lattice global scorer hit 22 ACL and 308 NMOD, frozen character preferences hit 21 and 356, and a lattice refit hit 24 and 359. The character path retained 36 and 641. Duplicate runs matched."
   }
 }

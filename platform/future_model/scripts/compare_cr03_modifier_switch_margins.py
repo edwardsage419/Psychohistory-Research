@@ -8,7 +8,7 @@ from pathlib import Path
 
 from compare_cr03_modifier_eligibility import CHAR_HASH, HASHES, ROOT, sentence_proposals
 from fit_cr03_modifier_eligibility import KINDS, rerank, train
-from psychohistory.decision_syntax_characters import load_character_model
+from psychohistory.decision_syntax_characters import character_words, load_character_model
 
 
 MARGINS = (0.00, 0.02, 0.05, 0.10, 0.15, 0.20)
@@ -86,15 +86,24 @@ def fold_id(sentence_id):
     return int.from_bytes(sha256(sentence_id.encode()).digest()[:2], "big") % 5
 
 
-def load_splits(source_root):
+def load_source(source_root):
     source = {name: (source_root / name).read_bytes() for name in HASHES}
     assert {name: sha256(raw).hexdigest() for name, raw in source.items()} == HASHES
-    model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
+    return source
+
+
+def split_proposals(source, model, *, segmenter=character_words):
     fit, calibration = [], []
-    for row in sentence_proposals(source["zh_gsd-ud-train.conllu"], model, top_k=3):
+    for row in sentence_proposals(source["zh_gsd-ud-train.conllu"], model, top_k=3, segmenter=segmenter):
         (calibration if fold_id(row[0]) == 0 else fit).append(row)
-    public_dev = list(sentence_proposals(source["zh_gsd-ud-dev.conllu"], model, top_k=3))
+    public_dev = list(sentence_proposals(source["zh_gsd-ud-dev.conllu"], model, top_k=3, segmenter=segmenter))
     return fit, calibration, public_dev
+
+
+def load_splits(source_root):
+    source = load_source(source_root)
+    model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
+    return split_proposals(source, model)
 
 
 def main():

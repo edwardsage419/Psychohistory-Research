@@ -11,7 +11,7 @@ from psychohistory.decision_syntax_characters import character_words, load_chara
 from psychohistory.decision_syntax_zh import rank_heads, rooted_heads
 
 
-def sentence_proposals(payload, model, *, top_k=1, with_path=False):
+def sentence_proposals(payload, model, *, top_k=1, with_path=False, segmenter=character_words):
     for identity, tokens, _ in split_sentences(payload):
         spans, text = {}, ""
         for index, (form, _, _, _) in tokens.items():
@@ -24,7 +24,7 @@ def sentence_proposals(payload, model, *, top_k=1, with_path=False):
         targets = {(child_span, kind) for child_span, _, kind in gold}
         proposals = []
         bindings = [] if with_path else None
-        words = [(-1, -1, "ROOT"), *character_words(text, model)]
+        words = [(-1, -1, "ROOT"), *segmenter(text, model)]
         rows = rank_heads(tuple(word[2] for word in words), model["arcs"])
         tree = rooted_heads(rows)
         de = {index for index, (start, end, _) in enumerate(words) if text[start:end] == "的"}
