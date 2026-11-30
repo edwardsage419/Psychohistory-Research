@@ -68,6 +68,17 @@ def replay(hub, turns, receipt_keys, *, confirm_prior):
         first = authorize_visible_prior(hub, first, before)
     previous_claims = {claim["id"] for claim in first["claims"]}
     after = call(hub, "turn", first, text=change)
+    if after.get("temporary_analysis_withdrawn"):
+        try:
+            call(hub, "turn", after, text="对。")
+        except ValueError as failure:
+            assert "临时分析已停止" in str(failure)
+        else:
+            raise AssertionError("A withdrawn session accepted a new turn")
+        result = {"before": readback(first, previous_claims, receipt_keys),
+                  "after": readback(after, previous_claims, receipt_keys), "acknowledgment_refused": True}
+        call(hub, "end", after)
+        return result
     ack = call(hub, "turn", after, text="对。")
     result = {"before": readback(first, previous_claims, receipt_keys),
               "after": readback(after, previous_claims, receipt_keys),

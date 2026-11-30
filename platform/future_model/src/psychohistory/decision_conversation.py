@@ -37,7 +37,7 @@ from .decision_resources import (
     ACTUAL, CashState, ResourceState, evaluate_goal_deadlines, evaluate_joint_resources,
     evaluate_recurring_benefit, evaluate_resources,
 )
-from .decision_semantics import SEMANTIC_VERSION, blocking_obligations
+from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, source_anchor
 from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
@@ -109,6 +109,11 @@ QUESTIONS = {
 
 
 _PAYMENT_REVIEW_PAUSES = {"LINKED_PAYMENT_REVIEW_REQUIRED", "PAYMENT_RECONCILIATION_REQUIRED"}
+_TEMPORARY_ANALYSIS_WITHDRAWAL = re.compile(
+    r"(?:我)?撤回(?:这次|本次)?临时分析(?:的)?(?:许可|授权)"
+    r"(?:[，,。；;]\s*(?:之前的|本次)对话(?:不要|不得)再用于计算)?[。！!]?$"
+)
+_TEMPORARY_ANALYSIS_ENDED = "临时分析已停止。开始新决策时请重新提供需要使用的资料。"
 
 
 @dataclass
@@ -147,6 +152,7 @@ class Conversation:
     revision: int = 1
     saved_revision: int = 0
     context_confirmed: bool = False
+    temporary_analysis_withdrawn: bool = False
     scope_phase: tuple[str, str] | None = None
     dismissed_scope_candidates: dict[str, int] = field(default_factory=dict)
     overrides: DecisionStateV05 | None = None
@@ -403,16 +409,19 @@ class ConversationHub:
             if self._cancelled[sid] <= now:
                 del self._cancelled[sid]
 
-    def _read(self, sid, revision, session_instance=None, *, check_reuse=True):
+    def _read(self, sid, revision, session_instance=None, *, check_reuse=True, allow_withdrawn=False,
+              withdraw_instance=False):
         self._expire()
         row = self._sessions.get(sid)
         if row is None or (row.protocol == VERSION and row.instance != session_instance):
             raise KeyError("Session expired")
         if row.protocol == LEGACY_VERSION and session_instance is not None:
             raise KeyError("Session protocol mismatch")
+        if row.temporary_analysis_withdrawn and not allow_withdrawn:
+            raise ValueError(_TEMPORARY_ANALYSIS_ENDED)
         if check_reuse and row.reuse_authority is not None:
             self.records.resource_for_reuse(*row.reuse_authority)
-        if row.revision != revision:
+        if row.revision != revision and not (withdraw_instance and row.release and 1 <= revision < row.revision):
             raise ValueError("此会话已更新，请用当前版本继续。")
         return row
 
@@ -718,9 +727,34 @@ class ConversationHub:
         row.semantic_turns.append(turn)
         row.dialogue.append({"role": "user", "text": raw_text})
 
+    def _withdraw_temporary_analysis(self, row, text):
+        revision = row.revision + 1
+        raw = RawTurn(text, row.instance, revision, 0, row.authority_generation).describe()
+        target = source_anchor(text.strip(), len(text) - len(text.lstrip()), raw["raw_sha256"])
+        ended = Conversation(
+            row.session_id, DecisionStateV05(decision_id=uuid4().hex, revision=1, question=_TEMPORARY_ANALYSIS_ENDED),
+            "", protocol=row.protocol, release=True, instance=row.instance, authority_generation=row.authority_generation,
+            cancel_nonce=row.cancel_nonce, revision=revision, temporary_analysis_withdrawn=True,
+            dialogue=[{"role": "user", "text": text}], local_receipt={"status": "LOCAL_AI_DISABLED", "notice": None},
+            semantic_turns=[{"version": PARSER_VERSION, "coverage": "CONTROL_ONLY", "raw_turn": raw,
+                             "frames": [], "relations": [], "references": [], "obligations": [], "candidates": [], "unknowns": [],
+                             "edits": [{"operation": "retract", "status": "CONTROL_APPLIED", "target": target}]}],
+        )
+        self._sessions[row.session_id] = ended
+        return self._update(ended)
+
     def turn(self, session_id, revision, text, *, use_local_model=False, session_instance=None):
+        withdrawal = _TEMPORARY_ANALYSIS_WITHDRAWAL.fullmatch(text.strip()) is not None
         with self._lock:
-            snapshot = deepcopy(self._read(session_id, revision, session_instance))
+            row = self._read(session_id, revision, session_instance, check_reuse=False, allow_withdrawn=withdrawal,
+                             withdraw_instance=withdrawal)
+            if row.release and withdrawal:
+                if row.temporary_analysis_withdrawn:
+                    return self._update(row)
+                return self._withdraw_temporary_analysis(row, text)
+            if row.reuse_authority is not None:
+                self.records.resource_for_reuse(*row.reuse_authority)
+            snapshot = deepcopy(row)
         if sum(item["role"] == "user" for item in snapshot.dialogue) >= MAX_TURNS:
             raise ValueError("会话已达到轮次上限，请开始新会话。")
         focus = snapshot.focus
@@ -742,49 +776,49 @@ class ConversationHub:
                                       focus=None if target or mixed_report else focus,
                                       known_options=(item["label"] for item in snapshot.options.values()),
                                       **language_context)
-        # New substantive input may contain a new obligation even when parsing misses it.
-        # A short answer to the exact pending claim is the only narrow exception.
-        if not (target and short_yes):
-            snapshot.context_confirmed = False
-        snapshot.scope_phase = None
-        self._ingest(snapshot, text, reading, use_local_model, mixed_report=mixed_report)
-        current_turn = snapshot.semantic_turns[-1]
-        if was_confirmed and len(current_turn.get("edits", ())) == 1:
-            [edit] = current_turn["edits"]
-            if (edit.get("requires") in {"confirm_correction", "withdraw_evidence"}
-                    and text.strip().rstrip("。！!").strip() == edit["target"]["source"]):
-                current_turn["resume_context_after_edit"] = True
-        snapshot.revision += 1
-        snapshot.analysis = None
-        previous_knowledge = snapshot.knowledge
-        snapshot.knowledge = discover_knowledge(
-            text, semantic=current_turn if snapshot.release else None)
-        if snapshot.release and not snapshot.knowledge["methods"] and previous_knowledge and target and short_yes:
-            snapshot.knowledge = previous_knowledge
-        snapshot.selected_option_id = None
-        snapshot.selected_plan = None
-        snapshot.changes = []
-        if target and (short_yes or reject_correction):
-            item = next(c for c in public_claims(snapshot) if c["id"] == target)
-            binding = (item.get("metadata") or {}).get("revision_binding")
-            if reject_correction:
-                if item["status"] == "PROVISIONAL" and binding:
-                    snapshot.dismissed.add(target)
-            elif operation == "confirm_withdrawal":
-                snapshot.ledger = withdraw_claims(snapshot.ledger, [target], revision=snapshot.revision)
-                snapshot.context_confirmed = previous_turn.get("resume_context_after_edit", False)
-                self._compute(snapshot)
-            elif item["status"] == "PROVISIONAL" and operation == "confirm_correction" and binding:
-                snapshot.ledger = confirm_claim(snapshot.ledger, target, mode="correct",
-                                                supersedes=binding["prior_claim_id"])
-                snapshot.context_confirmed = previous_turn.get("resume_context_after_edit", False)
-                self._compute(snapshot)
-            elif (item["status"] == "PROVISIONAL" and item["kind"] != "historical_condition"
-                  and not (item["kind"] == "revision" and item["prior_ids"])):
-                snapshot.ledger = confirm_claim(snapshot.ledger, target)
-                self._compute(snapshot)
         with self._lock:
             self._read(session_id, revision, session_instance)
+            # New substantive input may contain a new obligation even when parsing misses it.
+            # A short answer to the exact pending claim is the only narrow exception.
+            if not (target and short_yes):
+                snapshot.context_confirmed = False
+            snapshot.scope_phase = None
+            self._ingest(snapshot, text, reading, use_local_model, mixed_report=mixed_report)
+            current_turn = snapshot.semantic_turns[-1]
+            if was_confirmed and len(current_turn.get("edits", ())) == 1:
+                [edit] = current_turn["edits"]
+                if (edit.get("requires") in {"confirm_correction", "withdraw_evidence"}
+                        and text.strip().rstrip("。！!").strip() == edit["target"]["source"]):
+                    current_turn["resume_context_after_edit"] = True
+            snapshot.revision += 1
+            snapshot.analysis = None
+            previous_knowledge = snapshot.knowledge
+            snapshot.knowledge = discover_knowledge(
+                text, semantic=current_turn if snapshot.release else None)
+            if snapshot.release and not snapshot.knowledge["methods"] and previous_knowledge and target and short_yes:
+                snapshot.knowledge = previous_knowledge
+            snapshot.selected_option_id = None
+            snapshot.selected_plan = None
+            snapshot.changes = []
+            if target and (short_yes or reject_correction):
+                item = next(c for c in public_claims(snapshot) if c["id"] == target)
+                binding = (item.get("metadata") or {}).get("revision_binding")
+                if reject_correction:
+                    if item["status"] == "PROVISIONAL" and binding:
+                        snapshot.dismissed.add(target)
+                elif operation == "confirm_withdrawal":
+                    snapshot.ledger = withdraw_claims(snapshot.ledger, [target], revision=snapshot.revision)
+                    snapshot.context_confirmed = previous_turn.get("resume_context_after_edit", False)
+                    self._compute(snapshot)
+                elif item["status"] == "PROVISIONAL" and operation == "confirm_correction" and binding:
+                    snapshot.ledger = confirm_claim(snapshot.ledger, target, mode="correct",
+                                                    supersedes=binding["prior_claim_id"])
+                    snapshot.context_confirmed = previous_turn.get("resume_context_after_edit", False)
+                    self._compute(snapshot)
+                elif (item["status"] == "PROVISIONAL" and item["kind"] != "historical_condition"
+                      and not (item["kind"] == "revision" and item["prior_ids"])):
+                    snapshot.ledger = confirm_claim(snapshot.ledger, target)
+                    self._compute(snapshot)
             return self._update(snapshot)
 
     def confirm(self, session_id, revision, claim_ids=(), option_ids=(), accept_context=False,
@@ -2124,7 +2158,7 @@ class ConversationHub:
             self._expire()
             if session_instance is not None:
                 # Cleanup must work even if a resource grant has just expired.
-                self._read(session_id, revision, session_instance, check_reuse=False)
+                self._read(session_id, revision, session_instance, check_reuse=False, allow_withdrawn=True)
                 del self._sessions[session_id]
             else:
                 row = self._sessions.get(session_id)
@@ -2220,6 +2254,7 @@ class ConversationHub:
         return {
             "session_id": row.session_id, "revision": row.revision, "conversation_version": row.protocol,
             **({"session_instance": row.instance, "cancel_nonce": row.cancel_nonce} if row.protocol == VERSION else {}),
+            **({"temporary_analysis_withdrawn": True} if row.temporary_analysis_withdrawn else {}),
             "dialogue": row.dialogue, "summary": summary, "claims": claims, "options": list(row.options.values()),
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived,
@@ -2367,6 +2402,9 @@ def provisional_differences(claims):
 
 
 def summarize(row, claims):
+    if row.temporary_analysis_withdrawn:
+        return {"conclusion": _TEMPORARY_ANALYSIS_ENDED, "differences": [], "unknowns": [],
+                "question": None, "warning": None, "focus": None}
     initial, first, second, default_question = FRAMING.get(row.domain, GENERAL)
     warning = None
     question, focus = default_question, "cost_max" if row.domain == "budget" else None

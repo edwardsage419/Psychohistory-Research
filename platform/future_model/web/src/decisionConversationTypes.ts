@@ -64,6 +64,7 @@ export type RouteMeasurementTarget = {
 };
 export type ConversationView = SessionRevision & {
   cancel_nonce?: string;
+  temporary_analysis_withdrawn?: true;
   dialogue: { role: 'user' | 'assistant'; text: string }[];
   summary: ConversationSummary;
   claims: Claim[];

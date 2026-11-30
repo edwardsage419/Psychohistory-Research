@@ -211,6 +211,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const [savedRevision, setSavedRevision] = useState(0);
   const entry = useRef<HTMLTextAreaElement>(null);
   const reply = useRef<HTMLTextAreaElement>(null);
+  const newDecision = useRef<HTMLButtonElement>(null);
   const evidenceFocus = useRef<'route' | 'tardiness' | 'measurement' | null>(null);
   const firstRouteButton = useRef<HTMLButtonElement>(null);
   const firstTardinessButton = useRef<HTMLButtonElement>(null);
@@ -247,6 +248,10 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
       (button ?? reply.current)?.focus();
     }
   }, [busy, current, view]);
+
+  useLayoutEffect(() => {
+    if (view?.temporary_analysis_withdrawn) newDecision.current?.focus();
+  }, [view]);
 
   function reset(onlyDecisionId?: string) {
     if (onlyDecisionId && liveView.current?.state.decision_id !== onlyDecisionId
@@ -388,6 +393,14 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
     setDraft(current => current && ({ ...current, preferences: { ...version.preferences, adopted_version_id: version.version_id } }));
     setAdvanced(true);
   }
+
+  if (view?.temporary_analysis_withdrawn) return <div id="decision-conversation" className="decision-workbench decision-conversation">
+    <section className="card conversation-entry" aria-labelledby="analysis-withdrawn">
+      <h2 id="analysis-withdrawn">临时分析已停止</h2>
+      <p>开始新决策时请重新提供需要使用的资料。</p>
+      <button ref={newDecision} type="button" onClick={() => reset()}>开始新决策</button>
+    </section>
+  </div>;
 
   return <div id="decision-conversation" className="decision-workbench decision-conversation" data-workflow={version === 'v9' ? 'v09' : version === 'v8' ? 'v08' : 'v07'} data-phase={view?.phase} data-conversation-revision={view?.revision} data-local-model-status={view?.local_model_status ?? status?.local_model?.status}>
     {!view && <section className="card conversation-entry" aria-labelledby="conversation-entry-title">

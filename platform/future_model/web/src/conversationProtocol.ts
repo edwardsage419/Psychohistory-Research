@@ -25,6 +25,7 @@ export type RevisionReceipt = SessionRevision & {
 };
 type VerifiedView = SessionRevision & {
   cancel_nonce?: string;
+  temporary_analysis_withdrawn?: true;
   result: RevisionReceipt;
   partial_analysis?: PartialAnalysis | null;
 };
@@ -47,7 +48,10 @@ export function closingRequest(handle: ConversationHandle, version: Conversation
 }
 
 export function acceptConversationView(next: VerifiedView, current: SessionRevision | null, nonce: string | null, version: ConversationApiVersion) {
-  if (!next.session_id || next.revision !== (current?.revision ?? 0) + 1
+  const advances = next.temporary_analysis_withdrawn
+    ? version === 'v9' && current !== null && Number.isSafeInteger(next.revision) && next.revision > current.revision
+    : next.revision === (current?.revision ?? 0) + 1;
+  if (!next.session_id || !advances
       || next.result.session_id !== next.session_id || next.result.revision !== next.revision
       || next.result.protocol !== (version !== 'v7' ? '0.8.0' : '0.7.0')) return false;
   if (current && next.session_id !== current.session_id) return false;

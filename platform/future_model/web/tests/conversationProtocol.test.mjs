@@ -35,6 +35,15 @@ test('authorization cannot migrate to another instance with a matching label and
   assert.equal(acceptConversationView({ ...reply, result: { ...reply.result, session_instance: 'instance-b' } }, active, null, 'v8'), false);
 });
 
+test('explicit withdrawal can advance a prior revision of the same v0.9 instance', () => {
+  const withdrawn = { ...reply, revision: 3, temporary_analysis_withdrawn: true, result: { ...reply.result, revision: 3 } };
+  assert.equal(acceptConversationView(withdrawn, active, null, 'v9'), true);
+  assert.equal(acceptConversationView(withdrawn, active, null, 'v8'), false);
+  assert.equal(acceptConversationView({ ...withdrawn, temporary_analysis_withdrawn: undefined }, active, null, 'v9'), false);
+  assert.equal(acceptConversationView(withdrawn, { ...active, session_instance: 'instance-b' }, null, 'v9'), false);
+  assert.equal(acceptConversationView(withdrawn, { ...active, revision: 3 }, null, 'v9'), false);
+});
+
 test('partial data must bind to the current instance and stay descriptive', () => {
   const partial_analysis = {
     version: '1.0.0', authority: 'NONE', status: 'DESCRIPTIVE_ONLY', dependency_sha256: 'b'.repeat(64), authority_generation: 3,

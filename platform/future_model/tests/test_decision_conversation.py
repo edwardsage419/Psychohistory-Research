@@ -1,6 +1,8 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 import json
 from pathlib import Path
+from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +13,7 @@ from psychohistory.decision_conversation_api import Correction
 from psychohistory.decision_records import DecisionRecords
 
 Q = "我该选「方案甲」，还是「方案乙」？方案甲每周到岗1天，方案乙每周到岗4天。我每周最多到岗2天。"
+WITHDRAW_TEMPORARY = "我撤回临时分析的许可，之前的对话不要再用于计算。"
 BASE = "/api/v6/decisions"
 REPO = Path(__file__).resolve().parents[3]
 
@@ -23,6 +26,106 @@ def checked(hub, view, **kwargs):
 
 def gate(view):
     return {item["label"]: item["status"] for item in view["analysis"]["feasibility"]}
+
+
+def test_explicit_temporary_analysis_withdrawal_discards_prior_working_context(monkeypatch):
+    hub = ConversationHub()
+    initial = hub.start(Q, release=True)
+    instance = initial["session_instance"]
+    session_id = initial["session_id"]
+    previous = checked(hub, initial, session_instance=instance)
+    assert previous["analysis"] is not None
+
+    def no_parser(*args, **kwargs):
+        pytest.fail("The explicit withdrawal reused the conversational parser")
+
+    with monkeypatch.context() as isolated:
+        isolated.setattr(hub, "_read_language", no_parser)
+        withdrawn = hub.turn(session_id, previous["revision"], WITHDRAW_TEMPORARY, session_instance=instance)
+    assert withdrawn["temporary_analysis_withdrawn"] is True
+    assert withdrawn["revision"] == previous["revision"] + 1 and withdrawn["session_instance"] == instance
+    assert withdrawn["analysis"] is None and withdrawn["result"]["layers"]["calculation"]["status"] == "NOT_RUN"
+    assert withdrawn["partial_analysis"] is None and not withdrawn["claims"] and not withdrawn["options"]
+    assert "每周最多到岗2天" not in json.dumps(withdrawn, ensure_ascii=False)
+    assert WITHDRAW_TEMPORARY == withdrawn["dialogue"][0]["text"]
+    assert not any(item["authorized"] for item in withdrawn["purpose_consent"].values())
+    assert hub.turn(session_id, previous["revision"], WITHDRAW_TEMPORARY, session_instance=instance) == withdrawn
+    for revision in (previous["revision"], withdrawn["revision"]):
+        with pytest.raises(ValueError, match="临时分析"):
+            hub.analyze(session_id, revision, session_instance=instance)
+    with pytest.raises(ValueError, match="临时分析"):
+        hub.turn(session_id, withdrawn["revision"], "对。", session_instance=instance)
+    with pytest.raises(ValueError, match="临时分析"):
+        checked(hub, withdrawn, session_instance=instance)
+    assert hub.end(session_id, withdrawn["revision"], instance) == {"status": "ENDED"}
+    fresh = hub.start("是否要复习？", release=True)
+    assert fresh["session_instance"] != instance and "temporary_analysis_withdrawn" not in fresh
+
+
+@pytest.mark.parametrize("text", [
+    "他说：“我撤回临时分析的许可，之前的对话不要再用于计算。”",
+    "如果我撤回临时分析的许可，之前的对话不要再用于计算。",
+    "我现在要撤回临时分析的许可吗？",
+    "例：我撤回临时分析的许可，之前的对话不要再用于计算。",
+    "我撤回临时分析的许可吗？",
+])
+def test_temporary_analysis_withdrawal_requires_a_direct_owner_statement(text):
+    hub = ConversationHub()
+    initial = hub.start(Q, release=True)
+    view = hub.turn(initial["session_id"], initial["revision"], text, session_instance=initial["session_instance"])
+    assert "temporary_analysis_withdrawn" not in view and view["state"]["question"] == Q
+
+
+def test_temporary_withdrawal_fences_inflight_conversation_result(monkeypatch):
+    hub = ConversationHub()
+    initial = hub.start(Q, release=True)
+    ids = {"session_id": initial["session_id"], "session_instance": initial["session_instance"],
+           "revision": initial["revision"]}
+    parse = hub._read_language
+    ingest = hub._ingest
+    compute = hub._compute
+    entered, release = Event(), Event()
+
+    def delayed(text, **kwargs):
+        if text == "补充一项计划。":
+            entered.set()
+            assert release.wait(5)
+        return parse(text, **kwargs)
+
+    def check_ingest(*args, **kwargs):
+        assert not release.is_set(), "A withdrawn turn continued using the old context"
+        return ingest(*args, **kwargs)
+
+    def check_compute(*args, **kwargs):
+        assert not release.is_set(), "A withdrawn turn continued calculating"
+        return compute(*args, **kwargs)
+
+    monkeypatch.setattr(hub, "_read_language", delayed)
+    monkeypatch.setattr(hub, "_ingest", check_ingest)
+    monkeypatch.setattr(hub, "_compute", check_compute)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        running = pool.submit(hub.turn, **ids, text="补充一项计划。")
+        try:
+            assert entered.wait(5)
+            result = hub.turn(**ids, text=WITHDRAW_TEMPORARY)
+            assert result["temporary_analysis_withdrawn"] is True
+        finally:
+            release.set()
+        with pytest.raises(ValueError, match="临时分析"):
+            running.result(timeout=5)
+
+
+def test_explicit_withdrawal_matches_the_session_instance_across_prior_revisions():
+    hub = ConversationHub()
+    initial = hub.start(Q, release=True)
+    sid, instance = initial["session_id"], initial["session_instance"]
+    active = checked(hub, initial, session_instance=instance)
+    with pytest.raises(KeyError):
+        hub.turn(sid, initial["revision"], WITHDRAW_TEMPORARY, session_instance="f" * 32)
+    with pytest.raises(ValueError, match="已更新"):
+        hub.turn(sid, active["revision"] + 1, WITHDRAW_TEMPORARY, session_instance=instance)
+    result = hub.turn(sid, initial["revision"], WITHDRAW_TEMPORARY, session_instance=instance)
+    assert result["temporary_analysis_withdrawn"] and result["revision"] == active["revision"] + 1
 
 
 def test_initial_analysis_has_one_question_and_no_numerical_assumption():
