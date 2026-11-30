@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR03",
-    "next_task": "CR03: replay equal-budget ranking over rotating public-training folds",
+    "active_task": "CR06",
+    "next_task": "CR06: test calibrated modifier preferences against one-root full-tree preservation",
     "next_actions": [
-      "Replay five fixed sentence-ID hash folds of the public train file. Keep every evaluation fold and its separate calibration fold out of the added fit for that run.",
-      "Compare equal-budget fixed, global and pairwise results in every fold, report wins and losses, and preserve the documented pretraining overlap of the fixed base encoder.",
+      "Replay the pinned predicted word path and equal-budget modifier choices on public development. Map each proposal to its exact predicted child and head indices.",
+      "Compare the baseline rooted tree, direct research head overlay and a constrained overlay that preserves the root and rejects cycles. Report exact edges gained and lost while keeping unsupported changes read-only.",
       "Use authorized local CPU and leave the runtime parser unchanged. Keep the independent holdout inaccessible."
     ],
     "stop_reason": null
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "33ed0e6e1495eae5f6493e8727d2eab38524f1a8",
-    "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_MODIFIER_BUDGET_TRANSFER.md",
-    "result": "At equal public development proposal budgets, the seven clausal gains split into two from changed heads and five from changed children. The 35 nominal gains split into 31 from changed heads and four from changed children. The 46 recovered shared-child noun arcs were within two token positions, without either de signal. Output reproduced twice."
+    "actual_head": "dde34ec1dad5e9d01d1eb83d0ca4bbf89f78269b",
+    "task_id": "CR03",
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_ROTATING_FOLDS.md",
+    "result": "Five public-training rotations improved both modifier families at fixed budgets in every fold. Totals were 383 to 449 clausal and 5037 to 5499 nominal exact arcs. Added fit and calibration excluded each evaluation fold, while the fixed base model previously saw the public training corpus. Outputs matched twice."
   }
 }

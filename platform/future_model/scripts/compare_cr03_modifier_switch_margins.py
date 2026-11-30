@@ -82,14 +82,17 @@ def compare(fit, calibration, public_dev):
     return results
 
 
+def fold_id(sentence_id):
+    return int.from_bytes(sha256(sentence_id.encode()).digest()[:2], "big") % 5
+
+
 def load_splits(source_root):
     source = {name: (source_root / name).read_bytes() for name in HASHES}
     assert {name: sha256(raw).hexdigest() for name, raw in source.items()} == HASHES
     model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
     fit, calibration = [], []
     for row in sentence_proposals(source["zh_gsd-ud-train.conllu"], model, top_k=3):
-        bucket = int.from_bytes(sha256(row[0].encode()).digest()[:2], "big") % 5
-        (calibration if bucket == 0 else fit).append(row)
+        (calibration if fold_id(row[0]) == 0 else fit).append(row)
     public_dev = list(sentence_proposals(source["zh_gsd-ud-dev.conllu"], model, top_k=3))
     return fit, calibration, public_dev
 
