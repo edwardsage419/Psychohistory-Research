@@ -41,6 +41,20 @@ def _source_matches(text, anchor, digest):
     return text[start:end] == source and source_anchor(source, start, digest)["id"] == anchor["id"]
 
 
+def standalone_route_edit(text, source):
+    return text.strip().removesuffix("。").rstrip() in (source, f"{source}，其他条件保留", f"{source},其他条件保留")
+
+
+def complete_original_route_source(text, anchor):
+    start, end = anchor["span"]["start"], anchor["span"]["end"]
+    prefix, suffix = text[:start].strip(), text[end:].strip()
+    if suffix not in {"", "。", "！", "!"} or prefix and prefix[-1] not in "。！？!?":
+        return False
+    return not any(_GUARD_OPENERS.match(clause) or _is_report(_LEADING_REPORT.match(clause))
+                   for sentence, _ in _parts(prefix, _SENTENCE_ENDS, protect_groups=True)
+                   for clause, _ in _parts(sentence, "，,", protect_groups=True))
+
+
 def _dependent_suffix(text):
     return (_SUFFIX_GUARD.fullmatch(text) is not None or _UNCERTAIN_SUFFIX.fullmatch(text) is not None
             or _is_report(_POSTPOSED_REPORT.fullmatch(text)))
@@ -333,7 +347,7 @@ def _competing_routes(history, current, inactive):
     return matches
 
 
-def route_revision_context(text, turn, prior_turns, prior_texts, inactive):
+def route_revision_context(text, turn, prior_turns, prior_texts, inactive, *, confirmed_route_scope=False):
     """Return a source review or a hold reason for the exact current edit."""
     if (current := _walk_edit(text, turn)) is None:
         return None, None
@@ -357,6 +371,8 @@ def route_revision_context(text, turn, prior_turns, prior_texts, inactive):
                         if field == "duration_walk_max" or field.startswith("route_walk_max:")}
     if review := _scope_review(current, identity, history, previous_revision, inactive_sources):
         return review, None
+    if confirmed_route_scope:
+        return None, {**hold, "reason": "CONFIRMED_ROUTE_SCOPE"}
     possible_routes = _competing_routes(history, current, inactive_sources)
     if len(possible_routes) > 1 and possible_routes[-1]["source_revision"] == previous_revision:
         return None, {**hold, "reason": "AMBIGUOUS_ROUTE", "possible_routes": possible_routes}

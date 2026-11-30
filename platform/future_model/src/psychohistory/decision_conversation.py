@@ -42,7 +42,10 @@ from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
-from .decision_route_scope import _source_matches, later_walk_edit_attribution, route_revision_context, walk_report_reference_spans
+from .decision_route_scope import (
+    _source_matches, complete_original_route_source, later_walk_edit_attribution, route_revision_context,
+    standalone_route_edit, walk_report_reference_spans,
+)
 from .decision_tardiness import TARDINESS_FIELD, tardiness_confirmation_candidates, tardiness_semantics, tardiness_subject
 from .decision_vendor_quotes import vendor_quote_semantics
 from .decision_walk_conditions import apply_walk_revision_conditions
@@ -577,15 +580,18 @@ class ConversationHub:
             })[:24]
             turn["scope_narrowing_candidates"] = [scope_candidate]
         route_hold = None
+        route_origins = set()
         conditioned_walk_sources = set()
         if row.release and turn.get("edits") and "frames" in turn:
             inactive = {(claim.get("source_revision"), claim["source"], claim["field"])
                         for claim in prior_claims
                         if claim["status"] in {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}}
+            route_origins = self._active_route_review_origins(prior_claims, row.semantic_turns)
             if "步行上限" in text:
                 conditioned_walk_sources = apply_walk_revision_conditions(raw_text, turn)
                 prior_texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
-                review, route_hold = route_revision_context(raw_text, turn, row.semantic_turns, prior_texts, inactive)
+                review, route_hold = route_revision_context(raw_text, turn, row.semantic_turns, prior_texts, inactive,
+                                                           confirmed_route_scope=bool(route_origins))
                 if review:
                     turn["route_scope_review"] = review
                 if route_hold and "attribution" in route_hold:
@@ -593,7 +599,7 @@ class ConversationHub:
                         if frame["span"] == route_hold["target"]["span"]:
                             frame["epistemic"] = "REPORTED" if route_hold["reason"] == "ATTRIBUTED_REVISION" else "UNKNOWN"
                             frame.pop("challenges_measurement", None)
-            link_edits(turn, row.semantic_turns, inactive)
+            link_edits(turn, row.semantic_turns, inactive - route_origins)
         budget_edits = prepare_budget_edits(text, turn) if row.release else {}
         protected_budget_sources = {text[start:end] for start, end in budget_edits}
         challenge_keys = {(frame["concept"], frame["subject"]) for frame in turn.get("frames", ())
@@ -657,6 +663,15 @@ class ConversationHub:
                     for edit in turn["edits"]:
                         if edit["target"] == target:
                             edit.update(status="UNRESOLVED_TARGET", needs_target=not attributed)
+            if route_origins:
+                withheld = [item for item in raw if item["field"] == "duration_walk_max" and item["role"] == "revision"
+                            and not item["subject"] and not item["metadata"].get("revision_binding")]
+                if withheld:
+                    raw = [item for item in raw if item not in withheld]
+                    sources = {item["source"] for item in withheld}
+                    for edit in turn.get("edits", ()):
+                        if edit["target"]["source"] in sources:
+                            edit.update(status="UNRESOLVED_TARGET", needs_target=True)
             drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
                                       raw_turn.revision, **historical_scope(row))
             turn["scoped_budget_spans"] = [
@@ -870,35 +885,90 @@ class ConversationHub:
                 source = edit["target"]["source"]
                 duration = edit["duration"]
                 role = "revision"
+                origins = self._active_route_review_origins(public_claims(row), row.semantic_turns)
+                if any((revision, text) == (edit["prior_source_revision"], original["source"])
+                       for revision, text, _ in origins):
+                    message = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
+                    if not standalone_route_edit(message, source):
+                        raise ValueError("请单独说明要更正的步行上限及适用范围。")
             else:
                 [original] = frames
                 bound = original["destination_bound"]
                 source, duration, role = original["source"], bound["duration"], "route_bound"
-            timing = bound.get("time_scope", {}).get("source", "")
-            scope = bound.get("scope", {}).get("source", "")
-            field = f"route_walk_max:{timing}:{scope}"
-            subject = bound["destination"]["source"]
-            active = [claim for claim in active_claims(public_claims(row))
-                      if (claim["field"], claim["subject"]) == (field, subject)]
-            metadata = {"source_identity": "current_user", "channel": "user_self_report",
-                        "scope": "source-confirmed-inclusive-upper", "version": current["version"]}
-            if edits:
-                if len(active) != 1 or active[0]["id"] != prior_claim_id:
-                    raise ValueError("请选择同一目的地和范围内仍有效的原始路线依据。")
-                metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
-            elif prior_claim_id is not None or active:
-                raise ValueError("已有同范围路线依据，请使用明确修订。")
-            old_count = len(row.ledger.entries)
-            row.ledger = draft_claims(row.ledger, [{
-                "kind": "fact", "role": role, "field": field, "subject": subject,
-                "value": duration["lower"], "unit": "minute", "source": source, "metadata": metadata,
-            }], source_revision=current["raw_turn"]["revision"])
-            if len(row.ledger.entries) != old_count + 1:
-                raise ValueError("路线依据已经提交。")
-            claim_id = row.ledger.entries[-1].claim_id
-            row.ledger = (confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
-                          if edits else confirm_claim(row.ledger, claim_id))
-            return self._revise_and_compute(row)
+            return self._confirm_route_bound(row, bound, duration, source, role, prior_claim_id)
+
+    def _confirm_route_bound(self, row, bound, duration, source, role, prior_claim_id, *, prior_source=None):
+        current = row.semantic_turns[-1]
+        timing = bound.get("time_scope", {}).get("source", "")
+        scope = bound.get("scope", {}).get("source", "")
+        field = f"route_walk_max:{timing}:{scope}"
+        subject = bound["destination"]["source"]
+        active = [claim for claim in active_claims(public_claims(row))
+                  if (claim["field"], claim["subject"]) == (field, subject)]
+        metadata = {"source_identity": "current_user", "channel": "user_self_report",
+                    "scope": "source-confirmed-inclusive-upper", "version": current["version"]}
+        correction = role == "revision"
+        if correction:
+            if len(active) != 1 or active[0]["id"] != prior_claim_id:
+                raise ValueError("请选择同一目的地和范围内仍有效的原始路线依据。")
+            if prior_source is not None:
+                [original] = active
+                if (original["status"] != "USER_CONFIRMED" or original["kind"] != "route_bound"
+                        or (original["source_revision"], original["source"], original["value"], original["unit"]) != prior_source):
+                    raise ValueError("请选择回执指向的原始路线依据。")
+            metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
+        elif prior_claim_id is not None or active:
+            raise ValueError("已有同范围路线依据，请使用明确修订。")
+        old_count = len(row.ledger.entries)
+        row.ledger = draft_claims(row.ledger, [{
+            "kind": "fact", "role": role, "field": field, "subject": subject,
+            "value": duration["lower"], "unit": "minute", "source": source, "metadata": metadata,
+        }], source_revision=current["raw_turn"]["revision"])
+        if len(row.ledger.entries) != old_count + 1:
+            raise ValueError("路线依据已经提交。")
+        claim_id = row.ledger.entries[-1].claim_id
+        row.ledger = (confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
+                      if correction else confirm_claim(row.ledger, claim_id))
+        return self._revise_and_compute(row)
+
+    def confirm_route_scope_revision(self, session_id, revision, candidate_id, source_revision, prior_claim_id,
+                                     *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对原路线的目的地、适用范围及新的步行上限。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            turn = row.semantic_turns[-1]
+            review = turn.get("route_scope_review")
+            if (not row.release or not review or review["outcome"] != "PRIOR_ROUTE_SCOPE_REVIEW"
+                    or review["source_revision"] != source_revision
+                    or review["current"]["target"]["id"] != candidate_id):
+                raise ValueError("请选择当前路线更正回执及其来源修订。")
+            bound, change = review["prior"], review["current"]
+            raw = turn["raw_turn"]
+            messages = [item["text"] for item in row.dialogue if item["role"] == "user"]
+            message = messages[-1]
+            source = change["target"]["source"]
+            if not standalone_route_edit(message, source):
+                raise ValueError("请单独说明要更正的步行上限及适用范围。")
+            anchors = (change["target"], change["marker"], change["duration"]["anchor"], change["time_scope"])
+            if (raw["revision"] != source_revision or bound["operator"] != change["operator"] or change["operator"] != "<="
+                    or raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
+                    or sha256(message.encode()).hexdigest() != raw["raw_sha256"]
+                    or not all(_source_matches(message, anchor, raw["raw_sha256"]) for anchor in anchors if anchor)):
+                raise ValueError("无法核对这条路线更正的原文来源。")
+            if any(claim["field"] == "duration_walk_max" and claim["source_revision"] == source_revision
+                   and claim["source"] == change["target"]["source"] for claim in public_claims(row)):
+                raise ValueError("同一表达已有通用步行依据，请明确填写要更正的路线。")
+            prior_anchor = review["prior_source"]
+            if not any(previous["raw_turn"]["revision"] == review["prior_revision"]
+                       and sha256(text.encode()).hexdigest() == previous["raw_turn"]["raw_sha256"]
+                       and _source_matches(text, prior_anchor, previous["raw_turn"]["raw_sha256"])
+                       and complete_original_route_source(text, prior_anchor)
+                       for text, previous in zip(messages, row.semantic_turns, strict=True)):
+                raise ValueError("请核对原始路线的完整原文及适用范围。")
+            original = (review["prior_revision"], review["prior_source"]["source"], bound["duration"]["lower"], "minute")
+            return self._confirm_route_bound(row, bound, change["duration"], source, "revision",
+                                             prior_claim_id, prior_source=original)
 
     @staticmethod
     def _destination_observation_key(option_id, observation):
@@ -1328,8 +1398,7 @@ class ConversationHub:
                                                       row.revision, **historical_scope(row))
 
     @staticmethod
-    def _route_bound_spans(bound, ledger, turns, timing, scope):
-        """Bind the active threshold and every replacement to the original route frame."""
+    def _route_bound_chain(bound, ledger):
         chain = [bound]
         identity = (bound["field"], bound["subject"], "minute", "fact")
         while chain[-1]["kind"] == "revision":
@@ -1342,9 +1411,33 @@ class ConversationHub:
                     or prior["source_revision"] >= current["source_revision"]):
                 return []
             chain.append(prior)
+        return chain if chain[-1]["kind"] == "route_bound" else []
+
+    @staticmethod
+    def _active_route_review_origins(claims, turns):
+        review_sources = {(turn["raw_turn"]["revision"], review["current"]["target"]["source"])
+                          for turn in turns if (review := turn.get("route_scope_review"))}
+        if not review_sources:
+            return set()
+        ledger = {item["id"]: item for item in claims}
+        origins = set()
+        for item in active_claims(claims):
+            if item["kind"] != "revision" or not item["field"].startswith("route_walk_max:"):
+                continue
+            chain = ConversationHub._route_bound_chain(item, ledger)
+            if chain and any((revision["source_revision"], revision["source"]) in review_sources for revision in chain[:-1]):
+                original = chain[-1]
+                origins.add((original["source_revision"], original["source"], original["field"]))
+        return origins
+
+    @staticmethod
+    def _route_bound_spans(bound, ledger, turns, timing, scope):
+        """Bind the active threshold and every replacement to the original route frame."""
+        if not (chain := ConversationHub._route_bound_chain(bound, ledger)):
+            return []
         original = chain[-1]
         turn = turns.get(original["source_revision"])
-        if original["kind"] != "route_bound" or turn is None:
+        if turn is None:
             return []
         frames = [frame for frame in turn["frames"]
                   if frame.get("destination_bound") and frame["source"] == original["source"]]
@@ -1371,6 +1464,13 @@ class ConversationHub:
                 and edit["duration"]["lower"] == correction["value"]
                 and edit["target"]["source"] == correction["source"]
             ]
+            review = turn.get("route_scope_review")
+            if (review and review["outcome"] == "PRIOR_ROUTE_SCOPE_REVIEW"
+                    and review["prior_frame_id"] == frame["id"] and review["prior"] == route
+                    and review["prior_revision"] == original["source_revision"]):
+                change = review["current"]
+                if change["duration"]["lower"] == correction["value"] and change["target"]["source"] == correction["source"]:
+                    candidates.append(change["target"])
             if len(candidates) != 1:
                 return []
             anchors.append((turn, candidates[0]))

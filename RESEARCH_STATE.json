@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: compare explicit confirmation of the source-bound route correction in public S02",
+    "active_task": "CR12",
+    "next_task": "CR12: freeze the explicit S02 route-scope confirmation candidate",
     "next_actions": [
-      "Use the fixed S02 read-only receipt and the existing explicitly named destination replacement as controls. Confirm a correction only by selecting the exact proven original source and current receipt.",
-      "Check unconfirmed or withdrawn original, multiple destinations, working-day versus weekend, strict operators, stale requests and missing measurements.",
-      "Compare authenticated API and offline CLI while preserving read-only behavior and the fixed public scoring contract."
+      "Freeze the S02 native action and matching-measurement result from a clean checkout with independent holdouts excluded, pinned model and actual source digests.",
+      "Preserve the read-only fixture and fixed scorer. Reproduce candidate and source rejection, timed scope, same-route follow-up, exact measurement screening and authorized Python and Web regressions.",
+      "Continue CR04 by characterizing qualifier handling and withdrawal in the separate existing named route boundary. Preserve already confirmed unrelated constraints."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "dc458859e0c5b321373907a6001e7524bbfc5787",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_TARDINESS_WEB_FREEZE.md",
-    "result": "The clean Web candidate reproduced keyboard-confirmed 3-to-2 day history in Chromium, both native transports, fixed public scores, all 59 source digests, 1367 Python tests, 11 subtests and four Web protocol tests. The next public S02 route control reproduced read-only unnamed scope and a separately confirmed named replacement."
+    "actual_head": "e720e5edd7f218ada750d74f635b03b0c447cb1d",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_ROUTE_SCOPE_CONFIRMATION.md",
+    "result": "Exact explicit selection of the confirmed S02 route supersedes 15 minutes with 12 in both native transports. Measurements at 11 and 13 minutes recompute to accept and reject after context confirmation. Incomplete, stale, qualified and alias follow-up cases preserve scope. The frozen scorer reproduced. 1380 Python tests, 11 subtests and four Web protocol tests passed."
   }
 }

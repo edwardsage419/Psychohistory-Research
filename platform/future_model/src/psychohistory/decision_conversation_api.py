@@ -455,6 +455,10 @@ class ScopeNarrowingConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class RouteScopeRevisionConfirmation(ScopeNarrowingConfirmation):
+    source_revision: int = Field(ge=1, strict=True)
+
+
 class ScopeNarrowingDismissal(CloseCurrentInput):
     candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
     confirmed: bool = Field(default=False, strict=True)
@@ -495,6 +499,7 @@ class DestinationObservationRecord(CloseCurrentInput):
 
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
                       "confirm_destination_bound": DestinationBoundConfirmation,
+                      "confirm_route_scope_revision": RouteScopeRevisionConfirmation,
                       "confirm_tardiness_observation": TardinessObservationConfirmation,
                       "evaluate_destination_bound": DestinationBoundEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,

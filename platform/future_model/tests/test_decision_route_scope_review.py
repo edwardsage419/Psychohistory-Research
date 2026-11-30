@@ -31,6 +31,172 @@ def assert_anchor(anchor, text, expected):
     assert anchor["id"] == sha256(f"{digest}:{start}:{end}".encode()).hexdigest()[:24]
 
 
+def route_selection(view):
+    review = latest(view)["route_scope_review"]
+    return {"candidate_id": review["current"]["target"]["id"], "source_revision": review["source_revision"]}
+
+
+def test_explicit_scope_revision_preserves_the_confirmed_s02_route():
+    hub = ConversationHub()
+    before = request(hub, "start", question=S02_BEFORE)
+    [frame] = [item for item in latest(before)["frames"] if item.get("destination_bound")]
+    checked = request(hub, "confirm_destination_bound", before, candidate_id=frame["id"], confirmed=True)
+    [prior] = checked["claims"]
+    view = request(hub, "turn", checked, text=S02_CHANGE)
+    selection = {**route_selection(view), "prior_claim_id": prior["id"]}
+    with pytest.raises(PermissionError):
+        request(hub, "confirm_route_scope_revision", view, **selection)
+    with pytest.raises(ValueError, match="原始路线"):
+        request(hub, "confirm_route_scope_revision", view, **{**selection, "prior_claim_id": "0" * 32}, confirmed=True)
+    with pytest.raises(ValueError, match="来源修订"):
+        request(hub, "confirm_route_scope_revision", view, **{**selection, "source_revision": before["revision"]}, confirmed=True)
+    with pytest.raises(ValueError, match="此会话已更新"):
+        request(hub, "confirm_route_scope_revision", checked, **selection, confirmed=True)
+    result = request(hub, "confirm_route_scope_revision", view, **selection, confirmed=True)
+    original, corrected = result["claims"]
+    assert (original["status"], corrected["status"], corrected["supersedes"]) == ("SUPERSEDED", "USER_CONFIRMED", prior["id"])
+    assert (corrected["field"], corrected["subject"], corrected["value"], corrected["unit"]) == (prior["field"], "车站", "12", "minute")
+    assert corrected["source"] == "步行上限改为十二分钟"
+    assert result["analysis"] is None
+    assert latest(result)["route_scope_review"]["authority"] == "NONE"
+
+
+def test_scope_revision_requires_the_original_route_to_be_confirmed_and_active():
+    hub = ConversationHub()
+    before = request(hub, "start", question=STATION)
+    view = request(hub, "turn", before, text=S02_CHANGE)
+    with pytest.raises(ValueError, match="原始路线"):
+        request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id="0" * 32, confirmed=True)
+    assert not view["claims"]
+
+    before = request(hub, "start", question=STATION)
+    [frame] = latest(before)["frames"]
+    checked = request(hub, "confirm_destination_bound", before, candidate_id=frame["id"], confirmed=True)
+    [prior] = checked["claims"]
+    view = request(hub, "turn", checked, text=S02_CHANGE)
+    withdrawn = request(hub, "withdraw_evidence", view, claim_ids=[prior["id"]], confirmed=True)
+    with pytest.raises(ValueError, match="原始路线"):
+        request(hub, "confirm_route_scope_revision", withdrawn, **route_selection(view), prior_claim_id=prior["id"], confirmed=True)
+
+
+def test_scope_revision_retains_weekend_and_cannot_select_same_destination_on_workdays():
+    hub = ConversationHub()
+    view = request(hub, "start", question="工作日" + STATION + "周末" + STATION)
+    frames = [item for item in latest(view)["frames"] if item.get("destination_bound")]
+    for frame in frames:
+        view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    workday, weekend = view["claims"]
+    view = request(hub, "turn", view, text="周末" + S02_CHANGE)
+    with pytest.raises(ValueError, match="原始路线"):
+        request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id=workday["id"], confirmed=True)
+    result = request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id=weekend["id"], confirmed=True)
+    assert [(c["field"], c["value"], c["status"]) for c in result["claims"]] == [
+        (workday["field"], "15", "USER_CONFIRMED"), (weekend["field"], "15", "SUPERSEDED"),
+        (weekend["field"], "12", "USER_CONFIRMED"),
+    ]
+
+
+@pytest.mark.parametrize("text", [
+    "步行上限改为十二分钟。这个只适用于周末。",
+    "步行上限改为十二分钟。只给方案甲使用。",
+    "如果周末地铁停运；先核对一下；步行上限改为十二分钟。",
+    "步行上限改为十二分钟。这只是朋友的建议。",
+    "步行上限改为十二分钟。先别作为实际筛选条件。",
+])
+def test_scope_revision_does_not_accept_qualified_source_as_a_global_edit(text):
+    hub = ConversationHub()
+    view = request(hub, "start", question=STATION)
+    [frame] = latest(view)["frames"]
+    view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    [original] = view["claims"]
+    view = request(hub, "turn", view, text=text)
+    if latest(view).get("route_scope_review"):
+        with pytest.raises(ValueError, match="单独"):
+            request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id=original["id"], confirmed=True)
+    assert view["claims"] == [original]
+
+
+def test_followup_keeps_a_confirmed_route_source_and_cannot_create_a_generic_limit():
+    hub = ConversationHub()
+    view = request(hub, "start", question=STATION)
+    [frame] = latest(view)["frames"]
+    view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    [original] = view["claims"]
+    view = request(hub, "turn", view, text=S02_CHANGE)
+    view = request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id=original["id"], confirmed=True)
+    _, corrected = view["claims"]
+    for alias in ("步行上限", "走路上限", "走路时间上限", "步行时间上限"):
+        view = request(hub, "turn", view, text=f"{alias}改为十分钟。")
+        assert not any(claim["field"] == "duration_walk_max" for claim in view["claims"])
+    view = request(hub, "turn", view, text="步行上限改为十分钟。")
+    assert not any(claim["field"] == "duration_walk_max" for claim in view["claims"])
+    assert latest(view)["route_revision_hold"]["reason"] == "CONFIRMED_ROUTE_SCOPE"
+    view = request(hub, "turn", view, text="车站的步行上限改为十分钟。")
+    [edit] = latest(view)["destination_edit_candidates"]
+    assert edit["prior_frame_id"] == frame["id"]
+    updated = request(hub, "confirm_destination_bound", view, candidate_id=edit["destination"]["id"],
+                      prior_claim_id=corrected["id"], confirmed=True)
+    assert [(claim["value"], claim["status"]) for claim in updated["claims"]] == [
+        ("15", "SUPERSEDED"), ("12", "SUPERSEDED"), ("10", "USER_CONFIRMED"),
+    ]
+
+
+@pytest.mark.parametrize("prior_text", [STATION + "这个只适用于周末。", "如果地铁停运；先提醒一下；" + STATION])
+def test_scope_revision_rechecks_the_original_source_beyond_the_confirmed_claim(prior_text):
+    hub = ConversationHub()
+    view = request(hub, "start", question=prior_text)
+    [frame] = [item for item in latest(view)["frames"] if item.get("destination_bound")]
+    view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    [original] = view["claims"]
+    view = request(hub, "turn", view, text=S02_CHANGE)
+    with pytest.raises(ValueError, match="核对原始路线"):
+        request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id=original["id"], confirmed=True)
+    assert view["claims"] == [original]
+
+
+def test_named_followup_to_a_reviewed_route_requires_the_same_standalone_source():
+    hub = ConversationHub()
+    view = request(hub, "start", question=STATION)
+    [frame] = latest(view)["frames"]
+    view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    [original] = view["claims"]
+    view = request(hub, "turn", view, text=S02_CHANGE)
+    updated = request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id=original["id"], confirmed=True)
+    view = request(hub, "turn", updated, text="车站的步行上限改为十分钟。这个只适用于周末。")
+    [edit] = latest(view)["destination_edit_candidates"]
+    with pytest.raises(ValueError, match="单独"):
+        request(hub, "confirm_destination_bound", view, candidate_id=edit["destination"]["id"],
+                prior_claim_id=updated["claims"][-1]["id"], confirmed=True)
+    assert view["claims"] == updated["claims"]
+
+
+def test_explicit_route_revision_recomputes_only_with_matching_measurements():
+    hub = ConversationHub()
+    decision = "我该选「方案甲」，还是「方案乙」？方案甲每周到岗1天，方案乙每周到岗4天。我每周最多到岗4天。"
+    view = request(hub, "start", question=decision + STATION)
+    [frame] = [item for item in latest(view)["frames"] if "destination_bound" in item]
+    view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    original = next(item for item in view["claims"] if item["kind"] == "route_bound")
+    view = request(hub, "confirm", view, claim_ids=[c["id"] for c in view["claims"] if c["status"] == "PROVISIONAL"],
+                   option_ids=[o["id"] for o in view["options"]], accept_context=True)
+    assert view["analysis"] is None
+    for option in view["options"]:
+        minutes = 11 if option["label"] == "方案甲" else 13
+        view = request(hub, "record_destination_observation", view, option_id=option["id"], confirmed=True,
+                       observation={"destination": "车站", "all_options": True, "interval": {
+                           "lower": minutes, "upper": minutes, "unit": "minute", "kind": "fact",
+                           "source": option["label"] + "到车站的实测记录",
+                       }})
+    assert {item["label"]: item["status"] for item in view["analysis"]["feasibility"]} == {"方案甲": "ACCEPT", "方案乙": "ACCEPT"}
+    review = request(hub, "turn", view, text=S02_CHANGE)
+    assert review["analysis"] is None
+    result = request(hub, "confirm_route_scope_revision", review, **route_selection(review), prior_claim_id=original["id"], confirmed=True)
+    assert result["analysis"] is None and not result["semantic"]["blocking_obligations"]
+    result = request(hub, "confirm", result, accept_context=True)
+    assert {item["label"]: item["status"] for item in result["analysis"]["feasibility"]} == {"方案甲": "ACCEPT", "方案乙": "REJECT"}
+    assert any(c["field"] == "onsite_max" and c["status"] == "USER_CONFIRMED" for c in result["claims"])
+
+
 def test_s02_receipt_preserves_the_exact_route_without_granting_confirmation():
     hub = ConversationHub()
     before = request(hub, "start", question=S02_BEFORE)
