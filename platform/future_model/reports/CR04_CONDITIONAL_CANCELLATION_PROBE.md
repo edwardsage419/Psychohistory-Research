@@ -12,6 +12,8 @@
 
 读回保留先前行动和当前原文，触发条件状态为 `UNKNOWN`，具体日期为空，`authority` 为 `NONE`。将来要影响行动状态，需要核对具体场次及适用日期，并取得该日期是否需加班的已核对依据。仅复述条件不能证实条件成立。此轮候选仅支持受限的答疑语句，原生入口的行为保留。研发两次输出的 SHA-256 为 `78161dfdba62e7df91620c304f5f43fae674d500a4c173681a202c4004c81274`，新增费用为零。 [复算脚本](../scripts/diagnose_cr04_conditional_cancellation.py)
 
+历史探针的复算版本为 `2715b14778fa676f6186558d5315c998067eacc3`。 [后续来源读回](CR04_CONDITIONAL_CANCELLATION_RUNTIME.md)
+
 ```bash
 cd platform/future_model
 PYTHONPATH=src:scripts python scripts/diagnose_cr04_conditional_cancellation.py

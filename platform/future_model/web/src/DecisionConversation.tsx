@@ -226,6 +226,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const latestTurn = version === 'v9' && current ? view?.semantic.turns?.at(-1) : undefined;
   const replacement = latestTurn?.option_replacement ? undefined : latestTurn?.option_replacement_review;
   const softening = latestTurn?.softened_obligation ? undefined : latestTurn?.obligation_softening_review;
+  const cancellation = latestTurn?.conditional_cancellation_review;
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
@@ -545,6 +546,11 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         </form>}
       </section>}
       {version === 'v9' && <LearnedQuantityCandidates view={view}/>}
+      {cancellation?.authority === 'NONE' && <section className="conversation-details" aria-label="有条件的安排变更">
+        <h3>有条件的安排变更</h3>
+        <p>「{cancellation.predicate.anchor.source}」，「{cancellation.consequence.anchor.source}」。</p>
+        <p>原先考虑「{cancellation.prior.anchor.source}」。请核对具体日期及当日是否需要加班。</p>
+      </section>}
       {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
         <summary>条件求值</summary>
         <ul>{view.semantic.condition_evaluations.map(item => <li key={`${item.source_revision}:${item.guard_id}:${item.target_id}`}>

@@ -1,106 +1,12 @@
 """Study source links for a conditional cancellation without changing the conversation."""
 
-from hashlib import sha256
 import json
 from pathlib import Path
-import re
 from tempfile import TemporaryDirectory
 
 from diagnose_cr04_revisions import DIGEST, ROOT, call, create_conversation_root
 from evaluate_v07_public import CORPORA, load_corpus
-from psychohistory.decision_language import _SENTENCE_ENDS, _parts
-from psychohistory.decision_semantics import source_anchor
-
-
-_DAY = r"周[一二三四五六日天]"
-_ACTIVITY = r"(?!(?:不|没|完|了|是否|能否))[\u4e00-\u9fff]{0,8}答疑"
-_RULE = re.compile(
-    rf"(?P<guard>(?:如果|若|要是)(?P<when>{_DAY})(?:我)?(?:需要|要)加班)[，,]\s*"
-    rf"(?P<effect>(?P<day>{_DAY})的?(?P<activity>{_ACTIVITY})(?:就|便)?取消)[。！!]?"
-)
-_ACTION = re.compile(rf"(?:或者|或)?(?P<action>(?:我(?:计划|打算|准备)?)?(?P<day>{_DAY})参加(?P<activity>{_ACTIVITY}))")
-_ALTERNATIVE = re.compile(rf"(?:或者|或)?{_DAY}(?:去[^，,]{{1,14}}复习|复习|(?:去|参加){_ACTIVITY})")
-_QUALIFIER = re.compile(r"^(?:但(?:是)?|不过)?\s*(?:这(?:个|项|条)?(?:安排|活动|提议)?|该安排)?\s*"
-                        r"(?:只在|仅在|只给|仅限|只(?:对|适用|有)|仅(?:本|下)周|前提是|条件是|除非|"
-                        r"只(?:是(?:一个)?(?:例子|示例|建议)|是?举例)|"
-                        r"(?:老师|同学|同事|朋友)(?:说|建议|提议)|[^，,]{1,12}的(?:建议|提议)(?:如下|是))")
-
-
-def _weekday(text):
-    return text.replace("周天", "周日")
-
-
-def _contained_action(text, frame, sentence_parts, digest):
-    action = _ACTION.fullmatch(frame["source"])
-    span = frame["span"]
-    if (not action or frame["action"] != "参加" or frame["actor"] or frame["guard"]
-            or frame["scope"] or frame["epistemic"] != "ASSERTED"
-            or text[span["start"]:span["end"]] != frame["source"]):
-        return None
-    for sentence, start in sentence_parts:
-        if start <= span["start"] < span["end"] <= start + len(sentence):
-            if text[start + len(sentence):start + len(sentence) + 1] in {"?", "？"}:
-                return None
-            left = text[start:span["start"]].strip()
-            right = text[span["end"]:start + len(sentence)].strip()
-            if (left and (left[-1] not in "，," or not frame["source"].startswith("或")
-                          or not _ALTERNATIVE.fullmatch(left[:-1].strip()))
-                    or right and (right[0] not in "，," or not right[1:].lstrip().startswith("或")
-                                  or not _ALTERNATIVE.fullmatch(right[1:].strip()))):
-                return None
-            return action, source_anchor(action["action"], span["start"] + action.start("action"), digest)
-    return None
-
-
-def proposed_link(before, after, text):
-    """Reuse native condition and action frames and verify their raw source positions."""
-    rule = _RULE.fullmatch(text.strip())
-    if rule is None or _weekday(rule["when"]) != _weekday(rule["day"]):
-        return None
-    turns = after["semantic"]["turns"]
-    current = turns[-1]
-    raw = current["raw_turn"]
-    if sha256(text.encode()).hexdigest() != raw["raw_sha256"]:
-        return None
-    offset = len(text) - len(text.lstrip())
-    guard = source_anchor(rule["guard"], rule.start("guard") + offset, raw["raw_sha256"])
-    effect = source_anchor(rule["effect"], rule.start("effect") + offset, raw["raw_sha256"])
-    native = current.get("condition_rules", ())
-    if len(native) != 1 or (native[0]["guard_anchor"], native[0]["target_anchor"], native[0]["polarity"], native[0].get("reason")) != (
-        guard, effect, "when_true", "UNSUPPORTED_EXPRESSION",
-    ):
-        return None
-    texts = (item["text"] for item in before["dialogue"] if item["role"] == "user")
-    matches = []
-    history = list(zip(texts, turns[:-1], strict=True))
-    for index, (origin, turn) in enumerate(history):
-        previous = turn["raw_turn"]
-        if (sha256(origin.encode()).hexdigest() != previous["raw_sha256"]
-                or previous["session_instance"] != raw["session_instance"]
-                or previous["authority_generation"] != raw["authority_generation"]):
-            continue
-        sentences = list(_parts(origin, _SENTENCE_ENDS, protect_groups=True))
-        if any(_QUALIFIER.match(sentence) for sentence, _ in sentences):
-            continue
-        for frame in turn["frames"]:
-            if bound := _contained_action(origin, frame, sentences, previous["raw_sha256"]):
-                action, source = bound
-                if _weekday(action["day"]) == _weekday(rule["day"]) and (
-                    rule["activity"] == "答疑" or rule["activity"] == action["activity"]
-                ):
-                    matches.append((index, {"revision": previous["revision"], "anchor": source, "frame_id": frame["id"]}))
-    if len(matches) != 1:
-        return None
-    [(index, prior)] = matches
-    for later, _ in history[index + 1:]:
-        if any(_QUALIFIER.match(sentence) for sentence, _ in _parts(later, _SENTENCE_ENDS, protect_groups=True)) or (
-            _weekday(rule["day"]) in _weekday(later) and "答疑" in later
-        ):
-            return None
-    return {"prior": prior, "predicate": {"kind": "overtime_required", "weekday": _weekday(rule["when"]),
-                                           "calendar_date": None, "status": "UNKNOWN", "anchor": guard},
-            "consequence": {"kind": "cancel_planned_action", "anchor": effect},
-            "polarity": "when_true", "authority": "NONE"}
+from psychohistory.decision_conditional_cancellation import _RULE, _weekday, conditional_cancellation_candidate
 
 
 def first_surface_match(before, text):
@@ -118,7 +24,12 @@ def replay(hub, previous, current):
     for text in continuations:
         before = call(hub, "turn", before, text=text)
     after = call(hub, "turn", before, text=current)
-    result = {"proposal": proposed_link(before, after, current), "first_surface_match": first_surface_match(before, current),
+    turns = after["semantic"]["turns"]
+    prior_texts = (item["text"] for item in before["dialogue"] if item["role"] == "user")
+    proposal = conditional_cancellation_candidate(current, turns[-1], turns[:-1], prior_texts)
+    native_link = turns[-1].get("conditional_cancellation_review")
+    assert native_link == ({**proposal, "source_revision": turns[-1]["raw_turn"]["revision"]} if proposal else None)
+    result = {"proposal": proposal, "first_surface_match": first_surface_match(before, current),
               "native_condition": [[row["guard_status"], row["status"], row["reason"]]
                                    for row in after["semantic"]["condition_evaluations"]],
               "native_option_labels": [item["label"] for item in after["options"]],

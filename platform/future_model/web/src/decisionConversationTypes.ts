@@ -68,6 +68,12 @@ type ObligationSofteningReview = {
   prior: { revision: number; id: string; source: string };
   target: { id: string; source: string };
 };
+type ConditionalCancellationReview = {
+  authority: 'NONE';
+  prior: { anchor: { source: string } };
+  predicate: { anchor: { source: string }; status: 'UNKNOWN' };
+  consequence: { anchor: { source: string } };
+};
 export type RouteMeasurementTarget = {
   bound_claim_id: string;
   destination: string;
@@ -112,6 +118,7 @@ export type ConversationView = SessionRevision & {
       option_replacement?: { prior_option_id: string; replacement_option_id: string };
       obligation_softening_review?: ObligationSofteningReview;
       softened_obligation?: { preference_claim_id: string };
+      conditional_cancellation_review?: ConditionalCancellationReview;
       alternative_parses?: {
         key: string;
         candidates: {

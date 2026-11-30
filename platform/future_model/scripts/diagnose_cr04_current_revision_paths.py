@@ -12,7 +12,7 @@ CASES = {
     "L03": ("refund_revision",),
     "S01": ("reference_pair",),
     "S02": ("route_scope_review",),
-    "S03": ("condition_rules",),
+    "S03": ("condition_rules", "conditional_cancellation_review"),
     "S04": ("outlet_count_revision",),
     "S08": ("historical_tardiness_revision",),
     "S10": ("obligation_softening_review",),

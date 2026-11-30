@@ -15,6 +15,7 @@ from uuid import uuid4
 from unicodedata import normalize
 
 from .contracts import canonical
+from .decision_conditional_cancellation import conditional_cancellation_candidate
 from .decision_continuity import (
     bind_edits, bind_option_pairs, bind_resource_edits, budget_report, conflicting_edits, prepare_budget_edits,
     mixed_budget_report, reference_pair_at, reviewed_edits, scope_narrowing_candidate,
@@ -769,6 +770,10 @@ class ConversationHub:
                                   if claim["id"] in challenged)
             if any(relation["kind"] == "condition" for relation in turn.get("relations", ())):
                 turn["condition_rules"] = compile_conditions(turn, row.options.values(), text=text, reference_pair=turn["reference_pair"])
+                if "加班" in raw_text and "答疑" in raw_text:
+                    prior_texts = (item["text"] for item in row.dialogue if item["role"] == "user")
+                    if cancellation := conditional_cancellation_candidate(raw_text, turn, row.semantic_turns, prior_texts):
+                        turn["conditional_cancellation_review"] = {**cancellation, "source_revision": raw_turn.revision}
         if row.release:
             for key in challenge_keys:
                 row.measurement_challenges.setdefault(key, []).append(raw_turn.revision)
