@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: compare conservative modifier-head ranking on the pinned public split",
+    "next_task": "CR03: compare equal-data modifier-head consensus from disjoint training partitions",
     "next_actions": [
-      "Continue CR03 with the pinned public modifier dataset and fixed character encoder. Compare unchanged top-one, unrestricted three-head reranking and a margin picked on the existing calibration partition.",
-      "Require conservative calibration support before a change. Report paired gained and lost arcs, sentence-level comparison, and development transfer without changing the deployed parser.",
-      "Use only the already authorized local CPU and the pinned public training and development partitions."
+      "Keep the pinned public corpus and encoder. Fit five disjoint groups drawn only from the existing fit partition and keep total training examples equal to the global classifier.",
+      "Compare the global top-three scorer, averaged group preferences and conservative agreement thresholds picked on the existing calibration partition. Report gains, losses and transfer.",
+      "Use authorized local CPU and leave the runtime parser unchanged. Keep the independent holdout inaccessible."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "ad43ea65471a3189f4ba0387970e0f6cb4b3d30d",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_NAMED_ROUTE_SOURCE_FREEZE.md",
-    "result": "The clean checkout reproduced 11 rejected named originals, three rejected edits, independent budget and withdrawal controls, fixed scoring, 59 source digests, 1397 Python tests, 11 subtests and four Web protocol tests. CR03 public-only calibration is next."
+    "actual_head": "c47d2853ec23ebc018c9f36c58cdceee5d365648",
+    "task_id": "CR03",
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_SWITCH_MARGINS.md",
+    "result": "Two pinned public experiments reproduced the previous modifier ranking baseline byte for byte. Training-only paired calibration kept the original head for clausal modifiers and selected a zero margin for nominal modifiers. On the public development split the nominal candidate reorders 699 heads, recovering 33 and losing 20 exact arcs. No runtime change."
   }
 }
