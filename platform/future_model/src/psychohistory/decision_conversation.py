@@ -15,7 +15,7 @@ from uuid import uuid4
 from unicodedata import normalize
 
 from .contracts import canonical
-from .decision_conditional_cancellation import conditional_cancellation_candidate
+from .decision_conditional_cancellation import conditional_cancellation_candidate, evaluate_dated_cancellation
 from .decision_continuity import (
     bind_edits, bind_option_pairs, bind_resource_edits, budget_report, conflicting_edits, prepare_budget_edits,
     mixed_budget_report, reference_pair_at, reviewed_edits, scope_narrowing_candidate,
@@ -1551,6 +1551,40 @@ class ConversationHub:
             return None
         [candidate] = candidates
         return scope["source_revision"], candidate["target"]["span"], prior["id"] if phase == binding["excluded"] else None
+
+    def evaluate_conditional_cancellation(self, session_id, revision, source_revision, prior_source_revision,
+                                          action_id, guard_id, target_id, occurrence_date, evidence, *,
+                                          confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对要查询的场次日期和加班依据。")
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            if not row.release:
+                raise ValueError("请在当前版本会话中核对这项安排。")
+            turn = row.semantic_turns[-1]
+            raw = turn["raw_turn"]
+            preview = turn.get("conditional_cancellation_review")
+            if (not preview or source_revision != raw["revision"] or raw["session_instance"] != row.instance
+                    or raw["authority_generation"] != row.authority_generation):
+                raise ValueError("请从当前有条件的安排变更开始核对。")
+            prior, guard, effect = preview["prior"], preview["predicate"], preview["consequence"]
+            if (prior_source_revision, action_id, guard_id, target_id) != (
+                prior["revision"], prior["anchor"]["id"], guard["anchor"]["id"], effect["anchor"]["id"],
+            ):
+                raise ValueError("请核对原行动、条件及后件的准确来源。")
+            texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
+            checked = conditional_cancellation_candidate(texts[-1], turn, row.semantic_turns[:-1], texts[:-1])
+            if checked is None:
+                raise ValueError("当前安排的来源已变化，请重新核对。")
+            checked["source_revision"] = source_revision
+            if checked != preview:
+                raise ValueError("当前安排的来源已变化，请重新核对。")
+            as_of = self._clock().astimezone(UTC).date()
+            result = {**evaluate_dated_cancellation(guard["weekday"], occurrence_date, evidence, as_of=as_of),
+                      "session_id": row.session_id, "session_instance": row.instance, "revision": row.revision,
+                      "authority_generation": row.authority_generation, "occurrence_date": occurrence_date.isoformat(),
+                      "as_of": as_of.isoformat(), "calendar_basis": "UTC", "source": checked}
+            return {**result, "dependency_sha256": _sha(result)}
 
     def evaluate_scope_narrowing(self, session_id, revision, candidate_id, phase, *, confirmed, session_instance):
         if confirmed is not True:

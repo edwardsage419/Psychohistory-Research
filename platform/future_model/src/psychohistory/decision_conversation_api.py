@@ -474,6 +474,23 @@ class ObligationSofteningConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class DatedOvertimeEvidence(InputModel):
+    date: CivilDate
+    required: bool = Field(strict=True)
+    source: Text
+
+
+class ConditionalCancellationEvaluation(CloseCurrentInput):
+    source_revision: int = Field(ge=1, strict=True)
+    prior_source_revision: int = Field(ge=1, strict=True)
+    action_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    guard_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    target_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    occurrence_date: CivilDate
+    evidence: list[DatedOvertimeEvidence] = Field(default_factory=list, max_length=12)
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class ScopeNarrowingDismissal(CloseCurrentInput):
     candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
     confirmed: bool = Field(default=False, strict=True)
@@ -519,6 +536,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "confirm_route_scope_revision": RouteScopeRevisionConfirmation,
                       "confirm_tardiness_observation": TardinessObservationConfirmation,
                       "evaluate_destination_bound": DestinationBoundEvaluation,
+                      "evaluate_conditional_cancellation": ConditionalCancellationEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
                       "confirm_scope_narrowing": ScopeNarrowingConfirmation,
                       "dismiss_scope_narrowing": ScopeNarrowingDismissal,

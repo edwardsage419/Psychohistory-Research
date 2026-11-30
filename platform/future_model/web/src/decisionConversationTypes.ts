@@ -68,11 +68,25 @@ type ObligationSofteningReview = {
   prior: { revision: number; id: string; source: string };
   target: { id: string; source: string };
 };
-type ConditionalCancellationReview = {
+export type ConditionalCancellationReview = {
   authority: 'NONE';
-  prior: { anchor: { source: string } };
-  predicate: { anchor: { source: string }; status: 'UNKNOWN' };
-  consequence: { anchor: { source: string } };
+  source_revision: number;
+  prior: { revision: number; anchor: { id: string; source: string } };
+  predicate: { anchor: { id: string; source: string }; status: 'UNKNOWN' };
+  consequence: { anchor: { id: string; source: string } };
+};
+export type DatedCancellationResult = {
+  authority: 'NONE';
+  authority_generation: number;
+  session_id: string;
+  session_instance: string;
+  revision: number;
+  source: ConditionalCancellationReview;
+  occurrence_date: string;
+  as_of: string;
+  calendar_basis: 'UTC';
+  status: 'UNKNOWN' | 'APPLIES' | 'DOES_NOT_APPLY';
+  reason: 'VERIFY_WEEKDAY' | 'OCCURRENCE_EXPIRED' | 'VERIFY_CURRENT_OVERTIME' | 'CONFLICTING_OVERTIME' | 'DATED_OVERTIME';
 };
 export type RouteMeasurementTarget = {
   bound_claim_id: string;

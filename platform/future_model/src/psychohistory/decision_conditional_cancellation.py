@@ -115,3 +115,20 @@ def conditional_cancellation_candidate(text, current, prior_turns, prior_texts):
                                            "calendar_date": None, "status": "UNKNOWN", "anchor": guard},
             "consequence": {"kind": "cancel_planned_action", "anchor": effect},
             "polarity": "when_true", "authority": "NONE"}
+
+
+def evaluate_dated_cancellation(weekday, occurrence_date, evidence, *, as_of):
+    """Only the user's evidence for the expressly selected civil date applies."""
+    result = {"status": "UNKNOWN", "authority": "NONE", "evidence": []}
+    if occurrence_date.weekday() != "一二三四五六日".index(weekday[-1]):
+        return {**result, "reason": "VERIFY_WEEKDAY"}
+    if occurrence_date < as_of:
+        return {**result, "reason": "OCCURRENCE_EXPIRED"}
+    matched = sorted({(item.required, item.source) for item in evidence if item.date == occurrence_date})
+    if not matched:
+        return {**result, "reason": "VERIFY_CURRENT_OVERTIME"}
+    result["evidence"] = [{"date": occurrence_date.isoformat(), "required": required, "source": source}
+                          for required, source in matched]
+    if matched[0][0] != matched[-1][0]:
+        return {**result, "reason": "CONFLICTING_OVERTIME"}
+    return {**result, "status": "APPLIES" if matched[0][0] else "DOES_NOT_APPLY", "reason": "DATED_OVERTIME"}

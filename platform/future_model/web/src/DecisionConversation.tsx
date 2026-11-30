@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { DecisionEditor } from './DecisionEditor';
+import { DecisionConditionalCancellation } from './DecisionConditionalCancellation';
 import { DecisionPublicFacts } from './DecisionPublicFacts';
 import { DecisionRouteMeasurements } from './DecisionRouteMeasurements';
 import { DecisionResources } from './DecisionResources';
 import { DecisionHistory } from './DecisionHistory';
 import { DecisionResults, IntervalChart, type ResultScope } from './DecisionResults';
 import { structuredIssue } from './DecisionWorkbench';
-import type { Claim, ConversationStatus, ConversationView } from './decisionConversationTypes';
+import type { Claim, ConversationStatus, ConversationView, DatedCancellationResult } from './decisionConversationTypes';
 import type { Api, DecisionState, PersonalApiVersion, PreferenceVersion } from './decisionTypes';
 import { acceptConversationView, mutationIdentity, partialObservations, type ConversationApiVersion, type ConversationHandle } from './conversationProtocol';
 import './conversation.css';
@@ -546,11 +547,12 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         </form>}
       </section>}
       {version === 'v9' && <LearnedQuantityCandidates view={view}/>}
-      {cancellation?.authority === 'NONE' && <section className="conversation-details" aria-label="有条件的安排变更">
-        <h3>有条件的安排变更</h3>
-        <p>「{cancellation.predicate.anchor.source}」，「{cancellation.consequence.anchor.source}」。</p>
-        <p>原先考虑「{cancellation.prior.anchor.source}」。请核对具体日期及当日是否需要加班。</p>
-      </section>}
+      {view.session_instance && cancellation?.authority === 'NONE' && !dirty && <DecisionConditionalCancellation
+        key={`${view.session_instance}:${view.revision}`} review={cancellation} sessionId={view.session_id}
+        sessionInstance={view.session_instance} revision={view.revision} authorityGeneration={view.result.authority_generation}
+        disabled={!!busy} check={body => api<DatedCancellationResult>(endpoint('evaluate_conditional_cancellation'), {
+          ...mutationIdentity(view, version), ...body,
+        })}/>}
       {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
         <summary>条件求值</summary>
         <ul>{view.semantic.condition_evaluations.map(item => <li key={`${item.source_revision}:${item.guard_id}:${item.target_id}`}>
