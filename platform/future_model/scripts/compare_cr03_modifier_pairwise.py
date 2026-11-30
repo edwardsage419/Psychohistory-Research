@@ -72,30 +72,43 @@ def measure_preference(pairs, margin):
     return {**evaluate(pairs, exact_margin), "margin": margin}
 
 
-def compare(fit, calibration, development):
+def calibrate_preferences(fit, calibration):
     scorers = {"structure": fit_preferences(fit, structural_pair),
                "pos_and_structure": fit_preferences(fit, pos_and_structure)}
-    global_scorer = train(fit, include_rank=True)
     comparisons = len(scorers) * len(MARGINS) * len(KINDS)
-    results = {}
+    per_kind_curves, choices = {}, {}
     for kind in KINDS:
-        global_pairs = paired_proposals(development, kind, global_scorer)
-        curves, dev_pairs = {}, {}
+        curves = {}
         for name, (score, _) in scorers.items():
             calibration_pairs = preferences(calibration, kind, score)
             curves[name] = [measure_preference(calibration_pairs, margin) for margin in MARGINS]
-            dev_pairs[name] = preferences(development, kind, score)
         qualified = [(name, row) for name, curve in curves.items() for row in curve
                      if calibration_qualifies(row, comparisons)]
         if qualified:
             choice, row = max(qualified, key=lambda item: (
                 item[1]["gained_arcs"] - item[1]["lost_arcs"], item[1]["margin"]
             ))
-            selected = {"method": choice, **measure_preference(dev_pairs[choice], row["margin"])}
+            choices[kind] = choice, row["margin"]
+        else:
+            choices[kind] = "fixed_top1", None
+        per_kind_curves[kind] = curves
+    return scorers, per_kind_curves, choices, comparisons
+
+
+def compare(fit, calibration, development):
+    scorers, curves, choices, comparisons = calibrate_preferences(fit, calibration)
+    global_scorer = train(fit, include_rank=True)
+    results = {}
+    for kind in KINDS:
+        global_pairs = paired_proposals(development, kind, global_scorer)
+        dev_pairs = {name: preferences(development, kind, score) for name, (score, _) in scorers.items()}
+        choice, margin = choices[kind]
+        if margin is not None:
+            selected = {"method": choice, **measure_preference(dev_pairs[choice], margin)}
         else:
             selected = {"method": "fixed_top1", **evaluate(global_pairs, None)}
         results[kind] = {
-            "calibration": curves, "fixed_top1": evaluate(global_pairs, None),
+            "calibration": curves[kind], "fixed_top1": evaluate(global_pairs, None),
             "global_rerank": evaluate(global_pairs, 0.0),
             "pairwise_rerank": {name: measure_preference(pairs, 0.0) for name, pairs in dev_pairs.items()},
             "calibrated_pairwise": selected,
