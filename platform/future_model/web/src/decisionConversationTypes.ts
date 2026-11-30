@@ -98,6 +98,10 @@ type WeeklyLimitDisposition = {
   kind: 'EXAMPLE' | 'REJECTED';
   authority: 'NONE';
 };
+type WeeklyLimitWithdrawal = {
+  prior: { claim_id: string; source: string };
+  authority: 'NONE';
+};
 export type RouteMeasurementTarget = {
   bound_claim_id: string;
   destination: string;
@@ -145,6 +149,7 @@ export type ConversationView = SessionRevision & {
       conditional_cancellation_review?: ConditionalCancellationReview;
       counted_window_candidates?: CountedWindowCandidate[];
       weekly_limit_disposition?: WeeklyLimitDisposition;
+      weekly_limit_withdrawal_review?: WeeklyLimitWithdrawal;
       alternative_parses?: {
         key: string;
         candidates: {

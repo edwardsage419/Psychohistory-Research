@@ -110,19 +110,26 @@ def weekly_followup_candidate(text, raw, prior_texts, prior_turns, claims):
                 or not explicit and prior_text.strip().rstrip("。！!").strip() != source):
             continue
         repeated = [previous["revision"]]
+        lineage = repeated.copy()
+        consecutive = True
         for older_text, older_turn in reversed(list(zip(prior_texts[:-1], prior_turns[:-1], strict=True))):
             older = older_turn["raw_turn"]
             if (older_text != prior_text or older["raw_sha256"] != previous["raw_sha256"]
                     or older["session_instance"] != raw["session_instance"]
                     or older["authority_generation"] != raw["authority_generation"] or item not in older_turn["obligations"]):
-                break
-            repeated.append(older["revision"])
-        matches = [claim for claim in counted if claim["source_revision"] in repeated and fingerprint(claim) in item["matches"]]
+                consecutive = False
+                continue
+            lineage.append(older["revision"])
+            if consecutive:
+                repeated.append(older["revision"])
+        matches = [claim for claim in counted if fingerprint(claim) in item["matches"]
+                   and claim["source_revision"] in (lineage if claim["status"] == "USER_CONFIRMED" else repeated)]
         if len(matches) == 1:
             [bound] = matches
+            sources = lineage if bound["status"] == "USER_CONFIRMED" else repeated
             candidates.append({**source_anchor(source, span["start"], previous["raw_sha256"]),
                                "revision": previous["revision"], "claim_id": bound["id"], "claim_status": bound["status"],
-                               **({"repeated_revisions": sorted(repeated[1:])} if len(repeated) > 1 else {})})
+                               **({"repeated_revisions": sorted(sources[1:])} if len(sources) > 1 else {})})
     if len(candidates) != 1:
         return None
     [prior] = candidates

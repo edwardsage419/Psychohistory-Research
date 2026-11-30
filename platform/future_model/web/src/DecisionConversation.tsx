@@ -230,6 +230,10 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const cancellation = latestTurn?.conditional_cancellation_review;
   const countedWindows = latestTurn?.counted_window_candidates ?? [];
   const weeklyLimit = latestTurn?.weekly_limit_disposition;
+  const weeklyWithdrawal = version === 'v9' && current && [...(view?.semantic.turns ?? [])].reverse()
+    .map(turn => turn.weekly_limit_withdrawal_review)
+    .find(item => item?.authority === 'NONE' && view?.claims.some(claim => claim.id === item.prior.claim_id
+      && claim.confirmed_at && claim.status !== 'WITHDRAWN' && claim.status !== 'SUPERSEDED'));
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
@@ -566,6 +570,13 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         <p>{weeklyLimit.kind === 'EXAMPLE'
           ? `已把前一轮的「${weeklyLimit.prior.source}」作为例子。`
           : `已略过你否定的「${weeklyLimit.prior.source}」。`}</p>
+      </section>}
+      {weeklyWithdrawal && <section className="conversation-details" aria-label="核对已确认的每周工时">
+        <p>请核对是否停止使用先前确认的每周工时限制。</p>
+        <button type="button" className="quiet" disabled={!!busy || dirty}
+          onClick={() => void perform('withdraw_evidence', { claim_ids: [weeklyWithdrawal.prior.claim_id], confirmed: true }, view, true, 'reply')}>
+          确认停止使用「{weeklyWithdrawal.prior.source}」
+        </button>
       </section>}
       {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
         <summary>条件求值</summary>

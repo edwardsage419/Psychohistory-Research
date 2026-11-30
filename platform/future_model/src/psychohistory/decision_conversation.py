@@ -44,7 +44,7 @@ from .decision_resources import (
     ACTUAL, CashState, ResourceState, evaluate_goal_deadlines, evaluate_joint_resources,
     evaluate_recurring_benefit, evaluate_resources,
 )
-from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, source_anchor
+from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, occurrence, source_anchor
 from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
@@ -652,9 +652,15 @@ class ConversationHub:
         if row.release and row.semantic_turns:
             prior_texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
             weekly_followup = weekly_followup_candidate(raw_text, raw, prior_texts, row.semantic_turns, prior_claims)
-            if weekly_followup and weekly_followup["prior"]["claim_status"] == "PROVISIONAL":
-                row.dismissed.add(weekly_followup["prior"]["claim_id"])
-                turn["weekly_limit_disposition"] = weekly_followup
+            if weekly_followup:
+                if weekly_followup["prior"]["claim_status"] == "PROVISIONAL":
+                    row.dismissed.add(weekly_followup["prior"]["claim_id"])
+                    turn["weekly_limit_disposition"] = weekly_followup
+                else:
+                    qualification = weekly_followup["qualification"]
+                    turn["weekly_limit_withdrawal_review"] = weekly_followup
+                    turn["obligations"] = [occurrence(qualification["source"], qualification["span"]["start"],
+                        field="weekly_limit_withdrawal", subject="", hard=True, reason="VERIFY_REVISION")]
                 bind_option_pairs(raw_text, turn, row.semantic_turns, row.options.values())
                 row.semantic_turns.append(turn)
                 row.dialogue.append({"role": "user", "text": raw_text})
@@ -1887,11 +1893,17 @@ class ConversationHub:
         historical = {result["claim_id"]: result for result in row.historical_results}
         spans = {turn["raw_turn"]["revision"]: list(turn["scoped_budget_spans"]) for turn in row.semantic_turns
                  if turn.get("scoped_budget_spans")}
+        withdrawn = {claim["id"] for claim in claims if claim["status"] == "WITHDRAWN"}
+        settled = withdrawn | {claim["id"] for claim in claims if claim["status"] == "SUPERSEDED"}
         for turn in row.semantic_turns:
             if softening := turn.get("softened_obligation"):
                 prior = softening["prior"]
                 spans.setdefault(prior["revision"], []).append(prior["span"])
-            if disposition := turn.get("weekly_limit_disposition"):
+            review = turn.get("weekly_limit_withdrawal_review")
+            disposition = turn.get("weekly_limit_disposition")
+            if review and review["prior"]["claim_id"] in settled:
+                disposition = review
+            if disposition:
                 prior = disposition["prior"]
                 for revision in (*prior.get("repeated_revisions", ()), prior["revision"]):
                     spans.setdefault(revision, []).append(prior["span"])
@@ -1906,7 +1918,6 @@ class ConversationHub:
                 revision = turn["raw_turn"]["revision"]
                 if row.dismissed_scope_candidates.get(candidate["id"]) == revision:
                     spans.setdefault(revision, []).append(candidate["target"]["span"])
-        withdrawn = {claim["id"] for claim in claims if claim["status"] == "WITHDRAWN"}
         for turn in row.semantic_turns:
             for edit in turn.get("edits", ()):
                 if edit.get("requires") == "withdraw_evidence" and withdrawn.intersection(edit["prior_claim_ids"]):

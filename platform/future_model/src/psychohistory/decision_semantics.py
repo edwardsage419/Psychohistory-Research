@@ -210,13 +210,15 @@ def _covered_fingerprints(claims):
     by_id = {item["id"]: item for item in claims if item.get("id")}
     superseded = set()
     covered = {}
+    weekly_corrections = {}
 
     from .decision_cognition import METRICS
 
     def add(item, *, historical=False, corrected_in=None):
         start = item.get("source_revision") if historical else None
         end = (item.get("withdrawn_revision") or start) if historical else None
-        if corrected_in and start and item["field"].rpartition("_")[0] in METRICS:
+        field = item["field"]
+        if corrected_in and start and (field.rpartition("_")[0] in METRICS or field in {"hours_min", "hours_max"}):
             # Identical restatements deduplicate to this ledger entry. Exact
             # occurrences before the accepted edit remain linked to its history.
             end = max(end, corrected_in - 1)
@@ -233,10 +235,13 @@ def _covered_fingerprints(claims):
         while prior in by_id and prior not in superseded and by_id[prior]["status"] == "SUPERSEDED":
             superseded.add(prior)
             predecessor = by_id[prior]
-            add(predecessor, historical=True, corrected_in=descendant.get("source_revision"))
+            corrected_in = descendant.get("source_revision")
+            add(predecessor, historical=True, corrected_in=corrected_in)
+            if corrected_in and predecessor["field"] in {"hours_min", "hours_max"}:
+                weekly_corrections.setdefault(corrected_in, []).append((fingerprint(predecessor), fingerprint(descendant)))
             descendant = predecessor
             prior = predecessor.get("supersedes")
-    return covered
+    return covered, weekly_corrections
 
 
 def _repair_key(claim, operator, source):
@@ -250,16 +255,27 @@ def _repair_key(claim, operator, source):
 
 def blocking_obligations(semantic_turns, claims, options, *, scoped_spans=None):
     """Keep raw obligations current through explicit confirmation and revision links."""
-    covered = _covered_fingerprints(claims)
+    covered, weekly_corrections = _covered_fingerprints(claims)
     confirmed_options = {option["label"] for option in options if option["status"] == "CONFIRMED"}
     groups = []
     subsequent = set()
     for semantic in reversed(semantic_turns):
         turn = semantic.get("raw_turn", {}).get("revision")
         spans = scoped_spans.get(turn, ()) if scoped_spans else ()
+        obligations = semantic["obligations"]
+        for prior, replacement in weekly_corrections.get(turn, ()):
+            targets = [item for item in obligations if item["source"] == replacement["source"]
+                       and item["status"] != "UNKNOWN" and replacement in item["matches"]
+                       and item["hard"] and not item["condition"] and not item["reference"]]
+            if len(targets) == 1:
+                cutoff = targets[0]["span"]["start"]
+                preceding = [item["span"] for item in obligations if item["source"] == prior["source"]
+                             and item["hard"] and item["status"] != "UNKNOWN" and not item["condition"]
+                             and not item["reference"] and item["matches"] == [prior] and item["span"]["end"] <= cutoff]
+                spans = (*spans, *preceding)
         repaired_here = set()
         unresolved = []
-        for obligation in semantic["obligations"]:
+        for obligation in obligations:
             if not obligation["hard"]:
                 continue
             if any(span["start"] <= obligation["span"]["start"]

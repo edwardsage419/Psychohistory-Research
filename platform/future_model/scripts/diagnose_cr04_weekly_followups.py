@@ -30,6 +30,8 @@ def replay(hub, earlier, followup, *, prior_confirmed=False):
     call(hub, "end", accepted)
     if (disposition := turns[-1].get("weekly_limit_disposition")):
         assert disposition == link
+    if (withdrawal := turns[-1].get("weekly_limit_withdrawal_review")):
+        assert withdrawal == link
     if link:
         link["prior"].pop("claim_id")
     return {"author_link": link, "prior_after_followup": claims, "native_screening_after_generic_confirmation": screening}
@@ -61,7 +63,7 @@ def main():
         assert actual == expected, (name, actual)
     for name in ("example", "rejected"):
         assert rows[name]["native_screening_after_generic_confirmation"] == {"A": "ACCEPT", "B": "ACCEPT"}, name
-    assert rows["confirmed_example"]["native_screening_after_generic_confirmation"] == {"A": "ACCEPT", "B": "REJECT"}
+    assert not rows["confirmed_example"]["native_screening_after_generic_confirmation"]
     print(json.dumps({"model_sha256": DIGEST, "fixtures": rows}, ensure_ascii=False, sort_keys=True, indent=2))
 
 
