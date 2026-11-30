@@ -82,7 +82,7 @@ def source_bindings(graphs, kind):
     return result
 
 
-def compare(fit, calibration, development, graphs):
+def prepare_overlays(fit, calibration, development, graphs):
     assert [(identity, gold, proposals) for identity, gold, proposals, _ in graphs] == development
     scorers, _, choices, _ = calibrate_preferences(fit, calibration)
     absolute = train(fit, include_rank=True)
@@ -105,6 +105,11 @@ def compare(fit, calibration, development, graphs):
                 sentence, child, heads = bindings[index]
                 proposal = proposals[index]
                 by_sentence[sentence].append((child, heads[proposal[-1]], absolute(proposal), proposal[1]))
+    return budgets, modes
+
+
+def compare(fit, calibration, development, graphs):
+    budgets, modes = prepare_overlays(fit, calibration, development, graphs)
     baseline = apply_to_paths(graphs, defaultdict(list), constrained=True)
     return {"budgets": budgets, "baseline": baseline, **{
         name: {"direct": apply_to_paths(graphs, proposals, constrained=False),

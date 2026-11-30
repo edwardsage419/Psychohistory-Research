@@ -21,11 +21,11 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: compare greedy, deferred, and exact tree-preserving modifier selections",
+    "next_task": "CR06: measure pairwise modifier ranking transfer across fixed character and lattice predictions",
     "next_actions": [
-      "Use the same frozen proposed head choices and original roots. Count per-sentence changes and compare the existing greedy guard with retry and maximum feasible subset search within the available CPU bound.",
-      "Keep the selection objective free of labels and report changed, gained and lost exact span edges, and complete tree integrity. Retain the existing runtime parser.",
-      "Use authorized local CPU and leave the runtime parser unchanged. Keep the independent holdout inaccessible."
+      "Build character and lattice proposals over the same pinned public sentence split. Calibrate only on the designated author-training subset.",
+      "Compare the global ranker, transferred character preferences and lattice refit at equal retained proposal counts with frozen span scoring.",
+      "Keep runtime and independent holdout outside this public diagnostic."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "cb589a1992afb6888f3f4acede71bedb366396ef",
+    "actual_head": "28079f15919c70cb17e57d8c571d285b916ea333",
     "task_id": "CR06",
-    "evidence": "platform/future_model/reports/CR06_MODIFIER_TREE_OVERLAY.md",
-    "result": "At equal proposal budgets, direct pairwise head overlay invalidated 33 of 500 public development trees. Preserving the original root and rejecting cycles made all trees valid and raised exact span edges from 4840 to 4921. This kept 671 typed modifier hits versus 630 with the guarded global ranker. Output reproduced twice."
+    "evidence": "platform/future_model/reports/CR06_MODIFIER_TREE_SELECTION.md",
+    "result": "In 500 public development trees, greedy, deferred and maximum feasible subset selection produced identical trees under both frozen rankings. All trees retained the original root and remained acyclic. The strongest tested path kept 4921 exact span edges and 671 exact typed modifier proposals."
   }
 }
