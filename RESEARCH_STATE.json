@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze the named route source boundary and continue CR03 conservative modifier-head ranking",
+    "active_task": "CR03",
+    "next_task": "CR03: compare conservative modifier-head ranking on the pinned public split",
     "next_actions": [
-      "Isolate and pin the named route candidate and fixed model. Reproduce authorized transport and restored public scoring, with no independent holdout access.",
       "Continue CR03 with the pinned public modifier dataset and fixed character encoder. Compare unchanged top-one, unrestricted three-head reranking and a margin picked on the existing calibration partition.",
-      "Require conservative calibration support before a change. Report paired gained and lost arcs, sentence-level comparison, and development transfer without changing the deployed parser."
+      "Require conservative calibration support before a change. Report paired gained and lost arcs, sentence-level comparison, and development transfer without changing the deployed parser.",
+      "Use only the already authorized local CPU and the pinned public training and development partitions."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "b9392abfa06f7a2782def214b4bd8b4a3935c7d5",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_NAMED_ROUTE_SOURCE.md",
-    "result": "Both native entry points withheld 11 qualified originals and three qualified named edits. Independent budget and separate explicit rules remained usable, shared qualifiers withheld both affected rules, and withdrawal did not revive the prior limit. Fixed public and read-only controls reproduced, with 1397 Python tests, 11 subtests and four Web protocol tests passed."
+    "actual_head": "ad43ea65471a3189f4ba0387970e0f6cb4b3d30d",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_NAMED_ROUTE_SOURCE_FREEZE.md",
+    "result": "The clean checkout reproduced 11 rejected named originals, three rejected edits, independent budget and withdrawal controls, fixed scoring, 59 source digests, 1397 Python tests, 11 subtests and four Web protocol tests. CR03 public-only calibration is next."
   }
 }
