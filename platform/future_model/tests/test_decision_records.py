@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 
+from psychohistory import decision_records
 from psychohistory.decision_records import DecisionRecords
 from psychohistory.storage import Store
 
@@ -400,6 +401,104 @@ def test_saved_route_scope_requires_unique_source_even_after_one_is_withdrawn(tm
     assert result["status"] == "AMBIGUOUS_SOURCE" and "claim" not in result
     result = store.saved_route_by_scope(epoch, decision_id, ("车站", "周末", True))
     assert result["status"] == "WITHDRAWN" and "claim" not in result
+
+
+def test_saved_route_sources_survive_cold_restore_without_restoring_analysis(tmp_path):
+    store = DecisionRecords(tmp_path)
+    epoch = store.grant()["epoch"]
+    state, analysis = snapshot()
+    decision_id = state["decision_id"]
+    original, corrected, observed, withdrawn = (char * 32 for char in "1234")
+    shared = {"status": "USER_CONFIRMED", "evidence_kind": "fact", "subject": "车站", "unit": "minute",
+              "source": "虚构路线来源", "metadata": {"channel": "user_self_report"}}
+    analysis["conversation"] = {"confirmed_sources": [
+        {**shared, "id": original, "field": "route_walk_max:周末:任何一套都", "value": "15",
+         "kind": "route_bound", "status": "SUPERSEDED"},
+        {**shared, "id": corrected, "field": "route_walk_max:周末:任何一套都", "value": "12",
+         "kind": "revision", "supersedes": original},
+        {**shared, "id": observed, "field": "route_walk_observed:a:周末:任何一套都", "value": "11..13",
+         "kind": "route_observation"},
+        {**shared, "id": withdrawn, "field": "route_walk_observed:b:周末:任何一套都", "value": "7..9",
+         "kind": "route_observation"},
+    ]}
+    store.save(epoch, state, analysis)
+    old = store.export(epoch)
+    assert old["backup_version"] == "1.6.0"
+    saved = json.loads(old["payload"])["decisions"][0]["snapshots"][-1]
+    assert {item["id"] for item in saved["route_sources"]} == {corrected, observed, withdrawn}
+    assert store.saved_route_source(epoch, decision_id, withdrawn, withdraw=True)["status"] == "WITHDRAWN"
+    before = store.saved_route_source(epoch, decision_id, observed)
+    assert before["status"] == "HISTORICAL_READBACK" and before["authority"] == "NONE"
+
+    backup = old
+    for _ in range(2):
+        (tmp_path / "records.sqlite3").unlink()
+        assert store.restore(epoch, backup)["eligible"]
+        assert store.restore(epoch, backup, confirm=True)["decision_count"] == 1
+        assert store.restore(epoch, backup, confirm=True)["decision_count"] == 0
+        current = store.get(epoch, decision_id)["snapshots"][-1]
+        assert current["analysis_status"] == "RECOMPUTE_REQUIRED" and current["analysis"] is None
+        assert "route_sources" not in current
+        assert store.saved_route_source(epoch, decision_id, observed) == before
+        by_scope = store.saved_route_by_scope(epoch, decision_id, ("车站", "周末", True))
+        assert by_scope["claim"]["id"] == corrected and by_scope["claim"]["value"] == "12"
+        assert by_scope["authority"] == "NONE"
+        assert store.saved_route_source(epoch, decision_id, original)["status"] == "NO_CONFIRMED_MATCH"
+        denied = store.saved_route_source(epoch, decision_id, withdrawn)
+        assert denied["status"] == "WITHDRAWN" and "claim" not in denied
+        backup = store.export(epoch)
+        replay = json.loads(backup["payload"])["decisions"][0]["snapshots"][-1]
+        assert replay["route_sources"] == saved["route_sources"] and backup["backup_version"] == "1.6.0"
+    assert store.saved_route_source(epoch, decision_id, observed, withdraw=True)["status"] == "WITHDRAWN"
+    assert store.saved_route_source(epoch, decision_id, observed)["status"] == "WITHDRAWN"
+
+    forged = json.loads(backup["payload"])
+    receipts = forged["decisions"][0]["snapshots"][-1]["route_sources"]
+    next(item for item in receipts if item["id"] == observed)["value"] = "11..14"
+    payload = json.dumps(forged, ensure_ascii=False)
+    with sqlite3.connect(tmp_path / "consent.sqlite3") as db:
+        key = db.execute("SELECT signing_key FROM consent").fetchone()[0]
+    fake_backup = {**backup, "payload": payload, "signature": hmac.new(key, payload.encode(), "sha256").hexdigest()}
+    assert store.restore(epoch, fake_backup)["eligible"] is False
+
+    store.save(epoch, *snapshot(decision_id, 2))
+    latest = store.export(epoch)
+    assert not store.restore(epoch, backup)["eligible"]
+    (tmp_path / "records.sqlite3").unlink()
+    assert store.restore(epoch, latest, confirm=True)["decision_count"] == 1
+    cleared = store.saved_route_by_scope(epoch, decision_id, ("车站", "周末", True))
+    assert cleared["status"] == "NO_CONFIRMED_MATCH" and "claim" not in cleared
+    assert store.saved_route_source(epoch, decision_id, withdrawn)["status"] == "WITHDRAWN"
+
+
+def test_stored_route_archives_can_restore_alongside_legacy_route_records(tmp_path, monkeypatch):
+    store = DecisionRecords(tmp_path)
+    epoch = store.grant()["epoch"]
+    route = {"id": "f" * 32, "field": "route_walk_max:周末:任何一套都", "kind": "route_bound", "status": "USER_CONFIRMED",
+             "evidence_kind": "fact", "subject": "车站", "value": "10", "unit": "minute", "source": "既有虚构来源",
+             "metadata": {"channel": "user_self_report"}}
+    old_state, old_analysis = snapshot()
+    old_analysis["conversation"] = {"confirmed_sources": [route]}
+    with monkeypatch.context() as legacy:
+        legacy.setattr(decision_records, "_route_source_receipts", lambda analysis: [])
+        store.save(epoch, old_state, old_analysis)
+    old_id = old_state["decision_id"]
+    legacy_backup = store.export(epoch)
+    assert legacy_backup["backup_version"] == "1.0.0" and store.restore(epoch, legacy_backup)["eligible"]
+    assert store.saved_route_source(epoch, old_id, route["id"])["status"] == "HISTORICAL_READBACK"
+
+    new_state, new_analysis = snapshot()
+    new_analysis["conversation"] = {"confirmed_sources": [route]}
+    store.save(epoch, new_state, new_analysis)
+    mixed = store.export(epoch)
+    payload = json.loads(mixed["payload"])
+    assert mixed["backup_version"] == "1.6.0" and payload["coverage"]["route_sources"]
+    assert not store.restore(epoch, legacy_backup)["eligible"]
+    (tmp_path / "records.sqlite3").unlink()
+    assert store.restore(epoch, mixed, confirm=True)["decision_count"] == 2
+    assert store.saved_route_by_scope(epoch, old_id, ("车站", "周末", True))["status"] == "RECOMPUTE_REQUIRED"
+    assert store.saved_route_source(epoch, old_id, route["id"])["status"] == "NO_CONFIRMED_MATCH"
+    assert store.saved_route_source(epoch, new_state["decision_id"], route["id"])["status"] == "HISTORICAL_READBACK"
 
 
 @pytest.mark.parametrize("previously_adopted", [False, True])

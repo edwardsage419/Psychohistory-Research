@@ -1,4 +1,5 @@
 """Verify confirmed route evidence through native decision analysis and saving."""
+import argparse
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -119,7 +120,9 @@ def audit_cross_session(hub, epoch, decision_id, saved_bound, earlier_backup, la
     def verify_after_restore():
         verify_withdrawal()
         result = query_route(expected_text)
-        assert result["status"] == "RECOMPUTE_REQUIRED" and "claim" not in result
+        assert result["status"] == "WITHDRAWN" and "claim" not in result
+        remaining = call(hub, "recall_saved_route", second, **{**route_args, "claim_id": other_route["id"]})
+        assert remaining["status"] == "HISTORICAL_READBACK" and remaining["authority"] == "NONE"
 
     recovery = audit_restore(hub, epoch, decision_id, earlier_backup, latest_backup, verify_after_restore)
     try:
@@ -138,11 +141,11 @@ def audit_cross_session(hub, epoch, decision_id, saved_bound, earlier_backup, la
     return {"snapshot_readback": "HISTORICAL_ONLY", "new_session_route": checked["status"],
             "open_quantity_recall": recalled["status"], "save": "REFUSED",
             "old_epoch_readback": "REFUSED", "durable_route_withdrawal": "WITHDRAWN", "restore": recovery,
-            "language_query_after_restore": "RECOMPUTE_REQUIRED"}
+            "language_query_after_restore": "WITHDRAWN", "active_observation_after_restore": "HISTORICAL_READBACK"}
 
 
-def run(root):
-    hub = create_conversation_root(root)
+def run(root, *, candidate_model=None, candidate_sha256=None):
+    hub = create_conversation_root(root, candidate_model=candidate_model, candidate_sha256=candidate_sha256)
     state = call(hub, "start", question=(
         "我该选「方案甲」，还是「方案乙」？方案甲每周到岗1天，方案乙每周到岗2天。我每周最多到岗2天。"
     ))
@@ -254,5 +257,9 @@ def run(root):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--candidate-model", type=Path)
+    parser.add_argument("--candidate-sha256")
+    args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        print(json.dumps(run(Path(directory)), indent=2))
+        print(json.dumps(run(Path(directory), candidate_model=args.candidate_model, candidate_sha256=args.candidate_sha256), indent=2))

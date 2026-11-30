@@ -17,7 +17,7 @@ from .contracts import canonical
 from .decision_evidence import ClaimInput, MAX_CLAIMS
 from .decision_preferences import AdoptedPreference, Hindsight
 from .decision_resources import ResourceState, evaluate_resources
-from .decision_state import DecisionState, HUB_VERSION, SCHEMA_VERSION
+from .decision_state import DecisionState, HUB_VERSION, Quantity, SCHEMA_VERSION
 from .decision_tardiness import TARDINESS_FIELD
 from .storage import checked_path, fsync_directory
 
@@ -32,10 +32,14 @@ _RESOURCE_BACKUP_VERSION = '1.2.0'
 _PHASE_AUDIT_BACKUP_VERSION = '1.3.0'
 _OPEN_QUANTITY_BACKUP_VERSION = '1.4.0'
 _TARDINESS_HISTORY_BACKUP_VERSION = '1.5.0'
+_ROUTE_SOURCE_BACKUP_VERSION = '1.6.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
+_ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
+_ROUTE_BOUND_FIELD = re.compile(r'route_walk_max:(?:工作日|周末)?:(?:任何一套都)?')
+_ROUTE_OBSERVATION_FIELD = re.compile(r'route_walk_observed:[a-zA-Z0-9_-]{1,48}:(?:工作日|周末)?:(?:任何一套都)?')
 _WITHDRAWAL_FIELDS = {'withdrawn_at', 'withdrawn_revision'}
-_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history'}
+_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -110,10 +114,10 @@ def _valid_analysis(state, analysis):
     )
 
 
-def _present(snapshot, *, include_open_quantity_sources=False):
+def _present(snapshot, *, include_source_audits=False):
     hidden = {'analysis_hash'}
-    if not include_open_quantity_sources:
-        hidden.add('open_quantity_sources')
+    if not include_source_audits:
+        hidden.update(('open_quantity_sources', 'route_sources'))
     public = {key: value for key, value in snapshot.items() if key not in hidden}
     analysis = public['analysis']
     try:
@@ -166,6 +170,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('route_sources' in snapshot for record in records for snapshot in record['snapshots']):
+        return _ROUTE_SOURCE_BACKUP_VERSION
     if any('tardiness_history' in snapshot for record in records for snapshot in record['snapshots']):
         return _TARDINESS_HISTORY_BACKUP_VERSION
     if any('open_quantity_sources' in snapshot for record in records for snapshot in record['snapshots']):
@@ -316,6 +322,48 @@ def _recover_tardiness_history(snapshot):
     return history
 
 
+def _route_source_receipts(analysis):
+    conversation = (analysis or {}).get('conversation')
+    sources = conversation.get('confirmed_sources') if isinstance(conversation, dict) else None
+    return [
+        {key: item[key] for key in _ROUTE_SOURCE_FIELDS}
+        for item in (sources if isinstance(sources, list) else ())
+        if isinstance(item, dict)
+        and item.get('status') == 'USER_CONFIRMED' and item.get('evidence_kind') == 'fact'
+        and item.get('unit') == 'minute'
+        and all(isinstance(item.get(key), str) for key in _ROUTE_SOURCE_FIELDS)
+        and isinstance(item.get('metadata'), dict)
+        and item['metadata'].get('channel') == 'user_self_report'
+        and ((item.get('kind') in ('route_bound', 'revision') and item['field'].startswith('route_walk_max:'))
+             or (item.get('kind') in ('route_observation', 'revision') and item['field'].startswith('route_walk_observed:')))
+    ]
+
+
+def _check_route_source_receipts(receipts):
+    if not isinstance(receipts, list) or len(receipts) > MAX_CLAIMS:
+        raise ValueError('Invalid route source receipts')
+    seen = set()
+    for item in receipts:
+        if (not isinstance(item, dict) or set(item) != set(_ROUTE_SOURCE_FIELDS)
+                or not all(isinstance(item[key], str) for key in _ROUTE_SOURCE_FIELDS)
+                or not re.fullmatch(r'[\u4e00-\u9fff]{1,12}', item['subject'])
+                or item['unit'] != 'minute' or not item['source'].strip()):
+            raise ValueError('Invalid route source receipt')
+        identity = _decision_id(item['id'])
+        if identity in seen:
+            raise ValueError('Repeated route source receipt')
+        seen.add(identity)
+        if _ROUTE_BOUND_FIELD.fullmatch(item['field']):
+            lower = upper = item['value']
+        elif _ROUTE_OBSERVATION_FIELD.fullmatch(item['field']) and item['value'].count('..') == 1:
+            lower, upper = item['value'].split('..')
+        else:
+            raise ValueError('Invalid route source field or interval')
+        interval = Quantity(lower=lower, upper=upper, unit='minute', kind='fact', source=item['source'])
+        if interval.lower < 0:
+            raise ValueError('Route source minutes cannot be negative')
+
+
 def _validate_exported_record(record):
     if not isinstance(record, dict) or set(record) != {'decision_id', 'snapshots', 'action', 'reviews'}:
         raise ValueError('The export contains an invalid decision record')
@@ -341,6 +389,8 @@ def _validate_exported_record(record):
             _check_open_quantity_receipts(snapshot['open_quantity_sources'])
         if 'tardiness_history' in snapshot:
             _check_tardiness_history(snapshot['tardiness_history'], snapshot.get('open_quantity_sources', ()))
+        if 'route_sources' in snapshot:
+            _check_route_source_receipts(snapshot['route_sources'])
         if 'resource_state' in snapshot:
             _check_resource(snapshot['resource_state'], snapshot['state'])
             if not isinstance(snapshot['resource_prediction'], dict):
@@ -592,8 +642,8 @@ class DecisionRecords:
         return self._verify_record(record, history)
 
     @staticmethod
-    def _render(record, *, include_open_quantity_sources=False):
-        return {**record, 'snapshots': [_present(item, include_open_quantity_sources=include_open_quantity_sources)
+    def _render(record, *, include_source_audits=False):
+        return {**record, 'snapshots': [_present(item, include_source_audits=include_source_audits)
                                         for item in record['snapshots']]}
 
     def _all(self, db, *, write=False):
@@ -656,6 +706,9 @@ class DecisionRecords:
             tardiness_history = _tardiness_history(analysis)
             if tardiness_history:
                 _check_tardiness_history(tardiness_history, open_quantity_sources or ())
+            route_sources = _route_source_receipts(analysis)
+            if route_sources:
+                _check_route_source_receipts(route_sources)
             resource = _check_resource(resource_state, state) if resource_state is not None else None
             resource_data = resource.model_dump(mode='json') if resource is not None else None
             history = self._history(db, decision_id)
@@ -678,6 +731,7 @@ class DecisionRecords:
                     if (state == existing['state'] and existing.get('resource_state') == resource_data
                             and existing.get('phase_audit') == phase_audit
                             and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
+                            and ('route_sources' not in existing or existing['route_sources'] == route_sources)
                             and ('open_quantity_sources' not in existing
                                  or existing['open_quantity_sources'] == open_quantity_sources)):
                         return _present(existing)
@@ -703,6 +757,8 @@ class DecisionRecords:
                 snapshot['open_quantity_sources'] = open_quantity_sources
             if tardiness_history:
                 snapshot['tardiness_history'] = tardiness_history
+            if route_sources or (record['snapshots'] and 'route_sources' in record['snapshots'][-1]):
+                snapshot['route_sources'] = route_sources
             record['snapshots'].append(snapshot)
             self._write_record(db, record)
             self._remove_resource_reuse(db, decision_id)
@@ -747,7 +803,7 @@ class DecisionRecords:
     def _saved_route_source(self, epoch, decision_id, *, claim_id=None, target=None, withdraw=False):
         record_key = _digest(_decision_id(decision_id))
         with self._authorized(epoch, write=withdraw) as (db, _):
-            latest = _present(self._get_record(db, decision_id, write=withdraw)["snapshots"][-1])
+            latest = self._get_record(db, decision_id, write=withdraw)['snapshots'][-1]
             status = {"record_id": decision_id, "record_revision": latest["revision"], "authority": "NONE"}
             if claim_id is not None and self._route_source_withdrawn(db, record_key, claim_id):
                 return {**status, "status": "WITHDRAWN"}
@@ -757,24 +813,12 @@ class DecisionRecords:
                 destination, timing, all_options = target
                 if timing is None:
                     return {**status, "status": "NEEDS_TIME_SCOPE"}
-                if latest.get("analysis") is None:
+            matches = latest.get('route_sources')
+            if matches is None:
+                analysis = _present(latest)['analysis']
+                if claim_id is None and analysis is None:
                     return {**status, "status": "RECOMPUTE_REQUIRED"}
-
-            conversation = (latest.get("analysis") or {}).get("conversation")
-            sources = conversation.get("confirmed_sources") if isinstance(conversation, dict) else None
-            claim_fields = ("id", "field", "subject", "value", "unit", "source")
-            matches = [
-                item for item in (sources if isinstance(sources, list) else ())
-                if isinstance(item, dict)
-                and item.get("status") == "USER_CONFIRMED" and item.get("evidence_kind") == "fact"
-                and item.get("unit") == "minute"
-                and all(isinstance(item.get(key), str) for key in claim_fields)
-                and isinstance(item.get("metadata"), dict)
-                and item["metadata"].get("channel") == "user_self_report"
-                and ((item.get("kind") in ("route_bound", "revision") and item["field"].startswith("route_walk_max:"))
-                     or (item.get("kind") in ("route_observation", "revision")
-                         and item["field"].startswith("route_walk_observed:")))
-            ]
+                matches = _route_source_receipts(analysis)
             if claim_id is None:
                 fields = {f"route_walk_max:{timing}:任何一套都"}
                 if not all_options:
@@ -792,9 +836,7 @@ class DecisionRecords:
             if not withdraw:
                 if claim_id is None and self._route_source_withdrawn(db, record_key, claim["id"]):
                     return {**status, "status": "WITHDRAWN"}
-                return {**status, "status": "HISTORICAL_READBACK", "claim": {
-                    key: claim[key] for key in claim_fields
-                }}
+                return {**status, "status": "HISTORICAL_READBACK", "claim": claim}
 
             db.execute("""CREATE TABLE IF NOT EXISTS main.route_withdrawals (
                 record_key TEXT NOT NULL, claim_key TEXT NOT NULL, PRIMARY KEY (record_key, claim_key)
@@ -1030,7 +1072,7 @@ class DecisionRecords:
 
     def export(self, epoch):
         with self._authorized(epoch) as (db, key):
-            records = [self._render(record, include_open_quantity_sources=True) for record in self._all(db)]
+            records = [self._render(record, include_source_audits=True) for record in self._all(db)]
             version = _backup_version(records)
             coverage = {**_COVERAGE, 'analysis': all(
                 item['analysis'] is not None for record in records for item in record['snapshots']
@@ -1043,8 +1085,10 @@ class DecisionRecords:
                 coverage['phase_audit'] = True
             if any('open_quantity_sources' in item for record in records for item in record['snapshots']):
                 coverage['open_quantity_sources'] = True
-            if version == _TARDINESS_HISTORY_BACKUP_VERSION:
+            if any('tardiness_history' in item for record in records for item in record['snapshots']):
                 coverage['tardiness_history'] = True
+            if version == _ROUTE_SOURCE_BACKUP_VERSION:
+                coverage['route_sources'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1059,7 +1103,7 @@ class DecisionRecords:
     def _restore_records(self, db, epoch, key, backup):
         if not isinstance(backup, dict) or backup.get('backup_version') not in (
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
-            _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION,
+            _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']
