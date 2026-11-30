@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: compare paired modifier-head preference on the predefined three-candidate groups",
+    "next_task": "CR03: test the calibrated pairwise ranker at equal retained proposal budgets",
     "next_actions": [
-      "Keep the pinned corpus, encoder and fit/calibration split. Train explicit original-versus-replacement preferences on discordant head pairs inside a modifier's candidates.",
-      "Compare direction, distance, structural support and optionally predicted POS in the pair features. Select on the original calibration partition and assess all modifier candidates on the public development partition.",
+      "Use the same pinned corpus, encoder and original calibration partition. Apply the separately trained absolute eligibility scorer to original, global reranked and pairwise selected heads.",
+      "Compare calibration-selected thresholds and exact equal development proposal counts derived without development labels. Report exact hits, losses and coverage under both controls.",
       "Use authorized local CPU and leave the runtime parser unchanged. Keep the independent holdout inaccessible."
     ],
     "stop_reason": null
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "fd485d2c9e862348113b844d01fb695683964d61",
+    "actual_head": "877455190428d5bd1f585a1dd43d2cf69ef60616",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_POOLED_BACKOFF.md",
-    "result": "Pooled leave-cell-out priors failed calibration for both modifier families. Ungated distance-only comparison reproduced 65 clausal arcs with 77 fewer switches. POS-rank pooling recovered 766 nominal arcs, below the full model's 776. Most old replacement cells had substantial fit support. Two outputs matched byte for byte."
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_PAIRWISE.md",
+    "result": "Calibration-only pairwise ranking on 9832 discordant training pairs improved public development exact arcs from the old 65 and 776 to 73 and 824. Relative to fixed top-one it recovered 20 and 91 and lost nine and 30. Exact rational margins and native comparator outputs reproduced twice. No runtime change."
   }
 }
