@@ -35,6 +35,10 @@ def calibrated_eligibility(rows, gold, score):
     return max(measured, key=lambda item: (2 * item[1]["exact"] / (item[1]["proposals"] + gold), item[0]))
 
 
+def proposal_indices(rows, budget, score):
+    return sorted(range(len(rows)), key=lambda index: score(rows[index]), reverse=True)[:budget]
+
+
 def compare(fit, calibration, development):
     scorers, _, choices, _ = calibrate_preferences(fit, calibration)
     absolute = train(fit, include_rank=True)
@@ -51,7 +55,7 @@ def compare(fit, calibration, development):
             for name, rows in development_rows.items()
         }
         equal_budget = {
-            name: measure(sorted(rows, key=absolute, reverse=True)[:budget], lambda _: True)
+            name: measure([rows[index] for index in proposal_indices(rows, budget, absolute)], lambda _: True)
             for name, rows in development_rows.items()
         }
         assert equal_budget["global_rerank"] == own_budget["global_rerank"]

@@ -20,11 +20,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR06",
-    "next_task": "CR06: decompose equal-budget modifier gains by retained child and syntax evidence",
+    "active_task": "CR03",
+    "next_task": "CR03: replay equal-budget ranking over rotating public-training folds",
     "next_actions": [
-      "Replay the same pinned ranker and eligibility budgets. Match children across the original and pairwise lists to distinguish head replacement from proposal-cohort changes.",
-      "Count exact additions and losses under adjacent de, predicted tree support, and head distance without modifying calibration or public scoring.",
+      "Replay five fixed sentence-ID hash folds of the public train file. Keep every evaluation fold and its separate calibration fold out of the added fit for that run.",
+      "Compare equal-budget fixed, global and pairwise results in every fold, report wins and losses, and preserve the documented pretraining overlap of the fixed base encoder.",
       "Use authorized local CPU and leave the runtime parser unchanged. Keep the independent holdout inaccessible."
     ],
     "stop_reason": null
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "64b380906bf9b41d6c5c21f3b8e82df02a3519ed",
-    "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_PROPOSAL_BUDGETS.md",
-    "result": "With the same public development proposal budgets and same absolute eligibility scorer, calibrated pairwise ranking raised exact clausal modifiers from 29 to 36 of 117 and nominal from 606 to 641 of 1397. Separate calibrated thresholds gave 31 of 103 and 693 of 1602. Baselines and output reproduced twice. No runtime change."
+    "actual_head": "33ed0e6e1495eae5f6493e8727d2eab38524f1a8",
+    "task_id": "CR06",
+    "evidence": "platform/future_model/reports/CR06_MODIFIER_BUDGET_TRANSFER.md",
+    "result": "At equal public development proposal budgets, the seven clausal gains split into two from changed heads and five from changed children. The 35 nominal gains split into 31 from changed heads and four from changed children. The 46 recovered shared-child noun arcs were within two token positions, without either de signal. Output reproduced twice."
   }
 }
