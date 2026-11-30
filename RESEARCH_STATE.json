@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze the complete local S02 route measurement and feasibility flow",
+    "active_task": "CR07",
+    "next_task": "CR07: preserve owner-authorized saved route sources through signed cold restore",
     "next_actions": [
-      "Replay the browser measurement input, explicit correction, missing and crossing evidence, and previous route and tardiness controls from a clean checkout.",
-      "Verify native API and offline CLI parity, fixed public metrics, source digests and standard test suite before freezing.",
-      "Then audit active route source readback after signed cold restore using ephemeral storage, with independent holdouts excluded."
+      "Use the recorded temporary-store baseline. Keep old authentic formats compatible and preserve the distinction between a restored historical source and authority to recompute.",
+      "Bind supported active route threshold and observation receipts into new signed snapshots and the local record checkpoint, and preserve external withdrawal denials and ambiguity.",
+      "Verify both cold recovery and repeated export, correction scope, prior receipt absence, stale backups, tampering and mixed historical records."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "dd1fb091af6b553564bc78c1c98cb6dae001377a",
-    "task_id": "CR07",
-    "evidence": "platform/future_model/reports/CR07_ROUTE_MEASUREMENT_WEB.md",
-    "result": "Local Chromium explicitly recorded two exact option measurements, replayed 15 to 12 minute screening, preserved scope and predecessor lineage, and paused when the new interval crossed the bound. Stale requests returned 422. Browser output matched twice, and 1400 Python tests passed."
+    "actual_head": "402fbd9ea6a81555e55fd5442fb9c5fe54b99ab6",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_ROUTE_MEASUREMENT_WEB_FREEZE.md",
+    "result": "Clean replay reproduced scoped route measurement and recheck in Chromium, unchanged native and public receipts, and 1400 Python tests. A separate cold-store audit confirmed prior 1.1.0 drops unwithdrawn route source readback while leaving withdrawn sources blocked."
   }
 }
