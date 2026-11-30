@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_date": "2026-11-30",
-  "status": "in_progress",
+  "status": "paused",
   "repository": "edwardsage419/Psychohistory-Research",
   "delivery_branch": "codex/continuous-research",
   "formal_main_at_preparation": "b669944e242bc1aab283058fa94781feb949ac17",
@@ -20,13 +20,13 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: freeze the current read-only joint currency clarification, then stop as requested",
+    "active_task": null,
+    "next_task": "CR05: design explicit source-bound currency confirmation if the owner resumes",
     "next_actions": [
-      "Reproduce the source preview, exact restatement, browser, and fixed public regression from a detached checkout excluding holdouts.",
-      "Record the verified checkpoint and pause continuous research at the owner's request."
+      "Wait for the owner to resume the continuous research goal.",
+      "On resumption, keep the original monthly upper bound and new currency input as separate raw origins for any deliberate confirmation."
     ],
-    "stop_reason": null
+    "stop_reason": "owner_requested_stop_after_current_cr05_checkpoint"
   },
   "authorization": {
     "continuous_work": "within_owner_approved_scope_only",
@@ -106,9 +106,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "d9a1187d5858f54a18b385477af71e7c63e2b5ed",
-    "task_id": "CR05",
-    "evidence": "platform/future_model/reports/CR05_CURRENCY_FOLLOWUP_RUNTIME.md",
-    "result": "Currency-only L01 source readback is available in authenticated API, offline CLI and Chromium. It preserves the original amount, comparator and monthly scope without admitting evidence. Newer same-scope caps or ambiguous sources are withheld, and the existing full restatement remains available. Fixed a prior browser crash on structured repair notes."
+    "actual_head": "821d371f6be5c1ce5d2af97a06804a77d0d1be77",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_CURRENCY_FOLLOWUP_FREEZE.md",
+    "result": "Detached currency-only readback reproduced authenticated API, offline CLI, Chromium, the existing full restatement, fixed public scoring and 64 loaded source hashes. 1596 Python tests, 11 subtests and five Web checks passed. The owner requested a pause after this checkpoint."
   }
 }
