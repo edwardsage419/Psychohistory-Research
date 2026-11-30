@@ -17,16 +17,16 @@ from unicodedata import normalize
 from .contracts import canonical
 from .decision_continuity import (
     bind_edits, bind_option_pairs, bind_resource_edits, budget_report, conflicting_edits, prepare_budget_edits,
-    mixed_budget_report, reviewed_edits, scope_narrowing_candidate,
+    mixed_budget_report, reference_pair_at, reviewed_edits, scope_narrowing_candidate,
     scope_narrowing_prior,
 )
-from .decision_conversation_math import BOUNDS, MEASURES, build_state, descriptive_analysis, evidence_number
+from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, descriptive_analysis, evidence_number
 from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
 from .decision_knowledge import discover_knowledge
 from .decision_knowledge_updates import knowledge_network_status
-from .decision_language import interpret
+from .decision_language import _specific_option_aliases, interpret
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
 from .decision_state import MAX_CONSTRAINTS, Constraint, Quantity
@@ -51,7 +51,7 @@ from .decision_tardiness import TARDINESS_FIELD, tardiness_confirmation_candidat
 from .decision_vendor_quotes import vendor_quote_semantics
 from .decision_walk_conditions import apply_walk_revision_conditions
 from .decision_records import MAX_LEGACY_SESSION_IDS, open_quantity_receipts
-from .decision_scenarios import confirmed_scenarios, draft_scenario_claims
+from .decision_scenarios import PREFIX as SCENARIO_POINTS_PREFIX, confirmed_scenarios, draft_scenario_claims
 from .decision_v05 import DecisionHubV05, DecisionStateV05
 
 if TYPE_CHECKING:
@@ -148,6 +148,8 @@ class Conversation:
     ledger: EvidenceLedger = field(default_factory=EvidenceLedger)
     measurement_challenges: dict[tuple[str, str], list[int]] = field(default_factory=dict)
     options: dict[str, dict] = field(default_factory=dict)
+    retired_option_ids: set[str] = field(default_factory=set)
+    retired_option_labels: set[str] = field(default_factory=set)
     dialogue: list[dict] = field(default_factory=list)
     dismissed: set[str] = field(default_factory=set)
     revision: int = 1
@@ -184,6 +186,17 @@ class Conversation:
         messages = [item["text"] for item in self.dialogue if item["role"] == "user"]
         return any(COUPLED.search(text) for text in messages)
 
+    def option_retired(self, option_id, label):
+        return option_id in self.retired_option_ids or normalize("NFC", label).strip() in self.retired_option_labels
+
+    def can_register_option(self, option_id, label):
+        if self.option_retired(option_id, label):
+            return False
+        if not self.retired_option_labels or option_id in self.options:
+            return True
+        aliases = _specific_option_aliases((label,))
+        return not any(self.option_retired(None, alias) for alias in aliases)
+
 
 def _edit_attributions(turns):
     return (turn[key] for turn in turns for key in ("budget_edit_attribution", "walk_edit_attribution") if key in turn)
@@ -206,6 +219,8 @@ def public_claims(row, *, pending_attributions=()):
                             if entry["claim"]["field"] == "duration_walk_max" and entry["claim"]["role"] == "revision"
                             and entry["claim"]["unit"] == "minute" and not entry["claim"]["subject"]),
                            default=0) if reviews else 0
+    active_option_labels = ({normalize("NFC", option["label"]).strip(): key for key, option in row.options.items()}
+                            if row.retired_option_ids else {})
     claims = []
     for entry in entries:
         claim_id = entry["claim_id"]
@@ -238,6 +253,19 @@ def public_claims(row, *, pending_attributions=()):
             if state == "PROVISIONAL":
                 state, prior_ids = ("OBSOLETE" if latest_walk_edit > source_revision else "UNKNOWN"), []
             record["walk_attribution_review"] = True
+        if row.retired_option_ids and state not in {"WITHDRAWN", "SUPERSEDED", "DISMISSED"}:
+            field = record["field"]
+            if field.startswith("route_walk_observed:"):
+                retired = field.split(":", 2)[1] in row.retired_option_ids
+            elif field in MEASURES or field in TYPED or field.startswith(SCENARIO_POINTS_PREFIX):
+                label = record["subject"]
+                owner = active_option_labels.get(normalize("NFC", label).strip())
+                retired = bool(label) and not row.can_register_option(owner, label)
+            else:
+                retired = False
+            if retired:
+                state, prior_ids = "OBSOLETE", []
+                record["retired_option_evidence"] = True
         claims.append({"id": claim_id, **record, "status": state, "prior_ids": prior_ids,
                        "supersedes": entry["supersedes"], "recorded_at": entry["recorded_at"],
                        "confirmed_at": entry["confirmed_at"],
@@ -616,7 +644,9 @@ class ConversationHub:
                           if frame.get("challenges_measurement")}
         row.cutoff = datetime.now(UTC).isoformat()
         if (row.release and row.semantic_turns
-                and (replacement := option_replacement_candidate(raw_text, row.options.values(), raw["raw_sha256"]))):
+                and not any(obligation["hard"] for obligation in turn["obligations"])
+                and (replacement := option_replacement_candidate(raw_text, row.options.values(), raw["raw_sha256"]))
+                and row.can_register_option(option_id(replacement["new"]["source"]), replacement["new"]["source"])):
             turn["option_replacement_review"] = {**replacement, "source_revision": raw["revision"]}
             bind_option_pairs(raw_text, turn, row.semantic_turns, row.options.values())
             row.semantic_turns.append(turn)
@@ -636,7 +666,8 @@ class ConversationHub:
                 if not label:
                     continue
                 key = option_id(label)
-                row.options.setdefault(key, {"id": key, "label": label, "status": "PROVISIONAL"})
+                if row.can_register_option(key, label):
+                    row.options.setdefault(key, {"id": key, "label": label, "status": "PROVISIONAL"})
         raw = []
         source_metadata = {"source_identity": "current_user", "channel": "user_self_report",
                            "version": turn["version"]}
@@ -652,7 +683,8 @@ class ConversationHub:
                 subject = item["subject"].strip()
                 if subject and len(subject) <= 100 and len(row.options) < 24:
                     key = option_id(subject)
-                    row.options.setdefault(key, {"id": key, "label": subject, "status": "PROVISIONAL"})
+                    if row.can_register_option(key, subject):
+                        row.options.setdefault(key, {"id": key, "label": subject, "status": "PROVISIONAL"})
         if row.release:
             bind_option_pairs(text, turn, row.semantic_turns, row.options.values())
             for proposal, binding in bind_edits(text, turn, prior_claims, budget_edits):
@@ -689,8 +721,9 @@ class ConversationHub:
                     for edit in turn.get("edits", ()):
                         if edit["target"]["source"] in sources:
                             edit.update(status="UNRESOLVED_TARGET", needs_target=True)
+            resolve_pair = (lambda offset: reference_pair_at(turn, offset)) if row.retired_option_ids else None
             drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
-                                      raw_turn.revision, **historical_scope(row))
+                                      raw_turn.revision, resolve_pair=resolve_pair, **historical_scope(row))
             turn["scoped_budget_spans"] = [
                 {"start": binding.start, "end": binding.end}
                 for item in drafts if item["role"] == "historical_budget"
@@ -882,6 +915,8 @@ class ConversationHub:
                 labels = {normalize("NFC", opt["label"]).strip(): key for key, opt in row.options.items()}
                 for option in state.options:
                     name = normalize("NFC", option.label).strip()
+                    if not row.can_register_option(option.id, name):
+                        raise ValueError("请从新决策重新核对本次已换下的方案及其依据。")
                     existing = row.options.get(option.id)
                     if (name in labels and labels[name] != option.id) or (existing and existing["label"] != option.label):
                         raise ValueError("已有方案的名称和标识须保持一致。")
@@ -902,6 +937,71 @@ class ConversationHub:
             row.selected_plan = None
             self._compute(row)
             return self._update(row)
+
+    def confirm_option_replacement(self, session_id, revision, candidate_id, source_revision, prior_option_id,
+                                   *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对要换下的原方案和新方案。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中核对方案替换。")
+            turn = row.semantic_turns[-1]
+            preview = turn.get("option_replacement_review")
+            raw = turn["raw_turn"]
+            if (not preview or turn.get("option_replacement") or raw["revision"] != source_revision
+                    or preview["source_revision"] != source_revision or preview["new"]["id"] != candidate_id):
+                raise ValueError("请选择当前替换回执及其来源修订。")
+            if preview["prior_id"] != prior_option_id:
+                raise ValueError("请选择回执指向的原方案。")
+            text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
+            digest = sha256(text.encode()).hexdigest()
+            checked = option_replacement_candidate(text, row.options.values(), digest)
+            if (raw["raw_sha256"] != digest or raw["session_instance"] != row.instance
+                    or raw["authority_generation"] != row.authority_generation or checked is None
+                    or {**checked, "source_revision": source_revision} != preview):
+                raise ValueError("无法核对这次替换的原方案及原文来源。")
+            label = checked["new"]["source"]
+            key = option_id(label)
+            if key in row.options or not row.can_register_option(key, label):
+                raise ValueError("请使用尚未登记的新方案。")
+            original_label = row.options[prior_option_id]["label"]
+            row.retired_option_ids.add(prior_option_id)
+            aliases = _specific_option_aliases(option["label"] for option in row.options.values())
+            row.retired_option_labels.update(normalize("NFC", alias).strip() for alias, owner in aliases.items()
+                                             if owner == original_label)
+            replacement = {"id": key, "label": label, "status": "CONFIRMED"}
+            row.options = {(key if old == prior_option_id else old): (replacement if old == prior_option_id else option)
+                           for old, option in row.options.items()}
+            if row.resources is not None:
+                retained = [item for item in row.resources.options if item.option_id != prior_option_id]
+                row.resources = row.resources.model_copy(update={"options": retained})
+            if row.overrides is not None:
+                row.overrides = self._retire_advanced_option_inputs(row.overrides, prior_option_id)
+            self._pause_schedule(row, "OPTION_SET_CHANGED")
+            row.schedule_resume_draft = None
+            row.context_confirmed = False
+            turn["reference_pair"] = None
+            turn["option_replacement"] = {"prior_option_id": prior_option_id, "replacement_option_id": key,
+                                          "source_revision": source_revision, "confirmed_revision": row.revision + 1}
+            return self._revise_and_compute(row)
+
+    @staticmethod
+    def _retire_advanced_option_inputs(state, retired):
+        updates = {}
+        if timing := state.timing:
+            option_links = {field: None for field in ("status_quo_option_id", "fallback_option_id")
+                            if getattr(timing, field) == retired}
+            actions = {key: value for key, value in timing.actions.items() if key != retired}
+            updates["timing"] = timing.model_copy(update={**option_links, "actions": actions})
+        if information := state.information:
+            actions = {key: rule.model_copy(update={"option_ids": [option for option in rule.option_ids if option != retired]})
+                       for key, rule in information.actions_by_signal.items()}
+            fixed = {key: option for key, option in information.fixed_policy.items() if option != retired}
+            updates["information"] = information.model_copy(update={
+                "actions_by_signal": actions, "fixed_policy": fixed, "unrestricted_actions": False,
+            })
+        return state.model_copy(update=updates)
 
     def confirm_destination_bound(self, session_id, revision, candidate_id, *, confirmed, session_instance,
                                   prior_claim_id=None):
@@ -1751,7 +1851,8 @@ class ConversationHub:
                 for option in data["options"]:
                     option["measurements"][constraint.id] = readings[option["id"]]
             projected = DecisionStateV05.model_validate(data)
-        scenarios = confirmed_scenarios(claims, row.options.values())
+        scenarios = confirmed_scenarios([claim for claim in claims if not claim.get("retired_option_evidence")],
+                                        row.options.values())
         if scenarios is not None or any(item.id.startswith("talk-") for item in projected.scenarios):
             data = projected.model_dump(mode="python")
             editable = [item for item in data["scenarios"] if not item["id"].startswith("talk-")]
@@ -2576,7 +2677,8 @@ def summarize(row, claims):
         if (tardiness := latest.get("historical_tardiness_revision")) and tardiness["current"]["scope"] == "QUESTION":
             question, focus = "你要核对的是迟到天数、通勤方式，还是记录月份？", None
         if replacement := latest.get("option_replacement_review"):
-            initial = f"待核对将「{replacement['old']['source']}」替换为「{replacement['new']['source']}」。"
+            status = "已将" if latest.get("option_replacement") else "待核对将"
+            initial = f"{status}「{replacement['old']['source']}」替换为「{replacement['new']['source']}」。"
             question, focus, differences, unknowns = None, None, [], []
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,

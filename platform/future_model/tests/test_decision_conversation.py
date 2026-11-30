@@ -156,7 +156,12 @@ def test_direct_option_replacement_is_grounded_in_the_confirmed_option():
 
 @pytest.mark.parametrize("text", [f"经理说：{S01_REPLACE}", f"如果需要变动，{S01_REPLACE}",
                                   "转去调度部这项先撤掉，改成申请培训岗或继续等待。",
-                                  "转去调度部这项先撤掉，改成留在维修部。"])
+                                  "转去调度部这项先撤掉，改成申请培训岗只是同事建议。",
+                                  "转去调度部这项先撤掉，改成申请培训岗预算不超过五百元。",
+                                  "转去调度部这项先撤掉，改成申请培训岗还是外包岗。",
+                                  "转去调度部这项先撤掉，改成申请培训岗行不行。",
+                                  "转去调度部这项先撤掉，改成留在维修部。",
+                                  "转去调度部这项先撤掉，改成维修部。"])
 def test_option_replacement_preview_requires_a_direct_new_option(text):
     hub = ConversationHub()
     initial = hub.start(S01_BEFORE, release=True)

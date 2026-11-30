@@ -64,7 +64,7 @@ def _amount(text):
     return format(Decimal(text).normalize(), "f")
 
 
-def draft_historical(text, options, today, raw_revision, *, instance, generation, grant_sha256):
+def draft_historical(text, options, today, raw_revision, *, instance, generation, grant_sha256, resolve_pair=None):
     """Bind only complete bounded clauses to the option order seen in this turn."""
     labels = {item["label"]: item["id"] for item in options}
     order = list(labels.values())
@@ -77,12 +77,13 @@ def draft_historical(text, options, today, raw_revision, *, instance, generation
     rule = re.compile(rf"如果{quantity()}超过(?P<value>{_AMOUNT})元[，,]\s*那么{quantity('other_')}"
                       rf"(?:不得超过|不能超过|不超过)(?P<limit>{_AMOUNT})元")
 
-    def key(reference_text, period_text):
+    def key(reference_text, period_text, offset):
         option = labels.get(reference_text)
         if reference_text in {"前者", "后者"}:
             if option:
                 return None
-            option = order[int(reference_text == "后者")] if len(order) == 2 else None
+            pair = order if resolve_pair is None else [labels.get(name) for name in (resolve_pair(offset) or ())]
+            option = pair[int(reference_text == "后者")] if len(pair) == 2 else None
         period = _period(period_text, today)
         return BudgetKey(option_id=option, period=period) if option and period else None
 
@@ -94,8 +95,8 @@ def draft_historical(text, options, today, raw_revision, *, instance, generation
         matched = found_rule or measure.fullmatch(source)
         if not matched:
             continue
-        first = key(matched["ref"], matched["period"])
-        second = key(matched["other_ref"], matched["other_period"]) if found_rule else None
+        first = key(matched["ref"], matched["period"], start)
+        second = key(matched["other_ref"], matched["other_period"], start) if found_rule else None
         if first is None or found_rule and second is None:
             continue
         value = _amount(matched["value"])

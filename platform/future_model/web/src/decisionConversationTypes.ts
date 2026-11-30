@@ -55,6 +55,13 @@ type RouteConfirmation = {
   source: string;
   prior: { id: string; value: string; source: string } | null;
 };
+type OptionReplacementReview = {
+  prior_id: string;
+  source_revision: number;
+  authority: 'NONE';
+  old: { source: string };
+  new: { id: string; source: string };
+};
 export type RouteMeasurementTarget = {
   bound_claim_id: string;
   destination: string;
@@ -95,6 +102,8 @@ export type ConversationView = SessionRevision & {
   } | null;
   semantic: {
     turns?: {
+      option_replacement_review?: OptionReplacementReview;
+      option_replacement?: { prior_option_id: string; replacement_option_id: string };
       alternative_parses?: {
         key: string;
         candidates: {

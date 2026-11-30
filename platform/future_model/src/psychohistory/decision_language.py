@@ -288,11 +288,16 @@ def _parts(text: str, delimiters: str, *, protect_groups=False):
                 group_ends.append(_GROUPS[char])
             if group_ends:
                 continue
+        ascii_period = (delimiters == _SENTENCE_ENDS and char == "." and pos > 0
+                        and re.fullmatch(rf"{_POSITIONAL_DIGIT}|点", text[pos - 1]) is None
+                        and ("\u4e00" <= text[pos - 1] <= "\u9fff"
+                             or pos >= start + 2 and text[pos - 2:pos].isascii() and text[pos - 2:pos].isalpha())
+                        and (pos + 1 == len(text) or text[pos + 1].isspace() or "\u4e00" <= text[pos + 1] <= "\u9fff"))
         if closed and delimiters == _SENTENCE_ENDS and pos and text[pos - 1] in delimiters and (
             _SELF_RESET.match(text[pos + 1:].lstrip())
         ):
             end = pos + 1
-        elif (char not in delimiters or char in ",，" and 0 < pos < len(text) - 1
+        elif ((char not in delimiters and not ascii_period) or char in ",，" and 0 < pos < len(text) - 1
               and text[pos - 1].isdecimal() and text[pos + 1].isdecimal()):
             continue
         else:
@@ -417,6 +422,9 @@ def _domain(text: str) -> str:
     return max(candidates, key=counts.__getitem__) if candidates else "general"
 
 
+_GENERIC_OPTION_ALIASES = ("教程", "课程", "夜课", "培训", "岗位", "公司", "房源", "公寓", "方案", "项目")
+
+
 def _option_aliases(options: Iterable[str]) -> dict[str, str]:
     labels = set(options)
     by_alias = {}
@@ -425,7 +433,7 @@ def _option_aliases(options: Iterable[str]) -> dict[str, str]:
         candidates = {option, core}
         if match := re.fullmatch(rf"(?:{_LABEL_ROLE})\s*(?P<tag>{_ASCII_LABEL}|{_HAN_LABEL})", core):
             candidates.add(match["tag"])
-        for suffix in ("教程", "课程", "夜课", "培训", "岗位", "公司", "房源", "公寓", "方案", "项目"):
+        for suffix in _GENERIC_OPTION_ALIASES:
             if core.endswith(suffix):
                 candidates.add(suffix)
         for alias in candidates:
@@ -434,6 +442,12 @@ def _option_aliases(options: Iterable[str]) -> dict[str, str]:
     aliases = {alias: next(iter(matches)) for alias, matches in by_alias.items() if len(matches) == 1}
     aliases.update((label, label) for label in labels)
     return aliases
+
+
+def _specific_option_aliases(options: Iterable[str]) -> dict[str, str]:
+    labels = set(options)
+    return {alias: label for alias, label in _option_aliases(labels).items()
+            if alias in labels or alias not in _GENERIC_OPTION_ALIASES}
 
 
 def _subject(clause: str, aliases: dict[str, str], start: int, clock_separators: set[int]) -> tuple[str, str]:

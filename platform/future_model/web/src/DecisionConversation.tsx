@@ -212,7 +212,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const entry = useRef<HTMLTextAreaElement>(null);
   const reply = useRef<HTMLTextAreaElement>(null);
   const newDecision = useRef<HTMLButtonElement>(null);
-  const evidenceFocus = useRef<'route' | 'tardiness' | 'measurement' | null>(null);
+  const evidenceFocus = useRef<'route' | 'tardiness' | 'measurement' | 'reply' | null>(null);
   const firstRouteButton = useRef<HTMLButtonElement>(null);
   const firstTardinessButton = useRef<HTMLButtonElement>(null);
   const nextRecordButton = useRef<HTMLButtonElement>(null);
@@ -223,6 +223,8 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const partial = current && !dirty && view ? partialObservations(view) : [];
   const routes = version === 'v9' && current ? view?.semantic.pending_route_confirmations ?? [] : [];
   const measurements = version === 'v9' && current ? view?.semantic.route_measurement_targets ?? [] : [];
+  const latestTurn = version === 'v9' && current ? view?.semantic.turns?.at(-1) : undefined;
+  const replacement = latestTurn?.option_replacement ? undefined : latestTurn?.option_replacement_review;
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
@@ -242,7 +244,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
 
   useLayoutEffect(() => {
     if (!busy && current && view && evidenceFocus.current) {
-      const buttons = { route: firstRouteButton, tardiness: firstTardinessButton, measurement: nextRecordButton };
+      const buttons = { route: firstRouteButton, tardiness: firstTardinessButton, measurement: nextRecordButton, reply };
       const button = buttons[evidenceFocus.current].current;
       evidenceFocus.current = null;
       (button ?? reply.current)?.focus();
@@ -277,7 +279,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   }
 
   async function perform(name: string, body: Record<string, unknown>, whose = liveView.current, invalidates = false,
-                         focusAfter?: 'route' | 'tardiness' | 'measurement') {
+                         focusAfter?: 'route' | 'tardiness' | 'measurement' | 'reply') {
     if (operation.current || (whose && (liveView.current !== whose || verificationRequired))) return false;
     const request = ++sequence.current;
     const viewLifetime = controller.current?.signal;
@@ -429,6 +431,15 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           <h3>已核对的局部分析</h3>
           <p>以下结果仅适用于已核对的条件。仍需补充信息才能比较完整方案。</p>
           <List items={partial}/>
+        </section>}
+        {replacement?.authority === 'NONE' && <section className="conversation-confirm" aria-label="核对方案替换">
+          <button type="button" className="quiet" disabled={!!busy || dirty}
+            onClick={() => void perform('confirm_option_replacement', {
+              candidate_id: replacement.new.id, source_revision: replacement.source_revision,
+              prior_option_id: replacement.prior_id, confirmed: true,
+            }, view, true, 'reply')}>
+            确认将「{replacement.old.source}」替换为「{replacement.new.source}」
+          </button>
         </section>}
         {routes.length > 0 && <section className="conversation-confirm" aria-labelledby="route-confirmations">
           <h3 id="route-confirmations">核对步行上限</h3>
