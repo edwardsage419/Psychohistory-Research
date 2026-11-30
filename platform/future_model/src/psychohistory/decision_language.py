@@ -491,8 +491,39 @@ def _historical(clause: str) -> bool:
     return False
 
 
+_HOUR_WINDOW = re.compile(rf"(?P<count>{_COUNT})\s*(?:个\s*)?(?P<cycle>周|星期|礼拜|天|月|年)"
+                          r"(?P<end>\s*(?:之内|以内|内))?")
+_CALENDAR_WEEK = re.compile(r"(?:本|这|上|下)(?:个)?\s*(?:自然)?\s*(?:周|星期|礼拜)")
+_NON_RECURRING_WEEK = re.compile(r"(?:接下来|未来|连续|过去|滚动|任意|第|前|后|最近|近|仅|只|头|末|这|那|就)\s*$")
+_REJECTED_HOUR_BOUND = re.compile(r"(?:不行|不合适|不能接受|不可接受)\s*$")
+_ADJACENT_HOUR_QUALIFIER = re.compile(
+    r"^(?:但(?:是)?|不过)?\s*(?:(?:这|该)(?:个|项|条)?(?:限制|要求|上限|下限|说法)?\s*)?"
+    r"(?:(?:也|都)?(?:不行|不合适|不能接受|不可接受)$|"
+    r"只是(?:一个|个)?(?:示例|例子|假设|建议)|仅供参考|先作为(?:示例|假设)|"
+    r"(?:如果|要是)[^，,]+的话$|只(?:在|适用|用于)|仅(?:在|适用|用于)|前提是)"
+)
+
+
+def _weekly_hours_issue(text, following=""):
+    if not re.search(_HOUR, text):
+        return None
+    operator = comparison(text)
+    if operator and (_REJECTED_HOUR_BOUND.search(text) or _ADJACENT_HOUR_QUALIFIER.match(following)):
+        return "VERIFY_EXPRESSION"
+    if _CALENDAR_WEEK.search(text):
+        return "VERIFY_PERIOD"
+    for scope in _HOUR_WINDOW.finditer(text):
+        head = text[:scope.start()]
+        if (scope["cycle"] in {"周", "星期", "礼拜"} and _qualified_number(scope["count"]) == "1"
+                and not scope["end"]):
+            if re.search(r"每\s*$", head) or not operator and not _NON_RECURRING_WEEK.search(head):
+                continue
+        return "VERIFY_PERIOD"
+    return None
+
+
 def _numeric_claims(
-    clause: str, subject: str, source: str, context: str, focus: str,
+    clause: str, subject: str, source: str, context: str, focus: str, *, hours_issue=None,
 ) -> list[dict[str, str]]:
     if quantity_scope_issue(clause) or comparison_modality(clause) == "PREFERENCE":
         return []
@@ -528,6 +559,8 @@ def _numeric_claims(
 
     result = []
     for base, hard, unit, suffix, metric in unit_matches:
+        if base == "hours" and hours_issue:
+            continue
         segment = clause
         marker = list(re.finditer(_REVISION, clause))
         if marker:
@@ -642,7 +675,7 @@ def _narrative(clause: str, source: str, context: str, subject: str) -> list[dic
     return result
 
 
-def _focus_answer(source: str, focus: str, subject: str) -> dict[str, str] | None:
+def _focus_answer(source: str, focus: str, subject: str, *, compose=False) -> dict[str, str] | None:
     if len(source) > 160 or _NO_ASSERTION.fullmatch(source):
         return None
     clause = source.strip("。！？!?；; \t\n")
@@ -658,6 +691,8 @@ def _focus_answer(source: str, focus: str, subject: str) -> dict[str, str] | Non
             return None
         return _claim("constraint" if focus == "move_allowed" else "measurement", focus, subject, value, "", source)
     if focus in _UNITS:
+        if compose and focus.startswith("hours") and _weekly_hours_issue(clause):
+            return None
         suffix = r"(?:元|块钱?|人民币)?(?:[/／]\s*月)?"
         if focus.startswith("onsite"):
             suffix = rf"(?:{_DAY})?(?:\s*[/／]\s*周)?"
@@ -1239,7 +1274,7 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
     return sorted(candidates, key=lambda item: item["span"]["start"])[:192]
 
 
-def _clause_obligations(clause, content, start, subject, scope, reference, candidates, exception, guard):
+def _clause_obligations(clause, content, start, subject, scope, reference, candidates, exception, guard, *, hours_issue=None):
     """Audit obligation signals in raw text before depending on candidate availability."""
     if _RETRACTION.search(content):
         item = occurrence(clause, start, field="constraint", subject=subject, hard=True,
@@ -1317,6 +1352,8 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
             reason = monetary_scope(content, monthly=joint or field in {"rent_monthly", "parking_monthly"})
         if not reason and field in {"income", "income_min", "income_max"} and income_basis(content) is None:
             reason = "VERIFY_INCOME_BASIS"
+        if not money:
+            reason = reason or hours_issue
         reason = reason or quantity_scope_issue(content, one_time=field in {"cost_min", "cost_max"})
     if not reason and hard and not matches:
         reason = "VERIFY_JOINT" if joint else "VERIFY_BOUND"
@@ -1484,6 +1521,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         inquiry = compose and text[start + len(sentence):].lstrip().startswith(("？", "?"))
         sentence_claims = []
         raw_clauses = []
+        hours_issues = {}
         clause_spans = list(_parts(sentence, ",，"))
         clauses = [clause for clause, _ in clause_spans]
         condition_links = dict(_condition_relations(sentence, start, clause_spans, raw_sha256))
@@ -1593,6 +1631,14 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 references.append({"anchor": source_anchor(word, content_start, raw_sha256),
                                    "possible_targets": candidates, "authority": "NONE", "outside": True})
             local = []
+            hours_issue = None
+            if compose:
+                following = clauses[index + 1] if index + 1 < len(clauses) else ""
+                if not following and sentence_index + 1 < len(sentence_spans):
+                    following = sentence_spans[sentence_index + 1][0]
+                hours_issue = _weekly_hours_issue(content, following)
+                if hours_issue:
+                    hours_issues[index] = hours_issue
             if not reference and not unresolved_reference:
                 if is_joint(content):
                     if joint := _joint_claim(content, actual_subject, source, scoped):
@@ -1601,7 +1647,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 else:
                     numeric_focus = "" if compose and scoped == "revision" and "步行上限" in content else inferred_focus
                     numeric = [] if re.search(PARKING, content) else _numeric_claims(
-                        content, actual_subject, source, scoped, numeric_focus)
+                        content, actual_subject, source, scoped, numeric_focus, hours_issue=hours_issue)
                     local.extend(numeric)
                     local.extend(_components(content, actual_subject, source, scoped))
                 if numeric:
@@ -1637,7 +1683,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         for index, raw_clause in enumerate(raw_clauses):
             actor, edit, ambiguous, content_start, _ = raw_clause[-5:]
             effective_guard = condition_links[index]["guard"]["source"] if index in condition_links else guard
-            extracted = _clause_obligations(*raw_clause[:7], exception, effective_guard)
+            extracted = _clause_obligations(*raw_clause[:7], exception, effective_guard, hours_issue=hours_issues.get(index))
             if compose:
                 clause, content, clause_start, subject, scope, reference, local = raw_clause[:7]
                 if (comparison_modality(content) == "PREFERENCE" and not reference and not scope
@@ -1677,14 +1723,14 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         claims.extend(sentence_claims)
     for option in options:
         if not re.fullmatch(_LABEL, option) and not scope_reference(option) and not is_joint(option):
-            local = _numeric_claims(option, option, option, "", "")
+            local = _numeric_claims(option, option, option, "", "", hours_issue=_weekly_hours_issue(option) if compose else None)
             claims.extend(local)
             if local and (start := text.find(option)) >= 0:
                 claim_candidates.extend(_claim_candidate(item, start) for item in local)
     if len(sentence_spans) == 1 and not relations and not references and not scope_reference(text) and not any(
         item["field"] == field for item in claims
     ):
-        focused = _focus_answer(text.strip(), field, focus_subject)
+        focused = _focus_answer(text.strip(), field, focus_subject, compose=compose)
         if focused:
             claims.append(focused)
             claim_candidates.append(_claim_candidate(focused, text.index(focused["source"])))

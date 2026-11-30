@@ -13,6 +13,8 @@
 
 两次复算逐字节一致，SHA-256 为 `3e65ebcd6507f3c623ac60d3bf03fc3ce152c6af1c6ee8fa757f250ee03e06d2`。运行时及固定评分器尚未接入这一周期补充。当前证据仅来自公开和合成开发样例，新增费用为零。
 
+历史探针的复算版本为 `9d393276167bc8b6788dfa574278e4953b61929a`。 [后续周期读回](CR04_COUNTED_WINDOW_RUNTIME.md)
+
 ```bash
 cd platform/future_model
 export PYTHONPATH=src:scripts

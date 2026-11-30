@@ -88,6 +88,11 @@ export type DatedCancellationResult = {
   status: 'UNKNOWN' | 'APPLIES' | 'DOES_NOT_APPLY';
   reason: 'VERIFY_WEEKDAY' | 'OCCURRENCE_EXPIRED' | 'VERIFY_CURRENT_OVERTIME' | 'CONFLICTING_OVERTIME' | 'DATED_OVERTIME';
 };
+type CountedWindowCandidate = {
+  anchor: { id: string; source: string };
+  reading: 'UNANCHORED_WINDOW' | 'REJECTED_BOUND';
+  authority: 'NONE';
+};
 export type RouteMeasurementTarget = {
   bound_claim_id: string;
   destination: string;
@@ -133,6 +138,7 @@ export type ConversationView = SessionRevision & {
       obligation_softening_review?: ObligationSofteningReview;
       softened_obligation?: { preference_claim_id: string };
       conditional_cancellation_review?: ConditionalCancellationReview;
+      counted_window_candidates?: CountedWindowCandidate[];
       alternative_parses?: {
         key: string;
         candidates: {

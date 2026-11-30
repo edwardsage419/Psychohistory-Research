@@ -1,0 +1,72 @@
+"""Recognize bounded, unanchored count periods and rejected comparisons."""
+
+from hashlib import sha256
+import re
+
+from .decision_language import _COUNT, _CYCLE_UNITS, _SENTENCE_ENDS, _parts, _qualified_number
+from .decision_semantics import source_anchor
+
+
+_WINDOW = re.compile(
+    rf"(?P<subject>[A-Z](?![A-Za-z]))?\s*"
+    rf"(?P<period>(?P<count>{_COUNT})\s*(?P<cycle>天|周|年|(?:个\s*)?(?:星期|礼拜)|个\s*月)(?:内)?)\s*"
+    rf"(?P<operator>最多|至少|不超过|不少于)\s*(?P<value>{_COUNT})\s*(?P<unit>(?:个\s*)?(?:小时|钟头)|分钟|次|回)"
+    r"(?P<rejected>也不行|也不合适)?"
+)
+_UNITS = {"小时": "hour", "钟头": "hour", "分钟": "minute", "次": "count", "回": "count"}
+_OPERATOR = {"最多": "<=", "不超过": "<=", "至少": ">=", "不少于": ">="}
+_CONTINUATION = re.compile(r"^(?:这(?:个|项|条)?(?:范围|限制|要求|说法)?|该(?:要求|限制))?"
+                           r"(?:仅供参考|只是(?:一个)?(?:举例|示例|例子|转述|假设)|只(?:适用|用于)|仅(?:适用|用于)|"
+                           r"先假定|假设|(?:下面只是)?举(?:个|一个)?例|适用范围|"
+                           r"只在|仅在|只对|仅对|改成|实际上|如果|要是|或(?:者)?|"
+                           r"是(?:同事|老师|朋友|对方)(?:的口径|说的)|"
+                           r"(?:同事|老师|朋友|对方)(?:刚|曾经)?(?:说|建议|提议))")
+_INDEPENDENT_PREFERENCE = re.compile(r"(?:我)?(?:想|希望|更愿意)(?:学|练|读|做|复习)(?:得)?越多越好")
+_DATED_SCOPE = re.compile(r"从[^，,；;]{0,18}(?:日|号|今天|明天|周[一二三四五六日天])(?:起|算|开始)|(?:今天|明天|后天)起")
+
+
+def counted_window_candidates(text, turn):
+    """Read a counted interval without supplying a calendar or decision authority."""
+    digest = turn["raw_turn"]["raw_sha256"]
+    if not any(operator in text for operator in _OPERATOR) or sha256(text.encode()).hexdigest() != digest:
+        return []
+    outcomes = []
+    sentences = list(_parts(text, _SENTENCE_ENDS, protect_groups=True))
+    quantities = {(item["span"]["start"], item["span"]["end"]): item for item in turn["candidates"]
+                  if item["kind"] == "quantity"}
+    if any(_CONTINUATION.match(sentence) or _DATED_SCOPE.search(sentence) for sentence, _ in sentences):
+        return []
+    for sentence, start in sentences:
+        if text[start + len(sentence):start + len(sentence) + 1] in {"?", "？"}:
+            continue
+        for clause, offset in _parts(sentence, "，,", protect_groups=True):
+            pattern = _WINDOW.fullmatch(clause)
+            if pattern is None or offset != 0:
+                continue
+            if clause != sentence:
+                tail = re.sub(r"^\s*[，,]\s*", "", sentence[len(clause):], count=1)
+                if not (pattern["rejected"] and tail.startswith("我说的是") or _INDEPENDENT_PREFERENCE.fullmatch(tail)):
+                    continue
+            count = _qualified_number(pattern["count"])
+            value = _qualified_number(pattern["value"])
+            value_span = (start + pattern.start("value"), start + pattern.end("value"))
+            native = quantities.get(value_span)
+            unit = _UNITS[re.sub(r"^个\s*", "", pattern["unit"])]
+            unit_anchor = source_anchor(pattern["unit"], start + pattern.start("unit"), digest)
+            if (count is None or not count.isdecimal() or not 1 <= int(count) <= 1000 or value is None
+                    or native is None or native["value"] != value or native["unit"] != unit or native["period"] is not None
+                    or native.get("unit_anchor") != unit_anchor):
+                continue
+            if unit == "count" and not value.isdecimal():
+                continue
+            cycle = _CYCLE_UNITS[re.sub(r"^个\s*", "", pattern["cycle"])]
+            period = cycle if count == "1" else f"{count}{cycle}s"
+            outcomes.append({"period": period, "cycle": cycle, "count": int(count), "unit": unit, "value": value,
+                             "operator": _OPERATOR[pattern["operator"]], "subject": pattern["subject"],
+                             "reading": "REJECTED_BOUND" if pattern["rejected"] else "UNANCHORED_WINDOW",
+                             "anchor": source_anchor(clause, start, digest), "unit_anchor": unit_anchor,
+                             "operator_anchor": source_anchor(pattern["operator"], start + pattern.start("operator"), digest),
+                             "period_anchor": source_anchor(pattern["period"], start + pattern.start("period"), digest),
+                             "value_anchor": source_anchor(pattern["value"], value_span[0], digest),
+                             "calendar_anchor": None, "authority": "NONE"})
+    return outcomes

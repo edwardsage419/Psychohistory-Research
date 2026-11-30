@@ -22,6 +22,7 @@ from .decision_continuity import (
     scope_narrowing_prior,
 )
 from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, descriptive_analysis, evidence_number
+from .decision_counted_windows import counted_window_candidates
 from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
@@ -775,6 +776,8 @@ class ConversationHub:
                     if cancellation := conditional_cancellation_candidate(raw_text, turn, row.semantic_turns, prior_texts):
                         turn["conditional_cancellation_review"] = {**cancellation, "source_revision": raw_turn.revision}
         if row.release:
+            if windows := counted_window_candidates(raw_text, turn):
+                turn["counted_window_candidates"] = windows
             for key in challenge_keys:
                 row.measurement_challenges.setdefault(key, []).append(raw_turn.revision)
         obsolete = {item["id"] for item in prior_claims if item["status"] == "OBSOLETE" or (

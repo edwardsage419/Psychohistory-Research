@@ -228,6 +228,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const replacement = latestTurn?.option_replacement ? undefined : latestTurn?.option_replacement_review;
   const softening = latestTurn?.softened_obligation ? undefined : latestTurn?.obligation_softening_review;
   const cancellation = latestTurn?.conditional_cancellation_review;
+  const countedWindows = latestTurn?.counted_window_candidates ?? [];
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
@@ -553,6 +554,13 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         disabled={!!busy} check={body => api<DatedCancellationResult>(endpoint('evaluate_conditional_cancellation'), {
           ...mutationIdentity(view, version), ...body,
         })}/>}
+      {countedWindows.length > 0 && <section className="conversation-details" aria-label="语句中的时间范围">
+        <h3>语句中的时间范围</h3>
+        <ul>{countedWindows.map(item => <li key={item.anchor.id}>
+          <strong>{item.anchor.source}</strong>
+          <p>{item.reading === 'REJECTED_BOUND' ? '这项上限已被否定。' : '起止日期待核对。'}</p>
+        </li>)}</ul>
+      </section>}
       {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
         <summary>条件求值</summary>
         <ul>{view.semantic.condition_evaluations.map(item => <li key={`${item.source_revision}:${item.guard_id}:${item.target_id}`}>
