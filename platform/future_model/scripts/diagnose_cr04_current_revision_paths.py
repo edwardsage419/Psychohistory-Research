@@ -15,7 +15,7 @@ CASES = {
     "S03": ("condition_rules",),
     "S04": ("outlet_count_revision",),
     "S08": ("historical_tardiness_revision",),
-    "S10": (),
+    "S10": ("obligation_softening_review",),
     "S11": (),
     "S12": ("vendor_quote_candidates",),
     "S13": ("scope_narrowing_candidates", "condition_rules"),

@@ -8,6 +8,8 @@
 
 两次 JSON 逐字节一致，SHA-256 为 `535224c63ce75e0c3a649979e297029f3cccb5fefb976a274fb3a3abc6d9681a`。此次为公开作者诊断，新增费用为零。 [复算脚本](../scripts/diagnose_cr04_softened_obligation.py)
 
+复算本页历史回执使用 `70047723be5909107c4ce3d2ba719d2710f6c94c`。 [后续接入](CR04_SOFTENED_OBLIGATION_RUNTIME.md)
+
 ```bash
 cd platform/future_model
 PYTHONPATH=src:scripts python scripts/diagnose_cr04_softened_obligation.py

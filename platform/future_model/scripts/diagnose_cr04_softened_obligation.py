@@ -1,44 +1,27 @@
 """Audit source-bound S10 softening without assigning a numeric duration or changing the ledger."""
 
-from hashlib import sha256
 import json
 from pathlib import Path
-import re
 from tempfile import TemporaryDirectory
 
 from diagnose_cr04_revisions import DIGEST, ROOT, call, create_conversation_root
 from evaluate_v07_public import CORPORA, load_corpus
-from psychohistory.decision_semantics import source_anchor
-
-
-_ORIGINAL = re.compile(r"每周至少(?:保留|留出)半天")
-_SOFTEN = re.compile(r"(?P<target>半天)这项(?:只是我希望做到的目标|只作为我的目标)[，,]"
-                     r"(?:不作为强制条件了|不再作为硬条件)[。！!]?")
-_QUALIFIED = re.compile(r"如果|要是|除非|朋友说|同事说|只是建议|仅供参考|示例|假设|[？?]")
+from psychohistory.decision_obligation_revision import obligation_softening_candidate
+from psychohistory.decision_parser_registry import RawTurn
 
 
 def candidate(before, change):
-    trimmed = change.strip()
-    if (replacement := _SOFTEN.fullmatch(trimmed)) is None:
-        return None
     semantic = before["semantic"]
-    texts = [turn["text"] for turn in before["dialogue"] if turn["role"] == "user"]
-    active = {(item["source"], item["id"]) for item in semantic["blocking_obligations"]}
-    matches = []
-    for text, turn in zip(texts, semantic["turns"], strict=True):
-        raw = turn["raw_turn"]
-        if _QUALIFIED.search(text) or sha256(text.encode()).hexdigest() != raw["raw_sha256"]:
-            continue
-        for item in turn["obligations"]:
-            source, span = item["source"], item["span"]
-            if (item["hard"] and item["field"] == "constraint" and not item["subject"] and _ORIGINAL.fullmatch(source)
-                    and (source, item["id"]) in active and text[span["start"]:span["end"]] == source):
-                matches.append({"revision": raw["revision"], "source": source, "span": span})
-    if len(matches) != 1:
+    turns = semantic["turns"]
+    raw = RawTurn(change, before["session_instance"], before["revision"] + 1, len(turns),
+                  before["result"]["authority_generation"]).describe()
+    texts = (turn["text"] for turn in before["dialogue"] if turn["role"] == "user")
+    proposal = obligation_softening_candidate(change, raw, turns, texts, semantic["blocking_obligations"])
+    if proposal is None:
         return None
-    (prior,) = matches
-    target = source_anchor(replacement["target"], len(change) - len(change.lstrip()), sha256(change.encode()).hexdigest())
-    return {"prior": prior, "target": target, "meaning": "qualitative_goal", "authority": "NONE"}
+    return {key: proposal[key] for key in ("target", "meaning", "authority")} | {
+        "prior": {key: proposal["prior"][key] for key in ("revision", "source", "span")}
+    }
 
 
 def replay(hub, original, change):
@@ -60,7 +43,7 @@ def main():
         public = replay(hub, first, softened)
         assert public["receipt"]["prior"]["source"] == "每周至少保留半天"
         assert public["current_native_blockers"] == [["每周至少保留半天", "VERIFY_BOUND"]]
-        assert public["current_native_goals"] == [["半天这项只是我希望做到的目标", "PROVISIONAL"]]
+        assert public["current_native_goals"] == []
         parallel = replay(hub, "每周至少留出半天。预算最多500元。", "半天这项只作为我的目标，不再作为硬条件。")
         assert parallel["receipt"]["prior"]["source"] == "每周至少留出半天"
         assert any("预算最多500元" == source for source, _ in parallel["current_native_blockers"])

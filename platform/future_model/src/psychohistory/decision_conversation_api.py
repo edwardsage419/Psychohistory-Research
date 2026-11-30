@@ -466,6 +466,14 @@ class OptionReplacementConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class ObligationSofteningConfirmation(CloseCurrentInput):
+    candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    prior_obligation_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    prior_source_revision: int = Field(ge=1, strict=True)
+    source_revision: int = Field(ge=1, strict=True)
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class ScopeNarrowingDismissal(CloseCurrentInput):
     candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
     confirmed: bool = Field(default=False, strict=True)
@@ -506,6 +514,7 @@ class DestinationObservationRecord(CloseCurrentInput):
 
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
                       "confirm_option_replacement": OptionReplacementConfirmation,
+                      "confirm_obligation_softening": ObligationSofteningConfirmation,
                       "confirm_destination_bound": DestinationBoundConfirmation,
                       "confirm_route_scope_revision": RouteScopeRevisionConfirmation,
                       "confirm_tardiness_observation": TardinessObservationConfirmation,

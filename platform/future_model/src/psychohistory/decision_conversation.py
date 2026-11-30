@@ -29,6 +29,10 @@ from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import _specific_option_aliases, interpret
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
+from .decision_obligation_revision import (
+    HALF_DAY_GOAL_FIELD, HALF_DAY_GOAL_SCOPE, HALF_DAY_GOAL_SUBJECT, obligation_softening_candidate,
+    softening_request_phrases,
+)
 from .decision_state import MAX_CONSTRAINTS, Constraint, Quantity
 from .decision_open_quantity import open_quantity_command, recall_target, route_recall_target
 from .decision_option_revision import option_replacement_candidate
@@ -643,6 +647,15 @@ class ConversationHub:
         challenge_keys = {(frame["concept"], frame["subject"]) for frame in turn.get("frames", ())
                           if frame.get("challenges_measurement")}
         row.cutoff = datetime.now(UTC).isoformat()
+        if row.release and row.semantic_turns:
+            prior_texts = (item["text"] for item in row.dialogue if item["role"] == "user")
+            if softening := obligation_softening_candidate(raw_text, raw, row.semantic_turns, prior_texts, row.blockers):
+                if len(row.ledger.entries) < MAX_CLAIMS or self._confirmed_half_day_goal(prior_claims):
+                    turn["obligation_softening_review"] = softening
+                bind_option_pairs(raw_text, turn, row.semantic_turns, row.options.values())
+                row.semantic_turns.append(turn)
+                row.dialogue.append({"role": "user", "text": raw_text})
+                return
         if (row.release and row.semantic_turns
                 and not any(obligation["hard"] for obligation in turn["obligations"])
                 and (replacement := option_replacement_candidate(raw_text, row.options.values(), raw["raw_sha256"]))
@@ -671,7 +684,10 @@ class ConversationHub:
         raw = []
         source_metadata = {"source_identity": "current_user", "channel": "user_self_report",
                            "version": turn["version"]}
+        softening_phrases = softening_request_phrases(raw_text) if row.release else ()
         for item in reading["claims"]:
+            if item["field"] == "goal" and any(phrase in item["source"] for phrase in softening_phrases):
+                continue
             if (item["kind"] == "revision" and item["field"] == "duration_walk_max"
                     and item["source"] in conditioned_walk_sources):
                 continue
@@ -937,6 +953,49 @@ class ConversationHub:
             row.selected_plan = None
             self._compute(row)
             return self._update(row)
+
+    @staticmethod
+    def _confirmed_half_day_goal(claims):
+        return next((item for item in active_claims(claims) if item["field"] == HALF_DAY_GOAL_FIELD
+                     and item["subject"] == HALF_DAY_GOAL_SUBJECT and item["value"] == "半天"
+                     and (item.get("metadata") or {}).get("scope") == HALF_DAY_GOAL_SCOPE), None)
+
+    def confirm_obligation_softening(self, session_id, revision, candidate_id, source_revision,
+                                     prior_obligation_id, prior_source_revision, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对要改为目标的原硬条件。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中核对这项更正。")
+            turn = row.semantic_turns[-1]
+            preview = turn.get("obligation_softening_review")
+            raw = turn["raw_turn"]
+            if (not preview or turn.get("softened_obligation") or raw["revision"] != source_revision
+                    or (preview["target"]["id"], preview["prior"]["id"], preview["prior"]["revision"])
+                    != (candidate_id, prior_obligation_id, prior_source_revision)):
+                raise ValueError("请选择本轮更正及原硬条件的准确来源。")
+            texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
+            if (raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
+                    or obligation_softening_candidate(texts[-1], raw, row.semantic_turns[:-1], texts[:-1], row.blockers) != preview):
+                raise ValueError("无法确认该硬条件的原文来源。")
+            if previous := self._confirmed_half_day_goal(public_claims(row)):
+                claim_id = previous["id"]
+            else:
+                old_count = len(row.ledger.entries)
+                row.ledger = draft_claims(row.ledger, [{
+                    "kind": "fact", "role": "preference", "field": HALF_DAY_GOAL_FIELD, "subject": HALF_DAY_GOAL_SUBJECT,
+                    "value": preview["target"]["source"], "unit": "", "source": texts[-1].strip(),
+                    "metadata": {"source_identity": "current_user", "channel": "user_self_report",
+                                 "scope": HALF_DAY_GOAL_SCOPE, "version": turn["version"]},
+                }], dismissed=row.dismissed, source_revision=source_revision)
+                if len(row.ledger.entries) != old_count + 1:
+                    raise ValueError("这项定性目标已经确认。")
+                claim_id = row.ledger.entries[-1].claim_id
+                row.ledger = confirm_claim(row.ledger, claim_id)
+            turn["softened_obligation"] = {"prior": preview["prior"], "preference_claim_id": claim_id}
+            row.context_confirmed = False
+            return self._revise_and_compute(row)
 
     def confirm_option_replacement(self, session_id, revision, candidate_id, source_revision, prior_option_id,
                                    *, confirmed, session_instance):
@@ -1778,6 +1837,10 @@ class ConversationHub:
         historical = {result["claim_id"]: result for result in row.historical_results}
         spans = {turn["raw_turn"]["revision"]: list(turn["scoped_budget_spans"]) for turn in row.semantic_turns
                  if turn.get("scoped_budget_spans")}
+        for turn in row.semantic_turns:
+            if softening := turn.get("softened_obligation"):
+                prior = softening["prior"]
+                spans.setdefault(prior["revision"], []).append(prior["span"])
         obsolete_reviews = {claim["id"] for claim in claims
                             if claim["status"] == "OBSOLETE" and claim.get("walk_attribution_review")}
         for attribution in _edit_attributions(row.semantic_turns):
@@ -2679,6 +2742,10 @@ def summarize(row, claims):
         if replacement := latest.get("option_replacement_review"):
             status = "已将" if latest.get("option_replacement") else "待核对将"
             initial = f"{status}「{replacement['old']['source']}」替换为「{replacement['new']['source']}」。"
+            question, focus, differences, unknowns = None, None, [], []
+        if softening := latest.get("obligation_softening_review"):
+            status = "已将" if latest.get("softened_obligation") else "待核对将"
+            initial = f"{status}「{softening['prior']['source']}」改为定性目标。"
             question, focus, differences, unknowns = None, None, [], []
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,

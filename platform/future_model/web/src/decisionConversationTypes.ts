@@ -62,6 +62,12 @@ type OptionReplacementReview = {
   old: { source: string };
   new: { id: string; source: string };
 };
+type ObligationSofteningReview = {
+  source_revision: number;
+  authority: 'NONE';
+  prior: { revision: number; id: string; source: string };
+  target: { id: string; source: string };
+};
 export type RouteMeasurementTarget = {
   bound_claim_id: string;
   destination: string;
@@ -104,6 +110,8 @@ export type ConversationView = SessionRevision & {
     turns?: {
       option_replacement_review?: OptionReplacementReview;
       option_replacement?: { prior_option_id: string; replacement_option_id: string };
+      obligation_softening_review?: ObligationSofteningReview;
+      softened_obligation?: { preference_claim_id: string };
       alternative_parses?: {
         key: string;
         candidates: {

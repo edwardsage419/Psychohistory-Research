@@ -225,6 +225,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const measurements = version === 'v9' && current ? view?.semantic.route_measurement_targets ?? [] : [];
   const latestTurn = version === 'v9' && current ? view?.semantic.turns?.at(-1) : undefined;
   const replacement = latestTurn?.option_replacement ? undefined : latestTurn?.option_replacement_review;
+  const softening = latestTurn?.softened_obligation ? undefined : latestTurn?.obligation_softening_review;
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
@@ -439,6 +440,16 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
               prior_option_id: replacement.prior_id, confirmed: true,
             }, view, true, 'reply')}>
             确认将「{replacement.old.source}」替换为「{replacement.new.source}」
+          </button>
+        </section>}
+        {softening?.authority === 'NONE' && <section className="conversation-confirm" aria-label="核对条件变更">
+          <button type="button" className="quiet" disabled={!!busy || dirty}
+            onClick={() => void perform('confirm_obligation_softening', {
+              candidate_id: softening.target.id, source_revision: softening.source_revision,
+              prior_obligation_id: softening.prior.id, prior_source_revision: softening.prior.revision,
+              confirmed: true,
+            }, view, true, 'reply')}>
+            确认将「{softening.prior.source}」作为目标
           </button>
         </section>}
         {routes.length > 0 && <section className="conversation-confirm" aria-labelledby="route-confirmations">
