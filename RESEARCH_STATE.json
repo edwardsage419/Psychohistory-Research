@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04",
-    "next_task": "CR04: expose S02 exact route confirmation in the local browser",
+    "active_task": "CR12",
+    "next_task": "CR12: replay and freeze the v0.9 local route confirmation candidate",
     "next_actions": [
-      "Reuse authenticated engine checks for original and edited route previews, displaying exact destination, time, option scope and original claim.",
-      "Submit only the current server candidate through the restricted native operation from v0.9 web. Exercise source restrictions, stale receipts and keyboard focus on Chromium.",
-      "Verify existing route, tardiness and public runtime receipts before freezing. Keep independent evaluation and deployment outside development."
+      "Rebuild the Web client in an isolated revision checkout and replay exact S02 author cases and prior tardiness behavior using Chromium.",
+      "Replay authenticated API, socket-denied CLI and fixed public score controls. Record source and model digests.",
+      "After the freeze, verify the remaining S02 local route measurement and comparison flow without entering private data."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "09709298271668e4685ad60537c38331af671566",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_MODIFIER_RESEARCH_FREEZE.md",
-    "result": "Nine author-only public modifier study receipts reproduced byte for byte from a clean isolated checkout. 1397 Python tests, 11 subtests and four Web protocol tests passed; Web build succeeded. The runtime model remains unchanged."
+    "actual_head": "df443a060fe98464686722bfc746e44799eb1092",
+    "task_id": "CR04",
+    "evidence": "platform/future_model/reports/CR04_ROUTE_CONFIRMATION_WEB.md",
+    "result": "Local v0.9 Chromium confirms original, unnamed and named S02 bound revisions 15 to 12 to 10 with correct provenance and focus. Same-source revision, duplicate ambiguity and stale requests are guarded. 1400 Python tests and four Web protocol tests passed."
   }
 }

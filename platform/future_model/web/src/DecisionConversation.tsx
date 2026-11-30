@@ -210,13 +210,15 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const [savedRevision, setSavedRevision] = useState(0);
   const entry = useRef<HTMLTextAreaElement>(null);
   const reply = useRef<HTMLTextAreaElement>(null);
-  const confirmedTardinessView = useRef<ConversationView | null>(null);
+  const evidenceFocus = useRef<'route' | 'tardiness' | null>(null);
+  const firstRouteButton = useRef<HTMLButtonElement>(null);
   const firstTardinessButton = useRef<HTMLButtonElement>(null);
   const state = view?.state ?? null;
   const dirty = !!draft && draft !== state;
   const current = !invalidating && !verificationRequired;
   const analysis = current && !dirty ? view?.analysis ?? null : null;
   const partial = current && !dirty && view ? partialObservations(view) : [];
+  const routes = version === 'v9' && current ? view?.semantic.pending_route_confirmations ?? [] : [];
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
@@ -235,9 +237,10 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   }, [hasView]);
 
   useLayoutEffect(() => {
-    if (!busy && current && view && confirmedTardinessView.current && confirmedTardinessView.current !== view) {
-      confirmedTardinessView.current = null;
-      (firstTardinessButton.current ?? reply.current)?.focus();
+    if (!busy && current && view && evidenceFocus.current) {
+      const button = evidenceFocus.current === 'route' ? firstRouteButton.current : firstTardinessButton.current;
+      evidenceFocus.current = null;
+      (button ?? reply.current)?.focus();
     }
   }, [busy, current, view]);
 
@@ -246,7 +249,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         && reuseOrigin.current !== onlyDecisionId) return;
     sequence.current += 1;
     liveView.current = null;
-    confirmedTardinessView.current = null;
+    evidenceFocus.current = null;
     reuseOrigin.current = null;
     closeConversation(undefined, invalidating || verificationRequired);
     setView(null);
@@ -264,7 +267,8 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
     setSavedRevision(0);
   }
 
-  async function perform(name: string, body: Record<string, unknown>, whose = liveView.current, invalidates = false) {
+  async function perform(name: string, body: Record<string, unknown>, whose = liveView.current, invalidates = false,
+                         focusAfter?: 'route' | 'tardiness') {
     if (operation.current || (whose && (liveView.current !== whose || verificationRequired))) return false;
     const request = ++sequence.current;
     const viewLifetime = controller.current?.signal;
@@ -283,6 +287,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         return false;
       }
       if (!matches) throw new Error('返回内容与当前对话不一致。');
+      if (focusAfter) evidenceFocus.current = focusAfter;
       liveView.current = next;
       if (!next.resources?.reused) reuseOrigin.current = null;
       registerConversation(mutationIdentity(next, version));
@@ -408,6 +413,28 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           <p>以下结果仅适用于已核对的条件。仍需补充信息才能比较完整方案。</p>
           <List items={partial}/>
         </section>}
+        {routes.length > 0 && <section className="conversation-confirm" aria-labelledby="route-confirmations">
+          <h3 id="route-confirmations">核对步行上限</h3>
+          <ul className="conversation-claim-list">{routes.map((item, index) => {
+            const label = `${item.prior ? '确认更正' : '确认'}${item.time_scope}${item.destination}步行上限为 ${item.value} 分钟`;
+            return <li key={`${item.operation}:${item.candidate_id}`}>
+              <div>
+                <strong>{[item.destination, item.time_scope, item.scope, `至多 ${item.value} 分钟`].filter(Boolean).join(' · ')}</strong>
+                {item.prior && <small>原上限 {item.prior.value} 分钟 · {item.prior.source}</small>}
+                <small>原文 · {item.source}</small>
+              </div>
+              <button ref={index === 0 ? firstRouteButton : undefined} type="button" className="quiet" disabled={!!busy || dirty}
+                aria-label={item.scope ? `${label}（${item.scope}）` : label}
+                onClick={() => void perform(item.operation, {
+                  candidate_id: item.candidate_id, confirmed: true,
+                  ...(item.operation === 'confirm_route_scope_revision' ? { source_revision: item.source_revision } : {}),
+                  ...(item.prior ? { prior_claim_id: item.prior.id } : {}),
+                }, view, true, 'route')}>
+                {label}
+              </button>
+            </li>;
+          })}</ul>
+        </section>}
         {tardiness.length > 0 && <section className="conversation-confirm" aria-labelledby="tardiness-confirmations">
           <h3 id="tardiness-confirmations">核对通勤迟到天数</h3>
           <ul className="conversation-claim-list">{tardiness.map((item, index) => <li key={`${item.candidate_id}:${item.source_revision}`}>
@@ -417,14 +444,10 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
               <small>原文 · {item.source}</small>
             </div>
             <button ref={index === 0 ? firstTardinessButton : undefined} type="button" className="quiet" disabled={!!busy || dirty}
-              onClick={() => {
-                if (operation.current || liveView.current !== view) return;
-                confirmedTardinessView.current = view;
-                void perform('confirm_tardiness_observation', {
-                  candidate_id: item.candidate_id, source_revision: item.source_revision, confirmed: true,
-                  ...(item.prior ? { prior_claim_id: item.prior.id } : {}),
-                }, view, true);
-              }}>
+              onClick={() => void perform('confirm_tardiness_observation', {
+                candidate_id: item.candidate_id, source_revision: item.source_revision, confirmed: true,
+                ...(item.prior ? { prior_claim_id: item.prior.id } : {}),
+              }, view, true, 'tardiness')}>
               {item.prior ? '确认更正为' : '确认记录'} {item.value} 天
             </button>
           </li>)}</ul>

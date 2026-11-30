@@ -44,6 +44,17 @@ type TardinessConfirmation = {
   source: string;
   prior: { id: string; value: string; source: string } | null;
 };
+type RouteConfirmation = {
+  operation: 'confirm_destination_bound' | 'confirm_route_scope_revision';
+  candidate_id: string;
+  source_revision: number;
+  destination: string;
+  time_scope: string;
+  scope: string;
+  value: string;
+  source: string;
+  prior: { id: string; value: string; source: string } | null;
+};
 export type ConversationView = SessionRevision & {
   cancel_nonce?: string;
   dialogue: { role: 'user' | 'assistant'; text: string }[];
@@ -85,6 +96,7 @@ export type ConversationView = SessionRevision & {
         }[];
       }[];
     }[];
+    pending_route_confirmations?: RouteConfirmation[];
     pending_tardiness_confirmations?: TardinessConfirmation[];
     pending_budget_scope_candidates?: { id: string; source: string; source_revision: number }[];
     blocking_obligations: { id: string; source: string }[];

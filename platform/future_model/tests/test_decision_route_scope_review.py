@@ -37,6 +37,72 @@ def route_selection(view):
     return {"candidate_id": review["current"]["target"]["id"], "source_revision": review["source_revision"]}
 
 
+def test_route_confirmation_previews_bind_original_and_current_source():
+    hub = ConversationHub()
+    view = request(hub, "start", question="工作日" + STATION + "周末" + STATION)
+    workday, weekend = view["semantic"]["pending_route_confirmations"]
+    assert not view["claims"] and view["analysis"] is None
+    assert (workday["time_scope"], weekend["time_scope"]) == ("工作日", "周末")
+    assert all(item["destination"] == "车站" and item["scope"] == "任何一套都" and item["value"] == "15"
+               and item["operation"] == "confirm_destination_bound" and item["prior"] is None
+               for item in (workday, weekend))
+    view = request(hub, "confirm_destination_bound", view, candidate_id=weekend["candidate_id"], confirmed=True)
+    [original] = view["claims"]
+    assert view["semantic"]["pending_route_confirmations"] == [workday]
+    view = request(hub, "turn", view, text="周末" + S02_CHANGE)
+    [change] = view["semantic"]["pending_route_confirmations"]
+    assert change == {**route_selection(view), "operation": "confirm_route_scope_revision", "destination": "车站",
+                      "time_scope": "周末", "scope": "任何一套都", "value": "12", "source": "周末步行上限改为十二分钟",
+                      "prior": {key: original[key] for key in ("id", "value", "source")}}
+    view = request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id=original["id"],
+                   confirmed=True)
+    assert not view["semantic"].get("pending_route_confirmations")
+    view = request(hub, "turn", view, text="周末车站的步行上限改为十分钟。")
+    [named] = view["semantic"]["pending_route_confirmations"]
+    assert (named["operation"], named["value"], named["time_scope"], named["prior"]["id"]) == (
+        "confirm_destination_bound", "10", "周末", view["claims"][-1]["id"])
+
+
+def test_route_preview_stays_hidden_for_legacy_and_unusable_source():
+    hub = ConversationHub()
+    legacy = invoke(hub, "start", {"question": STATION}, current=True)
+    assert "pending_route_confirmations" not in legacy["semantic"]
+    qualified = request(hub, "start", question=STATION + "这个只适用于周末。")
+    assert "pending_route_confirmations" not in qualified["semantic"]
+    repeated = request(hub, "start", question=STATION + STATION)
+    assert len(latest(repeated)["frames"]) == 2 and "pending_route_confirmations" not in repeated["semantic"]
+    unconfirmed = request(hub, "start", question=STATION)
+    draft = request(hub, "turn", unconfirmed, text=S02_CHANGE)
+    assert "pending_route_confirmations" not in draft["semantic"]
+    original = request(hub, "start", question=STATION)
+    [frame] = latest(original)["frames"]
+    original = request(hub, "confirm_destination_bound", original, candidate_id=frame["id"], confirmed=True)
+    draft = request(hub, "turn", original, text=S02_CHANGE + "这个只给方案甲使用。")
+    assert "pending_route_confirmations" not in draft["semantic"]
+    original = request(hub, "start", question=STATION)
+    original = request(hub, "confirm_destination_bound", original, candidate_id=frame["id"], confirmed=True)
+    view = request(hub, "turn", original, text=S02_CHANGE)
+    assert view["semantic"].get("pending_route_confirmations")
+    [claim] = original["claims"]
+    view = request(hub, "withdraw_evidence", view, claim_ids=[claim["id"]], confirmed=True)
+    assert "pending_route_confirmations" not in view["semantic"]
+
+
+def test_route_preview_cannot_use_a_prior_claim_from_the_same_source_turn():
+    hub = ConversationHub()
+    view = request(hub, "start", question=STATION)
+    view = request(hub, "turn", view, text="任何一套都必须离车站步行十三分钟以内。车站的步行上限改为十二分钟。")
+    [direct] = view["semantic"]["pending_route_confirmations"]
+    assert direct["value"] == "13"
+    result = request(hub, "confirm_destination_bound", view, candidate_id=direct["candidate_id"], confirmed=True)
+    assert "pending_route_confirmations" not in result["semantic"]
+    [claim] = result["claims"]
+    [named] = latest(result)["destination_edit_candidates"]
+    with pytest.raises(ValueError, match="更早的原始路线"):
+        request(hub, "confirm_destination_bound", result, candidate_id=named["destination"]["id"],
+                prior_claim_id=claim["id"], confirmed=True)
+
+
 def test_explicit_scope_revision_preserves_the_confirmed_s02_route():
     hub = ConversationHub()
     before = request(hub, "start", question=S02_BEFORE)

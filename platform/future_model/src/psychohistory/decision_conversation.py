@@ -867,40 +867,44 @@ class ConversationHub:
             raise PermissionError("请明确确认目的地及步行上限的适用范围。")
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
-            if not row.release:
-                raise ValueError("请在当前版本会话中确认路线依据。")
-            current = row.semantic_turns[-1]
-            frames = [frame for frame in current["frames"] if frame["id"] == candidate_id and "destination_bound" in frame]
-            edits = [edit for edit in current.get("destination_edit_candidates", ())
-                     if edit["destination"]["id"] == candidate_id]
-            if len(frames) + len(edits) != 1:
-                raise ValueError("请选择当前轮唯一的路线候选。")
-            if edits:
-                [edit] = edits
-                originals = [frame for turn in row.semantic_turns
-                             if turn["raw_turn"]["revision"] == edit["prior_source_revision"]
-                             for frame in turn["frames"] if frame["id"] == edit["prior_frame_id"]]
-                [original] = originals
-                bound = original["destination_bound"]
-                source = edit["target"]["source"]
-                duration = edit["duration"]
-                role = "revision"
-                if not self._route_source(row, edit["prior_source_revision"], original):
-                    raise ValueError("请核对原始步行上限及适用范围。")
-                origins = self._active_route_review_origins(public_claims(row), row.semantic_turns)
-                if any((revision, text) == (edit["prior_source_revision"], original["source"])
-                       for revision, text, _ in origins):
-                    message = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
-                    if not standalone_route_edit(message, source):
-                        raise ValueError("请单独说明要更正的步行上限及适用范围。")
-            else:
-                [original] = frames
-                bound = original["destination_bound"]
-                source, duration, role = original["source"], bound["duration"], "route_bound"
-            anchor = edits[0]["target"] if edits else original
-            if not self._route_source(row, current["raw_turn"]["revision"], anchor):
-                raise ValueError("请核对步行上限的时间、条件及适用范围。")
-            return self._confirm_route_bound(row, bound, duration, source, role, prior_claim_id)
+            candidate = self._destination_bound_candidate(row, candidate_id)
+            return self._confirm_route_bound(row, *candidate, prior_claim_id)
+
+    def _destination_bound_candidate(self, row, candidate_id):
+        if not row.release:
+            raise ValueError("请在当前版本会话中确认路线依据。")
+        current = row.semantic_turns[-1]
+        frames = [frame for frame in current["frames"] if frame["id"] == candidate_id and "destination_bound" in frame]
+        edits = [edit for edit in current.get("destination_edit_candidates", ())
+                 if edit["destination"]["id"] == candidate_id]
+        if len(frames) + len(edits) != 1:
+            raise ValueError("请选择当前轮唯一的路线候选。")
+        if edits:
+            [edit] = edits
+            originals = [frame for turn in row.semantic_turns
+                         if turn["raw_turn"]["revision"] == edit["prior_source_revision"]
+                         for frame in turn["frames"] if frame["id"] == edit["prior_frame_id"]]
+            [original] = originals
+            bound = original["destination_bound"]
+            source = edit["target"]["source"]
+            duration = edit["duration"]
+            role = "revision"
+            if not self._route_source(row, edit["prior_source_revision"], original):
+                raise ValueError("请核对原始步行上限及适用范围。")
+            origins = self._active_route_review_origins(public_claims(row), row.semantic_turns)
+            if any((revision, text) == (edit["prior_source_revision"], original["source"])
+                   for revision, text, _ in origins):
+                message = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
+                if not standalone_route_edit(message, source):
+                    raise ValueError("请单独说明要更正的步行上限及适用范围。")
+        else:
+            [original] = frames
+            bound = original["destination_bound"]
+            source, duration, role = original["source"], bound["duration"], "route_bound"
+        anchor = edits[0]["target"] if edits else original
+        if not self._route_source(row, current["raw_turn"]["revision"], anchor):
+            raise ValueError("请核对步行上限的时间、条件及适用范围。")
+        return bound, duration, source, role
 
     @staticmethod
     def _route_source(row, revision, anchor):
@@ -913,33 +917,51 @@ class ConversationHub:
                         and route_source_allows_confirmation(text, anchor, raw["raw_sha256"]))
         return False
 
-    def _confirm_route_bound(self, row, bound, duration, source, role, prior_claim_id, *, prior_source=None):
-        current = row.semantic_turns[-1]
+    @staticmethod
+    def _route_bound_scope(bound):
         timing = bound.get("time_scope", {}).get("source", "")
         scope = bound.get("scope", {}).get("source", "")
-        field = f"route_walk_max:{timing}:{scope}"
-        subject = bound["destination"]["source"]
-        active = [claim for claim in active_claims(public_claims(row))
+        return timing, scope, f"route_walk_max:{timing}:{scope}", bound["destination"]["source"]
+
+    @staticmethod
+    def _route_bound_prior(claims, field, subject, role, source_revision, prior_source):
+        active = [claim for claim in active_claims(claims)
                   if (claim["field"], claim["subject"]) == (field, subject)]
+        if role != "revision":
+            if active:
+                raise ValueError("已有同范围路线依据，请使用明确修订。")
+            return None
+        if len(active) != 1:
+            raise ValueError("请选择同一目的地和范围内仍有效的原始路线依据。")
+        [original] = active
+        if not original["source_revision"] or original["source_revision"] >= source_revision:
+            raise ValueError("请选择更早的原始路线依据。")
+        if prior_source is not None and (
+            original["status"] != "USER_CONFIRMED" or original["kind"] != "route_bound"
+            or (original["source_revision"], original["source"], original["value"], original["unit"]) != prior_source
+        ):
+            raise ValueError("请选择回执指向的原始路线依据。")
+        return original
+
+    def _confirm_route_bound(self, row, bound, duration, source, role, prior_claim_id, *, prior_source=None):
+        current = row.semantic_turns[-1]
+        source_revision = current["raw_turn"]["revision"]
+        _, _, field, subject = self._route_bound_scope(bound)
+        original = self._route_bound_prior(public_claims(row), field, subject, role, source_revision, prior_source)
         metadata = {"source_identity": "current_user", "channel": "user_self_report",
                     "scope": "source-confirmed-inclusive-upper", "version": current["version"]}
         correction = role == "revision"
         if correction:
-            if len(active) != 1 or active[0]["id"] != prior_claim_id:
+            if original["id"] != prior_claim_id:
                 raise ValueError("请选择同一目的地和范围内仍有效的原始路线依据。")
-            if prior_source is not None:
-                [original] = active
-                if (original["status"] != "USER_CONFIRMED" or original["kind"] != "route_bound"
-                        or (original["source_revision"], original["source"], original["value"], original["unit"]) != prior_source):
-                    raise ValueError("请选择回执指向的原始路线依据。")
             metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
-        elif prior_claim_id is not None or active:
+        elif prior_claim_id is not None:
             raise ValueError("已有同范围路线依据，请使用明确修订。")
         old_count = len(row.ledger.entries)
         row.ledger = draft_claims(row.ledger, [{
             "kind": "fact", "role": role, "field": field, "subject": subject,
             "value": duration["lower"], "unit": "minute", "source": source, "metadata": metadata,
-        }], source_revision=current["raw_turn"]["revision"])
+        }], source_revision=source_revision)
         if len(row.ledger.entries) != old_count + 1:
             raise ValueError("路线依据已经提交。")
         claim_id = row.ledger.entries[-1].claim_id
@@ -953,38 +975,77 @@ class ConversationHub:
             raise PermissionError("请明确核对原路线的目的地、适用范围及新的步行上限。")
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
-            turn = row.semantic_turns[-1]
-            review = turn.get("route_scope_review")
-            if (not row.release or not review or review["outcome"] != "PRIOR_ROUTE_SCOPE_REVIEW"
-                    or review["source_revision"] != source_revision
-                    or review["current"]["target"]["id"] != candidate_id):
-                raise ValueError("请选择当前路线更正回执及其来源修订。")
-            bound, change = review["prior"], review["current"]
-            raw = turn["raw_turn"]
-            messages = [item["text"] for item in row.dialogue if item["role"] == "user"]
-            message = messages[-1]
-            source = change["target"]["source"]
-            if not standalone_route_edit(message, source):
-                raise ValueError("请单独说明要更正的步行上限及适用范围。")
-            anchors = (change["target"], change["marker"], change["duration"]["anchor"], change["time_scope"])
-            if (raw["revision"] != source_revision or bound["operator"] != change["operator"] or change["operator"] != "<="
-                    or raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
-                    or sha256(message.encode()).hexdigest() != raw["raw_sha256"]
-                    or not all(_source_matches(message, anchor, raw["raw_sha256"]) for anchor in anchors if anchor)):
-                raise ValueError("无法核对这条路线更正的原文来源。")
-            if any(claim["field"] == "duration_walk_max" and claim["source_revision"] == source_revision
-                   and claim["source"] == change["target"]["source"] for claim in public_claims(row)):
-                raise ValueError("同一表达已有通用步行依据，请明确填写要更正的路线。")
-            prior_anchor = review["prior_source"]
-            if not any(previous["raw_turn"]["revision"] == review["prior_revision"]
-                       and sha256(text.encode()).hexdigest() == previous["raw_turn"]["raw_sha256"]
-                       and _source_matches(text, prior_anchor, previous["raw_turn"]["raw_sha256"])
-                       and complete_original_route_source(text, prior_anchor)
-                       for text, previous in zip(messages, row.semantic_turns, strict=True)):
-                raise ValueError("请核对原始路线的完整原文及适用范围。")
-            original = (review["prior_revision"], review["prior_source"]["source"], bound["duration"]["lower"], "minute")
-            return self._confirm_route_bound(row, bound, change["duration"], source, "revision",
-                                             prior_claim_id, prior_source=original)
+            bound, duration, source, original = self._route_scope_revision_candidate(row, candidate_id, source_revision)
+            return self._confirm_route_bound(row, bound, duration, source, "revision", prior_claim_id, prior_source=original)
+
+    def _route_scope_revision_candidate(self, row, candidate_id, source_revision):
+        turn = row.semantic_turns[-1]
+        review = turn.get("route_scope_review")
+        if (not row.release or not review or review["outcome"] != "PRIOR_ROUTE_SCOPE_REVIEW"
+                or review["source_revision"] != source_revision
+                or review["current"]["target"]["id"] != candidate_id):
+            raise ValueError("请选择当前路线更正回执及其来源修订。")
+        bound, change = review["prior"], review["current"]
+        raw = turn["raw_turn"]
+        messages = [item["text"] for item in row.dialogue if item["role"] == "user"]
+        message = messages[-1]
+        source = change["target"]["source"]
+        if not standalone_route_edit(message, source):
+            raise ValueError("请单独说明要更正的步行上限及适用范围。")
+        anchors = (change["target"], change["marker"], change["duration"]["anchor"], change["time_scope"])
+        if (raw["revision"] != source_revision or bound["operator"] != change["operator"] or change["operator"] != "<="
+                or raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
+                or sha256(message.encode()).hexdigest() != raw["raw_sha256"]
+                or not all(_source_matches(message, anchor, raw["raw_sha256"]) for anchor in anchors if anchor)):
+            raise ValueError("无法核对这条路线更正的原文来源。")
+        if any(claim["field"] == "duration_walk_max" and claim["source_revision"] == source_revision
+               and claim["source"] == change["target"]["source"] for claim in public_claims(row)):
+            raise ValueError("同一表达已有通用步行依据，请明确填写要更正的路线。")
+        prior_anchor = review["prior_source"]
+        if not any(previous["raw_turn"]["revision"] == review["prior_revision"]
+                   and sha256(text.encode()).hexdigest() == previous["raw_turn"]["raw_sha256"]
+                   and _source_matches(text, prior_anchor, previous["raw_turn"]["raw_sha256"])
+                   and complete_original_route_source(text, prior_anchor)
+                   for text, previous in zip(messages, row.semantic_turns, strict=True)):
+            raise ValueError("请核对原始路线的完整原文及适用范围。")
+        original = (review["prior_revision"], review["prior_source"]["source"], bound["duration"]["lower"], "minute")
+        return bound, change["duration"], source, original
+
+    def _pending_route_confirmations(self, row, claims):
+        if not row.release or len(row.ledger.entries) >= MAX_CLAIMS:
+            return []
+        current = row.semantic_turns[-1]
+        source_revision = current["raw_turn"]["revision"]
+        destination_candidates = [frame["id"] for frame in current["frames"] if "destination_bound" in frame]
+        destination_candidates.extend(edit["destination"]["id"] for edit in current.get("destination_edit_candidates", ()))
+        candidates = [("confirm_destination_bound", candidate_id) for candidate_id in destination_candidates]
+        if (review := current.get("route_scope_review")) and review["outcome"] == "PRIOR_ROUTE_SCOPE_REVIEW":
+            candidates.append(("confirm_route_scope_revision", review["current"]["target"]["id"]))
+        previews = {}
+        for operation, candidate_id in candidates:
+            try:
+                prior_source = None
+                if operation == "confirm_destination_bound":
+                    bound, duration, source, role = self._destination_bound_candidate(row, candidate_id)
+                else:
+                    bound, duration, source, prior_source = self._route_scope_revision_candidate(row, candidate_id, source_revision)
+                    role = "revision"
+                timing, scope, field, destination = self._route_bound_scope(bound)
+                prior = self._route_bound_prior(claims, field, destination, role, source_revision, prior_source)
+            except ValueError:
+                continue
+            if any((claim["field"], claim["subject"], claim["source_revision"], claim["source"]) ==
+                   (field, destination, source_revision, source) for claim in claims):
+                continue
+            identity = (operation, field, destination, duration["lower"], source)
+            if identity in previews:
+                previews[identity] = None
+                continue
+            previews[identity] = {"operation": operation, "candidate_id": candidate_id, "source_revision": source_revision,
+                                  "destination": destination, "time_scope": timing, "scope": scope,
+                                  "value": duration["lower"], "source": source,
+                                  "prior": {key: prior[key] for key in ("id", "value", "source")} if prior else None}
+        return [preview for preview in previews.values() if preview is not None]
 
     @staticmethod
     def _destination_observation_key(option_id, observation):
@@ -2132,6 +2193,8 @@ class ConversationHub:
             "dialogue": row.dialogue, "summary": summary, "claims": claims, "options": list(row.options.values()),
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived,
+                         **({"pending_route_confirmations": pending_routes}
+                            if (pending_routes := self._pending_route_confirmations(row, claims)) else {}),
                          **({"pending_tardiness_confirmations": pending_tardiness}
                             if (pending_tardiness := self._pending_tardiness_confirmations(row, claims)) else {}),
                          **({"pending_budget_scope_candidates": pending_scopes}
