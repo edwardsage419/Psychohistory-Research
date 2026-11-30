@@ -20,12 +20,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR12",
-    "next_task": "CR12: replay and freeze the v0.9 local route confirmation candidate",
+    "active_task": "CR07",
+    "next_task": "CR07: record source-backed S02 route measurements from the local browser and compare feasibility",
     "next_actions": [
-      "Rebuild the Web client in an isolated revision checkout and replay exact S02 author cases and prior tardiness behavior using Chromium.",
-      "Replay authenticated API, socket-denied CLI and fixed public score controls. Record source and model digests.",
-      "After the freeze, verify the remaining S02 local route measurement and comparison flow without entering private data."
+      "Reuse existing engine projection gates to surface only confirmed comparable routes and their exact option observations.",
+      "Call the existing source-backed, revision-bound option measurement operation from v0.9 Web and preserve original measurement lineage.",
+      "Use synthetic local Chromium checks for missing evidence, two intervals, 15 to 12 minute recomputation and correct withdrawal."
     ],
     "stop_reason": null
   },
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "df443a060fe98464686722bfc746e44799eb1092",
-    "task_id": "CR04",
-    "evidence": "platform/future_model/reports/CR04_ROUTE_CONFIRMATION_WEB.md",
-    "result": "Local v0.9 Chromium confirms original, unnamed and named S02 bound revisions 15 to 12 to 10 with correct provenance and focus. Same-source revision, duplicate ambiguity and stale requests are guarded. 1400 Python tests and four Web protocol tests passed."
+    "actual_head": "2fe652e57fe505fe988b18564a1b37e86bdadb7d",
+    "task_id": "CR12",
+    "evidence": "platform/future_model/reports/CR12_ROUTE_CONFIRMATION_WEB_FREEZE.md",
+    "result": "S02 route preview and action freeze reproduced exact Chromium, authenticated API, socket-denied CLI, fixed public rows and 10 diagnostic revisions. 1400 Python tests, 11 subtests and four Web protocol tests passed from the clean checkout."
   }
 }
