@@ -14,6 +14,8 @@ from psychohistory.decision_records import DecisionRecords
 
 Q = "我该选「方案甲」，还是「方案乙」？方案甲每周到岗1天，方案乙每周到岗4天。我每周最多到岗2天。"
 WITHDRAW_TEMPORARY = "我撤回临时分析的许可，之前的对话不要再用于计算。"
+S01_BEFORE = "想在两个岗位中选一个，留在维修部或者转去调度部。我更在意夜间休息，工资差多少还没问。"
+S01_REPLACE = "转去调度部这项先撤掉，改成申请培训岗。"
 BASE = "/api/v6/decisions"
 REPO = Path(__file__).resolve().parents[3]
 
@@ -126,6 +128,43 @@ def test_explicit_withdrawal_matches_the_session_instance_across_prior_revisions
         hub.turn(sid, active["revision"] + 1, WITHDRAW_TEMPORARY, session_instance=instance)
     result = hub.turn(sid, initial["revision"], WITHDRAW_TEMPORARY, session_instance=instance)
     assert result["temporary_analysis_withdrawn"] and result["revision"] == active["revision"] + 1
+
+
+def test_direct_option_replacement_is_grounded_in_the_confirmed_option():
+    hub = ConversationHub()
+    initial = hub.start(S01_BEFORE, release=True)
+    sid, instance = initial["session_id"], initial["session_instance"]
+    pending = hub.turn(sid, initial["revision"], S01_REPLACE, session_instance=instance)
+    assert "option_replacement_review" not in pending["semantic"]["turns"][-1]
+
+    initial = hub.start(S01_BEFORE, release=True)
+    sid, instance = initial["session_id"], initial["session_instance"]
+    confirmed = hub.confirm(sid, initial["revision"], option_ids=[item["id"] for item in initial["options"]],
+                            session_instance=instance)
+    presented = hub.turn(sid, confirmed["revision"], S01_REPLACE, session_instance=instance)
+    seen = presented["semantic"]["turns"][-1]["option_replacement_review"]
+    original = next(item for item in confirmed["options"] if item["label"] == "转去调度部")
+    assert seen["prior_id"] == original["id"]
+    assert seen["source_revision"] == presented["revision"] and seen["authority"] == "NONE"
+    assert seen["old"]["span"] == {"start": 0, "end": 5} and seen["old"]["source"] == "转去调度部"
+    assert seen["new"]["span"] == {"start": 13, "end": 18} and seen["new"]["source"] == "申请培训岗"
+    assert presented["summary"]["focus"] is None and "申请培训岗" in presented["summary"]["conclusion"]
+    assert presented["options"] == confirmed["options"] and not presented["analysis"]
+    acknowledged = hub.turn(sid, presented["revision"], "对。", session_instance=instance)
+    assert acknowledged["options"] == confirmed["options"] and acknowledged["claims"] == confirmed["claims"]
+
+
+@pytest.mark.parametrize("text", [f"经理说：{S01_REPLACE}", f"如果需要变动，{S01_REPLACE}",
+                                  "转去调度部这项先撤掉，改成申请培训岗或继续等待。",
+                                  "转去调度部这项先撤掉，改成留在维修部。"])
+def test_option_replacement_preview_requires_a_direct_new_option(text):
+    hub = ConversationHub()
+    initial = hub.start(S01_BEFORE, release=True)
+    sid, instance = initial["session_id"], initial["session_instance"]
+    view = hub.confirm(sid, initial["revision"], option_ids=[item["id"] for item in initial["options"]],
+                       session_instance=instance)
+    reviewed = hub.turn(sid, view["revision"], text, session_instance=instance)
+    assert "option_replacement_review" not in reviewed["semantic"]["turns"][-1]
 
 
 def test_initial_analysis_has_one_question_and_no_numerical_assumption():

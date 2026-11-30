@@ -4,41 +4,22 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
-import re
 from tempfile import TemporaryDirectory
 
 from diagnose_cr04_revisions import DIGEST, ROOT, call, create_conversation_root
 from evaluate_v07_public import CORPORA, load_corpus
 from psychohistory.decision_conversation import option_id
 from psychohistory.decision_conversation_api import invoke
-from psychohistory.decision_semantics import source_anchor
+from psychohistory.decision_option_revision import option_replacement_candidate
 
 
 OLD = "转去调度部"
 NEW = "申请培训岗"
 MEASUREMENTS = "留在维修部每周到岗1天。转去调度部每周到岗4天。我每周最多到岗2天。"
-REPLACEMENT = re.compile(r"(?:这项|这个方案)?(?:先)?(?:撤掉|移除|撤回)[，,]\s*改成"
-                         r"(?:「(?P<quoted>[^」]+)」|(?P<plain>[^，,。！？!?；;「」]+))[。！!]?")
-NONGROUNDING = re.compile(r"如果|除非|或|是否|可能|不确定|仅供|据说|只在|再说|[？?]|吗$")
 
 
 def propose(text, options):
-    body = text.strip()
-    offset = len(text) - len(text.lstrip())
-    known = {item["label"]: item for item in options}
-    matches = [(label, match) for label in known if body.startswith(label)
-               and (match := REPLACEMENT.fullmatch(body[len(label):]))]
-    if len(matches) != 1:
-        return None
-    (label, match), = matches
-    key = "quoted" if match["quoted"] else "plain"
-    new = match[key]
-    if (known[label]["status"] != "CONFIRMED" or new in known or not 1 <= len(new) <= 100 or new != new.strip()
-            or NONGROUNDING.search(new)):
-        return None
-    digest = sha256(text.encode()).hexdigest()
-    return {"prior_id": known[label]["id"], "old": source_anchor(label, offset, digest),
-            "new": source_anchor(new, offset + len(label) + match.start(key), digest), "authority": "NONE"}
+    return option_replacement_candidate(text, options, sha256(text.encode()).hexdigest())
 
 
 def fully_checked(hub, view):

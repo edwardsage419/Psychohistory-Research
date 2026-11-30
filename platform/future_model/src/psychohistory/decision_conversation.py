@@ -31,6 +31,7 @@ from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
 from .decision_state import MAX_CONSTRAINTS, Constraint, Quantity
 from .decision_open_quantity import open_quantity_command, recall_target, route_recall_target
+from .decision_option_revision import option_replacement_candidate
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
 from .decision_resources import (
@@ -614,6 +615,13 @@ class ConversationHub:
         challenge_keys = {(frame["concept"], frame["subject"]) for frame in turn.get("frames", ())
                           if frame.get("challenges_measurement")}
         row.cutoff = datetime.now(UTC).isoformat()
+        if (row.release and row.semantic_turns
+                and (replacement := option_replacement_candidate(raw_text, row.options.values(), raw["raw_sha256"]))):
+            turn["option_replacement_review"] = {**replacement, "source_revision": raw["revision"]}
+            bind_option_pairs(raw_text, turn, row.semantic_turns, row.options.values())
+            row.semantic_turns.append(turn)
+            row.dialogue.append({"role": "user", "text": raw_text})
+            return
         names = reading["options"]
         if not names and not row.options:
             names = DEFAULT_OPTIONS.get(row.domain, ())
@@ -2567,6 +2575,9 @@ def summarize(row, claims):
             question, focus = "你要核对的是报价金额、币种，还是维修方案？", None
         if (tardiness := latest.get("historical_tardiness_revision")) and tardiness["current"]["scope"] == "QUESTION":
             question, focus = "你要核对的是迟到天数、通勤方式，还是记录月份？", None
+        if replacement := latest.get("option_replacement_review"):
+            initial = f"待核对将「{replacement['old']['source']}」替换为「{replacement['new']['source']}」。"
+            question, focus, differences, unknowns = None, None, [], []
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,
             "warning": warning, "focus": focus}
