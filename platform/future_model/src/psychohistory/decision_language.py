@@ -496,6 +496,7 @@ _HOUR_WINDOW = re.compile(rf"(?P<count>{_COUNT})\s*(?:个\s*)?(?P<cycle>周|星�
 _CALENDAR_WEEK = re.compile(r"(?:本|这|上|下)(?:个)?\s*(?:自然)?\s*(?:周|星期|礼拜)")
 _NON_RECURRING_WEEK = re.compile(r"(?:接下来|未来|连续|过去|滚动|任意|第|前|后|最近|近|仅|只|头|末|这|那|就)\s*$")
 _REJECTED_HOUR_BOUND = re.compile(r"(?:不行|不合适|不能接受|不可接受)\s*$")
+_COMPOUND_HOUR_BOUND = re.compile(r"(?:并且|而且|同时|还)[^，,；;]{0,12}(?:不得|不能|必须|不许|至少|最多)|否则")
 _ADJACENT_HOUR_QUALIFIER = re.compile(
     r"^(?:但(?:是)?|不过)?\s*(?:(?:这|该)(?:个|项|条)?(?:限制|要求|上限|下限|说法)?\s*)?"
     r"(?:(?:也|都)?(?:不行|不合适|不能接受|不可接受)$|"
@@ -505,10 +506,12 @@ _ADJACENT_HOUR_QUALIFIER = re.compile(
 
 
 def _weekly_hours_issue(text, following=""):
-    if not re.search(_HOUR, text):
+    duration = re.search(_HOUR, text)
+    if not duration:
         return None
     operator = comparison(text)
-    if operator and (_REJECTED_HOUR_BOUND.search(text) or _ADJACENT_HOUR_QUALIFIER.match(following)):
+    if operator and (_REJECTED_HOUR_BOUND.search(text) or _ADJACENT_HOUR_QUALIFIER.match(following)
+                     or _COMPOUND_HOUR_BOUND.search(text, duration.end())):
         return "VERIFY_EXPRESSION"
     if _CALENDAR_WEEK.search(text):
         return "VERIFY_PERIOD"

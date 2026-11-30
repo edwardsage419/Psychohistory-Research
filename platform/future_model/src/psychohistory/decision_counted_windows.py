@@ -4,7 +4,7 @@ from hashlib import sha256
 import re
 
 from .decision_language import _COUNT, _CYCLE_UNITS, _SENTENCE_ENDS, _parts, _qualified_number
-from .decision_semantics import source_anchor
+from .decision_semantics import fingerprint, source_anchor
 
 
 _WINDOW = re.compile(
@@ -70,3 +70,62 @@ def counted_window_candidates(text, turn):
                              "value_anchor": source_anchor(pattern["value"], value_span[0], digest),
                              "calendar_anchor": None, "authority": "NONE"})
     return outcomes
+
+
+_QUALIFIER = re.compile(
+    r"(?P<reference>这项每周工时上限|这项每周工时下限|这个上限|这个限制|这)\s*"
+    r"(?:(?P<example>只是(?:个|一个)?(?:例子|示例))|(?P<rejection>(?:也)?(?:不行|不合适|不能接受)))[。！!]?"
+)
+_EXPLICIT = {"这项每周工时上限": "hours_max", "这项每周工时下限": "hours_min"}
+_DIRECT_WEEKLY_BOUND = re.compile(
+    rf"(?:我|本人)?\s*每\s*(?:个\s*)?(?:周|星期|礼拜)\s*"
+    rf"(?:工作|工时)?\s*(?:最多|不超过|至少|不少于)\s*(?:工作)?\s*{_COUNT}\s*(?:个\s*)?(?:小时|钟头|时)"
+)
+
+
+def weekly_followup_candidate(text, raw, prior_texts, prior_turns, claims):
+    """Locate one preceding source eligible for a descriptive status distinction."""
+    statement = _QUALIFIER.fullmatch(text.strip())
+    if statement is None or sha256(text.encode()).hexdigest() != raw["raw_sha256"]:
+        return None
+    prior_text = prior_texts[-1]
+    prior_turn = prior_turns[-1]
+    previous = prior_turn["raw_turn"]
+    if (previous["session_instance"] != raw["session_instance"]
+            or previous["authority_generation"] != raw["authority_generation"]
+            or sha256(prior_text.encode()).hexdigest() != previous["raw_sha256"]):
+        return None
+    explicit = _EXPLICIT.get(statement["reference"])
+    field = explicit or ("hours_max" if statement["reference"] == "这个上限" else None)
+    counted = [item for item in claims if item["field"] in {"hours_max", "hours_min"} and item["unit"] == "hours/week"
+               and item["kind"] in {"constraint", "strict_constraint"}
+               and item["status"] in {"PROVISIONAL", "USER_CONFIRMED"}]
+    candidates = []
+    for item in prior_turn["obligations"]:
+        source = item["source"]
+        span = item["span"]
+        if (not item["hard"] or item["reason"] != "AWAITING_CONFIRMATION" or item["condition"] or item["reference"]
+                or not _DIRECT_WEEKLY_BOUND.fullmatch(source) or prior_text[span["start"]:span["end"]] != source
+                or field is not None and item["field"] != field
+                or not explicit and prior_text.strip().rstrip("。！!").strip() != source):
+            continue
+        repeated = [previous["revision"]]
+        for older_text, older_turn in reversed(list(zip(prior_texts[:-1], prior_turns[:-1], strict=True))):
+            older = older_turn["raw_turn"]
+            if (older_text != prior_text or older["raw_sha256"] != previous["raw_sha256"]
+                    or older["session_instance"] != raw["session_instance"]
+                    or older["authority_generation"] != raw["authority_generation"] or item not in older_turn["obligations"]):
+                break
+            repeated.append(older["revision"])
+        matches = [claim for claim in counted if claim["source_revision"] in repeated and fingerprint(claim) in item["matches"]]
+        if len(matches) == 1:
+            [bound] = matches
+            candidates.append({**source_anchor(source, span["start"], previous["raw_sha256"]),
+                               "revision": previous["revision"], "claim_id": bound["id"], "claim_status": bound["status"],
+                               **({"repeated_revisions": sorted(repeated[1:])} if len(repeated) > 1 else {})})
+    if len(candidates) != 1:
+        return None
+    [prior] = candidates
+    offset = len(text) - len(text.lstrip())
+    return {"prior": prior, "qualification": source_anchor(statement[0], offset, raw["raw_sha256"]),
+            "kind": "EXAMPLE" if statement["example"] else "REJECTED", "authority": "NONE"}

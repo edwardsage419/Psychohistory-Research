@@ -22,7 +22,7 @@ from .decision_continuity import (
     scope_narrowing_prior,
 )
 from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, descriptive_analysis, evidence_number
-from .decision_counted_windows import counted_window_candidates
+from .decision_counted_windows import counted_window_candidates, weekly_followup_candidate
 from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
@@ -650,7 +650,15 @@ class ConversationHub:
                           if frame.get("challenges_measurement")}
         row.cutoff = datetime.now(UTC).isoformat()
         if row.release and row.semantic_turns:
-            prior_texts = (item["text"] for item in row.dialogue if item["role"] == "user")
+            prior_texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
+            weekly_followup = weekly_followup_candidate(raw_text, raw, prior_texts, row.semantic_turns, prior_claims)
+            if weekly_followup and weekly_followup["prior"]["claim_status"] == "PROVISIONAL":
+                row.dismissed.add(weekly_followup["prior"]["claim_id"])
+                turn["weekly_limit_disposition"] = weekly_followup
+                bind_option_pairs(raw_text, turn, row.semantic_turns, row.options.values())
+                row.semantic_turns.append(turn)
+                row.dialogue.append({"role": "user", "text": raw_text})
+                return
             if softening := obligation_softening_candidate(raw_text, raw, row.semantic_turns, prior_texts, row.blockers):
                 if len(row.ledger.entries) < MAX_CLAIMS or self._confirmed_half_day_goal(prior_claims):
                     turn["obligation_softening_review"] = softening
@@ -1883,6 +1891,11 @@ class ConversationHub:
             if softening := turn.get("softened_obligation"):
                 prior = softening["prior"]
                 spans.setdefault(prior["revision"], []).append(prior["span"])
+            if disposition := turn.get("weekly_limit_disposition"):
+                prior = disposition["prior"]
+                for revision in (*prior.get("repeated_revisions", ()), prior["revision"]):
+                    spans.setdefault(revision, []).append(prior["span"])
+                spans.setdefault(turn["raw_turn"]["revision"], []).append(disposition["qualification"]["span"])
         obsolete_reviews = {claim["id"] for claim in claims
                             if claim["status"] == "OBSOLETE" and claim.get("walk_attribution_review")}
         for attribution in _edit_attributions(row.semantic_turns):

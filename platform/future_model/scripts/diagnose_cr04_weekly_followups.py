@@ -1,56 +1,15 @@
 """Check whether a following user qualification still permits an older weekly draft."""
 
-from hashlib import sha256
 import json
 from pathlib import Path
-import re
 from tempfile import TemporaryDirectory
 
 from diagnose_cr04_revisions import DIGEST, ROOT, call, create_conversation_root
-from psychohistory.decision_semantics import source_anchor
+from psychohistory.decision_counted_windows import weekly_followup_candidate
 
 
 HOURS = "我想在「A」和「B」之间选一个。A每周工作8小时。B每周工作12小时。"
 BOUND = "每周最多十小时。"
-_QUALIFIER = re.compile(
-    r"(?P<reference>这项每周工时上限|这项每周工时下限|这个上限|这个限制|这)\s*"
-    r"(?:(?P<example>只是(?:个|一个)?(?:例子|示例))|(?P<rejection>(?:也)?(?:不行|不合适|不能接受)))[。！!]?"
-)
-_EXPLICIT = {"这项每周工时上限": "hours_max", "这项每周工时下限": "hours_min"}
-
-
-def weekly_followup_candidate(text, raw, prior_text, prior_turn, claims):
-    """Locate one preceding source eligible for a descriptive status distinction."""
-    statement = _QUALIFIER.fullmatch(text.strip())
-    if statement is None or sha256(text.encode()).hexdigest() != raw["raw_sha256"]:
-        return None
-    previous = prior_turn["raw_turn"]
-    if (previous["session_instance"] != raw["session_instance"]
-            or previous["authority_generation"] != raw["authority_generation"]
-            or sha256(prior_text.encode()).hexdigest() != previous["raw_sha256"]):
-        return None
-    explicit = _EXPLICIT.get(statement["reference"])
-    aligned = {(item["field"], item["source"]): item for item in claims
-               if item["field"] in {"hours_max", "hours_min"} and item["unit"] == "hours/week"
-               and item["kind"] in {"constraint", "strict_constraint"}
-               and item["status"] in {"PROVISIONAL", "USER_CONFIRMED"}
-               and item["source_revision"] == previous["revision"]}
-    candidates = []
-    for item in prior_turn["obligations"]:
-        source = item["source"]
-        span = item["span"]
-        bound = aligned.get((item["field"], source))
-        if (bound and item["hard"] and not item["condition"] and not item["reference"]
-                and prior_text[span["start"]:span["end"]] == source
-                and (item["field"] == explicit if explicit else prior_text.strip().rstrip("。！!").strip() == source)):
-            candidates.append({**source_anchor(source, span["start"], previous["raw_sha256"]),
-                               "revision": previous["revision"], "claim_id": bound["id"], "claim_status": bound["status"]})
-    if len(candidates) != 1:
-        return None
-    [prior] = candidates
-    offset = len(text) - len(text.lstrip())
-    return {"prior": prior, "qualification": source_anchor(statement[0], offset, raw["raw_sha256"]),
-            "kind": "EXAMPLE" if statement["example"] else "REJECTED", "authority": "NONE"}
 
 
 def replay(hub, earlier, followup, *, prior_confirmed=False):
@@ -61,13 +20,16 @@ def replay(hub, earlier, followup, *, prior_confirmed=False):
                       claim_ids=[item["id"] for item in before["claims"]], option_ids=[item["id"] for item in before["options"]])
     after = call(hub, "turn", before, text=followup)
     turns = after["semantic"]["turns"]
-    link = weekly_followup_candidate(followup, turns[-1]["raw_turn"], earlier, turns[-2], before["claims"])
+    prior_texts = [item["text"] for item in before["dialogue"] if item["role"] == "user"]
+    link = weekly_followup_candidate(followup, turns[-1]["raw_turn"], prior_texts, turns[:-1], before["claims"])
     accepted = call(hub, "confirm", after, accept_context=True,
                     claim_ids=[item["id"] for item in after["claims"] if item["status"] == "PROVISIONAL"],
                     option_ids=[item["id"] for item in after["options"]])
     screening = {item["label"]: item["status"] for item in (accepted["analysis"] or {}).get("feasibility", ())}
     claims = [[item["field"], item["status"]] for item in after["claims"] if item["field"] in {"hours_min", "hours_max", "cost_max"}]
     call(hub, "end", accepted)
+    if (disposition := turns[-1].get("weekly_limit_disposition")):
+        assert disposition == link
     if link:
         link["prior"].pop("claim_id")
     return {"author_link": link, "prior_after_followup": claims, "native_screening_after_generic_confirmation": screening}
@@ -97,8 +59,9 @@ def main():
     for name, (_, _, _, expected) in fixtures.items():
         actual = (rows[name]["author_link"] or {}).get("kind")
         assert actual == expected, (name, actual)
-    for name in ("example", "rejected", "confirmed_example"):
-        assert rows[name]["native_screening_after_generic_confirmation"] == {"A": "ACCEPT", "B": "REJECT"}, name
+    for name in ("example", "rejected"):
+        assert rows[name]["native_screening_after_generic_confirmation"] == {"A": "ACCEPT", "B": "ACCEPT"}, name
+    assert rows["confirmed_example"]["native_screening_after_generic_confirmation"] == {"A": "ACCEPT", "B": "REJECT"}
     print(json.dumps({"model_sha256": DIGEST, "fixtures": rows}, ensure_ascii=False, sort_keys=True, indent=2))
 
 

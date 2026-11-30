@@ -93,6 +93,11 @@ type CountedWindowCandidate = {
   reading: 'UNANCHORED_WINDOW' | 'REJECTED_BOUND';
   authority: 'NONE';
 };
+type WeeklyLimitDisposition = {
+  prior: { source: string };
+  kind: 'EXAMPLE' | 'REJECTED';
+  authority: 'NONE';
+};
 export type RouteMeasurementTarget = {
   bound_claim_id: string;
   destination: string;
@@ -139,6 +144,7 @@ export type ConversationView = SessionRevision & {
       softened_obligation?: { preference_claim_id: string };
       conditional_cancellation_review?: ConditionalCancellationReview;
       counted_window_candidates?: CountedWindowCandidate[];
+      weekly_limit_disposition?: WeeklyLimitDisposition;
       alternative_parses?: {
         key: string;
         candidates: {

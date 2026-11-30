@@ -5,6 +5,8 @@ from psychohistory.decision_conversation_api import invoke
 
 
 KEY = "counted_window_candidates"
+DISPOSITION = "weekly_limit_disposition"
+HOURS = "我想在「A」和「B」之间选一个。A每周工作8小时。B每周工作12小时。"
 
 
 def start(hub, text):
@@ -110,3 +112,91 @@ def test_single_period_observation_is_not_a_recurring_option_measurement(period)
     checked = invoke(hub, "confirm", {**identity, "claim_ids": [item["id"] for item in view["claims"]],
         "option_ids": [item["id"] for item in view["options"]], "accept_context": True}, release=True)
     assert not checked["analysis"] or all(item["status"] != "REJECT" for item in checked["analysis"]["feasibility"])
+
+
+@pytest.mark.parametrize("text, kind", [("这只是个例子。", "EXAMPLE"), ("这也不行。", "REJECTED"),
+                                        ("这个上限不能接受。", "REJECTED")])
+def test_qualified_provisional_weekly_limit_cannot_be_confirmed_in_bulk(text, kind):
+    hub = ConversationHub()
+    initial = start(hub, HOURS)
+    before = turn(hub, initial, "每周最多十小时。")
+    [prior] = [item for item in before["claims"] if item["field"] == "hours_max"]
+    after = turn(hub, before, text)
+    receipt = semantic(after)[DISPOSITION]
+    assert receipt["prior"]["claim_id"] == prior["id"] and receipt["kind"] == kind
+    assert receipt["prior"]["revision"] == before["revision"] and receipt["authority"] == "NONE"
+    assert next(item for item in after["claims"] if item["id"] == prior["id"])["status"] == "DISMISSED"
+    assert not after["semantic"]["blocking_obligations"] and after["analysis"] is None
+    identity = {key: after[key] for key in ("session_id", "session_instance", "revision")}
+    with pytest.raises(ValueError, match="待核对"):
+        invoke(hub, "confirm", {**identity, "claim_ids": [prior["id"]]}, release=True)
+    checked = invoke(hub, "confirm", {**identity, "accept_context": True,
+        "claim_ids": [item["id"] for item in after["claims"] if item["status"] == "PROVISIONAL"],
+        "option_ids": [item["id"] for item in after["options"]]}, release=True)
+    assert {item["label"]: item["status"] for item in checked["analysis"]["feasibility"]} == {"A": "ACCEPT", "B": "ACCEPT"}
+    restated = turn(hub, checked, "每周最多十小时。")
+    assert restated["analysis"] is None and restated["semantic"]["blocking_obligations"]
+    assert any(item["id"] != prior["id"] and item["field"] == "hours_max" and item["status"] == "PROVISIONAL"
+               for item in restated["claims"])
+
+
+def test_qualified_weekly_draft_can_be_named_without_discarding_an_independent_budget():
+    hub = ConversationHub()
+    initial = start(hub, HOURS)
+    before = turn(hub, initial, "每周最多十小时。另有500元预算。")
+    ambiguous = turn(hub, before, "这只是个例子。")
+    assert DISPOSITION not in semantic(ambiguous)
+    original = start(hub, HOURS)
+    before = turn(hub, original, "每周最多十小时。另有500元预算。")
+    after = turn(hub, before, "这项每周工时上限只是个例子。")
+    assert semantic(after)[DISPOSITION]["prior"]["source"] == "每周最多十小时"
+    assert [(item["field"], item["status"]) for item in after["claims"] if item["field"].endswith("_max")] == [
+        ("hours_max", "DISMISSED"), ("cost_max", "PROVISIONAL"),
+    ]
+    assert [item["source"] for item in after["semantic"]["blocking_obligations"]] == ["另有500元预算"]
+
+
+def test_example_does_not_spontaneously_withdraw_an_already_confirmed_bound():
+    hub = ConversationHub()
+    initial = start(hub, HOURS)
+    before = turn(hub, initial, "每周最多十小时。")
+    identity = {key: before[key] for key in ("session_id", "session_instance", "revision")}
+    confirmed = invoke(hub, "confirm", {**identity, "accept_context": True,
+        "claim_ids": [item["id"] for item in before["claims"]], "option_ids": [item["id"] for item in before["options"]]}, release=True)
+    after = turn(hub, confirmed, "这只是个例子。")
+    assert DISPOSITION not in semantic(after)
+    assert [item["status"] for item in after["claims"] if item["field"] == "hours_max"] == ["USER_CONFIRMED"]
+
+
+def test_question_about_maximum_leaves_a_prior_minimum_alone():
+    hub = ConversationHub()
+    initial = start(hub, HOURS)
+    before = turn(hub, initial, "每周至少十小时。")
+    after = turn(hub, before, "这个上限不能接受。")
+    assert DISPOSITION not in semantic(after)
+    assert [item["status"] for item in after["claims"] if item["field"] == "hours_min"] == ["PROVISIONAL"]
+
+
+@pytest.mark.parametrize("tail", ["并且不得搬家", "并且周末不能加班", "否则不去"])
+def test_qualification_cannot_remove_a_compound_hard_clause(tail):
+    hub = ConversationHub()
+    initial = start(hub, HOURS)
+    before = turn(hub, initial, f"每周最多十小时{tail}。")
+    after = turn(hub, before, "这项每周工时上限只是个例子。")
+    assert DISPOSITION not in semantic(after)
+    assert any(tail in item["source"] for item in after["semantic"]["blocking_obligations"])
+    assert not any(item["field"] == "hours_max" for item in after["claims"])
+
+
+def test_contiguous_restatements_share_only_one_dismissed_claim():
+    hub = ConversationHub()
+    first = turn(hub, start(hub, HOURS), "每周最多十小时。")
+    before = turn(hub, first, "每周最多十小时。")
+    [claim] = [item for item in before["claims"] if item["field"] == "hours_max"]
+    assert claim["source_revision"] == first["revision"]
+    after = turn(hub, before, "这只是个例子。")
+    receipt = semantic(after)[DISPOSITION]
+    assert receipt["prior"]["repeated_revisions"] == [first["revision"]]
+    assert receipt["prior"]["revision"] == before["revision"]
+    assert [item["status"] for item in after["claims"] if item["field"] == "hours_max"] == ["DISMISSED"]
+    assert not after["semantic"]["blocking_obligations"]

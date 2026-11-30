@@ -229,6 +229,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const softening = latestTurn?.softened_obligation ? undefined : latestTurn?.obligation_softening_review;
   const cancellation = latestTurn?.conditional_cancellation_review;
   const countedWindows = latestTurn?.counted_window_candidates ?? [];
+  const weeklyLimit = latestTurn?.weekly_limit_disposition;
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
@@ -560,6 +561,11 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           <strong>{item.anchor.source}</strong>
           <p>{item.reading === 'REJECTED_BOUND' ? '这项上限已被否定。' : '起止日期待核对。'}</p>
         </li>)}</ul>
+      </section>}
+      {weeklyLimit?.authority === 'NONE' && <section className="conversation-details" aria-label="每周工时草案">
+        <p>{weeklyLimit.kind === 'EXAMPLE'
+          ? `已把前一轮的「${weeklyLimit.prior.source}」作为例子。`
+          : `已略过你否定的「${weeklyLimit.prior.source}」。`}</p>
       </section>}
       {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
         <summary>条件求值</summary>

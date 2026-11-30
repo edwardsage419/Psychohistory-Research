@@ -8,6 +8,8 @@
 
 两次回执按 `e3f27ba0764556d6f63412e7697f5e93cca04bfc55a103b638dddf422309c1e6` 逐字节复现。此次为合成来源对照，新增费用为零。
 
+复算历史回执使用 `d0487889aa2b1323475662a2d6ee2439771449bc`。 [后续待核对草案退回](CR04_WEEKLY_FOLLOWUP_RUNTIME.md)
+
 ```bash
 cd platform/future_model
 PYTHONPATH=src:scripts python scripts/diagnose_cr04_weekly_followups.py
