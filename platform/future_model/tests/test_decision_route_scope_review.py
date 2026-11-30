@@ -2,6 +2,7 @@ from hashlib import sha256
 
 import pytest
 
+from psychohistory import decision_conversation
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import invoke
 
@@ -142,11 +143,13 @@ def test_followup_keeps_a_confirmed_route_source_and_cannot_create_a_generic_lim
 
 
 @pytest.mark.parametrize("prior_text", [STATION + "这个只适用于周末。", "如果地铁停运；先提醒一下；" + STATION])
-def test_scope_revision_rechecks_the_original_source_beyond_the_confirmed_claim(prior_text):
+def test_scope_revision_rechecks_the_original_source_beyond_the_confirmed_claim(prior_text, monkeypatch):
     hub = ConversationHub()
     view = request(hub, "start", question=prior_text)
     [frame] = [item for item in latest(view)["frames"] if item.get("destination_bound")]
-    view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    with monkeypatch.context() as legacy:
+        legacy.setattr(decision_conversation, "route_source_allows_confirmation", lambda *_: True)
+        view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
     [original] = view["claims"]
     view = request(hub, "turn", view, text=S02_CHANGE)
     with pytest.raises(ValueError, match="核对原始路线"):
@@ -168,6 +171,81 @@ def test_named_followup_to_a_reviewed_route_requires_the_same_standalone_source(
         request(hub, "confirm_destination_bound", view, candidate_id=edit["destination"]["id"],
                 prior_claim_id=updated["claims"][-1]["id"], confirmed=True)
     assert view["claims"] == updated["claims"]
+
+
+@pytest.mark.parametrize("text", [
+    STATION + "这个只适用于周末。",
+    STATION + "只在周末这么筛选。",
+    STATION + "只统计周末。",
+    STATION + "仅供参考。",
+    STATION + "只给方案甲使用。",
+    STATION + "这只是朋友的建议。",
+    STATION + "先别作为实际筛选条件。",
+    "如果地铁停运；先提醒一下；" + STATION,
+    "先别作为实际筛选条件；" + STATION,
+    "只给方案甲使用；" + STATION,
+    "仅供举例；" + STATION,
+])
+def test_original_route_confirmation_rejects_unresolved_scope_qualifiers(text):
+    hub = ConversationHub()
+    view = request(hub, "start", question=text)
+    [frame] = [item for item in latest(view)["frames"] if item.get("destination_bound")]
+    with pytest.raises(ValueError, match="适用范围"):
+        request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    assert not view["claims"] and view["analysis"] is None
+
+
+@pytest.mark.parametrize("qualification", ["这个只适用于周末。", "只在周末执行。", "以上仅供参考。"])
+def test_named_edit_rejects_dependent_scope_and_retains_independent_budget(qualification):
+    hub = ConversationHub()
+    view = request(hub, "start", question=STATION)
+    [frame] = latest(view)["frames"]
+    view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    [old] = view["claims"]
+    bad = request(hub, "turn", view, text="车站的步行上限改为十二分钟。" + qualification)
+    [proposed] = latest(bad)["destination_edit_candidates"]
+    with pytest.raises(ValueError, match="适用范围"):
+        request(hub, "confirm_destination_bound", bad, candidate_id=proposed["destination"]["id"],
+                prior_claim_id=old["id"], confirmed=True)
+    independent = request(hub, "turn", bad, text="车站的步行上限改为十二分钟。预算最多400元。")
+    [proposal] = latest(independent)["destination_edit_candidates"]
+    result = request(hub, "confirm_destination_bound", independent, candidate_id=proposal["destination"]["id"],
+                     prior_claim_id=old["id"], confirmed=True)
+    assert [(c["subject"], c["value"], c["status"]) for c in result["claims"]] == [
+        ("车站", "15", "SUPERSEDED"), ("", "400", "PROVISIONAL"), ("车站", "12", "USER_CONFIRMED"),
+    ]
+
+
+def test_route_is_independent_of_a_later_budget_qualification():
+    hub = ConversationHub()
+    view = request(hub, "start", question=STATION + "预算最多400元。这个只适用于周末。")
+    [frame] = [item for item in latest(view)["frames"] if item.get("destination_bound")]
+    result = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    assert any(item["kind"] == "route_bound" and item["status"] == "USER_CONFIRMED" for item in result["claims"])
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_named_route_qualifiers_distinguish_the_last_edit_from_both_edits(shared):
+    hub = ConversationHub()
+    view = request(hub, "start", question=STATION + CLINIC)
+    for frame in [item for item in latest(view)["frames"] if item.get("destination_bound")]:
+        view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
+    original = {item["subject"]: item["id"] for item in view["claims"]}
+    suffix = "以上两条只适用于周末。" if shared else "这个只适用于周末。"
+    view = request(hub, "turn", view, text="车站的步行上限改为十二分钟。诊所的步行上限改为十八分钟。" + suffix)
+    station, clinic = latest(view)["destination_edit_candidates"]
+    with pytest.raises(ValueError, match="适用范围"):
+        request(hub, "confirm_destination_bound", view, candidate_id=clinic["destination"]["id"],
+                prior_claim_id=original["诊所"], confirmed=True)
+    data = {"candidate_id": station["destination"]["id"], "prior_claim_id": original["车站"], "confirmed": True}
+    if shared:
+        with pytest.raises(ValueError, match="适用范围"):
+            request(hub, "confirm_destination_bound", view, **data)
+    else:
+        result = request(hub, "confirm_destination_bound", view, **data)
+        assert [(item["subject"], item["value"], item["status"]) for item in result["claims"]] == [
+            ("车站", "15", "SUPERSEDED"), ("诊所", "20", "USER_CONFIRMED"), ("车站", "12", "USER_CONFIRMED"),
+        ]
 
 
 def test_explicit_route_revision_recomputes_only_with_matching_measurements():

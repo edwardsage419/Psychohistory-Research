@@ -44,7 +44,7 @@ from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
 from .decision_route_scope import (
     _source_matches, complete_original_route_source, later_walk_edit_attribution, route_revision_context,
-    standalone_route_edit, walk_report_reference_spans,
+    route_source_allows_confirmation, standalone_route_edit, walk_report_reference_spans,
 )
 from .decision_tardiness import TARDINESS_FIELD, tardiness_confirmation_candidates, tardiness_semantics, tardiness_subject
 from .decision_vendor_quotes import vendor_quote_semantics
@@ -885,6 +885,8 @@ class ConversationHub:
                 source = edit["target"]["source"]
                 duration = edit["duration"]
                 role = "revision"
+                if not self._route_source(row, edit["prior_source_revision"], original):
+                    raise ValueError("请核对原始步行上限及适用范围。")
                 origins = self._active_route_review_origins(public_claims(row), row.semantic_turns)
                 if any((revision, text) == (edit["prior_source_revision"], original["source"])
                        for revision, text, _ in origins):
@@ -895,7 +897,21 @@ class ConversationHub:
                 [original] = frames
                 bound = original["destination_bound"]
                 source, duration, role = original["source"], bound["duration"], "route_bound"
+            anchor = edits[0]["target"] if edits else original
+            if not self._route_source(row, current["raw_turn"]["revision"], anchor):
+                raise ValueError("请核对步行上限的时间、条件及适用范围。")
             return self._confirm_route_bound(row, bound, duration, source, role, prior_claim_id)
+
+    @staticmethod
+    def _route_source(row, revision, anchor):
+        messages = (item["text"] for item in row.dialogue if item["role"] == "user")
+        for text, turn in zip(messages, row.semantic_turns, strict=True):
+            raw = turn["raw_turn"]
+            if raw["revision"] == revision:
+                return (raw["session_instance"] == row.instance and raw["authority_generation"] == row.authority_generation
+                        and sha256(text.encode()).hexdigest() == raw["raw_sha256"]
+                        and route_source_allows_confirmation(text, anchor, raw["raw_sha256"]))
+        return False
 
     def _confirm_route_bound(self, row, bound, duration, source, role, prior_claim_id, *, prior_source=None):
         current = row.semantic_turns[-1]

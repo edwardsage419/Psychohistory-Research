@@ -2,7 +2,7 @@
 
 import re
 
-from .decision_cognition import _DESTINATION_BOUND, _INDEPENDENT_CONTINUATION
+from .decision_cognition import _DESTINATION_BOUND, _DESTINATION_EDIT_HEAD, _INDEPENDENT_CONTINUATION
 from .decision_language import _COUNT, _GUARD_OPENERS, _SENTENCE_ENDS, _SUFFIX_GUARD, _parts, _qualified_number
 from .decision_semantics import source_anchor
 
@@ -32,6 +32,21 @@ _STRICT_ROUTE = re.compile(
     rf"步行(?:少于|低于|不到)\s*(?P<value>{_COUNT}\s*分钟)"
 )
 _UNCERTAIN_SUFFIX = re.compile(r"这(?:只是|是)(?:估计|猜测|传闻|假设)")
+_ONLY_ROUTE_SCOPE = r"(?:只|仅)(?:在|适用(?:于)?|用于|针对|给|限于|计入|统计)"
+_ROUTE_SCOPE_QUALIFIER = re.compile(
+    r"(?:但|不过)?(?:(?:这(?:个|条|项)?|该)(?:路线|条件|要求|上限|更正|规则)?)?" + _ONLY_ROUTE_SCOPE
+)
+_SHARED_ROUTE_QUALIFIER = re.compile(
+    r"(?:以上|上述|前述|这)(?:(?:[两二三四五六七八九十几0-9]+)(?:条|项|个)|(?:全部|所有))"
+    r"(?:路线|条件|要求|上限|更正)?(?:都|均)?" + _ONLY_ROUTE_SCOPE
+)
+_ROUTE_REPORTED_ADVICE = re.compile(
+    r"(?:这(?:个|条|项)?(?:路线|条件|要求|上限|更正)?)?(?:只是|仅是|是)"
+    r"(?:我(?:的)?)?(?:朋友|同事|家人|同学|中介|邻居|对方)的(?:建议|说法|转述)"
+)
+_ROUTE_USAGE_WITHHELD = re.compile(r"(?:暂时|暂|先)?(?:别|不要|不)(?:作为|用作|纳入|用于)(?:实际)?(?:筛选|比较|底线|决策|硬约束)")
+_ROUTE_REFERENCE_ONLY = re.compile(r"(?P<collective>以上|上述|前述)?(?:仅|只)(?:供|用于)(?:参考|举例|示例|讨论|演示)")
+_CHANGE_ROUTE = re.compile(r"改为|改成|调整为|更正为")
 _SELF_SPEAKERS = {"我", "本人", "我本人", "我自己"}
 
 
@@ -109,6 +124,45 @@ def _independent_source(text, anchor):
                 return False
         return True
     return False
+
+
+def _route_scope_withheld(clause):
+    return (_dependent_suffix(clause) or _ROUTE_SCOPE_QUALIFIER.match(clause)
+            or _ROUTE_REPORTED_ADVICE.fullmatch(clause) or _ROUTE_USAGE_WITHHELD.match(clause)
+            or _ROUTE_REFERENCE_ONLY.match(clause))
+
+
+def _independent_route_or_budget(clause):
+    if _DESTINATION_BOUND.fullmatch(clause) or _STRICT_ROUTE.fullmatch(clause) or _INDEPENDENT_BUDGET_CLAUSE.match(clause):
+        return True
+    marker = _CHANGE_ROUTE.search(clause)
+    return marker is not None and _DESTINATION_EDIT_HEAD.fullmatch(clause[:marker.start()]) is not None
+
+
+def route_source_allows_confirmation(text, anchor, digest):
+    if not _source_matches(text, anchor, digest) or not _independent_source(text, anchor):
+        return False
+    clauses = [(clause, start + offset) for sentence, start in _parts(text, _SENTENCE_ENDS, protect_groups=True)
+               for clause, offset in _parts(sentence, "，,", protect_groups=True)]
+    index = clauses.index((anchor["source"], anchor["span"]["start"]))
+    following_start = anchor["span"]["start"]
+    for clause, start in reversed(clauses[:index]):
+        separator = text[start + len(clause):following_start]
+        if any(mark in separator for mark in "。！？!?"):
+            break
+        if _GUARD_OPENERS.match(clause) or _is_report(_LEADING_REPORT.fullmatch(clause)) or _route_scope_withheld(clause):
+            return False
+        following_start = start
+    independent_statement_seen = False
+    for clause, _ in clauses[index + 1:]:
+        reference = _ROUTE_REFERENCE_ONLY.match(clause)
+        if _SHARED_ROUTE_QUALIFIER.match(clause) or reference and reference["collective"]:
+            return False
+        if _independent_route_or_budget(clause):
+            independent_statement_seen = True
+        elif not independent_statement_seen and _route_scope_withheld(clause):
+            return False
+    return True
 
 
 def _walk_limits(turn):

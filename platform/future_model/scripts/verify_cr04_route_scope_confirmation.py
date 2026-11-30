@@ -113,16 +113,65 @@ async def measured_comparison(client):
     return {"at_15_minutes": original, "at_12_minutes": corrected, "requires_context_confirmation": True}
 
 
+async def named_source_boundary(client):
+    cases = [
+        STATION + "这个只适用于周末。",
+        STATION + "只在周末这么筛选。",
+        STATION + "只统计周末。",
+        STATION + "仅供参考。",
+        STATION + "只给方案甲使用。",
+        STATION + "这只是朋友的建议。",
+        STATION + "先别作为实际筛选条件。",
+        "如果地铁停运；先提醒一下；" + STATION,
+        "先别作为实际筛选条件；" + STATION,
+        "只给方案甲使用；" + STATION,
+        "仅供举例；" + STATION,
+    ]
+    for text in cases:
+        view = await client.request("start", {"question": text})
+        [frame] = [item for item in turn(view)["frames"] if item.get("destination_bound")]
+        await assert_rejected(client, "confirm_destination_bound", view, http_status=422,
+                              candidate_id=frame["id"], confirmed=True)
+        assert not view["claims"] and view["analysis"] is None
+        await client.request("end", bind(view))
+    initial = await client.request("start", {"question": STATION})
+    view = await confirm_route(client, initial, "车站")
+    [prior] = view["claims"]
+    qualifications = ("这个只适用于周末。", "只在周末执行。", "以上仅供参考。")
+    for qualification in qualifications:
+        view = await say(client, view, "车站的步行上限改为十二分钟。" + qualification)
+        [edit] = turn(view)["destination_edit_candidates"]
+        await assert_rejected(client, "confirm_destination_bound", view, http_status=422,
+                              candidate_id=edit["destination"]["id"], prior_claim_id=prior["id"], confirmed=True)
+    clean = await say(client, view, "车站的步行上限改为十二分钟。预算最多400元。")
+    [edit] = turn(clean)["destination_edit_candidates"]
+    result = await client.request("confirm_destination_bound", {**bind(clean), "candidate_id": edit["destination"]["id"],
+                                                                 "prior_claim_id": prior["id"], "confirmed": True})
+    summary = claim_summary(result)
+    assert summary == [["route_walk_max::任何一套都", "车站", "15", "SUPERSEDED"], ["cost_max", "", "400", "PROVISIONAL"],
+                       ["route_walk_max::任何一套都", "车站", "12", "USER_CONFIRMED"]]
+    target = result["claims"][-1]["id"]
+    withdrawn = await client.request("withdraw_evidence", {**bind(result), "claim_ids": [target], "confirmed": True})
+    assert withdrawn["analysis"] is None
+    assert [item["status"] for item in withdrawn["claims"]] == ["SUPERSEDED", "PROVISIONAL", "WITHDRAWN"]
+    await client.request("end", bind(withdrawn))
+    return {"qualified_originals_rejected": len(cases), "qualified_named_rejected": len(qualifications),
+            "independent_budget": summary, "withdrawal": claim_summary(withdrawn)}
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
+    parser.add_argument("--named-source-boundary", action="store_true")
     args = parser.parse_args()
     results = {}
     for transport in (authenticated_api, offline_cli):
         async with transport(args.model.resolve(), args.sha256) as client:
             results[transport.__name__] = {"public": await public_comparison(client),
                                            "measured": await measured_comparison(client)}
+            if args.named_source_boundary:
+                results[transport.__name__]["named_source_boundary"] = await named_source_boundary(client)
     assert results["authenticated_api"] == results["offline_cli"]
     print(json.dumps(results, ensure_ascii=False, indent=2, sort_keys=True))
 
