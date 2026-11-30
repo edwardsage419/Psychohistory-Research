@@ -92,11 +92,13 @@ def load_source(source_root):
     return source
 
 
-def split_proposals(source, model, *, segmenter=character_words):
+def split_proposals(source, model, *, segmenter=character_words, with_path=False):
     fit, calibration = [], []
-    for row in sentence_proposals(source["zh_gsd-ud-train.conllu"], model, top_k=3, segmenter=segmenter):
+    for row in sentence_proposals(source["zh_gsd-ud-train.conllu"], model, top_k=3, segmenter=segmenter,
+                                  with_path=with_path):
         (calibration if fold_id(row[0]) == 0 else fit).append(row)
-    public_dev = list(sentence_proposals(source["zh_gsd-ud-dev.conllu"], model, top_k=3, segmenter=segmenter))
+    public_dev = list(sentence_proposals(source["zh_gsd-ud-dev.conllu"], model, top_k=3, segmenter=segmenter,
+                                         with_path=with_path))
     return fit, calibration, public_dev
 
 

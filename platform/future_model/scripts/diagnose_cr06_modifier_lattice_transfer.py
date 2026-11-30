@@ -67,16 +67,20 @@ def compare(character, lattice):
     return {name: scores for name, (_, scores) in paths.items()}
 
 
+def load_paths(source_root, *, with_path=False):
+    source = load_source(source_root)
+    character_model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
+    lattice_raw = (ROOT / "models/v15_ud_zh.json").read_bytes()
+    assert sha256(lattice_raw).hexdigest() == LATTICE_HASH
+    return (split_proposals(source, character_model, with_path=with_path),
+            split_proposals(source, json.loads(lattice_raw), segmenter=segment, with_path=with_path))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     args = parser.parse_args()
-    source = load_source(args.source)
-    character_model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
-    lattice_raw = (ROOT / "models/v15_ud_zh.json").read_bytes()
-    assert sha256(lattice_raw).hexdigest() == LATTICE_HASH
-    character = split_proposals(source, character_model)
-    lattice = split_proposals(source, json.loads(lattice_raw), segmenter=segment)
+    character, lattice = load_paths(args.source)
     report = {"sha256": HASHES, "models": {"character": CHAR_HASH, "lattice": LATTICE_HASH},
               "sentences": list(map(len, character)), "scores": compare(character, lattice)}
     print(json.dumps(report, sort_keys=True, indent=2))
