@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from compare_cr03_modifier_switch_margins import (
-    CHAR_HASH, FAMILY_ALPHA, HASHES, MIN_DISCORDANT_SENTENCES, evaluate, load_splits, paired_proposals,
+    CHAR_HASH, FAMILY_ALPHA, HASHES, MIN_DISCORDANT_SENTENCES, calibration_qualifies, evaluate, load_splits, paired_proposals,
 )
 from fit_cr03_modifier_eligibility import KINDS, train
 
@@ -54,10 +54,7 @@ def compare(fit, calibration, public_dev):
     for kind in KINDS:
         calibration_pairs = vote_pairs(calibration, kind, scores)
         curve = [compare_votes(calibration_pairs, threshold) for threshold in VOTE_THRESHOLDS]
-        eligible = [row for row in curve
-                    if row["improved_sentences"] + row["worsened_sentences"] >= MIN_DISCORDANT_SENTENCES
-                    and row["gained_arcs"] > row["lost_arcs"]
-                    and row["one_sided_sign_p"] <= FAMILY_ALPHA / (len(VOTE_THRESHOLDS) * len(KINDS))]
+        eligible = [row for row in curve if calibration_qualifies(row, len(VOTE_THRESHOLDS) * len(KINDS))]
         selected = (max(eligible, key=lambda row: (row["gained_arcs"] - row["lost_arcs"], row["minimum_votes"]))["minimum_votes"]
                     if eligible else None)
         development_pairs = vote_pairs(public_dev, kind, scores)

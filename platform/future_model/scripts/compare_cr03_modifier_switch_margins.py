@@ -55,16 +55,19 @@ def evaluate(pairs, margin):
     }
 
 
+def calibration_qualifies(row, comparisons):
+    return (row["improved_sentences"] + row["worsened_sentences"] >= MIN_DISCORDANT_SENTENCES
+            and row["gained_arcs"] > row["lost_arcs"]
+            and row["one_sided_sign_p"] <= FAMILY_ALPHA / comparisons)
+
+
 def compare(fit, calibration, public_dev):
     predict = train(fit, include_rank=True)
     results = {}
     for kind in KINDS:
         calibration_pairs = paired_proposals(calibration, kind, predict)
         curve = [evaluate(calibration_pairs, margin) for margin in MARGINS]
-        admissible = [row for row in curve
-                      if row["improved_sentences"] + row["worsened_sentences"] >= MIN_DISCORDANT_SENTENCES
-                      and row["gained_arcs"] > row["lost_arcs"]
-                      and row["one_sided_sign_p"] <= FAMILY_ALPHA / (len(MARGINS) * len(KINDS))]
+        admissible = [row for row in curve if calibration_qualifies(row, len(MARGINS) * len(KINDS))]
         selected_margin = (
             max(admissible, key=lambda row: (row["gained_arcs"] - row["lost_arcs"], row["margin"]))["margin"]
             if admissible else None

@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: test pooled support-aware modifier-head calibration",
+    "next_task": "CR03: compare paired modifier-head preference on the predefined three-candidate groups",
     "next_actions": [
-      "Keep the pinned corpus, encoder, fit and calibration split. Compare exact feature counts with leave-cell-out backoff that retains rank and all fitting samples.",
-      "Compare distance-only and broader POS-plus-rank pooling against global top-three and fixed top-one. Select on the existing calibration fold, and measure paired gains and losses on the public development fold.",
+      "Keep the pinned corpus, encoder and fit/calibration split. Train explicit original-versus-replacement preferences on discordant head pairs inside a modifier's candidates.",
+      "Compare direction, distance, structural support and optionally predicted POS in the pair features. Select on the original calibration partition and assess all modifier candidates on the public development partition.",
       "Use authorized local CPU and leave the runtime parser unchanged. Keep the independent holdout inaccessible."
     ],
     "stop_reason": null
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "ac379b6775dd90c94b0d071b3fec46762a1cab0e",
+    "actual_head": "fd485d2c9e862348113b844d01fb695683964d61",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_GROUP_AGREEMENT.md",
-    "result": "Five disjoint groups used the same 3205 fit sentences. No agreement threshold passed calibration for either modifier type. Ungated averaging fell from 62 to 59 clausal exact arcs and from 763 to 759 nominal exact arcs, while the global controls reproduced 65 and 776. Two outputs matched byte for byte."
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_POOLED_BACKOFF.md",
+    "result": "Pooled leave-cell-out priors failed calibration for both modifier families. Ungated distance-only comparison reproduced 65 clausal arcs with 77 fewer switches. POS-rank pooling recovered 766 nominal arcs, below the full model's 776. Most old replacement cells had substantial fit support. Two outputs matched byte for byte."
   }
 }
