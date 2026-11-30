@@ -79,11 +79,8 @@ def compare(fit, calibration, public_dev):
     return results
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path)
-    args = parser.parse_args()
-    source = {name: (args.source / name).read_bytes() for name in HASHES}
+def load_splits(source_root):
+    source = {name: (source_root / name).read_bytes() for name in HASHES}
     assert {name: sha256(raw).hexdigest() for name, raw in source.items()} == HASHES
     model = load_character_model(ROOT / "models/v15_ud_characters.json.gz", CHAR_HASH)
     fit, calibration = [], []
@@ -91,6 +88,14 @@ def main():
         bucket = int.from_bytes(sha256(row[0].encode()).digest()[:2], "big") % 5
         (calibration if bucket == 0 else fit).append(row)
     public_dev = list(sentence_proposals(source["zh_gsd-ud-dev.conllu"], model, top_k=3))
+    return fit, calibration, public_dev
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    args = parser.parse_args()
+    fit, calibration, public_dev = load_splits(args.source)
     report = {
         "sha256": HASHES, "model_sha256": CHAR_HASH, "fit_sentences": len(fit), "calibration_sentences": len(calibration),
         "dev_sentences": len(public_dev), "minimum_discordant_sentences": MIN_DISCORDANT_SENTENCES, "family_alpha": FAMILY_ALPHA,

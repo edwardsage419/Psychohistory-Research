@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR03",
-    "next_task": "CR03: compare equal-data modifier-head consensus from disjoint training partitions",
+    "next_task": "CR03: test pooled support-aware modifier-head calibration",
     "next_actions": [
-      "Keep the pinned public corpus and encoder. Fit five disjoint groups drawn only from the existing fit partition and keep total training examples equal to the global classifier.",
-      "Compare the global top-three scorer, averaged group preferences and conservative agreement thresholds picked on the existing calibration partition. Report gains, losses and transfer.",
+      "Keep the pinned corpus, encoder, fit and calibration split. Compare exact feature counts with leave-cell-out backoff that retains rank and all fitting samples.",
+      "Compare distance-only and broader POS-plus-rank pooling against global top-three and fixed top-one. Select on the existing calibration fold, and measure paired gains and losses on the public development fold.",
       "Use authorized local CPU and leave the runtime parser unchanged. Keep the independent holdout inaccessible."
     ],
     "stop_reason": null
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "c47d2853ec23ebc018c9f36c58cdceee5d365648",
+    "actual_head": "ac379b6775dd90c94b0d071b3fec46762a1cab0e",
     "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_SWITCH_MARGINS.md",
-    "result": "Two pinned public experiments reproduced the previous modifier ranking baseline byte for byte. Training-only paired calibration kept the original head for clausal modifiers and selected a zero margin for nominal modifiers. On the public development split the nominal candidate reorders 699 heads, recovering 33 and losing 20 exact arcs. No runtime change."
+    "evidence": "platform/future_model/reports/CR03_MODIFIER_GROUP_AGREEMENT.md",
+    "result": "Five disjoint groups used the same 3205 fit sentences. No agreement threshold passed calibration for either modifier type. Ungated averaging fell from 62 to 59 clausal exact arcs and from 763 to 759 nominal exact arcs, while the global controls reproduced 65 and 776. Two outputs matched byte for byte."
   }
 }
