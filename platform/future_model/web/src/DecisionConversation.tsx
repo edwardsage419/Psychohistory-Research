@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { FormEvent } from 'react';
 import { DecisionEditor } from './DecisionEditor';
 import { DecisionPublicFacts } from './DecisionPublicFacts';
+import { DecisionRouteMeasurements } from './DecisionRouteMeasurements';
 import { DecisionResources } from './DecisionResources';
 import { DecisionHistory } from './DecisionHistory';
 import { DecisionResults, IntervalChart, type ResultScope } from './DecisionResults';
@@ -210,15 +211,17 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const [savedRevision, setSavedRevision] = useState(0);
   const entry = useRef<HTMLTextAreaElement>(null);
   const reply = useRef<HTMLTextAreaElement>(null);
-  const evidenceFocus = useRef<'route' | 'tardiness' | null>(null);
+  const evidenceFocus = useRef<'route' | 'tardiness' | 'measurement' | null>(null);
   const firstRouteButton = useRef<HTMLButtonElement>(null);
   const firstTardinessButton = useRef<HTMLButtonElement>(null);
+  const nextRecordButton = useRef<HTMLButtonElement>(null);
   const state = view?.state ?? null;
   const dirty = !!draft && draft !== state;
   const current = !invalidating && !verificationRequired;
   const analysis = current && !dirty ? view?.analysis ?? null : null;
   const partial = current && !dirty && view ? partialObservations(view) : [];
   const routes = version === 'v9' && current ? view?.semantic.pending_route_confirmations ?? [] : [];
+  const measurements = version === 'v9' && current ? view?.semantic.route_measurement_targets ?? [] : [];
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
@@ -238,7 +241,8 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
 
   useLayoutEffect(() => {
     if (!busy && current && view && evidenceFocus.current) {
-      const button = evidenceFocus.current === 'route' ? firstRouteButton.current : firstTardinessButton.current;
+      const buttons = { route: firstRouteButton, tardiness: firstTardinessButton, measurement: nextRecordButton };
+      const button = buttons[evidenceFocus.current].current;
       evidenceFocus.current = null;
       (button ?? reply.current)?.focus();
     }
@@ -268,7 +272,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   }
 
   async function perform(name: string, body: Record<string, unknown>, whose = liveView.current, invalidates = false,
-                         focusAfter?: 'route' | 'tardiness') {
+                         focusAfter?: 'route' | 'tardiness' | 'measurement') {
     if (operation.current || (whose && (liveView.current !== whose || verificationRequired))) return false;
     const request = ++sequence.current;
     const viewLifetime = controller.current?.signal;
@@ -479,6 +483,8 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
             </div></div>}
           </article>;
         })}</div>
+        {measurements.length > 0 && <DecisionRouteMeasurements key={view.revision} targets={measurements} disabled={!!busy || dirty}
+          nextRecordButton={nextRecordButton} onRecord={body => void perform('record_destination_observation', body, view, true, 'measurement')}/>}
         {version === 'v9' && analysis && <ConstraintComparison view={view}/>}
         {current && !!view.semantic.pending_budget_scope_candidates?.length && <section aria-label="待核对的预算阶段">
           <h3>待核对的预算阶段</h3>

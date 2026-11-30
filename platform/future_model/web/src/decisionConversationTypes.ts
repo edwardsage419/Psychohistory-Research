@@ -55,6 +55,13 @@ type RouteConfirmation = {
   source: string;
   prior: { id: string; value: string; source: string } | null;
 };
+export type RouteMeasurementTarget = {
+  bound_claim_id: string;
+  destination: string;
+  time_scope: '' | '工作日' | '周末';
+  value: string;
+  options: { id: string; label: string; record: { id: string; lower: string; upper: string; source: string } | null }[];
+};
 export type ConversationView = SessionRevision & {
   cancel_nonce?: string;
   dialogue: { role: 'user' | 'assistant'; text: string }[];
@@ -97,6 +104,7 @@ export type ConversationView = SessionRevision & {
       }[];
     }[];
     pending_route_confirmations?: RouteConfirmation[];
+    route_measurement_targets?: RouteMeasurementTarget[];
     pending_tardiness_confirmations?: TardinessConfirmation[];
     pending_budget_scope_candidates?: { id: string; source: string; source_revision: number }[];
     blocking_obligations: { id: string; source: string }[];

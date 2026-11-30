@@ -321,9 +321,14 @@ def test_explicit_route_revision_recomputes_only_with_matching_measurements():
     [frame] = [item for item in latest(view)["frames"] if "destination_bound" in item]
     view = request(hub, "confirm_destination_bound", view, candidate_id=frame["id"], confirmed=True)
     original = next(item for item in view["claims"] if item["kind"] == "route_bound")
+    assert "route_measurement_targets" not in view["semantic"]
     view = request(hub, "confirm", view, claim_ids=[c["id"] for c in view["claims"] if c["status"] == "PROVISIONAL"],
                    option_ids=[o["id"] for o in view["options"]], accept_context=True)
     assert view["analysis"] is None
+    [target] = view["semantic"]["route_measurement_targets"]
+    assert (target["bound_claim_id"], target["destination"], target["time_scope"], target["value"]) == (
+        original["id"], "车站", "", "15")
+    assert target["options"] == [{"id": option["id"], "label": option["label"], "record": None} for option in view["options"]]
     for option in view["options"]:
         minutes = 11 if option["label"] == "方案甲" else 13
         view = request(hub, "record_destination_observation", view, option_id=option["id"], confirmed=True,
@@ -331,14 +336,22 @@ def test_explicit_route_revision_recomputes_only_with_matching_measurements():
                            "lower": minutes, "upper": minutes, "unit": "minute", "kind": "fact",
                            "source": option["label"] + "到车站的实测记录",
                        }})
+        [target] = view["semantic"]["route_measurement_targets"]
+        selected = next(item for item in target["options"] if item["id"] == option["id"])
+        stored = next(item for item in view["claims"] if item["field"].startswith("route_walk_observed:" + option["id"] + ":"))
+        assert selected["record"] == {"id": stored["id"], "lower": str(minutes), "upper": str(minutes), "source": stored["source"]}
     assert {item["label"]: item["status"] for item in view["analysis"]["feasibility"]} == {"方案甲": "ACCEPT", "方案乙": "ACCEPT"}
     review = request(hub, "turn", view, text=S02_CHANGE)
     assert review["analysis"] is None
     result = request(hub, "confirm_route_scope_revision", review, **route_selection(review), prior_claim_id=original["id"], confirmed=True)
     assert result["analysis"] is None and not result["semantic"]["blocking_obligations"]
+    [revised_target] = result["semantic"]["route_measurement_targets"]
+    assert (revised_target["value"], revised_target["options"]) == ("12", target["options"])
     result = request(hub, "confirm", result, accept_context=True)
     assert {item["label"]: item["status"] for item in result["analysis"]["feasibility"]} == {"方案甲": "ACCEPT", "方案乙": "REJECT"}
     assert any(c["field"] == "onsite_max" and c["status"] == "USER_CONFIRMED" for c in result["claims"])
+    retired = request(hub, "withdraw_evidence", result, claim_ids=[revised_target["bound_claim_id"]], confirmed=True)
+    assert "route_measurement_targets" not in retired["semantic"] and retired["analysis"] is None
 
 
 def test_s02_receipt_preserves_the_exact_route_without_granting_confirmation():

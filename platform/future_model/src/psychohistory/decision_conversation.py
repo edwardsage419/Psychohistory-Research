@@ -1563,32 +1563,62 @@ class ConversationHub:
         return spans
 
     @staticmethod
-    def _confirmed_route_constraints(row, claims, active):
-        """Discharge the bound route spans only when every option has decisive evidence."""
-        confirmed = [item["id"] for item in row.options.values() if item["status"] == "CONFIRMED"]
-        if not row.release or len(confirmed) < 2 or len(confirmed) != len(row.options):
-            return []
+    def _route_comparison_inputs(row, claims, active):
+        if (not row.release or len(row.options) < 2
+                or any(option["status"] != "CONFIRMED" for option in row.options.values())):
+            return {}, []
         observations = {(item["field"], item["subject"]): item for item in active
                         if item["kind"] in {"route_observation", "revision"}
                         and item["evidence_kind"] == "fact" and item["unit"] == "minute"}
         turns = {turn["raw_turn"]["revision"]: turn for turn in row.semantic_turns}
         ledger = {claim["id"]: claim for claim in claims}
-        results = []
+        routes = []
         for bound in active:
             if (bound["kind"] not in {"route_bound", "revision"} or bound["evidence_kind"] != "fact"
                     or bound["unit"] != "minute" or not bound["field"].startswith("route_walk_max:")
                     or not bound["field"].endswith(":任何一套都")):
                 continue
             _, timing, scope = bound["field"].split(":")
-            destination = bound["subject"]
             spans = ConversationHub._route_bound_spans(bound, ledger, turns, timing, scope)
-            if not spans:
-                continue
+            if spans:
+                routes.append((bound, timing, scope, spans))
+        return observations, routes
+
+    @staticmethod
+    def _route_comparison_observation(observations, option_id, destination, timing, scope):
+        return observations.get((f"route_walk_observed:{option_id}:{timing}:{scope}", destination))
+
+    def _route_measurement_targets(self, row, claims):
+        if not row.release or len(row.ledger.entries) >= MAX_CLAIMS:
+            return []
+        observations, routes = self._route_comparison_inputs(row, claims, active_claims(claims))
+        targets = []
+        for bound, timing, scope, _ in routes:
+            destination = bound["subject"]
+            options = []
+            for option_id, option in row.options.items():
+                stored = self._route_comparison_observation(observations, option_id, destination, timing, scope)
+                record = None
+                if stored:
+                    lower, upper = stored["value"].split("..")
+                    record = {"id": stored["id"], "lower": lower, "upper": upper, "source": stored["source"]}
+                options.append({"id": option_id, "label": option["label"], "record": record})
+            targets.append({"bound_claim_id": bound["id"], "destination": destination, "time_scope": timing,
+                            "value": bound["value"], "options": options})
+        return targets
+
+    @staticmethod
+    def _confirmed_route_constraints(row, claims, active):
+        """Discharge the bound route spans only when every option has decisive evidence."""
+        observations, routes = ConversationHub._route_comparison_inputs(row, claims, active)
+        results = []
+        for bound, timing, scope, spans in routes:
+            destination = bound["subject"]
             constraint = Constraint(id="talk-route-" + bound["id"], label=f"{timing}{destination}步行上限",
                                     unit="minute", threshold=bound["value"], operator="<=", source=bound["source"])
             readings = {}
-            for option_id in confirmed:
-                observed = observations.get((f"route_walk_observed:{option_id}:{timing}:{scope}", destination))
+            for option_id in row.options:
+                observed = ConversationHub._route_comparison_observation(observations, option_id, destination, timing, scope)
                 if observed is None:
                     break
                 lower, upper = observed["value"].split("..")
@@ -1596,7 +1626,7 @@ class ConversationHub:
                 if check_constraint(constraint, reading, None)[0] not in {"CERTAIN_PASS", "CERTAIN_FAIL"}:
                     break
                 readings[option_id] = reading
-            if len(readings) == len(confirmed):
+            if len(readings) == len(row.options):
                 results.append((spans, constraint, readings))
         return results
 
@@ -2195,6 +2225,8 @@ class ConversationHub:
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived,
                          **({"pending_route_confirmations": pending_routes}
                             if (pending_routes := self._pending_route_confirmations(row, claims)) else {}),
+                         **({"route_measurement_targets": route_measurements}
+                            if (route_measurements := self._route_measurement_targets(row, claims)) else {}),
                          **({"pending_tardiness_confirmations": pending_tardiness}
                             if (pending_tardiness := self._pending_tardiness_confirmations(row, claims)) else {}),
                          **({"pending_budget_scope_candidates": pending_scopes}

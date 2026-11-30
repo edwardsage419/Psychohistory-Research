@@ -44,6 +44,7 @@
 .conversation-claim-list li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 7px 15px; padding: 8px 0; border-bottom: 1px solid var(--decision-line); color: #36565a; }
 .conversation-claim-list strong { font-size: 13px; }
 .conversation-claim-list small { display: block; color: #567174; overflow-wrap: anywhere; }
+.conversation-claim-list .conversation-reply { flex-basis: 100%; min-width: 0; }
 .conversation-claim-choice { min-width: 140px; }
 .conversation-claim-list select { margin: 1px 0 4px; padding: 5px 9px; }
 .conversation-option-confirm { margin: 13px 0 0; border: 1px solid var(--decision-line); min-width: 0; border-radius: 7px; padding: 2px 11px; }
