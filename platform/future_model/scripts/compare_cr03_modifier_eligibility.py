@@ -11,7 +11,7 @@ from psychohistory.decision_syntax_characters import character_words, load_chara
 from psychohistory.decision_syntax_zh import rank_heads, rooted_heads
 
 
-def sentence_proposals(payload, model, *, top_k=1):
+def sentence_proposals(payload, model, *, top_k=1, with_path=False):
     for identity, tokens, _ in split_sentences(payload):
         spans, text = {}, ""
         for index, (form, _, _, _) in tokens.items():
@@ -23,6 +23,7 @@ def sentence_proposals(payload, model, *, top_k=1):
                 and ((relation == "acl" and tag in PREDICATE) or (relation == "nmod" and tag in NOMINAL))}
         targets = {(child_span, kind) for child_span, _, kind in gold}
         proposals = []
+        bindings = [] if with_path else None
         words = [(-1, -1, "ROOT"), *character_words(text, model)]
         rows = rank_heads(tuple(word[2] for word in words), model["arcs"])
         tree = rooted_heads(rows)
@@ -39,7 +40,14 @@ def sentence_proposals(payload, model, *, top_k=1):
                 proposal = (words[child][:2], words[head][:2], kind)
                 proposals.append((kind, proposal in gold, child + 1 in de, child in de_parents,
                                   tag, words[head][2], head - child, (words[child][:2], kind) in targets, rank))
-        yield identity, gold, proposals
+                if bindings is not None:
+                    bindings.append((child, head))
+        if bindings is None:
+            yield identity, gold, proposals
+        else:
+            edges = {(spans[child], spans[head] if head else (-1, -1))
+                     for child, (_, _, head, _) in tokens.items() if not head or head in spans}
+            yield identity, gold, proposals, {"words": words, "heads": tree, "bindings": bindings, "gold_edges": edges}
 
 
 def evaluate(payload, model):

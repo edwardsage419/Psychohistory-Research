@@ -21,10 +21,10 @@
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
     "active_task": "CR06",
-    "next_task": "CR06: test calibrated modifier preferences against one-root full-tree preservation",
+    "next_task": "CR06: compare greedy, deferred, and exact tree-preserving modifier selections",
     "next_actions": [
-      "Replay the pinned predicted word path and equal-budget modifier choices on public development. Map each proposal to its exact predicted child and head indices.",
-      "Compare the baseline rooted tree, direct research head overlay and a constrained overlay that preserves the root and rejects cycles. Report exact edges gained and lost while keeping unsupported changes read-only.",
+      "Use the same frozen proposed head choices and original roots. Count per-sentence changes and compare the existing greedy guard with retry and maximum feasible subset search within the available CPU bound.",
+      "Keep the selection objective free of labels and report changed, gained and lost exact span edges, and complete tree integrity. Retain the existing runtime parser.",
       "Use authorized local CPU and leave the runtime parser unchanged. Keep the independent holdout inaccessible."
     ],
     "stop_reason": null
@@ -107,9 +107,9 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "dde34ec1dad5e9d01d1eb83d0ca4bbf89f78269b",
-    "task_id": "CR03",
-    "evidence": "platform/future_model/reports/CR03_MODIFIER_ROTATING_FOLDS.md",
-    "result": "Five public-training rotations improved both modifier families at fixed budgets in every fold. Totals were 383 to 449 clausal and 5037 to 5499 nominal exact arcs. Added fit and calibration excluded each evaluation fold, while the fixed base model previously saw the public training corpus. Outputs matched twice."
+    "actual_head": "cb589a1992afb6888f3f4acede71bedb366396ef",
+    "task_id": "CR06",
+    "evidence": "platform/future_model/reports/CR06_MODIFIER_TREE_OVERLAY.md",
+    "result": "At equal proposal budgets, direct pairwise head overlay invalidated 33 of 500 public development trees. Preserving the original root and rejecting cycles made all trees valid and raised exact span edges from 4840 to 4921. This kept 671 typed modifier hits versus 630 with the guarded global ranker. Output reproduced twice."
   }
 }
