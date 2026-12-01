@@ -2,6 +2,24 @@
 
 本地个人决策工作台与中文科研控制台共享 CLI、API 和独立数学核心。v0.1 基础工作台运行两个**完全合成机制**：个体 Bernoulli 状态更新、双轮群体传播。研究目录只读登记，不能将运行或构建成功当作真实预测、因果识别或科学结题。
 
+## v0.9 自主决策与长期规划候选
+
+默认入口是 v0.9 本地决策工作台。输入普通中文，核对系统理解，再查看底线、方案差异、现金余量和联合计划约束。保存的资源可授权给新决策使用。Mac 和 iPhone 源工程增加了共用离线子集。
+
+[启动、使用及接口](docs/V09_ENGINE.md) · [工程验收与 v0.8 对照](reports/V09_ACCEPTANCE.md) · [Mac/iPhone](../apple/README.md)
+
+## v0.8 自主决策引擎候选
+
+此界面可用 `/?workflow=v08` 打开，`decision-v08` CLI 继续支持实例绑定协议。可核对原文、查看已确认的局部分析及原生方法结果，并管理本地资源和复盘。独立设备、真实任务和研究候选的准入范围见验收报告。
+
+[运行、版本化接口和迁移](docs/V08_ENGINE.md) · [工程验收](reports/V08_ACCEPTANCE.md) · [独立验收交接](docs/V08_INDEPENDENT_HANDOFF.md)
+
+## v0.7 自主基础候选
+
+默认 Web 入口使用本地自主解析和原生决策方法。中文对话、证据核对、离线科学索引、情景计算和已核对的现金与时间状态使用同一会话修订。该候选覆盖有限的语言结构。v0.5 工作台和历史研究入口继续可用。
+
+[启动、兼容与回退](docs/V07_WORKBENCH.md) · [工程验收](reports/V07_ACCEPTANCE.md) · [研究整合](docs/V07_RESEARCH_INTEGRATION.md) · [独立验收交接](docs/V07_INDEPENDENT_HANDOFF.md)
+
 ## 云端安装与启动
 
 要求 Python 3.12、Node.js 24 LTS、npm、Git。Linux 已实测，GitHub 托管 macOS 15 Apple Silicon ARM64 已原生实测（53 项通过、1 项 Linux 专用跳过；浏览器 9 步和备份恢复成功），用户 M4 MacBook Air 实机仍 **NOT_RUN**；不要求个人电脑在线。所有命令从 `platform/future_model/` 执行。macOS 使用不含符号链接的规范化工作路径作为 `--data` 目录，避免直接使用经 `/var` 或 `/tmp` 符号链接的路径。详细记录见 [逐门验收](reports/ACCEPTANCE.md)。
