@@ -1228,6 +1228,79 @@ def test_exact_shared_phase_projects_only_compatible_confirmed_constraints(compa
             assert any("内部试运行" in item["source"] for item in view["semantic"]["blocking_obligations"])
 
 
+@pytest.mark.parametrize(("field", "metric", "readings", "original", "changes", "final"), [
+    ("accuracy_min", "准确率", "方案甲：准确率95%。方案乙：准确率85%。", "准确率必须不低于90%。",
+     ("准确率下限改为92%。", "准确率必须不低于82%。"), "0.82"),
+    ("duration_walk_max", "步行上限", "方案甲：步行时间为八分钟。方案乙：步行时间为十二分钟。",
+     "步行时间最多十分钟。", ("步行上限改为9分钟。", "步行上限改为12分钟。"), "12"),
+])
+def test_explicit_phase_rebind_traces_current_threshold_and_restarts_screening(
+        field, metric, readings, original, changes, final, tmp_path):
+    from psychohistory.decision_conversation_api import Correction
+    from psychohistory.decision_records import DecisionRecords
+
+    records = DecisionRecords(tmp_path / "decisions")
+    hub = ConversationHub(records=records)
+    view = hub.start("我想在「方案甲」和「方案乙」之间选一个。" + readings + original, release=True)
+
+    def perform(method, **values):
+        return method(view["session_id"], view["revision"], session_instance=view["session_instance"], **values)
+
+    source = f"{metric}的要求仅用于正式交付，试验阶段不套用这个底线。"
+    view = perform(hub.turn, text=source)
+    [candidate] = view["semantic"]["turns"][-1]["scope_narrowing_candidates"]
+    threshold_id = original_id = candidate["prior_claim_id"]
+    view = perform(hub.confirm_scope_narrowing, candidate_id=candidate["id"], prior_claim_id=original_id,
+                   confirmed=True, confirm_prior_value=True)
+    [scope] = [claim for claim in view["claims"] if claim["kind"] == "scope_narrowing"]
+    view = perform(hub.confirm, accept_context=True, option_ids=[item["id"] for item in view["options"]],
+                   claim_ids=[item["id"] for item in view["claims"] if item["status"] == "PROVISIONAL"])
+    view = perform(hub.confirm_scope_phase, scope_claim_id=scope["id"], phase="正式交付", confirmed=True)
+    assert [item["status"] for item in view["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+
+    for text in changes:
+        view = perform(hub.turn, text=text)
+        [draft] = [item for item in view["claims"] if item["field"] == field and item["status"] == "PROVISIONAL"]
+        assert draft["prior_ids"] == [threshold_id] and view["analysis"] is None
+        with pytest.raises(ValueError):
+            perform(hub.rebind_scope_narrowing, scope_claim_id=scope["id"], replacement_claim_id=draft["id"],
+                    confirmed=True)
+        view = perform(hub.confirm, accept_context=True,
+                       corrections=[Correction(claim_id=draft["id"], supersedes=threshold_id)])
+        threshold_id = draft["id"]
+        assert view["analysis"] is None and "scope_phase" not in view
+
+    with pytest.raises(ValueError):
+        perform(hub.rebind_scope_narrowing, scope_claim_id=scope["id"], replacement_claim_id=original_id, confirmed=True)
+    with pytest.raises(PermissionError):
+        perform(hub.rebind_scope_narrowing, scope_claim_id=scope["id"], replacement_claim_id=threshold_id, confirmed=False)
+    with pytest.raises(ValueError):
+        perform(hub.confirm_scope_phase, scope_claim_id=scope["id"], phase="正式交付", confirmed=True)
+    current_scope = next(item for item in view["claims"] if item["id"] == scope["id"])
+    assert current_scope["scope_rebind_claim_id"] == threshold_id and not current_scope["scope_confirmation_available"]
+    view = perform(hub.rebind_scope_narrowing, scope_claim_id=scope["id"], replacement_claim_id=threshold_id, confirmed=True)
+    [rebound] = [item for item in view["claims"] if item["kind"] == "scope_narrowing" and item["status"] == "USER_CONFIRMED"]
+    assert rebound["source"] == source and rebound["source_revision"] == scope["source_revision"]
+    assert rebound["supersedes"] == scope["id"] and rebound["prior_ids"] == [threshold_id]
+    assert view["analysis"] is None and "scope_phase" not in view
+    for phase, expected in (("正式交付", [final]), ("试验阶段", [])):
+        view = perform(hub.confirm_scope_phase, scope_claim_id=rebound["id"], phase=phase, confirmed=True)
+        assert [item["status"] for item in view["analysis"]["feasibility"]] == ["ACCEPT", "ACCEPT"]
+        assert [item["threshold"] for item in view["state"]["constraints"] if item["id"] == f"talk-{field}"] == expected
+    epoch = records.grant()["epoch"]
+    saved = perform(hub.save, epoch=epoch, save_confirmed=True)
+    [snapshot] = DecisionRecords(records.root).get(epoch, saved["decision_id"])["snapshots"]
+    conversation = snapshot["analysis"]["conversation"]
+    assert conversation["scope_phase"] == {"scope_claim_id": rebound["id"], "phase": "试验阶段"}
+    assert {rebound["id"], threshold_id} <= {item["id"] for item in conversation["confirmed_sources"]}
+    history = {item["id"]: item for item in conversation["evidence_history"]}
+    assert history[scope["id"]]["status"] == history[original_id]["status"] == "SUPERSEDED"
+    view = perform(hub.withdraw_evidence, claim_ids=[threshold_id], confirmed=True)
+    assert view["analysis"] is None and "scope_phase" not in view
+    with pytest.raises(ValueError):
+        perform(hub.rebind_scope_narrowing, scope_claim_id=rebound["id"], replacement_claim_id=threshold_id, confirmed=True)
+
+
 def test_scope_confirmation_holds_coexisting_drafts_and_rejects_masked_source():
     hub = ConversationHub()
     view = hub.start("准确率必须不低于90%。", release=True)

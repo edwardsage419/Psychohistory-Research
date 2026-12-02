@@ -280,10 +280,31 @@ def _phase_projectable(claim):
 def _scope_base_claim(scope, claims, *, allow_provisional=False):
     field = scope["field"].removeprefix("scope_narrowing:")
     binding = scope["metadata"]["scope_narrowing"]
-    prior = scope_narrowing_prior(field, claims, allow_budget_revision=True, allow_provisional=allow_provisional)
+    prior = scope_narrowing_prior(field, claims, allow_revision=True, allow_provisional=allow_provisional)
     if (prior and prior["id"] == binding["prior_claim_id"]
             and prior["source_revision"] == binding["prior_source_revision"]):
         return prior
+    return None
+
+
+def _scope_rebind_target(scope, claims):
+    """Follow confirmed replacements back to the exact original scope evidence."""
+    field = scope["field"].removeprefix("scope_narrowing:")
+    current = scope_narrowing_prior(field, claims, allow_revision=True)
+    binding = scope["metadata"]["scope_narrowing"]
+    typed_scope = binding.get("origin_status") == "PROVISIONAL"
+    if current is None or not current["supersedes"] or (not typed_scope and current["kind"] != "revision"):
+        return None
+    predecessors = {item["id"]: item for item in claims
+                    if item["status"] == "SUPERSEDED" and item["field"] == field
+                    and item["kind"] in {"constraint", "revision"} and not item["subject"].strip()
+                    and item["unit"] == current["unit"]
+                    and (not typed_scope or item.get("operator") == current.get("operator"))}
+    ancestor = predecessors.pop(current["supersedes"], None)
+    while ancestor is not None and ancestor["id"] != binding["prior_claim_id"]:
+        ancestor = predecessors.pop(ancestor["supersedes"], None)
+    if ancestor and ancestor.get("source_revision") == binding["prior_source_revision"]:
+        return current
     return None
 
 
@@ -369,6 +390,8 @@ def public_claims(row, *, pending_attributions=()):
             continue
         prior = _scope_base_claim(scope, claims, allow_provisional=status == "PROVISIONAL")
         scope["scope_confirmation_available"] = bool(prior and prior["status"] == status)
+        if status == "USER_CONFIRMED" and prior is None and (target := _scope_rebind_target(scope, claims)):
+            scope["scope_rebind_claim_id"] = target["id"]
     return claims
 
 
@@ -1707,34 +1730,25 @@ class ConversationHub:
     def rebind_scope_narrowing(self, session_id, revision, scope_claim_id, replacement_claim_id, *,
                                confirmed, session_instance):
         if confirmed is not True:
-            raise PermissionError("请明确确认原阶段范围仍适用于已更正的预算。")
+            raise PermissionError("请明确核对原阶段范围是否仍适用于更正后的要求。")
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
             if not row.release:
                 raise ValueError("请在当前版本会话中重新绑定阶段范围。")
             claims = public_claims(row)
             scope = next((item for item in active_claims(claims) if item["id"] == scope_claim_id
-                          and item["kind"] == "scope_narrowing" and item["field"] == "scope_narrowing:cost_max"), None)
-            budget = scope_narrowing_prior("cost_max", claims, allow_budget_revision=True)
-            if scope is None or budget is None or budget["id"] != replacement_claim_id:
-                raise ValueError("请选择仍有效的阶段范围与已确认的更正预算。")
+                          and _phase_projectable(item)), None)
+            target = _scope_rebind_target(scope, claims) if scope else None
+            if target is None or target["id"] != replacement_claim_id:
+                raise ValueError("请核对原阶段范围与能够追溯到原要求的已确认更正。")
             binding = scope["metadata"]["scope_narrowing"]
-            predecessors = {item["id"]: item for item in claims
-                            if item["status"] == "SUPERSEDED" and item["field"] == "cost_max"
-                            and item["kind"] in {"constraint", "revision"} and not item["subject"].strip()
-                            and item["unit"] == budget["unit"]}
-            ancestor = predecessors.pop(budget["supersedes"], None)
-            while ancestor is not None and ancestor["id"] != binding["prior_claim_id"]:
-                ancestor = predecessors.pop(ancestor["supersedes"], None)
-            if ancestor is None or ancestor["source_revision"] != binding["prior_source_revision"]:
-                raise ValueError("所选预算须沿已确认的替代链追溯到该阶段范围原先绑定的预算。")
             old_count = len(row.ledger.entries)
             row.ledger = draft_claims(row.ledger, [{
                 "kind": "fact", "role": "scope_narrowing", "field": scope["field"], "subject": "",
                 "value": scope["value"], "unit": "", "source": scope["source"],
                 "metadata": {"channel": "user_self_report", "source_identity": "current_user",
-                             "scope_narrowing": {**binding, "prior_claim_id": budget["id"],
-                                                 "prior_source_revision": budget["source_revision"]}},
+                             "scope_narrowing": {**binding, "prior_claim_id": target["id"],
+                                                 "prior_source_revision": target["source_revision"]}},
             }], source_revision=scope["source_revision"])
             if len(row.ledger.entries) != old_count + 1:
                 raise ValueError("该阶段范围已经重新绑定。")
@@ -2116,11 +2130,14 @@ class ConversationHub:
 
     def _project(self, row):
         claims = public_claims(row)
-        typed_scope_states = {
-            item["metadata"]["scope_narrowing"]["candidate_id"]: item["status"]
-            for item in claims if item["kind"] == "scope_narrowing"
-            and (item.get("metadata") or {}).get("scope_narrowing", {}).get("origin_status") == "PROVISIONAL"
-        }
+        typed_scope_states = {}
+        for claim in claims:
+            binding = (claim.get("metadata") or {}).get("scope_narrowing") or {}
+            if binding.get("origin_status") != "PROVISIONAL":
+                continue
+            typed_scope_states[binding["candidate_id"]] = claim["status"]
+            if row.scope_phase and row.scope_phase[0] == claim["id"] and not claim.get("scope_confirmation_available"):
+                row.scope_phase = None
         self._refresh_historical_results(row, claims)
         historical = {result["claim_id"]: result for result in row.historical_results}
         spans = {turn["raw_turn"]["revision"]: list(turn["scoped_budget_spans"]) for turn in row.semantic_turns

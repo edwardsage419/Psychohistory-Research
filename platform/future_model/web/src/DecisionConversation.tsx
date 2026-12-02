@@ -464,7 +464,10 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           const scope = claim.metadata?.scope_narrowing;
           if (scope?.origin_status !== 'PROVISIONAL' || !['PROVISIONAL', 'USER_CONFIRMED'].includes(claim.status)) return null;
           const original = view.claims.find(item => item.id === scope.prior_claim_id);
-          if (!original || (claim.status === 'USER_CONFIRMED' && original.status !== 'USER_CONFIRMED')) return null;
+          const newThreshold = claim.scope_rebind_claim_id
+            ? view.claims.find(item => item.id === claim.scope_rebind_claim_id)
+            : undefined;
+          if (!original || (claim.status === 'USER_CONFIRMED' && original.status !== 'USER_CONFIRMED' && !newThreshold)) return null;
           return <section key={claim.id} className="conversation-confirm" aria-label="核对适用阶段">
             <p>{claim.source}</p>
             {claim.status === 'PROVISIONAL' ? <div className="decision-actions">
@@ -479,7 +482,12 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
                 onClick={() => void perform('confirm', { dismiss_claim_ids: [claim.id] }, view, true, 'reply')}>
                 略过阶段更正
               </button>
-            </div> : <div className="decision-actions">
+            </div> : newThreshold ? <button type="button" disabled={!!busy || dirty}
+              onClick={() => void perform('rebind_scope_narrowing', {
+                scope_claim_id: claim.id, replacement_claim_id: newThreshold.id, confirmed: true,
+              }, view, true)}>
+              确认原阶段仍适用于「{newThreshold.source}」
+            </button> : <div className="decision-actions">
               {[claim.value, scope.excluded].map(phase => <button key={phase} type="button"
                 disabled={!!busy || dirty || !claim.scope_confirmation_available}
                 onClick={() => void perform('confirm_scope_phase', {

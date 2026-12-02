@@ -15,6 +15,7 @@ export type Claim = {
   status: string;
   prior_ids: string[];
   scope_confirmation_available?: boolean;
+  scope_rebind_claim_id?: string;
   metadata?: {
     revision_binding?: { prior_claim_id: string; income_basis: string | null };
     scope_narrowing?: { candidate_id: string; prior_claim_id: string; excluded: string; origin_status?: 'PROVISIONAL' };
