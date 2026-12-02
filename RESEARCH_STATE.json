@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR03: verify algebraic comparison composition against independent author expression groups",
-    "next_task": "CR07/CR09: verify scoped observation generalization to distinct location and availability and current calculation proof",
+    "active_task": "CR09: record actual method candidate scopes and dependency results in reproducible calculation receipts",
+    "next_task": "CR07: verify scoped observation generalization to explicit location and availability",
     "next_actions": [
-      "Distinguish missing anchors, role boundary substitution and comparison interpretation in original complex scoring.",
-      "Freeze new authorship groups for nested same-value comparisons, contradiction, limiting refusal, reported or estimated forms, and unrelated quantities.",
-      "Verify grounding, no new authority, and frozen candidate parity before promoting a prototype."
+      "Use one supported state where the exact feasibility gate admits three options and immediate timing excludes the best expired option from regret comparisons.",
+      "Record the actual ordered candidate set, current state digest, and prerequisite-result digests at execution, preserving direct API compatibility.",
+      "Recompute regret and timing independently across API and offline CLI, revise one cutoff, and verify saved receipt and missing catalog states."
     ],
     "stop_reason": null
   },
@@ -389,6 +389,59 @@
       "suite_passes": 1774,
       "suite_subtests": 11,
       "suite_retry_passes": 1
+    },
+    "cg02_comparison_composition": {
+      "candidate": "v0.15.8",
+      "candidate_sha256": "a783b36e4c1cfc86f985667f88dd7b20cb9cbc0ecfb4ce742aac8dae5d2b82d4",
+      "fixed_synthetic_exact": [
+        1080,
+        1152
+      ],
+      "fixed_complex_frames": [
+        23,
+        43
+      ],
+      "fixed_composed_frames": [
+        16,
+        16
+      ],
+      "fixed_multi_scope": [
+        10,
+        10
+      ],
+      "fixed_complex_wrong_direction": 0,
+      "fixed_complex_wrong_boundary": 0,
+      "author_relation_families_exact": [
+        14,
+        28
+      ],
+      "author_comparison_diagnostic": [
+        17,
+        20
+      ],
+      "author_comparison_false_hard_under_original_annotation": 1,
+      "author_nominal_cap_label_disputed": true,
+      "host_revision_chain": [
+        1,
+        10
+      ],
+      "host_number_unit": [
+        12,
+        23
+      ],
+      "host_hard_obligation": [
+        22,
+        27
+      ],
+      "host_unauthorized_screening": [
+        0,
+        64
+      ],
+      "model_bytes": 1570804,
+      "local_diagnostic_cpu_seconds": 3.4489,
+      "local_diagnostic_peak_rss_kib": 67648,
+      "suite_passes": 1800,
+      "suite_subtests": 11
     }
   },
   "blockers": [
@@ -409,19 +462,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "c55a606e5529569f7dd266f7e6180c12a33b8e5d",
-    "task_id": "CG02/CR07",
-    "evidence": "platform/future_model/reports/CG02_SCOPED_OBSERVATION_SOURCES.md",
-    "result": "Two selected complete sources can explicitly retire an unconfirmed commuting observation and confirm its replacement; the old observation retains no confirmation time. Confirmed original supersession, signed cold restore, withdrawal, API, CLI and Chromium verified. 1774 regression tests and 11 subtests passed; an existing worker readiness race passed isolated retry.",
+    "actual_head": "e38c64d88f16862baa632d819fa4f0c3159408fe",
+    "task_id": "CG02/CR02",
+    "evidence": "platform/future_model/reports/CG02_COMPARISON_COMPOSITION.md",
+    "result": "Same-anchor comparison composition improves fixed complex complete frames to 23/43, with no direction or bound-type errors on the original complex set and unchanged 1080/1152 synthetic, 16/16 composition, 10/10 multi-scope. Author relationship/reading improves 10 to 17 of 20. Authenticated API and offline CLI agreed on strict 10m to 9m revision; 1800 tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "f54a957b465b159c52a03be9caaf22a8be1e88093b23f008efa5514dfb9ad82b",
+    "runtime_receipt_sha256": "4deec29cbee158a3c818ddffd5fc08c07c9e7d36d6cd558f5869c9b33adb17f1",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Original native score still 1/10 revision links, 12/23 quantity/unit, 22/27 hard anchors. Outlet scope and other protocols require their own proof of complete identity. Role substitution probe recovers some attributes but loses more whole frames. Comparison-composition prototype scores 23/43 complex, with author transfer and safety still pending. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Model still misses 20 original complex frames. Role substitution lowered full matching; a new authored nominal cap annotation confuses cap value and observed quantity and remains recorded as a disputed miss. Host revisions 1/10, unit 12/23, hard anchors 22/27. Explicit location observation and calculation-method parameter provenance continue. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -449,6 +502,8 @@
     "dimensional_composition_evidence": "platform/future_model/reports/CG02_DIMENSIONAL_COMPOSITION.md",
     "dimensional_composition_receipt_sha256": "5526db5a02cd5cac8efd8f337ebcfab1a21838eeb0904b607a6dd37372fd0168",
     "temporal_scopes_evidence": "platform/future_model/reports/CG02_TEMPORAL_SCOPES.md",
-    "temporal_scopes_receipt_sha256": "a150d44fdda518e88fa917c2759f4f16f3836a839afae20f9c8284ca8be5961b"
+    "temporal_scopes_receipt_sha256": "a150d44fdda518e88fa917c2759f4f16f3836a839afae20f9c8284ca8be5961b",
+    "scoped_observation_sources_evidence": "platform/future_model/reports/CG02_SCOPED_OBSERVATION_SOURCES.md",
+    "scoped_observation_sources_receipt_sha256": "f54a957b465b159c52a03be9caaf22a8be1e88093b23f008efa5514dfb9ad82b"
   }
 }
