@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR04: evaluate combined allocation and source attribution across clause boundaries",
-    "next_task": "CR02/CR09: verify grounded distribution against the shared resource limit without mixing alternatives",
+    "active_task": "CR02/CR09: verify explicit collective alternatives against the same resource limit in C028",
+    "next_task": "CR07: study tentative two-source ledger links for the fixed native revision cases",
     "next_actions": [
-      "Preregister held-out-by-expression-family author cases for collective recipient counts, distributive predicates and exact quantity windows.",
-      "Test whether a complete independent task clause can license a resource clause while attributed, conditional and alternate-option branches remain tentative.",
-      "Recompute the fixed raw hard-anchor misses and compare only source-qualified combined demand with the existing C028 gate."
+      "Compare explicit named alternatives where both use a known per-recipient quantity for the same real group and current calendar window.",
+      "Retain raw group count, per-recipient source, exact aggregate and confirmation as separate evidence on the existing resource-pool path.",
+      "Verify scope disagreements, retractions, expiry and independent C028 recomputation; preserve raw L05 preliminary-only behavior."
     ],
     "stop_reason": null
   },
@@ -896,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "2bbe5fc94385196bb446d71bcb2e83171dda95cb",
-    "task_id": "CG02/CR02/CR09",
-    "evidence": "platform/future_model/reports/CG02_SCOPED_RESOURCE_POOLS.md",
-    "result": "Verified resource pools and option demand use the same source-grounded calendar window and existing C028 method. Both native entry points agree on exact/interval inputs, adjacent sources, hold and recomputation, and withdrawal. SQLite retains exact proof. Cached expiry, confirmations, overstated numbers and cross-turn qualification controls all passed. Shared regression 2078 plus 11 subtests.",
+    "actual_head": "fbfb8b1127fa9f482d47e044f53661925ab5fae2",
+    "task_id": "CG02/CR02/CR04",
+    "evidence": "platform/future_model/reports/CG02_COLLECTIVE_ALLOCATION.md",
+    "result": "Grounded recipient count and per-recipient demand yield exact preliminary allocations. Author result improved 12/20 to 20/20. Both native entries replay original L05 as 2×5=10 days and retain later transfer as a separate question. Fixed hard anchors improved 22/27 to 23/27 and comparisons 7/10 to 8/10. Full shared regression 2131 + 11.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "bb969e68e71f72f45dd54b7fb69b2d52ccfa476f05df273a857b79dedc3f761a",
+    "runtime_receipt_sha256": "2f022e765a41928491ffca40ad198867912f173ce7a6f6b967bd4ddffd10a9d5",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Resource pool admission covers explicit week/month, named options and independent source sentences; mixed-clause L05 allocation and collective recipient scope remain unresolved. Only adjacent complete inputs retroactively bind; raw attributed or withdrawn context holds. SQLite source proof is retained, and signed source-specific history outside of existing archive families needs separate validation. Fixed native revisions 1/10, hard 22/27, quantity-unit 12/23, unauthorized screening 0/64. Frozen model 1152/1152 synthetic, 26/43 complex, composed 16/16 and scopes 10/10. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Collective preliminary arithmetic covers a grounded group and one shared resource; explicit typed comparisons and transfer recipients still need verified evidence. Recent scope controls withhold subsets, alternatives, related reports and absent separation. Fixed host revisions 1/10, hard 23/27, comparison 8/10, quantity-unit 12/23 and unauthorized screening 0/64. Frozen model 1152/1152 synthetic, 26/43 complex, composed 16/16 and scopes 10/10. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -980,8 +980,14 @@
     "resource_availability_linux_elapsed_seconds": 7.892,
     "resource_availability_linux_cpu_seconds": 8.09,
     "resource_availability_linux_max_process_rss_kib": 78172,
+    "resource_pools_evidence": "platform/future_model/reports/CG02_SCOPED_RESOURCE_POOLS.md",
+    "resource_pools_receipt_sha256": "bb969e68e71f72f45dd54b7fb69b2d52ccfa476f05df273a857b79dedc3f761a",
     "resource_pools_linux_elapsed_seconds": 2.761,
     "resource_pools_linux_cpu_seconds": 3.338,
-    "resource_pools_linux_max_process_rss_kib": 78884
+    "resource_pools_linux_max_process_rss_kib": 78884,
+    "collective_allocation_author_sha256": "3fe5f0f9c15248792e0504423b7fd5a606d27c64565841f2e252f19becaa9e52",
+    "collective_allocation_linux_elapsed_seconds": 3.566,
+    "collective_allocation_linux_cpu_seconds": 3.665,
+    "collective_allocation_linux_max_process_rss_kib": 78508
   }
 }
