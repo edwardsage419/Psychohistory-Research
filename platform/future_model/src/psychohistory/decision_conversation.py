@@ -27,7 +27,8 @@ from .decision_currency_clarification import joint_currency_candidate
 from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
-from .decision_knowledge import discover_knowledge
+from .decision_knowledge import discover_knowledge, local_knowledge
+from .decision_knowledge_planning import calculation_evidence
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import _specific_option_aliases, interpret
 from .decision_logic import compile_conditions, evaluate_conditions
@@ -2088,6 +2089,8 @@ class ConversationHub:
         result = self.hub.analyze(row.state)
         if result["status"] == "CLARIFY":
             return
+        if row.release:
+            result["calculation_evidence"] = calculation_evidence(row.state, result, self.hub.registry, local_knowledge())
         current = {item["option_id"]: item["status"] for item in result["feasibility"]}
         names = {key: option["label"] for key, option in row.options.items()}
         names_of_status = {"ACCEPT": "通过底线", "REJECT": "不符合底线", "UNRESOLVED": "还待核对"}

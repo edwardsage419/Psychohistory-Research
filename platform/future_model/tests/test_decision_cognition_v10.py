@@ -1,6 +1,9 @@
 """Synthetic development probes for the shared conversation host."""
+from hashlib import sha256
+
 import pytest
 
+from psychohistory.contracts import canonical
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import Correction
 
@@ -114,6 +117,53 @@ def test_revision_rechecks_same_metric_and_preserves_original():
         "方案甲": "REJECT", "方案乙": "ACCEPT",
     }
     assert {c["id"]: c["status"] for c in corrected["claims"]}[old["id"]] == "SUPERSEDED"
+
+
+def test_calculation_evidence_identifies_installed_method_and_exact_revised_input():
+    hub = ConversationHub()
+    question = "走路最多15分钟。方案甲：步行15分钟。方案乙：步行12分钟。"
+    original = review(hub, start(hub, question))
+    old = next(item for item in original["claims"] if item["field"] == "duration_walk_max")
+    first = original["analysis"]["calculation_evidence"]
+    gate = next(item for item in first["methods"] if item["method"] == "c028_interval_feasibility@1.0.0")
+    assert gate["source_status"] == "MATCHED_REFERENCE_ONLY" and gate["authority"] == "NONE"
+    assert gate["sources"][0]["current_verification"] == "VERIFIED"
+    assert gate["sources"][0]["path"].endswith("C028_INTERVAL_HARD_CONSTRAINT_FEASIBILITY_2026-11-20.md")
+    assert first["input_sha256"] == sha256(canonical(original["state"]).encode()).hexdigest()
+    [constraint] = original["state"]["constraints"]
+    loops = gate["checks"]
+    assert len(loops) == 2 and all(item["constraint_id"] == constraint["id"] for item in loops)
+    assert loops[0]["constraint_sha256"] == sha256(canonical(constraint).encode()).hexdigest()
+    measured = original["state"]["options"][0]["measurements"][constraint["id"]]
+    assert loops[0]["measurement_sha256"] == sha256(canonical(measured).encode()).hexdigest()
+    assert loops[0]["status"] == "CERTAIN_PASS"
+
+    draft = follow(hub, original, "步行上限改为十二分钟。")
+    assert draft["analysis"] is None
+    new = next(item for item in draft["claims"] if item["kind"] == "revision")
+    final = review(hub, draft, corrections=[Correction(claim_id=new["id"], supersedes=old["id"])])
+    second = final["analysis"]["calculation_evidence"]
+    revised = next(item for item in second["methods"] if item["method"] == gate["method"])
+    assert second["input_sha256"] != first["input_sha256"]
+    assert revised["checks"][0]["constraint_sha256"] != loops[0]["constraint_sha256"]
+    assert revised["checks"][0]["measurement_sha256"] == loops[0]["measurement_sha256"]
+    assert revised["checks"][0]["status"] == "CERTAIN_FAIL"
+
+
+def test_calculation_evidence_exposes_missing_catalog_and_missing_measurement(tmp_path):
+    from psychohistory.decision_knowledge import KnowledgeIndex
+    from psychohistory.decision_knowledge_planning import calculation_evidence
+    from psychohistory.decision_v05 import DecisionStateV05
+
+    hub = ConversationHub()
+    question = "我该选「方案甲」，还是「方案乙」？步行最多十五分钟。方案甲：步行十二分钟。"
+    view = review(hub, start(hub, question))
+    evidence = calculation_evidence(DecisionStateV05.model_validate(view["state"]), view["analysis"],
+                                    hub.hub.registry, KnowledgeIndex(tmp_path))
+    gate = next(item for item in evidence["methods"] if item["method"] == "c028_interval_feasibility@1.0.0")
+    assert gate["source_status"] == "REVIEW_REQUIRED" and gate["sources"] == []
+    missing = next(item for item in gate["checks"] if item["option_id"] == view["state"]["options"][1]["id"])
+    assert missing["status"] == "UNKNOWN" and missing["measurement_sha256"] is None
 
 
 def test_ratio_reuses_same_gate_with_two_surface_units():

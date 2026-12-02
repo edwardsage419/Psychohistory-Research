@@ -1,6 +1,9 @@
 """Backward evidence planning for supported decision goal candidates."""
 from functools import lru_cache
+from hashlib import sha256
 
+from .contracts import canonical
+from .decision_feasibility import GATE_ID
 from .decision_method_goals import GOALS, method_goals
 from .decision_v05 import v05_registry
 
@@ -68,6 +71,44 @@ def _task(task_id):
     if task_id == "measurements":
         result["condition"] = "仅在存在已确认底线时需要测量。"
     return result
+
+
+def _digest(value):
+    return sha256(canonical(value).encode()).hexdigest()
+
+
+def _gate_arguments(state, outcome):
+    constraints = {item.id: _digest(item.model_dump(mode="json")) for item in state.constraints}
+    options = {option.id: option.measurements for option in state.options}
+    checks = []
+    for option in outcome["feasibility"]:
+        option_id = option["option_id"]
+        for check in option["checks"]:
+            constraint_id = check["constraint_id"]
+            measurement = options[option_id].get(constraint_id)
+            checks.append({"option_id": option_id, "constraint_id": constraint_id,
+                           "constraint_sha256": constraints[constraint_id],
+                           "measurement_sha256": _digest(measurement.model_dump(mode="json")) if measurement else None,
+                           "status": check["status"]})
+    return checks
+
+
+def calculation_evidence(state, analysis, registry, index):
+    """Describe the code paths and source versions of the actual calculation."""
+    methods = []
+    for outcome in analysis["methods"]:
+        if outcome["status"] != "EXECUTED":
+            continue
+        model = registry.get(outcome["model_id"], outcome["version"])
+        source_status, sources = index.method_sources(model)
+        receipt = {"method": model.key, "source_baseline": model.source_baseline, "scope": model.candidate_scope,
+                   "source_status": source_status, "sources": sources,
+                   "result_sha256": _digest(outcome["result"]), "authority": "NONE"}
+        if model.model_id == GATE_ID:
+            receipt["checks"] = _gate_arguments(state, outcome["result"])
+        methods.append(receipt)
+    return {"version": "1.0.0", "input_sha256": analysis["input_hash"], "state_revision": state.revision,
+            "methods": methods, "authority": "NONE"}
 
 
 def discover(goal, index, *, limit, semantic=None):
