@@ -28,11 +28,105 @@ def prepared(hub):
 def selected(view):
     review = view["semantic"]["turns"][-1]["option_replacement_review"]
     return {"source_revision": review["source_revision"], "prior_option_id": review["prior_id"],
-            "candidate_id": review["new"]["id"]}
+            "candidate_id": review.get("candidate_id", review["new"]["id"])}
 
 
 def statuses(view):
     return {item["label"]: item["status"] for item in view["analysis"]["feasibility"]}
+
+
+def test_explicit_replacement_can_edit_a_grounded_provisional_option_without_confirming_options():
+    hub = ConversationHub()
+    first = call(hub, "start", question=FIRST)
+    draft = call(hub, "turn", first, text=MEASUREMENTS)
+    review = call(hub, "turn", draft, text=REPLACE)
+    evidence = review["semantic"]["turns"][-1]["option_replacement_review"]
+    assert evidence["prior_status"] == "PROVISIONAL"
+    origin = evidence["prior_origin"]
+    span = origin["anchor"]["span"]
+    assert origin["source_revision"] == first["revision"]
+    assert FIRST[span["start"]:span["end"]] == origin["anchor"]["source"] == "转去调度部"
+    assert review["options"] == draft["options"] and review["analysis"] is None
+    selection = selected(review)
+    acknowledged = call(hub, "turn", review, text="对。")
+    assert acknowledged["options"] == draft["options"]
+    with pytest.raises(ValueError):
+        call(hub, OPERATION, acknowledged, **selection, confirmed=True)
+
+    review = call(hub, "turn", acknowledged, text=REPLACE)
+    revised = call(hub, OPERATION, review, **selected(review), confirmed=True)
+    assert {item["label"]: item["status"] for item in revised["options"]} == {
+        "留在维修部": "PROVISIONAL", "申请培训岗": "PROVISIONAL",
+    }
+    assert revised["analysis"] is None
+    [retired] = [item for item in revised["claims"] if item["subject"] == "转去调度部"]
+    assert retired["status"] == "OBSOLETE" and retired["value"] == "4"
+    assert not any(item["subject"] == "申请培训岗" for item in revised["claims"])
+    second_source = "申请培训岗这项先撤掉，改成报名资质审核。"
+    second = call(hub, "turn", revised, text=second_source)
+    latest = second["semantic"]["turns"][-1]["option_replacement_review"]
+    assert latest["prior_origin"]["anchor"]["source"] == "申请培训岗"
+    assert latest["prior_origin"]["source_revision"] == review["revision"]
+    repeated = call(hub, OPERATION, second, **selected(second), confirmed=True)
+    assert [item["label"] for item in repeated["options"]] == ["留在维修部", "报名资质审核"]
+    assert repeated["analysis"] is None
+
+
+def test_unanchored_suggested_option_has_no_provisional_replacement_receipt():
+    hub = ConversationHub()
+    view = call(hub, "start", question="先核对学校、工作和休息。")
+    assert any(item["label"] == "考虑新的岗位" and item["status"] == "PROVISIONAL" for item in view["options"])
+    proposed = call(hub, "turn", view, text="考虑新的岗位这项先撤掉，改成申请培训岗。")
+    assert "option_replacement_review" not in proposed["semantic"]["turns"][-1]
+    assert proposed["options"] == view["options"]
+
+
+@pytest.mark.parametrize("source", [
+    "主持人说，比较留在维修部和转去调度部。",
+    "只是假设：比较留在维修部和转去调度部。",
+    "如果审批通过，比较留在维修部和转去调度部。",
+    "“比较留在维修部和转去调度部”。",
+    "不要比较留在维修部和转去调度部。",
+    "比较留在维修部和转去调度部。这只是个例子。",
+    "在两个假定的岗位中选一个，留在维修部或者转去调度部。",
+    "在测试样例的两个岗位中选一个，留在维修部或者转去调度部。",
+])
+def test_candidate_options_from_a_nonassertive_source_do_not_gain_provisional_edit_authority(source):
+    hub = ConversationHub()
+    view = call(hub, "start", question=source)
+    proposed = call(hub, "turn", view, text=REPLACE)
+    assert "option_replacement_review" not in proposed["semantic"]["turns"][-1]
+
+
+def test_provisional_replacement_owns_its_original_spans_and_current_session():
+    hub = ConversationHub()
+    left = call(hub, "start", question="我想在「研发」和「研发二组」之间选一个。")
+    right = call(hub, "start", question="我想在「研发」和「培训」之间选一个。")
+    edit = "研发这项先撤掉，改成新计划。"
+    first = call(hub, "turn", left, text=edit)
+    second = call(hub, "turn", right, text=edit)
+    first_source = first["semantic"]["turns"][-1]["option_replacement_review"]["prior_origin"]["anchor"]
+    assert first_source["source"] == "研发" and first_source["span"]["start"] == 4
+    assert selected(first)["candidate_id"] != selected(second)["candidate_id"]
+    with pytest.raises(ValueError):
+        call(hub, OPERATION, second, **selected(first), confirmed=True)
+
+
+@pytest.mark.parametrize("operation", ["confirm", "analyze"])
+def test_option_confirmation_expires_a_provisional_edit_receipt(operation):
+    hub = ConversationHub()
+    initial = call(hub, "start", question=FIRST)
+    preview = call(hub, "turn", initial, text=REPLACE)
+    selection = selected(preview)
+    if operation == "confirm":
+        confirmed = call(hub, operation, preview, option_ids=[selection["prior_option_id"]])
+    else:
+        state = {**preview["state"], "options": [{"id": selection["prior_option_id"], "label": "转去调度部"}]}
+        confirmed = call(hub, operation, preview, state=state, confirmed=True)
+    latest = confirmed["semantic"]["turns"][-1]
+    assert latest["option_replacement_review_expired"]
+    with pytest.raises(ValueError):
+        call(hub, OPERATION, confirmed, **selection, confirmed=True)
 
 
 def test_confirmed_replacement_retires_old_option_and_its_evidence():

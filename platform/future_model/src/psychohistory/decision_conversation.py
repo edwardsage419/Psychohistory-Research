@@ -39,7 +39,7 @@ from .decision_obligation_revision import (
 )
 from .decision_state import MAX_CONSTRAINTS, Constraint, Quantity
 from .decision_open_quantity import open_quantity_command, recall_target, route_recall_target
-from .decision_option_revision import option_replacement_candidate
+from .decision_option_revision import option_replacement_candidate, proposed_option_origin
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
 from .decision_resources import (
@@ -222,6 +222,33 @@ class Conversation:
 
 def _edit_attributions(turns):
     return (turn[key] for turn in turns for key in ("budget_edit_attribution", "walk_edit_attribution") if key in turn)
+
+
+def _option_replacement_readback(row, text, raw):
+    def origin(label):
+        user_texts = (item["text"] for item in row.dialogue if item["role"] == "user")
+        return proposed_option_origin(label, row.semantic_turns, user_texts, raw)
+
+    candidate = option_replacement_candidate(text, row.options.values(), raw["raw_sha256"], resolve_origin=origin)
+    if candidate and candidate.get("prior_origin"):
+        candidate["candidate_id"] = _sha({"raw_turn": raw, "proposal": candidate})[:24]
+    return candidate
+
+
+def _expire_option_replacement(row):
+    if not row.release or not row.semantic_turns:
+        return
+    latest = row.semantic_turns[-1]
+    review = latest.get("option_replacement_review")
+    if not review or latest.get("option_replacement") or latest.get("option_replacement_review_expired"):
+        return
+    raw = latest["raw_turn"]
+    text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
+    checked = _option_replacement_readback(row, text, raw)
+    if (raw["authority_generation"] != row.authority_generation or checked is None
+            or {**checked, "source_revision": raw["revision"]} != review
+            or not row.can_register_option(option_id(review["new"]["source"]), review["new"]["source"])):
+        latest["option_replacement_review_expired"] = True
 
 
 def public_claims(row, *, pending_attributions=()):
@@ -506,6 +533,7 @@ class ConversationHub:
         if tracked and (tracked.as_of != datetime.now(UTC).date()
                         or tracked.authority_generation != row.authority_generation):
             self._pause_schedule(row, "DATE_OR_AUTHORITY_CHANGED")
+        _expire_option_replacement(row)
         row.touched = monotonic()
         result = self._view(row)
         self._sessions[row.session_id] = row
@@ -709,7 +737,7 @@ class ConversationHub:
                 return
         if (row.release and row.semantic_turns
                 and not any(obligation["hard"] for obligation in turn["obligations"])
-                and (replacement := option_replacement_candidate(raw_text, row.options.values(), raw["raw_sha256"]))
+                and (replacement := _option_replacement_readback(row, raw_text, raw))
                 and row.can_register_option(option_id(replacement["new"]["source"]), replacement["new"]["source"])):
             turn["option_replacement_review"] = {**replacement, "source_revision": raw["revision"]}
             bind_option_pairs(raw_text, turn, row.semantic_turns, row.options.values())
@@ -1123,14 +1151,15 @@ class ConversationHub:
             turn = row.semantic_turns[-1]
             preview = turn.get("option_replacement_review")
             raw = turn["raw_turn"]
-            if (not preview or turn.get("option_replacement") or raw["revision"] != source_revision
-                    or preview["source_revision"] != source_revision or preview["new"]["id"] != candidate_id):
+            if (not preview or turn.get("option_replacement") or turn.get("option_replacement_review_expired")
+                    or raw["revision"] != source_revision or preview["source_revision"] != source_revision
+                    or preview.get("candidate_id", preview["new"]["id"]) != candidate_id):
                 raise ValueError("请选择当前替换回执及其来源修订。")
             if preview["prior_id"] != prior_option_id:
                 raise ValueError("请选择回执指向的原方案。")
             text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
             digest = sha256(text.encode()).hexdigest()
-            checked = option_replacement_candidate(text, row.options.values(), digest)
+            checked = _option_replacement_readback(row, text, raw)
             if (raw["raw_sha256"] != digest or raw["session_instance"] != row.instance
                     or raw["authority_generation"] != row.authority_generation or checked is None
                     or {**checked, "source_revision": source_revision} != preview):
@@ -1144,7 +1173,7 @@ class ConversationHub:
             aliases = _specific_option_aliases(option["label"] for option in row.options.values())
             row.retired_option_labels.update(normalize("NFC", alias).strip() for alias, owner in aliases.items()
                                              if owner == original_label)
-            replacement = {"id": key, "label": label, "status": "CONFIRMED"}
+            replacement = {"id": key, "label": label, "status": row.options[prior_option_id]["status"]}
             row.options = {(key if old == prior_option_id else old): (replacement if old == prior_option_id else option)
                            for old, option in row.options.items()}
             if row.resources is not None:
@@ -2906,7 +2935,7 @@ def summarize(row, claims):
             question, focus = "你要核对的是报价金额、币种，还是维修方案？", None
         if (tardiness := latest.get("historical_tardiness_revision")) and tardiness["current"]["scope"] == "QUESTION":
             question, focus = "你要核对的是迟到天数、通勤方式，还是记录月份？", None
-        if replacement := latest.get("option_replacement_review"):
+        if (replacement := latest.get("option_replacement_review")) and not latest.get("option_replacement_review_expired"):
             status = "已将" if latest.get("option_replacement") else "待核对将"
             initial = f"{status}「{replacement['old']['source']}」替换为「{replacement['new']['source']}」。"
             question, focus, differences, unknowns = None, None, [], []

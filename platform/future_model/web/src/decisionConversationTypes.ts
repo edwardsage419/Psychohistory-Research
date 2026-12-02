@@ -57,6 +57,8 @@ type RouteConfirmation = {
 };
 type OptionReplacementReview = {
   prior_id: string;
+  prior_status?: 'PROVISIONAL';
+  candidate_id?: string;
   source_revision: number;
   authority: 'NONE';
   old: { source: string };
@@ -149,6 +151,7 @@ export type ConversationView = SessionRevision & {
   semantic: {
     turns?: {
       option_replacement_review?: OptionReplacementReview;
+      option_replacement_review_expired?: boolean;
       option_replacement?: { prior_option_id: string; replacement_option_id: string };
       obligation_softening_review?: ObligationSofteningReview;
       softened_obligation?: { preference_claim_id: string };

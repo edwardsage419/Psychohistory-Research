@@ -135,7 +135,9 @@ def test_direct_option_replacement_is_grounded_in_the_confirmed_option():
     initial = hub.start(S01_BEFORE, release=True)
     sid, instance = initial["session_id"], initial["session_instance"]
     pending = hub.turn(sid, initial["revision"], S01_REPLACE, session_instance=instance)
-    assert "option_replacement_review" not in pending["semantic"]["turns"][-1]
+    proposal = pending["semantic"]["turns"][-1]["option_replacement_review"]
+    assert proposal["prior_status"] == "PROVISIONAL" and proposal["prior_origin"]["source_revision"] == initial["revision"]
+    assert pending["options"] == initial["options"] and pending["analysis"] is None
 
     initial = hub.start(S01_BEFORE, release=True)
     sid, instance = initial["session_id"], initial["session_instance"]

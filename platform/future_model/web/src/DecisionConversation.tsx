@@ -225,7 +225,8 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const routes = version === 'v9' && current ? view?.semantic.pending_route_confirmations ?? [] : [];
   const measurements = version === 'v9' && current ? view?.semantic.route_measurement_targets ?? [] : [];
   const latestTurn = version === 'v9' && current ? view?.semantic.turns?.at(-1) : undefined;
-  const replacement = latestTurn?.option_replacement ? undefined : latestTurn?.option_replacement_review;
+  const replacement = latestTurn?.option_replacement || latestTurn?.option_replacement_review_expired
+    ? undefined : latestTurn?.option_replacement_review;
   const softening = latestTurn?.softened_obligation ? undefined : latestTurn?.obligation_softening_review;
   const cancellation = latestTurn?.conditional_cancellation_review;
   const countedWindows = latestTurn?.counted_window_candidates ?? [];
@@ -445,10 +446,10 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         {replacement?.authority === 'NONE' && <section className="conversation-confirm" aria-label="核对方案替换">
           <button type="button" className="quiet" disabled={!!busy || dirty}
             onClick={() => void perform('confirm_option_replacement', {
-              candidate_id: replacement.new.id, source_revision: replacement.source_revision,
+              candidate_id: replacement.candidate_id ?? replacement.new.id, source_revision: replacement.source_revision,
               prior_option_id: replacement.prior_id, confirmed: true,
             }, view, true, 'reply')}>
-            确认将「{replacement.old.source}」替换为「{replacement.new.source}」
+            {replacement.prior_status === 'PROVISIONAL' ? '将待核对的' : '确认将'}「{replacement.old.source}」替换为「{replacement.new.source}」
           </button>
         </section>}
         {softening?.authority === 'NONE' && <section className="conversation-confirm" aria-label="核对条件变更">

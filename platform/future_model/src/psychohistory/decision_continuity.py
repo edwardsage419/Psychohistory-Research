@@ -5,13 +5,14 @@ from decimal import Decimal
 import re
 from typing import NamedTuple
 
-from .decision_cognition import METRICS
+from .decision_cognition import METRICS, attribution_head, condition_qualifier
 from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
     _COUNT, _GUARD_OPENERS, _QUOTES, _SENTENCE_ENDS, _SUFFIX_GUARD, _WEEK, _clock_separators, _explicit_choice_pair,
     _options, _parts, _personal_choice_scope, _qualified_number,
 )
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
+from .decision_option_revision import declared_option_anchors
 from .decision_semantics import CNY, MONTH, NON_CNY, REPORTING_CUES, bound_operator, income_basis, occurrence, source_anchor
 
 
@@ -182,12 +183,23 @@ def bind_option_pairs(text, turn, prior_turns, options):
     turn["inherited_pair"] = prior_turns[-1].get("reference_pair") if prior_turns else None
     declarations = []
     clock_separators = _clock_separators(turn["candidates"])
-    for sentence, start in _parts(text, _SENTENCE_ENDS):
+    sentences = list(_parts(text, _SENTENCE_ENDS))
+    for index, (sentence, start) in enumerate(sentences):
         if not _personal_choice_scope(sentence, start, clock_separators):
             continue
         names = list(_explicit_choice_pair(sentence)) or _options([(sentence, start)], "", clock_separators)
         if len(names) >= 2 and set(names) <= known:
             declarations.append({"end": start + len(sentence), "pair": names if len(names) == 2 else None})
+            prior = sentences[index - 1][0] if index else ""
+            next_sentence = sentences[index + 1][0] if index + 1 < len(sentences) else ""
+            if (attribution_head(prior) or condition_qualifier(prior) or condition_qualifier(next_sentence)
+                    or re.match(r"[^\S\n]*[？?]", text[start + len(sentence):])):
+                continue
+            if anchors := declared_option_anchors(sentence, start, names, turn["raw_sha256"]):
+                turn.setdefault("option_declarations", []).append({
+                    "declaration": source_anchor(sentence, start, turn["raw_sha256"]),
+                    "options": anchors, "authority": "NONE",
+                })
     turn["pair_declarations"] = declarations
     turn["reference_pair"] = reference_pair_at(turn, len(text))
 
