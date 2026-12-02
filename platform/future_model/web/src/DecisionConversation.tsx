@@ -230,9 +230,10 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const entry = useRef<HTMLTextAreaElement>(null);
   const reply = useRef<HTMLTextAreaElement>(null);
   const newDecision = useRef<HTMLButtonElement>(null);
-  const evidenceFocus = useRef<'route' | 'tardiness' | 'measurement' | 'reply' | null>(null);
+  const evidenceFocus = useRef<'route' | 'tardiness' | 'outlet' | 'measurement' | 'reply' | null>(null);
   const firstRouteButton = useRef<HTMLButtonElement>(null);
   const firstTardinessButton = useRef<HTMLButtonElement>(null);
+  const firstOutletButton = useRef<HTMLButtonElement>(null);
   const nextRecordButton = useRef<HTMLButtonElement>(null);
   const state = view?.state ?? null;
   const dirty = !!draft && draft !== state;
@@ -254,6 +255,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
     .find(item => item?.authority === 'NONE' && view?.claims.some(claim => claim.id === item.prior.claim_id
       && claim.confirmed_at && claim.status !== 'WITHDRAWN' && claim.status !== 'SUPERSEDED'));
   const tardiness = version === 'v9' && current ? view?.semantic.pending_tardiness_confirmations ?? [] : [];
+  const outlets = version === 'v9' && current ? view?.semantic.pending_outlet_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
   const confirmed = !!state?.confirmed && !!state.constraints_confirmed;
@@ -272,7 +274,8 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
 
   useLayoutEffect(() => {
     if (!busy && current && view && evidenceFocus.current) {
-      const buttons = { route: firstRouteButton, tardiness: firstTardinessButton, measurement: nextRecordButton, reply };
+      const buttons = { route: firstRouteButton, tardiness: firstTardinessButton, outlet: firstOutletButton,
+        measurement: nextRecordButton, reply };
       const button = buttons[evidenceFocus.current].current;
       evidenceFocus.current = null;
       (button ?? reply.current)?.focus();
@@ -307,7 +310,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   }
 
   async function perform(name: string, body: Record<string, unknown>, whose = liveView.current, invalidates = false,
-                         focusAfter?: 'route' | 'tardiness' | 'measurement' | 'reply') {
+                         focusAfter?: 'route' | 'tardiness' | 'outlet' | 'measurement' | 'reply') {
     if (operation.current || (whose && (liveView.current !== whose || verificationRequired))) return false;
     const request = ++sequence.current;
     const viewLifetime = controller.current?.signal;
@@ -586,6 +589,24 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
                 } } : {}),
               }, view, true, 'tardiness')}>
               {item.prior ? '确认更正为' : item.prior_source ? '替换草案，只确认' : '确认记录'} {item.value} 天
+            </button>
+          </li>)}</ul>
+        </section>}
+        {outlets.length > 0 && <section className="conversation-confirm" aria-labelledby="outlet-confirmations">
+          <h3 id="outlet-confirmations">核对插座数量</h3>
+          <ul className="conversation-claim-list">{outlets.map((item, index) => <li key={`${item.source.candidate_id}:${item.source.source_revision}`}>
+            <div>
+              <strong>{item.location} · {item.availability === 'FREE' ? '空插座' : '插座总数'} · {item.source.value} 个</strong>
+              <small>原草案 {item.prior_source.value} 个（未确认） · {item.prior_source.source}</small>
+              <small>更正原文 · {item.source.source}</small>
+            </div>
+            <button ref={index === 0 ? firstOutletButton : undefined} type="button" className="quiet" disabled={!!busy || dirty}
+              onClick={() => void perform('confirm_outlet_revision', {
+                location: item.location, availability: item.availability, confirmed: true,
+                source: { candidate_id: item.source.candidate_id, source_revision: item.source.source_revision },
+                prior_source: { candidate_id: item.prior_source.candidate_id, source_revision: item.prior_source.source_revision },
+              }, view, true, 'outlet')}>
+              替换草案，只确认 {item.source.value} 个
             </button>
           </li>)}</ul>
         </section>}

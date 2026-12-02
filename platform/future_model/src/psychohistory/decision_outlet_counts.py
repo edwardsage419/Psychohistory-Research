@@ -1,9 +1,10 @@
 """Source-grounded outlet observations with no authority to confirm a claim."""
 
 from decimal import Decimal
+from hashlib import sha256
 import re
 
-from .decision_language import _COUNT, _GUARD_OPENERS, _SENTENCE_ENDS, _SUFFIX_GUARD, _parts, _qualified_number
+from .decision_language import _COUNT, _GUARD_OPENERS, _SENTENCE_ENDS, _SUFFIX_GUARD, _parts, _qualified_number, _unquoted_boundaries
 from .decision_semantics import REPORTING_CUES, external_attribution, source_anchor
 
 
@@ -28,6 +29,18 @@ _SELF_SPEAKERS = {"我", "本人", "我本人", "我自己"}
 _NOTICE = re.compile(r"(?:之前那个数字|之前的(?P<old>.+)|原来那个数字)(?:不准|有误)")
 _NOTICE_VALUE = re.compile(rf"(?P<number>{_COUNT})个")
 _NEIGHBOR = re.compile(r"[ \t]*[，,][ \t]*")
+_PRESENTED_CONTEXT = re.compile(
+    r"假设|假定|设想|举例|比如|例如|示例|演示|练习|模拟(?:对话|场景)|写道|引用|转述|传言|传闻|可能|也许|"
+    r"统计|范围|的时候|情况下|情形下|待核实|待确认|未经|未证实|不确定"
+)
+_CHOICES = re.compile(r"或者|或是|还是")
+_OWN_ACCESS_GOAL = re.compile(
+    rf"(?:我们|我|本人)(?:{_COUNT}个?人)?(?:都|各自)?(?:得|必须|需要)"
+    r"(?:能用|能进入|能参加|使用|进入|参加|到达)[\u4e00-\u9fff]{1,20}"
+)
+_INVENTORY_FIELD = re.compile(r"(?P<free>空闲|空|可用|闲置|空余|空置)?(?:电源)?插座(?P<count>总数|总量|数量|个数|数目|数)")
+_HOME_LOCATIONS = {"家里", "家中", "我家", "我家里", "我们家", "我们家里", "自己家", "自己家里", "住所"}
+OUTLET_INVENTORY_FIELDS = {"FREE": "open_quantity:空插座数量", "TOTAL": "open_quantity:插座总数"}
 
 
 def is_whole_item_count(quantity):
@@ -160,6 +173,60 @@ def _link_revision(text, raw, current, notices, previous):
         "revision_notice": notice, "prior_revision": old_raw["revision"], "source_revision": raw["revision"],
         "authority": "NONE",
     }
+
+
+def _independent_inventory_prefix(text, end, turn, candidate, option_labels):
+    independent = {(item["span"]["start"], item["span"]["end"]) for item in turn.get("obligations", ())
+                   if item["hard"] and not any(item.get(key) for key in ("condition", "reference", "attribution", "repair"))
+                   and (item["status"] != "UNKNOWN" and item["matches"] or _OWN_ACCESS_GOAL.fullmatch(item["source"]))}
+    independent.update((item["anchor"]["span"]["start"], item["anchor"]["span"]["end"])
+                       for item in turn.get("outlet_count_candidates", ())
+                       if (item["location"], item["availability"]) != (candidate["location"], candidate["availability"]))
+    for sentence, offset in _parts(text[:end], _SENTENCE_ENDS, protect_groups=True):
+        for clause, relative in _parts(sentence, "，,", protect_groups=True):
+            start = offset + relative
+            if (start, start + len(clause)) in independent:
+                continue
+            choices = [label.strip() for label in _CHOICES.split(clause)]
+            if len(choices) < 2 or not all(label in option_labels for label in choices):
+                return False
+    return True
+
+
+def outlet_source(text, turn, candidate, *, correction=False, notice=None, option_labels=()):
+    """Recover the complete count statement and verify all recorded source pieces."""
+    raw = turn["raw_turn"]
+    digest = raw["raw_sha256"]
+    if sha256(text.encode()).hexdigest() != digest:
+        return None
+    for anchor in (candidate["anchor"], candidate["quantity"], candidate["location_anchor"],
+                   candidate["availability_anchor"], notice):
+        if anchor is not None:
+            start, end = anchor["span"]["start"], anchor["span"]["end"]
+            if not 0 <= start < end <= len(text) or source_anchor(text[start:end], start, digest) != anchor:
+                return None
+    start = candidate["anchor"]["span"]["start"]
+    end = (notice or candidate["anchor"])["span"]["end"]
+    if (not 0 < end - start <= 400 or text[end:].strip(" \t\r\n。.!！") or correction and text[:start].strip()
+            or _unquoted_boundaries(text)[start:end] != text[start:end]
+            or _PRESENTED_CONTEXT.search(text, 0, start)):
+        return None
+    if not correction and not _independent_inventory_prefix(text, start, turn, candidate, option_labels):
+        return None
+    return {"revision": raw["revision"], "raw_sha256": digest, "anchor": source_anchor(text[start:end], start, digest)}
+
+
+def outlet_field_scope(field):
+    label = field.removeprefix("open_quantity:")
+    if field == label or not (match := _INVENTORY_FIELD.fullmatch(label)):
+        return None
+    if match["free"]:
+        return "FREE"
+    return "TOTAL" if match["count"].startswith("总") else "UNCLASSIFIED"
+
+
+def same_outlet_location(left, right):
+    return left == right or left in _HOME_LOCATIONS and right in _HOME_LOCATIONS
 
 
 def outlet_count_semantics(text, turn, *, previous=None):

@@ -52,7 +52,9 @@ from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, occurren
 from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_schedule_components import ComponentScheduleSolver
 from .decision_feedback import FeedbackLab
-from .decision_outlet_counts import outlet_count_semantics
+from .decision_outlet_counts import (
+    OUTLET_INVENTORY_FIELDS, outlet_count_semantics, outlet_field_scope, outlet_source, same_outlet_location,
+)
 from .decision_refunds import refund_semantics
 from .decision_route_scope import (
     _source_matches, complete_original_route_source, later_walk_edit_attribution, route_revision_context,
@@ -1610,6 +1612,81 @@ class ConversationHub:
         return f"route_walk_observed:{option_id}:{observation.time_scope}:{scope}", observation.destination
 
     @staticmethod
+    def _outlet_revision_sources(row, claims):
+        if not row.release or len(row.semantic_turns) < 2 or len(row.ledger.entries) > MAX_CLAIMS - 2:
+            return None
+        previous, latest = row.semantic_turns[-2:]
+        receipt = latest.get("outlet_count_revision")
+        if receipt is None:
+            return None
+        prior, current = receipt["prior"], receipt["current"]
+        location, availability = prior["location"], prior["availability"]
+        if not location or availability not in OUTLET_INVENTORY_FIELDS:
+            return None
+        if any(current[key] not in (None, prior[key]) for key in ("location", "availability")):
+            return None
+        if any(same_outlet_location(item["subject"], location)
+               and item["status"] not in {"SUPERSEDED", "WITHDRAWN", "OBSOLETE", "DISMISSED"}
+               and outlet_field_scope(item["field"]) in {availability, "UNCLASSIFIED"} for item in claims):
+            return None
+        earlier_raw, current_raw = previous["raw_turn"], latest["raw_turn"]
+        if ((earlier_raw["revision"], current_raw["revision"]) != (receipt["prior_revision"], receipt["source_revision"])
+                or any(raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
+                       for raw in (earlier_raw, current_raw))):
+            return None
+        if any(((item.get("metadata") or {}).get("observation_source") or {}).get("revision") == current_raw["revision"]
+               for item in claims):
+            return None
+        original, update = [message["text"] for message in row.dialogue if message["role"] == "user"][-2:]
+        labels = {item["label"] for item in row.options.values()}
+        old_source = outlet_source(original, previous, prior, option_labels=labels)
+        new_source = outlet_source(update, latest, current, correction=True, notice=receipt["revision_notice"])
+        if old_source is None or new_source is None:
+            return None
+        return {
+            "location": location, "availability": availability,
+            "prior_source": {"candidate_id": prior["anchor"]["id"], "source_revision": old_source["revision"],
+                             "source": old_source["anchor"]["source"], "value": prior["value"]},
+            "source": {"candidate_id": current["anchor"]["id"], "source_revision": new_source["revision"],
+                       "source": new_source["anchor"]["source"], "value": current["value"]},
+        }, (old_source, new_source)
+
+    def confirm_outlet_revision(self, session_id, revision, source, prior_source, location, availability, *,
+                                confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对位置、可用性和更正后的数量。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            qualified = self._outlet_revision_sources(row, public_claims(row))
+            if qualified is None:
+                raise ValueError("找不到可明确更正的两条插座记录。")
+            preview, sources = qualified
+            if ((location, availability) != (preview["location"], preview["availability"])
+                    or any((choice.candidate_id, choice.source_revision) != (stored["candidate_id"], stored["source_revision"])
+                           for choice, stored in ((prior_source, preview["prior_source"]), (source, preview["source"])))):
+                raise ValueError("请选择当前两条原文及其共同位置和可用范围。")
+            field = OUTLET_INVENTORY_FIELDS[availability]
+            prior_id = None
+            for receipt, origin in zip((preview["prior_source"], preview["source"]), sources, strict=True):
+                metadata = {"channel": "user_self_report", "source_identity": "current_user", "observation_source": origin}
+                if prior_id is not None:
+                    metadata["revision_binding"] = {"prior_claim_id": prior_id}
+                count = len(row.ledger.entries)
+                row.ledger = draft_claims(row.ledger, [{
+                    "kind": "fact", "role": "open_quantity" if prior_id is None else "revision", "field": field,
+                    "subject": location, "value": receipt["value"], "unit": "item", "source": receipt["source"],
+                    "metadata": metadata,
+                }], dismissed=row.dismissed, source_revision=receipt["source_revision"])
+                if len(row.ledger.entries) != count + 1:
+                    raise ValueError("这条观察已经提交。")
+                claim_id = row.ledger.entries[-1].claim_id
+                if prior_id is None:
+                    prior_id = claim_id
+            row.ledger = confirm_claim(row.ledger, claim_id, mode="replace_proposal", replaces_proposal=prior_id,
+                                       proposal_replacement_revision=source.source_revision)
+            return self._revise_and_compute(row)
+
+    @staticmethod
     def _tardiness_source(row, observation, notice):
         messages = (item["text"] for item in row.dialogue if item["role"] == "user")
         for text, turn in zip(messages, row.semantic_turns, strict=True):
@@ -2946,6 +3023,8 @@ class ConversationHub:
                             if (route_measurements := self._route_measurement_targets(row, claims)) else {}),
                          **({"pending_tardiness_confirmations": pending_tardiness}
                             if (pending_tardiness := self._pending_tardiness_confirmations(row, claims)) else {}),
+                         **({"pending_outlet_confirmations": [pending_outlets[0]]}
+                            if (pending_outlets := self._outlet_revision_sources(row, claims)) else {}),
                          **({"pending_budget_scope_candidates": pending_scopes}
                             if (pending_scopes := list(self._pending_budget_scope_candidates(row, claims))) else {}),
                          **({"dismissed_scope_candidates": row.dismissed_scope_candidates}

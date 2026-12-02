@@ -138,6 +138,7 @@ class SourceMetadata(_Frozen):
     scope_narrowing: ScopeNarrowingBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     tardiness: TardinessBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     numeric_qualification: NumericQualification | None = Field(default=None, exclude_if=lambda value: value is None)
+    observation_source: EvidenceSource | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ClaimInput(_Frozen):
@@ -172,6 +173,11 @@ class ClaimInput(_Frozen):
                     or self.operator is None or self.metadata.channel != 'user_self_report'
                     or self.source != qualification.original.anchor.source):
                 raise ValueError('Numeric qualification requires a hard bound and its exact original source')
+        if self.metadata and (source := self.metadata.observation_source):
+            if (self.kind != 'fact' or self.role not in {'open_quantity', 'revision'}
+                    or not self.field.startswith('open_quantity:') or self.metadata.channel != 'user_self_report'
+                    or self.source != source.anchor.source):
+                raise ValueError('A sourced observation requires its complete original statement')
         return self
 
     def content_sha256(self):
@@ -316,6 +322,9 @@ class EvidenceLedger(_Frozen):
                 raise ValueError('Evidence withdrawal must advance its conversation revision')
             binding = entry.claim.metadata.revision_binding if entry.claim.metadata else None
             tardiness = entry.claim.metadata.tardiness if entry.claim.metadata else None
+            source = entry.claim.metadata.observation_source if entry.claim.metadata else None
+            if source and source.revision != entry.source_revision:
+                raise ValueError('An observation must retain its original source revision')
             if tardiness and (not entry.source_revision or
                     (binding is None and (entry.claim.role != 'open_quantity' or
                         tardiness.basis_source_revision != entry.source_revision or

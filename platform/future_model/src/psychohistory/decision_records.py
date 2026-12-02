@@ -14,7 +14,7 @@ import stat
 from uuid import uuid4
 
 from .contracts import canonical
-from .decision_evidence import ClaimInput, MAX_CLAIMS
+from .decision_evidence import ClaimInput, EvidenceSource, MAX_CLAIMS
 from .decision_preferences import AdoptedPreference, Hindsight
 from .decision_resources import ResourceState, evaluate_resources
 from .decision_state import DecisionState, HUB_VERSION, Quantity, SCHEMA_VERSION
@@ -35,13 +35,17 @@ _TARDINESS_HISTORY_BACKUP_VERSION = '1.5.0'
 _ROUTE_SOURCE_BACKUP_VERSION = '1.6.0'
 _NUMERIC_QUALIFICATION_BACKUP_VERSION = '1.7.0'
 _SCOPED_REPLACEMENT_BACKUP_VERSION = '1.8.0'
+_OBSERVATION_REPLACEMENT_BACKUP_VERSION = '1.9.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
 _ROUTE_BOUND_FIELD = re.compile(r'route_walk_max:(?:工作日|周末)?:(?:任何一套都)?')
 _ROUTE_OBSERVATION_FIELD = re.compile(r'route_walk_observed:[a-zA-Z0-9_-]{1,48}:(?:工作日|周末)?:(?:任何一套都)?')
 _WITHDRAWAL_FIELDS = {'withdrawn_at', 'withdrawn_revision'}
-_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources', 'numeric_qualifications'}
+_OBSERVATION_ENDPOINT_FIELDS = {'id', 'value', 'confirmed_at', 'status', 'proof'}
+_OBSERVATION_LINK_FIELDS = {'replaces_proposal', 'proposal_replacement_revision'}
+_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources', 'numeric_qualifications',
+                   'observation_replacements'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -172,6 +176,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('observation_replacements' in snapshot for record in records for snapshot in record['snapshots']):
+        return _OBSERVATION_REPLACEMENT_BACKUP_VERSION
     if any(item.get('replaces_proposal') for record in records for snapshot in record['snapshots']
            for item in snapshot.get('tardiness_history', ())):
         return _SCOPED_REPLACEMENT_BACKUP_VERSION
@@ -427,6 +433,70 @@ def _check_numeric_qualifications(receipts):
         seen.add(identity)
 
 
+def _observation_replacements(analysis):
+    conversation = analysis.get('conversation')
+    history = conversation.get('evidence_history') if isinstance(conversation, dict) else None
+    if not isinstance(history, list):
+        return []
+    by_id = {item['id']: item for item in history if isinstance(item, dict) and item.get('id')}
+    receipts = []
+    for item in by_id.values():
+        observation = (item.get('metadata') or {}).get('observation_source')
+        if observation is None or not item.get('replaces_proposal'):
+            continue
+        prior = by_id.get(item['replaces_proposal'], {})
+        original = (prior.get('metadata') or {}).get('observation_source')
+        if original is None or any(prior.get(key) != item[key] for key in ('field', 'subject', 'unit')):
+            raise ValueError('A sourced observation replacement requires both original statements')
+        endpoints = {name: {**{field: claim[field] for field in _OBSERVATION_ENDPOINT_FIELDS - {'proof'}}, 'proof': proof}
+                     for name, claim, proof in (('prior', prior, original), ('current', item, observation))}
+        endpoints['current'].update({field: item[field] for field in _OBSERVATION_LINK_FIELDS | _WITHDRAWAL_FIELDS
+                                     if field in item})
+        receipts.append({**{key: item[key] for key in ('field', 'subject', 'unit')}, **endpoints})
+    return receipts
+
+
+def _check_observation_replacements(receipts, open_sources):
+    if not isinstance(receipts, list) or not 1 <= len(receipts) <= MAX_CLAIMS // 2:
+        raise ValueError('Invalid observation replacements')
+    open_by_id = {item['id']: item for item in open_sources}
+    seen = set()
+    for pair in receipts:
+        if not isinstance(pair, dict) or set(pair) != {'field', 'subject', 'unit', 'prior', 'current'}:
+            raise ValueError('Invalid observation scope')
+        scope = {key: pair[key] for key in ('field', 'subject', 'unit')}
+        prior, current = pair['prior'], pair['current']
+        if (not isinstance(prior, dict) or set(prior) != _OBSERVATION_ENDPOINT_FIELDS
+                or not isinstance(current, dict) or set(current) - _WITHDRAWAL_FIELDS !=
+                _OBSERVATION_ENDPOINT_FIELDS | _OBSERVATION_LINK_FIELDS):
+            raise ValueError('Invalid observation endpoints')
+        origin_id, current_id = _decision_id(prior['id']), _decision_id(current['id'])
+        proof_before, proof_after = (EvidenceSource.model_validate(item['proof']) for item in (prior, current))
+        confirmed = _time(current['confirmed_at'])
+        status = current['status']
+        if (origin_id == current_id or {origin_id, current_id} & seen or prior['status'] != 'OBSOLETE'
+                or prior['confirmed_at'] is not None or current['replaces_proposal'] != origin_id
+                or type(current['proposal_replacement_revision']) is not int
+                or not proof_before.revision < proof_after.revision <= current['proposal_replacement_revision']
+                or status not in ('USER_CONFIRMED', 'SUPERSEDED', 'WITHDRAWN', 'UNKNOWN', 'CONFLICT', 'INCOMPARABLE')):
+            raise ValueError('Invalid observation replacement identity or chronology')
+        for endpoint, proof, role in ((prior, proof_before, 'open_quantity'), (current, proof_after, 'revision')):
+            ClaimInput(kind='fact', role=role, **scope, value=endpoint['value'], source=proof.anchor.source,
+                       metadata={'channel': 'user_self_report', 'observation_source': proof})
+        if status == 'WITHDRAWN':
+            if (type(current.get('withdrawn_revision')) is not int
+                    or current['withdrawn_revision'] <= proof_after.revision or _time(current.get('withdrawn_at')) < confirmed):
+                raise ValueError('Invalid observation withdrawal')
+        elif _WITHDRAWAL_FIELDS.intersection(current):
+            raise ValueError('Unexpected observation withdrawal')
+        expected = {**scope, 'id': current_id, 'value': current['value'], 'confirmed_at': current['confirmed_at'],
+                    'source': proof_after.anchor.source, 'source_revision': proof_after.revision}
+        if (origin_id in open_by_id or status == 'USER_CONFIRMED' and open_by_id.get(current_id) != expected
+                or status != 'USER_CONFIRMED' and current_id in open_by_id):
+            raise ValueError('Observation history does not match currently authorized readback')
+        seen.update((origin_id, current_id))
+
+
 def _validate_exported_record(record):
     if not isinstance(record, dict) or set(record) != {'decision_id', 'snapshots', 'action', 'reviews'}:
         raise ValueError('The export contains an invalid decision record')
@@ -456,6 +526,8 @@ def _validate_exported_record(record):
             _check_route_source_receipts(snapshot['route_sources'])
         if 'numeric_qualifications' in snapshot:
             _check_numeric_qualifications(snapshot['numeric_qualifications'])
+        if 'observation_replacements' in snapshot:
+            _check_observation_replacements(snapshot['observation_replacements'], snapshot.get('open_quantity_sources', ()))
         if 'resource_state' in snapshot:
             _check_resource(snapshot['resource_state'], snapshot['state'])
             if not isinstance(snapshot['resource_prediction'], dict):
@@ -777,6 +849,9 @@ class DecisionRecords:
             numeric_qualifications = _numeric_qualifications(analysis)
             if numeric_qualifications:
                 _check_numeric_qualifications(numeric_qualifications)
+            observation_replacements = _observation_replacements(analysis)
+            if observation_replacements:
+                _check_observation_replacements(observation_replacements, open_quantity_sources or ())
             resource = _check_resource(resource_state, state) if resource_state is not None else None
             resource_data = resource.model_dump(mode='json') if resource is not None else None
             history = self._history(db, decision_id)
@@ -801,6 +876,7 @@ class DecisionRecords:
                             and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
                             and ('route_sources' not in existing or existing['route_sources'] == route_sources)
                             and existing.get('numeric_qualifications', []) == numeric_qualifications
+                            and existing.get('observation_replacements', []) == observation_replacements
                             and ('open_quantity_sources' not in existing
                                  or existing['open_quantity_sources'] == open_quantity_sources)):
                         return _present(existing)
@@ -830,6 +906,8 @@ class DecisionRecords:
                 snapshot['route_sources'] = route_sources
             if numeric_qualifications:
                 snapshot['numeric_qualifications'] = numeric_qualifications
+            if observation_replacements:
+                snapshot['observation_replacements'] = observation_replacements
             record['snapshots'].append(snapshot)
             self._write_record(db, record)
             self._remove_resource_reuse(db, decision_id)
@@ -1162,6 +1240,8 @@ class DecisionRecords:
                 coverage['route_sources'] = True
             if any('numeric_qualifications' in item for record in records for item in record['snapshots']):
                 coverage['numeric_qualifications'] = True
+            if version == _OBSERVATION_REPLACEMENT_BACKUP_VERSION:
+                coverage['observation_replacements'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1177,7 +1257,7 @@ class DecisionRecords:
         if not isinstance(backup, dict) or backup.get('backup_version') not in (
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
             _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
-            _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION,
+            _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION, _OBSERVATION_REPLACEMENT_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

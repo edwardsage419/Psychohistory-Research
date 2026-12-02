@@ -288,13 +288,19 @@ def blocking_obligations(semantic_turns, claims, options, *, scoped_spans=None):
     """Keep raw obligations current through explicit confirmation and revision links."""
     covered, weekly_corrections = _covered_fingerprints(claims)
     qualified = set()
+    observed_replacements = {}
     for claim in claims:
-        binding = (claim.get("metadata") or {}).get("numeric_qualification")
+        metadata = claim.get("metadata") or {}
+        binding = metadata.get("numeric_qualification")
         if (binding and claim["status"] in CONFIRMED | {"SUPERSEDED", "WITHDRAWN"}
                 and binding["qualification"]["revision"] == claim.get("source_revision")):
             original = binding["original"]
             qualified.add((original["revision"], original["raw_sha256"], binding["prior_obligation_id"],
                            original["anchor"]["id"]))
+        source = metadata.get("observation_source")
+        if source and claim.get("replaces_proposal") and claim.get("confirmed_at"):
+            raw_identity = source["revision"], source["raw_sha256"]
+            observed_replacements.setdefault(raw_identity, []).append(source["anchor"]["span"])
     confirmed_options = {option["label"] for option in options if option["status"] == "CONFIRMED"}
     groups = []
     subsequent = set()
@@ -302,6 +308,7 @@ def blocking_obligations(semantic_turns, claims, options, *, scoped_spans=None):
         raw = semantic.get("raw_turn", {})
         turn = raw.get("revision")
         spans = scoped_spans.get(turn, ()) if scoped_spans else ()
+        spans = (*spans, *observed_replacements.get((turn, raw.get("raw_sha256")), ()))
         obligations = semantic["obligations"]
         for prior, replacement in weekly_corrections.get(turn, ()):
             targets = [item for item in obligations if item["source"] == replacement["source"]

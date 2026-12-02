@@ -123,6 +123,148 @@ def open_claims(view):
     return [claim for claim in view["claims"] if claim["field"].startswith("open_quantity:")]
 
 
+def outlet_pair(view):
+    receipt = latest(view)["outlet_count_revision"]
+    return {
+        "source": {"candidate_id": receipt["current"]["anchor"]["id"], "source_revision": receipt["source_revision"]},
+        "prior_source": {"candidate_id": receipt["prior"]["anchor"]["id"], "source_revision": receipt["prior_revision"]},
+    }
+
+
+@pytest.mark.parametrize(("original", "revision", "location", "availability", "expected"), [
+    (S04_PRIOR, S04_CHANGE, "家里", "FREE", ("空插座数量", "1", "2")),
+    ("办公室一共有四个插座。", "办公室插座总数改为零个。", "办公室", "TOTAL", ("插座总数", "4", "0")),
+])
+def test_exact_pair_confirms_revised_inventory_without_affirming_the_old_value(original, revision, location, availability, expected):
+    hub = ConversationHub()
+    prior = request(hub, "start", question=original)
+    upcoming = request(hub, "turn", prior, text=revision)
+    pair = outlet_pair(upcoming)
+    [preview] = upcoming["semantic"]["pending_outlet_confirmations"]
+    assert preview["location"] == location and preview["availability"] == availability
+    assert preview["prior_source"]["source"] in original and preview["source"]["source"] in revision
+    body = {**pair, "location": location, "availability": availability, "confirmed": True}
+    for wrong in ({"location": "书房"}, {"availability": "TOTAL" if availability == "FREE" else "FREE"},
+                  {"prior_source": {**pair["prior_source"], "candidate_id": "0" * 24}}):
+        with pytest.raises(ValueError):
+            request(hub, "confirm_outlet_revision", upcoming, **(body | wrong))
+    with pytest.raises(PermissionError):
+        request(hub, "confirm_outlet_revision", upcoming, **(body | {"confirmed": False}))
+    assert not open_claims(upcoming)
+    checked = request(hub, "confirm_outlet_revision", upcoming, **body)
+    earlier, current = open_claims(checked)
+    field, before, after = expected
+    assert {(item["field"], item["subject"], item["unit"]) for item in (earlier, current)} == {
+        (f"open_quantity:{field}", location, "item"),
+    }
+    assert [(item["value"], item["status"]) for item in (earlier, current)] == [(before, "OBSOLETE"), (after, "USER_CONFIRMED")]
+    assert earlier["confirmed_at"] is None and current["supersedes"] is None
+    assert current["replaces_proposal"] == earlier["id"]
+    assert [item["metadata"]["observation_source"]["raw_sha256"] for item in (earlier, current)] == [
+        sha256(text.encode()).hexdigest() for text in (original, revision)]
+    assert not checked["semantic"].get("pending_outlet_confirmations")
+    assert not checked["state"]["constraints"]
+    with pytest.raises(ValueError):
+        request(hub, "confirm_outlet_revision", checked, **body)
+    withdrawn = request(hub, "withdraw_evidence", checked, claim_ids=[current["id"]], confirmed=True)
+    assert not withdrawn["semantic"].get("pending_outlet_confirmations")
+    with pytest.raises(ValueError):
+        request(hub, "confirm_outlet_revision", withdrawn, **body)
+
+
+@pytest.mark.parametrize(("original", "revision"), [
+    ("只有一个空插座。", CHANGE),
+    ("家里只有一个空插座。这条数字只是练习。", CHANGE),
+    (PRIOR, CHANGE + "这条校对暂时作废。"),
+    (PRIOR, "家里空插座数量改为两个，仅统计一层。"),
+    ("这只是一次练习。家里只有一个空插座。", CHANGE),
+    ("停电的时候，家里只有一个空插座。", CHANGE),
+    ("这张表只统计二楼，家里只有一个空插座。", CHANGE),
+    ("有人回答，家里只有一个空插座。", CHANGE),
+    ("不要当成实测，家里只有一个空插座。", CHANGE),
+    ("这个数字不能确认，家里只有一个空插座。", CHANGE),
+    ("数值不得外推，家里只有一个空插座。", CHANGE),
+])
+def test_outlet_scope_confirmation_requires_complete_qualified_raw_sources(original, revision):
+    hub = ConversationHub()
+    prior = request(hub, "start", question=original)
+    upcoming = request(hub, "turn", prior, text=revision)
+    assert not upcoming["semantic"].get("pending_outlet_confirmations") and not open_claims(upcoming)
+    if latest(upcoming).get("outlet_count_revision"):
+        with pytest.raises(ValueError):
+            request(hub, "confirm_outlet_revision", upcoming, **outlet_pair(upcoming),
+                    location="家里", availability="FREE", confirmed=True)
+
+
+@pytest.mark.parametrize(("location", "label"), [
+    ("家里", "可用插座数"), ("我家", "可用插座数"), ("家里", "可用插座个数"),
+    ("家里", "空余插座数"), ("家里", "空置插座数"),
+])
+def test_active_alias_of_same_outlet_scope_cannot_be_retired_as_an_unconfirmed_origin(location, label):
+    hub = ConversationHub()
+    first = request(hub, "start", question=f"记录「{location}」的「{label}」为三个。")
+    [existing] = open_claims(first)
+    verified = request(hub, "confirm", first, claim_ids=[existing["id"]])
+    before = request(hub, "turn", verified, text=PRIOR)
+    after = request(hub, "turn", before, text=CHANGE)
+    assert latest(after)["outlet_count_revision"]["authority"] == "NONE"
+    assert not after["semantic"].get("pending_outlet_confirmations")
+    with pytest.raises(ValueError):
+        request(hub, "confirm_outlet_revision", after, **outlet_pair(after), location="家里", availability="FREE", confirmed=True)
+    [current] = open_claims(after)
+    assert (current["id"], current["value"], current["status"]) == (existing["id"], "3", "USER_CONFIRMED")
+
+
+def test_outlet_confirmation_closes_only_its_exact_edit_and_allows_scoped_readback(tmp_path):
+    from psychohistory.decision_conversation_api import create_conversation_root
+
+    hub = create_conversation_root(tmp_path)
+    original = request(hub, "start", question=(
+        "我想在「方案甲」和「方案乙」之间选一个。方案甲费用200元。方案乙费用300元。预算不能超过250元。"
+    ))
+    original = request(hub, "confirm", original, accept_context=True, claim_ids=[x["id"] for x in original["claims"]],
+                       option_ids=[x["id"] for x in original["options"]])
+    original = request(hub, "turn", original, text=PRIOR)
+    correction = request(hub, "turn", original, text=S04_CHANGE)
+    assert [item["source"] for item in correction["semantic"]["blocking_obligations"]] == ["之前那个数字不准"]
+    current = request(hub, "confirm_outlet_revision", correction, **outlet_pair(correction),
+                      location="家里", availability="FREE", confirmed=True)
+    assert not current["semantic"]["blocking_obligations"]
+    verified = request(hub, "confirm", current, accept_context=True)
+    assert [item["status"] for item in verified["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+    assert [constraint["threshold"] for constraint in verified["state"]["constraints"]] == ["250"]
+    epoch = hub.records.grant()["epoch"]
+    saved = request(hub, "save", verified, epoch=epoch, save_confirmed=True)
+    observations = [item for item in saved["analysis"]["conversation"]["evidence_history"]
+                    if item["field"] == "open_quantity:空插座数量"]
+    assert [item["status"] for item in observations] == ["OBSOLETE", "USER_CONFIRMED"]
+    reader = request(hub, "start", question="查看以前的家用记录。")
+    recalled = request(hub, "recall_open_quantity", reader, epoch=epoch, decision_id=saved["decision_id"], confirmed=True,
+                       text="查前次记录的「家里」的「空插座数量」。")
+    assert recalled["authority"] == "NONE" and [item["value"] for item in recalled["values"]] == ["2"]
+    [pair] = saved["observation_replacements"]
+    assert [pair[key]["proof"] for key in ("prior", "current")] == [
+        item["metadata"]["observation_source"] for item in observations
+    ]
+    assert pair["prior"]["confirmed_at"] is None and pair["prior"]["status"] == "OBSOLETE"
+    assert pair["current"]["replaces_proposal"] == pair["prior"]["id"]
+    backup = hub.records.export(epoch)
+    assert backup["backup_version"] == "1.9.0"
+    local = hub.records.root / "records.sqlite3"
+    local.rename(tmp_path / "before-restore.sqlite3")
+    hub = create_conversation_root(tmp_path)
+    preview = hub.records.restore(epoch, backup)
+    assert preview["eligible"] and not local.exists()
+    assert hub.records.restore(epoch, backup, confirm=True)["decision_count"] == 1
+    restored = hub.records.get(epoch, saved["decision_id"])["snapshots"][-1]
+    assert restored["observation_replacements"] == [pair]
+    assert restored["analysis_status"] == "RECOMPUTE_REQUIRED" and restored["analysis"] is None
+    reader = request(hub, "start", question="查看以前的家用记录。")
+    recalled = request(hub, "recall_open_quantity", reader, epoch=epoch, decision_id=saved["decision_id"], confirmed=True,
+                       text="查前次记录的「家里」的「空插座数量」。")
+    assert recalled["authority"] == "NONE" and [item["value"] for item in recalled["values"]] == ["2"]
+
+
 @pytest.mark.parametrize(("name", "amount"), [
     ("空插座数量", "1.5个"), ("空闲插座数", "1个半"), ("插座总量", "两人"),
     ("插座数", "两公里"), ("可用插座数量", "-1个"), ("插座总数", "两到三个"),

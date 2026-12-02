@@ -40,6 +40,7 @@ export type HistoricalRule = {
   thresholds: [string, string];
 };
 type KnowledgeCard = { title: string; path: string; version: string; applicability_boundary: string | null };
+type ObservationSource = { candidate_id: string; source_revision: number; value: string; source: string };
 type TardinessConfirmation = {
   candidate_id: string;
   source_revision: number;
@@ -48,7 +49,13 @@ type TardinessConfirmation = {
   value: string;
   source: string;
   prior: { id: string; value: string; source: string } | null;
-  prior_source?: { candidate_id: string; source_revision: number; value: string; source: string };
+  prior_source?: ObservationSource;
+};
+type OutletConfirmation = {
+  location: string;
+  availability: 'FREE' | 'TOTAL';
+  prior_source: ObservationSource;
+  source: ObservationSource;
 };
 type RouteConfirmation = {
   operation: 'confirm_destination_bound' | 'confirm_route_scope_revision';
@@ -179,6 +186,7 @@ export type ConversationView = SessionRevision & {
     pending_route_confirmations?: RouteConfirmation[];
     route_measurement_targets?: RouteMeasurementTarget[];
     pending_tardiness_confirmations?: TardinessConfirmation[];
+    pending_outlet_confirmations?: OutletConfirmation[];
     pending_proposal_replacements?: { replacement_claim_id: string; prior_claim_id: string; available: boolean }[];
     competing_revisions?: { claim_id: string; possible_claim_ids: string[] }[];
     pending_budget_scope_candidates?: { id: string; source: string; source_revision: number }[];

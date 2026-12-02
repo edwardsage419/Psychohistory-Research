@@ -456,6 +456,14 @@ class ObservationSource(InputModel):
     source_revision: int = Field(ge=1, strict=True)
 
 
+class OutletRevisionConfirmation(CloseCurrentInput):
+    source: ObservationSource
+    prior_source: ObservationSource
+    location: Text
+    availability: Literal["FREE", "TOTAL"]
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class TardinessObservationConfirmation(DestinationBoundConfirmation):
     source_revision: int = Field(ge=1, strict=True)
     prior_source: ObservationSource | None = None
@@ -559,6 +567,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "confirm_destination_bound": DestinationBoundConfirmation,
                       "confirm_route_scope_revision": RouteScopeRevisionConfirmation,
                       "confirm_tardiness_observation": TardinessObservationConfirmation,
+                      "confirm_outlet_revision": OutletRevisionConfirmation,
                       "evaluate_destination_bound": DestinationBoundEvaluation,
                       "evaluate_conditional_cancellation": ConditionalCancellationEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
