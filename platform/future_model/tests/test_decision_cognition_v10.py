@@ -1,4 +1,6 @@
 """Synthetic development probes for the shared conversation host."""
+import pytest
+
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import Correction
 
@@ -43,6 +45,43 @@ def test_edit_suggests_exact_prior_semantic_anchor():
     assert link["status"] == "PROPOSED_TARGET"
     assert link["prior_ids"] == [old["frames"][0]["id"]]
     assert not after["analysis"]
+
+
+@pytest.mark.parametrize("original,change", [
+    ("我每周工时最多四十小时。", "如果项目获批，每周工时上限改为三十五小时。"),
+    ("如果项目获批，每周工时最多四十小时。", "如果客户确认，每周工时上限改为三十五小时。"),
+    ("如果项目获批，每周工时最多四十小时。", "每周工时上限改为三十五小时。"),
+    ("预算最多四百元。", "下个月预算改为三百元。"),
+    ("本月预算最多四百元。", "下个月预算改为三百元。"),
+    ("本月预算最多四百元。", "预算改为三百元。"),
+    ("每月预算最多四百元。", "每周预算上限改为三百元。"),
+])
+def test_edit_does_not_propose_a_prior_frame_from_another_guard_or_horizon(original, change):
+    hub = ConversationHub()
+    before = start(hub, original)
+    after = follow(hub, before, change)
+    [edit] = after["semantic"]["turns"][-1]["edits"]
+    assert edit["status"] == "UNRESOLVED_TARGET"
+    assert not edit.get("prior_ids")
+    assert after["analysis"] is None
+    assert not any(item["status"] == "USER_CONFIRMED" for item in after["claims"])
+
+
+@pytest.mark.parametrize("original,change", [
+    ("如果项目获批，每周工时最多四十小时。", "如果项目获批，每周工时上限改为三十五小时。"),
+    ("本月预算最多四百元。", "本月预算改为三百元。"),
+    ("我每周工时最多四十小时。", "每周工时上限改为三十五小时。"),
+])
+def test_same_scope_edits_keep_the_original_proposal_identity(original, change):
+    hub = ConversationHub()
+    before = start(hub, original)
+    after = follow(hub, before, change)
+    old, new = after["semantic"]["turns"]
+    [edit] = new["edits"]
+    assert edit["status"] == "PROPOSED_TARGET"
+    assert edit["prior_ids"] == [old["frames"][0]["id"]]
+    assert edit["prior_source_revision"] == before["revision"]
+    assert edit["authority"] == "NONE" and after["analysis"] is None
 
 
 def review(hub, view, **kwargs):

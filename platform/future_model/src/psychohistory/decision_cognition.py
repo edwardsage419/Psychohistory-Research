@@ -310,6 +310,21 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
     return frame, proposal, extra
 
 
+def _edit_context(frame):
+    from .decision_structured_language import _PREFACE, _TEMPORAL
+
+    source = frame["source"].removeprefix(frame["subject"]).lstrip("：: ")
+    source = _PREFACE.sub("", source, count=1)
+    lead = _TEMPORAL.match(source)
+    horizon = lead[0].strip() if lead and not lead[0].startswith("每") else ""
+    guard = frame["guard"]
+    qualifier = frame.get("qualifier")
+    scope = (guard["source"] if guard else "", frame["polarity"] if guard else None,
+             qualifier["source"] if qualifier else "", horizon)
+    period = (frame.get("quantity_expression") or {}).get("period")
+    return scope, period
+
+
 def link_edits(turn, prior_turns, inactive):
     """A unique scoped antecedent is a suggestion, with no write authority."""
     prior = []
@@ -357,10 +372,7 @@ def link_edits(turn, prior_turns, inactive):
                 })
             continue
         candidates = [old for old in prior if old["subject"] == current["subject"]
-                      and "destination_bound" not in old and not old["actor"] and old["epistemic"] == "ASSERTED"
-                      and (not old["guard"] or current["guard"] and
-                           old["guard"]["source"] == current["guard"]["source"]
-                           and old["polarity"] == current["polarity"])]
+                      and "destination_bound" not in old and not old["actor"] and old["epistemic"] == "ASSERTED"]
         if current["concept"]:
             candidates = [old for old in candidates if old["concept"] == current["concept"]
                           and old["hard"] == current["hard"]
@@ -368,8 +380,16 @@ def link_edits(turn, prior_turns, inactive):
                                old.get("native_field") == current["native_field"])]
         else:
             candidates = [old for old in candidates if len(label) >= 3 and label in old["source"]]
+        scope, period = _edit_context(current)
+        aligned = []
+        for old in candidates:
+            old_scope, old_period = _edit_context(old)
+            if old_scope == scope and (period is None or old_period is None or period == old_period):
+                aligned.append(old)
+        if candidates and not aligned:
+            edit.update(status="UNRESOLVED_TARGET", review_reason="SCOPE_MISMATCH")
         distinct = {}
-        for item in candidates:
+        for item in aligned:
             key = (item["native_field"], item["subject"], item["source"]) if item.get("native_field") else item["id"]
             distinct.setdefault(key, item)
         candidates = list(distinct.values())
