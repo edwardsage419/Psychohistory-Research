@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07: audit remaining fixed native revision links by operation, scope and authorization",
-    "next_task": "CR07/CR09: test explicit replacement of an unconfirmed destination-bound source",
+    "active_task": "CR07: preserve exact source replacement lineage across local signed restore",
+    "next_task": "CR02/CR04: audit remaining fixed hard and revision misses according to source eligibility",
     "next_actions": [
-      "Compare the raw S02 route review to the existing confirmed route path and two-source outlet replacement.",
-      "Verify whether explicit review can bind both original source and replacement with only the newer cap ever acquiring authority.",
-      "Replay multiple destinations, workday/weekend, uncertain reports, unrelated gates and obsolete sources before rerunning the frozen host score."
+      "Reproduce cold restore dropping the obsolete unconfirmed route text and source link while keeping the active route readback.",
+      "Reuse source provenance and signed snapshot validation for read-only historical replacement pairs without granting analysis authority.",
+      "Replay signed cold restore, stale/replay/withdrawal controls, later corrections and compatibility of earlier format versions."
     ],
     "stop_reason": null
   },
@@ -896,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "19ebdc143afe834b777102e99b61d69e3a2adc7a",
+    "actual_head": "b85c7220693e6849528dfbb42dd8ff01fb9af01a",
     "task_id": "CG02/CR07/CR09",
-    "evidence": "platform/future_model/reports/CG02_TRUSTED_POSTPOSED_CORRECTIONS.md",
-    "result": "Source-verified leading-operand corrections replace exact numeric bounds and measurements only after confirmation. C028 recomputation agrees across authorized API and offline CLI. SQLite preserves exact prior and corrected sources. 1330 model receipts and all 64 frozen native turn-score records are unchanged. 2004 tests and 11 subtests passed.",
+    "evidence": "platform/future_model/reports/CG02_ROUTE_SOURCE_REPLACEMENT.md",
+    "result": "Original S02 route sources can be reviewed together with a single explicit action. The old 15-minute source is never confirmed and only the 12-minute bound enters C028. Authenticated API and offline CLI agree; local Chromium, two-source SQLite readback and a later revision/withdrawal were verified. Frozen native scores unchanged; 2012 tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "95c7ecbf9ed8be64cd22f9ee3dad78285d990cb362cd292ada72ad9686f5c38a",
+    "runtime_receipt_sha256": "1e2a88bce542239f3536780d7778eaff0d2a00a49398d1563c9784c72ad4519a",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Postposed trusted binding covers known nonmonetary activities with an exact lexical match and native correction marker. Initial attempts mismatched budgets with option fees, ambiguous bound directions and vehicle waiting with queuing; controls now hold all three. Fixed native revision 1/10, number+unit 12/23, hard anchors 22/27 and unauthorized screening 0/64. Raw S02 has unique input sources but lacks an unconfirmed route replacement path. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Withdrawn original sources stay ineligible but new full restatements may anchor a replacement. Locked prior source choice checks hold for multiple routes/stages and reported sources. SQLite stores the original and replacement, while signed cold restore only archives the currently active route. Fixed native revision 1/10, number+unit 12/23, hard anchors 22/27 and unauthorized screening 0/64. Model synthetic 1152/1152, complex 26/43. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -960,6 +960,12 @@
     "trusted_postposed_candidate_unchanged_receipt_sha256": "ea7372370da1660085064175ee8db44b70dfa7b00009ed77a82622fb72f148da",
     "trusted_postposed_linux_elapsed_seconds": 2.943,
     "trusted_postposed_linux_cpu_seconds": 3.052,
-    "trusted_postposed_linux_max_process_rss_kib": 78208
+    "trusted_postposed_linux_max_process_rss_kib": 78208,
+    "trusted_postposed_evidence": "platform/future_model/reports/CG02_TRUSTED_POSTPOSED_CORRECTIONS.md",
+    "trusted_postposed_receipt_sha256": "95c7ecbf9ed8be64cd22f9ee3dad78285d990cb362cd292ada72ad9686f5c38a",
+    "route_source_replacement_browser_sha256": "c8b9a26b4db95f587f4e913edd4c709776ed68145f544c5911f59aa029dfe7f6",
+    "route_source_replacement_linux_elapsed_seconds": 2.256,
+    "route_source_replacement_linux_cpu_seconds": 3.133,
+    "route_source_replacement_linux_max_process_rss_kib": 78444
   }
 }
