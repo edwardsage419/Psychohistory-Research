@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 
 from psychohistory import decision_parser_registry as registry_module
@@ -396,6 +398,137 @@ def test_rational_wire_coefficients_above_browser_integer_precision_are_strings(
     bounds = result["exact_quantity"]["bounds"]
     assert bounds["lower"] == bounds["upper"] == ["20576131502057613", "1000000000"]
     assert Fraction(*map(int, bounds["lower"])) == Fraction("1234567890.12345678") / 60
+
+
+def test_raw_duration_seconds_and_minutes_recompute_the_same_exact_gate(tmp_path):
+    from psychohistory.decision_conversation_api import invoke
+    from psychohistory.decision_records import DecisionRecords
+
+    records = DecisionRecords(tmp_path / "duration")
+    hub = ConversationHub(records=records)
+
+    def call(action, view=None, **request):
+        if view:
+            request.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, action, request, release=True)
+
+    question = ("我想在「方案甲」「方案乙」和「方案丙」之间选一个。"
+                "方案甲：等待时长1.15分钟。方案乙：等待时长一分十秒。方案丙：等待时长七十一秒。"
+                "等待时长必须超过七十秒。")
+    preview = call("start", question=question)
+    bound, = [item for item in preview["claims"] if item["field"] == "duration_wait_min"]
+    assert (bound["value"], bound["unit"], bound["source"], bound["status"]) == (
+        "70", "second", "等待时长必须超过七十秒", "PROVISIONAL",
+    )
+    assert preview["analysis"] is None
+    settled = call("confirm", preview, accept_context=True, claim_ids=[item["id"] for item in preview["claims"]],
+                   option_ids=[item["id"] for item in preview["options"]])
+    constraints = settled["state"]["constraints"]
+    assert [(item["unit"], item["threshold"]) for item in constraints] == [("秒", "70")]
+    assert [row["status"] for row in settled["analysis"]["feasibility"]] == ["REJECT", "REJECT", "ACCEPT"]
+    preview = call("turn", settled, text="等待下限改为1.15分钟。")
+    revision, = [item for item in preview["claims"] if item["kind"] == "revision"]
+    assert (revision["value"], revision["unit"], revision["operator"], revision["prior_ids"]) == (
+        "1.15", "minute", ">", [bound["id"]],
+    )
+    assert preview["analysis"] is None
+    settled = call("confirm", preview, accept_context=True, corrections=[{"claim_id": revision["id"],
+                                                                           "supersedes": bound["id"]}])
+    assert [row["status"] for row in settled["analysis"]["feasibility"]] == ["REJECT", "ACCEPT", "ACCEPT"]
+    assert [(item["unit"], Decimal(item["threshold"])) for item in settled["state"]["constraints"]] == [("秒", 69)]
+    epoch = records.grant()["epoch"]
+    saved = call("save", settled, epoch=epoch, save_confirmed=True)
+    snapshot, = DecisionRecords(records.root).get(epoch, saved["decision_id"])["snapshots"]
+    history = {item["id"]: item for item in snapshot["analysis"]["conversation"]["evidence_history"]}
+    assert history[bound["id"]]["status"] == "SUPERSEDED" and history[bound["id"]]["unit"] == "second"
+    assert history[revision["id"]]["status"] == "USER_CONFIRMED" and history[revision["id"]]["unit"] == "minute"
+
+
+@pytest.mark.parametrize("source", [
+    "馆员提到，等待时长必须超过七十秒。", "如果下雨，通勤时间必须超过七十秒。",
+    "等待时长必须超过七十秒是例子。", "等待时长必须超过七十秒。仅限设备空转时。",
+    "等待时长必须超过七十秒。这不过是个例子。", "等待时长必须超过七十秒。这是馆员说的。",
+    "等待时长必须超过七十秒。仅作演示。", "等待时长必须超过七十秒。如果下雨的话。",
+    "等待下限改为1.15分钟。仅限设备空转时。", "单次时长必须在每周七十秒以内。",
+    "等待时长必须超过七十秒。这只是个猜测。", "等待时长必须超过七十秒。只是个例子。",
+    "等待时长必须超过七十秒。这只是举个例子。", "等待时长必须超过七十秒。这个数还没有核实。",
+    "等待时长必须超过七十秒。此值仅限设备空转时。", "等待时长必须超过七十秒。仅设备空转时适用。",
+    "等待时长必须超过七十秒。仅限设备空转。", "等待时长必须超过七十秒。停机时才适用。",
+    "等待时长必须超过七十秒。不是我定的。", "等待时长必须超过七十秒。该阈值是别人要求的。",
+    "等待时长必须超过七十秒。这条暂时作废。", "等待时长必须超过七十秒。这个数字别当真。",
+    "等待时长必须超过七十秒。这条数据只是猜的。",
+    "等待时长必须超过七十秒。这只是个例子，请不要采用。", "等待时长必须超过七十秒。仅限设备空转时，预算最多三百元。",
+    "我举个例子。等待时长必须超过七十秒。", "仅作演示。等待时长必须超过七十秒。",
+    "馆员说。等待时长必须超过七十秒。", "据我所知。等待时长必须超过七十秒。",
+    "如果下雨。等待时长必须超过七十秒。",
+    "通勤时间必须在七点前。", "下限改为七十一秒。",
+])
+def test_raw_seconds_do_not_supply_a_global_boundary_without_field_and_qualification(source):
+    from psychohistory.decision_language import interpret
+
+    assert not any(claim["field"].startswith("duration_") for claim in interpret(source, compose=True)["claims"])
+
+
+@pytest.mark.parametrize("lead", ["我补充说清楚。", "其他预算已经敲定。", "如果下雨我就带伞。"])
+def test_independent_previous_sentence_does_not_cancel_a_direct_duration(lead):
+    from psychohistory.decision_language import interpret
+
+    [bound] = [item for item in interpret(lead + "等待时长必须超过七十秒。", compose=True)["claims"]
+               if item["field"] == "duration_wait_min"]
+    assert bound["value"] == "70" and bound["unit"] == "second"
+
+
+@pytest.mark.parametrize("source", [
+    "等待下限改为七十一。仅限设备空转时。", "等待下限改为七十一。仅作演示。",
+    "等待下限改为七十一秒。停机时才适用。", "等待下限改为6000000001秒。",
+    "等待下限改为6000000001。", "等待下限改为一万亿分钟。", "等待下限改为七十一米。",
+])
+def test_native_duration_correction_checks_scope_dimension_and_precision(source):
+    hub = ConversationHub()
+    preview = hub.start("我想在「青禾」和「墨竹」之间选一个。青禾：等待时长七十一秒。墨竹：等待时长七十三秒。"
+                        "等待时长必须超过七十秒。", release=True)
+    settled = hub.confirm(preview["session_id"], preview["revision"], accept_context=True,
+                          claim_ids=[item["id"] for item in preview["claims"]],
+                          option_ids=[item["id"] for item in preview["options"]], session_instance=preview["session_instance"])
+    assert [item["status"] for item in settled["analysis"]["feasibility"]] == ["ACCEPT", "ACCEPT"]
+    changed = hub.turn(settled["session_id"], settled["revision"], source, session_instance=settled["session_instance"])
+    assert not any(item["kind"] == "revision" for item in changed["claims"])
+
+
+@pytest.mark.parametrize(("horizon", "unit", "measurement_unit", "threshold", "expected"), [
+    (None, "分钟", "分钟", "1", "BLOCKED"),
+    (None, "min", "minutes", "1", "BLOCKED"),
+    (None, "second", "秒钟", "1", "BLOCKED"),
+    (None, "分钟", "秒", "2", "UNRESOLVED"),
+    ("后续试运行", "分钟", "分钟", "1", "ACCEPT"),
+    (None, "分钟", "分钟", "1000000000000", "UNRESOLVED"),
+])
+def test_structured_elapsed_bound_shares_native_axis_only_with_the_same_scope(horizon, unit, measurement_unit,
+                                                                            threshold, expected):
+    from copy import deepcopy
+    from psychohistory.decision_conversation_api import invoke
+
+    hub = ConversationHub()
+    first = hub.start("我想在「青禾」和「墨竹」之间选一个。青禾：等待时长七十一秒。墨竹：等待时长七十三秒。"
+                      "等待时长必须超过七十秒。", release=True)
+    instance = first["session_instance"]
+    checked = hub.confirm(first["session_id"], first["revision"], accept_context=True,
+                          claim_ids=[x["id"] for x in first["claims"]], option_ids=[x["id"] for x in first["options"]],
+                          session_instance=instance)
+    manual = deepcopy(checked["state"])
+    manual["constraints"].append({"id": "manual", "label": "等待时间", "unit": unit, "threshold": threshold,
+                                  "operator": "<", "source": "高级入口确认上限", "horizon": horizon})
+    for item in manual["options"]:
+        item["measurements"]["manual"] = {"lower": "0.9", "upper": "0.9", "unit": measurement_unit,
+                                           "kind": "fact", "source": "高级入口时长观测", "horizon": horizon}
+    combined = invoke(hub, "analyze", {"session_id": checked["session_id"], "revision": checked["revision"],
+                                       "session_instance": instance, "state": manual, "confirmed": True}, release=True)
+    if expected == "BLOCKED":
+        assert combined["analysis"] is None
+    else:
+        assert [item["status"] for item in combined["analysis"]["feasibility"]] == [expected, expected]
+    assert {c["unit"] for c in combined["state"]["constraints"]} == ({"秒", "分钟"} if horizon or
+                                                                    threshold == "1000000000000" else {"秒"})
 
 
 @pytest.mark.parametrize(("field", "facts", "old_value", "correction", "new_value", "verdicts"), [

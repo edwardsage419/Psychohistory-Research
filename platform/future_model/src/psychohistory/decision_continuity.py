@@ -5,7 +5,9 @@ from decimal import Decimal
 import re
 from typing import NamedTuple
 
-from .decision_cognition import METRICS, attribution_head, condition_qualifier
+from .decision_cognition import (
+    METRICS, attribution_head, condition_qualifier, exact_duration_field, native_measure_limit, same_metric_unit,
+)
 from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
     _COUNT, _GUARD_OPENERS, _QUOTES, _SENTENCE_ENDS, _SUFFIX_GUARD, _WEEK, _clock_separators, _explicit_choice_pair,
@@ -223,13 +225,15 @@ def _prior_operator(item):
     return bound_operator(item["field"], item["kind"], item["source"], item.get("operator"))
 
 
-def _qty(text, start, end, frame, unit):
+def _qty(text, start, end, frame, field, unit):
     expression = frame.get("quantity_expression")
-    if (expression and unit in {spec[1] for spec in METRICS.values()}
+    if (expression and unit in {"second", *(spec[1] for spec in METRICS.values())}
             and expression["anchor"]["span"] == {"start": start, "end": end}
-            and expression["unit"] == unit and expression["period"] is None):
+            and same_metric_unit(field, expression["unit"], unit) and expression["period"] is None):
         low, high = expression["lower"], expression["upper"]
-        return low if low == high else f"{low}..{high}"
+        if exact_duration_field(field) and not 0 <= Decimal(low) <= Decimal(high) <= native_measure_limit(expression["unit"]):
+            return None
+        return (low if low == high else f"{low}..{high}"), expression["unit"]
     # Infer an omitted unit only in the exact replacement value slot. A
     # currency/period or a dimensional suffix must agree with the antecedent.
     raw = text[start:end]
@@ -246,7 +250,9 @@ def _qty(text, start, end, frame, unit):
     value = _qualified_number(amount) if re.fullmatch(_COUNT, amount) else None
     if value is None or unit == "ratio" and Decimal(value) > 1 or unit == "days/week" and Decimal(value) > 7:
         return None
-    return value
+    if exact_duration_field(field) and Decimal(value) > native_measure_limit(unit):
+        return None
+    return value, unit
 
 
 def _subjects(frame, references, pair):
@@ -512,7 +518,8 @@ def bind_edits(text, turn, claims, budget_edits):
         while tail_start < end and text[tail_start].isspace():
             tail_start += 1
         value_end = quantity_value_end(text, end, frame["quantities"])
-        value = _qty(text, tail_start, value_end, frame, prior["unit"])
+        quantity = _qty(text, tail_start, value_end, frame, prior["field"], prior["unit"])
+        value, unit = quantity if quantity else (None, None)
         bounded = prior["field"] != concept
         if value is None or bounded and ".." in value:
             edit["needs_value"] = True
@@ -533,7 +540,7 @@ def bind_edits(text, turn, claims, budget_edits):
         if bounded and not operator:
             continue
         proposal = {"kind": "revision", "field": prior["field"], "subject": prior["subject"],
-                    "value": value, "unit": prior["unit"], "source": target["source"]}
+                    "value": value, "unit": unit, "source": target["source"]}
         if operator:
             proposal["operator"] = operator
             anchored = occurrence(target["source"], start, field=prior["field"], subject="", hard=True,

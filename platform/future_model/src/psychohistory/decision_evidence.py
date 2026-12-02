@@ -14,6 +14,7 @@ import unicodedata
 from pydantic import ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .contracts import canonical
+from .decision_cognition import same_metric_unit
 from .decision_history import HistoricalBinding, HistoricalUse
 from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound, source_anchor
 from .decision_state import Identity, InputModel, Kind, Text, TextLine
@@ -336,7 +337,7 @@ class EvidenceLedger(_Frozen):
                 if (original is None or entry.claim.role != 'revision' or not entry.source_revision
                         or not original.source_revision or original.source_revision >= entry.source_revision
                         or original.claim._group_key() != entry.claim._group_key()
-                        or original.claim.unit != entry.claim.unit or (entry.confirmed_at and
+                        or not same_metric_unit(entry.claim.field, original.claim.unit, entry.claim.unit) or (entry.confirmed_at and
                             (entry.replaces_proposal or entry.supersedes) != binding.prior_claim_id)
                         or binding.income_basis != (original.claim.income_scope() or None)):
                     raise ValueError('A contextual revision must retain the original evidence binding')

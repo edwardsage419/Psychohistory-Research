@@ -92,6 +92,18 @@ def _decimal_string(value):
     return None
 
 
+def exact_duration_seconds(expression):
+    """Use decimal seconds when the same elapsed duration repeats in minutes."""
+    bounds = expression["rational_bounds"]
+    low = _decimal_string(Fraction(*bounds["lower"]) * 60)
+    high = _decimal_string(Fraction(*bounds["upper"]) * 60)
+    if low is None or high is None:
+        return None
+    return {key: value for key, value in expression.items() if key != "rational_bounds"} | {
+        "unit": "second", "lower": low, "upper": high,
+    }
+
+
 def _endpoint(items, gaps):
     if not items or any(gap.strip() for gap in gaps):
         return None

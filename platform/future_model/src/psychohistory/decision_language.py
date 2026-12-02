@@ -1655,7 +1655,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
               raw_sha256: str | None = None) -> dict:
     """Extract exact-source candidates. The conversation layer confirms or rejects them."""
     from .decision_cognition import (
-        METRICS, VERSION, adjacent_qualifiers, attribution_head, compose_clause, condition_qualifier, other_attribution,
+        METRICS, VERSION, adjacent_qualifiers, attribution_head, compose_clause, condition_qualifier,
+        dependent_duration_qualifier, leading_duration_qualifier, other_attribution,
     )
 
     # The host may mask a span in place while keeping the original message's identity.
@@ -1715,6 +1716,19 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         hours_issues = {}
         clause_spans = list(_parts(sentence, ",，"))
         clauses = [clause for clause, _ in clause_spans]
+        preceding_duration_qualifier = None
+        following_duration_qualifier = None
+        if compose and sentence_index:
+            prefix, prefix_start, alternative_scope = sentence_spans[sentence_index - 1]
+            if (alternative_scope is None and len(_clauses(prefix)) == 1
+                    and (leading_duration_qualifier(prefix)
+                         or _NESTED_GUARD.fullmatch(prefix) and not _BRANCH_MARKER.search(prefix))):
+                preceding_duration_qualifier = source_anchor(prefix, prefix_start, raw_sha256)
+        if compose and sentence_index + 1 < len(sentence_spans):
+            suffix, suffix_start, _ = sentence_spans[sentence_index + 1]
+            first_clause = next(_parts(suffix, ",，"), None)
+            if first_clause and dependent_duration_qualifier(first_clause[0]):
+                following_duration_qualifier = source_anchor(first_clause[0], suffix_start + first_clause[1], raw_sha256)
         condition_links = dict(_condition_relations(sentence, start, clause_spans, raw_sha256))
         if (compose and not inquiry and len(clauses) == 3 and not _SAMPLE_SUFFIX.search(clauses[2])
                 and all(_NESTED_GUARD.fullmatch(clause) for clause in clauses[:2])):
@@ -1923,6 +1937,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                     quantities, extracted, raw_sha256,
                     ambiguous_subject=ambiguous, inquiry=inquiry, question_modal=question,
                     focus=contextual_focus, qualifier=qualifiers.get(index),
+                    duration_qualifier=((preceding_duration_qualifier if index == 0 else None)
+                                        or (following_duration_qualifier if index == len(raw_clauses) - 1 else None)),
                 )
                 if frame:
                     frames.append(frame)

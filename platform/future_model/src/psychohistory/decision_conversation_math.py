@@ -1,12 +1,15 @@
 """Translate confirmed conversational facts to the existing v0.5 math contract."""
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from hashlib import sha256
 from unicodedata import normalize
 
-from .decision_cognition import METRICS
+from pydantic import TypeAdapter, ValidationError
+
+from .decision_cognition import EXACT_DURATION_METRICS, METRICS, exact_duration_field, same_metric_unit
 from .decision_feasibility import GATE_ID, METHOD as FEASIBILITY_METHOD, check_constraint, inconsistent_measurements, metric_key
 from .decision_language import interpret, is_projectable_quantity, quantity_scope_issue
 from .decision_semantics import bound_operator, income_basis, monetary_scope, native_numeric_bound
+from .decision_state import Number
 from .decision_v05 import DecisionStateV05
 
 BOUNDS = {
@@ -37,6 +40,11 @@ for field, (label, unit, display_unit, _) in METRICS.items():
     BOUNDS[field + "_min"] = (field, label, display_unit, ">=")
 JOINT_FORMULA_VERSION = "cny-monthly-rent-parking/1"
 NIGHT_HORIZON = "当前实际排班"
+_STATE_NUMBER = TypeAdapter(Number)
+_ELAPSED_UNITS = {
+    **{name: "秒" for name in ("秒", "秒钟", "s", "sec", "second", "seconds")},
+    **{name: "分钟" for name in ("分钟", "min", "minute", "minutes")},
+}
 JOINT_HORIZON = "每月"
 
 
@@ -53,7 +61,7 @@ def evidence_number(item):
     if item["field"] == "move_if_onsite_max":
         field = "onsite"
     expected = TYPED.get(field) or MEASURES.get(field, (None,))[-1]
-    if expected is None or item["unit"] != expected:
+    if expected is None or not same_metric_unit(field, item["unit"], expected):
         return None
     if field in {"rent_monthly", "parking_monthly", "rent_parking", "income", "cost"}:
         metadata = item.get("metadata") or {}
@@ -86,7 +94,7 @@ def evidence_number(item):
 
 def _typed_interval(item):
     spec = METRICS.get(item["field"])
-    if not spec or item["unit"] != spec[1]:
+    if not spec or not same_metric_unit(item["field"], item["unit"], spec[1]):
         return None
     parts = item["value"].split("..")
     if len(parts) != 2:
@@ -174,6 +182,62 @@ def _operator(item):
     return BOUNDS[field][-1]
 
 
+def _on_seconds_axis(item, value):
+    if item["unit"] == "second":
+        return value
+    with localcontext(prec=32):
+        if isinstance(value, Decimal):
+            return value * 60
+        return tuple(endpoint * 60 for endpoint in value)
+
+
+def _align_duration_constraints(constraints, options, deadline):
+    """Align advanced and conversational bounds of the same elapsed metric and horizon."""
+    def scope(item):
+        return item["label"].strip(), item.get("horizon") or deadline
+
+    def unit(item):
+        return _ELAPSED_UNITS.get(item["unit"].strip().casefold())
+
+    def on_axis(item, value, axis):
+        if unit(item) == axis:
+            return value
+        return _STATE_NUMBER.validate_python(_on_seconds_axis(item, value))
+
+    native_scopes = {scope(item) for key, item in constraints.items()
+                     if key.startswith("talk-") and exact_duration_field(key.removeprefix("talk-"))}
+    for metric_scope in native_scopes:
+        group = [item for item in constraints.values() if scope(item) == metric_scope and unit(item)]
+        axis = "秒" if any(unit(item) == "秒" for item in group) else "分钟"
+        if all(item["unit"] == axis for item in group):
+            continue
+        try:
+            thresholds = [on_axis(item, item["threshold"], axis) for item in group]
+        except ValidationError:
+            # The mathematical state schema cannot hold the common axis.
+            # Retain the obligations and withhold the incompatible comparisons.
+            for option in options:
+                for item in group:
+                    option["measurements"].pop(item["id"], None)
+            continue
+        for item, threshold in zip(group, thresholds, strict=True):
+            for option in options:
+                value = option["measurements"].get(item["id"])
+                if value is None:
+                    continue
+                if unit(value) == unit(item):
+                    try:
+                        endpoints = {key: on_axis(item, value[key], axis)
+                                     for key in ("lower", "upper") if value[key] is not None}
+                    except ValidationError:
+                        pass
+                    else:
+                        value.update(endpoints, unit=axis)
+                        continue
+                option["measurements"].pop(item["id"])
+            item.update(threshold=threshold, unit=axis)
+
+
 def build_state(base, options, claims, *, ready, overrides=None):
     """Only eligible ledger entries are supplied. Statements remain user-sourced."""
     present = [item for item in options if item["status"] == "CONFIRMED"]
@@ -201,6 +265,10 @@ def build_state(base, options, claims, *, ready, overrides=None):
 
     exception = active.get("move_if_onsite_max:")
     exception_limit = evidence_number(exception) if exception else None
+    # All bounds and measurements for a metric must share a unit, including
+    # when the feasibility engine checks whether its bounds contradict.
+    seconds_axes = {BOUNDS.get(item["field"], (item["field"],))[0] for item in active.values()
+                    if item["unit"] == "second" and not _is_estimate(item) and item["kind"] != "previous"}
     for field, (measurement, label, unit, operator) in BOUNDS.items():
         item = active.get(f"{field}:")
         if item is None or _is_estimate(item) or item["kind"] == "previous":
@@ -208,6 +276,9 @@ def build_state(base, options, claims, *, ready, overrides=None):
         number = evidence_number(item)
         if number is None or (field == "move_allowed" and number == 1):
             continue
+        in_seconds = measurement in EXACT_DURATION_METRICS and measurement in seconds_axes
+        if in_seconds:
+            unit, number = "秒", _on_seconds_axis(item, number)
         key = f"talk-{field}"
         cutoff_source = item["source"]
         basis = income_scope(item) if measurement == "income" else ""
@@ -238,6 +309,8 @@ def build_state(base, options, claims, *, ready, overrides=None):
                 measured = _typed_interval(value)
             if measured is None or _is_estimate(value):
                 continue
+            if in_seconds:
+                measured = _on_seconds_axis(value, measured)
             result = measure(value, unit, measured)
             if field == "night_shift_max":
                 result["horizon"] = NIGHT_HORIZON
@@ -274,6 +347,7 @@ def build_state(base, options, claims, *, ready, overrides=None):
 
     deadline = active.get("deadline:")
     initial["deadline"] = deadline["value"][:400] if deadline else initial["deadline"] or ("仅比较当前条件" if ready else None)
+    _align_duration_constraints(constraints, by_option.values(), initial["deadline"])
     initial["intent"] = goal["value"][:400] if goal else initial["intent"]
     initial["options"] = list(by_option.values())
     initial["constraints"] = list(constraints.values())

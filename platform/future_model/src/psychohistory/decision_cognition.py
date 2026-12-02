@@ -3,7 +3,7 @@
 from decimal import Decimal
 import re
 
-from .decision_quantities import quantity_edges, quantity_expression, quantity_value_end
+from .decision_quantities import exact_duration_seconds, quantity_edges, quantity_expression, quantity_value_end
 from .decision_semantics import (
     ABSOLUTE_NEGATION, COMPARATORS, COUNTERFACTUAL_CUE, ELSE_MARKERS, EXACT_COMPARATORS, REPORTING_CUES,
     comparison, comparison_modality,
@@ -22,6 +22,9 @@ METRICS = {
     "parcel_mass": ("包裹重量", "gram", "克", "包裹重量|包裹质量|包裹重"),
     "accuracy": ("准确率", "ratio", "比例（0 到 1）", "准确率|准确度"),
 }
+# Walking also has a dedicated destination and attribution protocol. That
+# protocol uses minute-based receipts for route bounds and amendments.
+EXACT_DURATION_METRICS = {"duration_wait", "duration_travel", "duration_session"}
 _METRIC_WORD = re.compile("|".join(f"(?P<{key}>{words})" for key, (_, _, _, words) in METRICS.items()))
 _CONCEPT_WORD = re.compile(
     r"(?P<cost>预算|费用|花费|支出|成本|报价)|(?P<rent>租金|房租|月租)|(?P<parking>停车|车位)"
@@ -57,6 +60,23 @@ _REPORT_QUALIFIER = re.compile(rf"{_DISCOURSE_SUBJECT}是[\u4e00-\u9fff]{{1,12}}
 _ILLUSTRATIVE_QUALIFIER = re.compile(
     rf"{_DISCOURSE_SUBJECT}(?:只|仅|不过)?是(?:一个|个|一种)?(?:例子|示例|举例|假设|设想|假定)"
 )
+_DURATION_DISCOURSE_TARGET = re.compile(
+    r"^(?:(?:这|那|此|该)(?:条|个|项|段)?(?:数(?:字|值|据)?|值|时长|阈值|上限|下限|要求|条件|说法|句话|段话)?|以上|前述)"
+)
+_DURATION_DEPENDENT_SCOPE = re.compile(
+    r"(?:(?:仅|只)限.+|(?:仅|只)在.+(?:时|情况下)|"
+    r"(?:仅|只)?.+(?:时|情况下)(?:才|才会)?(?:适用|有效|生效)|(?:如果|若).+的话)"
+)
+_DURATION_DEPENDENT_SOURCE = re.compile(
+    rf"(?:(?:只|仅)?(?:作|供)(?:演示|示例|举例|参考|假设)|(?:只|仅|不过)?是(?:个|一个|一种)?"
+    rf"(?:例子|示例|举例|设想|假设|猜测|演示|样稿|草稿)|(?:只|仅)?(?:是)?举(?:个|一个)?例(?:子)?|"
+    rf"(?:只|仅|不过)?是(?:随便)?(?:猜|估|推测)的|(?:先|暂时|暂且|目前)?(?:撤回|作废|取消|不生效|不算|别当真)|"
+    rf"(?:尚|还)?(?:没(?:有)?|未|未经)(?:核实|确认|证实|查证)(?:过)?|"
+    rf"(?:并)?不是(?:我|本人|我们)(?:定|设定|提出|{_REPORTING_WORDS})的|"
+    rf"是[\u4e00-\u9fff]{{1,12}}?(?:{_REPORTING_WORDS}|定|设定|提出|规定|要求)的)"
+)
+_DURATION_FRAMING_ACTOR = re.compile(r"^(?:(?:我|我们|本人)(?:先)?|下面(?:先)?)\s*")
+_DURATION_KNOWLEDGE_HEDGE = re.compile(r"据(?:我|我们|本人)(?:所知|了解|估计)")
 _OTHER_ACTOR = re.compile(
     r"(?P<actor>教练|司机|店主|维修店|队友|供应商|供应方|学校|承包商|同伴|工人|师傅)"
     r"(?P<cue>的|说|称|表示|要求|承诺|想|规定|预估)"
@@ -102,6 +122,20 @@ def condition_qualifier(text):
     return None
 
 
+def dependent_duration_qualifier(text):
+    """Recognize a trailing scope or evidence predicate about the prior duration."""
+    if condition_qualifier(text):
+        return True
+    predicate = _DURATION_DISCOURSE_TARGET.sub("", text, count=1)
+    return bool(_DURATION_DEPENDENT_SCOPE.fullmatch(predicate) or _DURATION_DEPENDENT_SOURCE.fullmatch(predicate))
+
+
+def leading_duration_qualifier(text):
+    predicate = _DURATION_FRAMING_ACTOR.sub("", text, count=1)
+    return bool(attribution_head(text) or _DURATION_KNOWLEDGE_HEDGE.fullmatch(text)
+                or _DURATION_DEPENDENT_SOURCE.fullmatch(predicate))
+
+
 def other_attribution(text, *, before_guard=False):
     return (_OTHER_ACTOR.search(text) or _SCHEDULE_CONDITIONAL_REPORT.match(text)
             or (attribution_head(text) if before_guard else None))
@@ -130,6 +164,18 @@ def _clause_quantities(quantities, start, end):
     return [q for q in quantities if start <= q["span"]["start"] and q["span"]["end"] <= end]
 
 
+def exact_duration_field(field):
+    return field.removesuffix("_max").removesuffix("_min") in EXACT_DURATION_METRICS
+
+
+def same_metric_unit(field, first, second):
+    return first == second or exact_duration_field(field) and {first, second} == {"minute", "second"}
+
+
+def native_measure_limit(unit):
+    return 10**8 * (60 if unit == "second" else 1)
+
+
 def _typed_measure(frame, content, content_start, hit, edit):
     if (frame["scope"] not in {"", "revision"} or frame["actor"] or frame["epistemic"] != "ASSERTED"
             or frame["operator"] == "UNKNOWN" or frame["modality"] == "PREFERENCE"
@@ -138,7 +184,7 @@ def _typed_measure(frame, content, content_start, hit, edit):
         return None
     expression = frame.get("quantity_expression")
     _, expected_unit, _, _ = METRICS[frame["concept"]]
-    if not expression or expression["unit"] != expected_unit:
+    if not expression or not same_metric_unit(frame["concept"], expression["unit"], expected_unit):
         return None
     quanta = expression["anchor"]["span"]
     if expression["kind"] == "range" and frame["operator"]:
@@ -150,7 +196,7 @@ def _typed_measure(frame, content, content_start, hit, edit):
                        for q in frame["quantities"])):
             return None
     low, high = expression["lower"], expression["upper"]
-    if not 0 <= Decimal(low) <= Decimal(high) <= 10**8:
+    if not 0 <= Decimal(low) <= Decimal(high) <= native_measure_limit(expression["unit"]):
         return None
     value = f"{low}..{high}" if expression["kind"] == "range" else low
     quantity_token = (quanta["start"] - content_start, quanta["end"] - content_start)
@@ -184,7 +230,7 @@ def _typed_measure(frame, content, content_start, hit, edit):
     else:
         return None
     result = {"kind": role, "field": field, "subject": subject, "value": value,
-              "unit": expected_unit, "source": frame["source"]}
+              "unit": expression["unit"], "source": frame["source"]}
     if operator:
         result["operator"] = operator
     return result
@@ -277,7 +323,7 @@ def _conditional_disposition(content, offset, clause_start, branch, qualifier, d
 
 def compose_clause(clause, content, start, offset, subject, scope, reference, actor, branch, edit,
                    quantities, prior_obligations, digest, *, ambiguous_subject=False, inquiry=False,
-                   question_modal=None, focus=None, qualifier=None):
+                   question_modal=None, focus=None, qualifier=None, duration_qualifier=None):
     """Bind independent quantity, actor, predicate, and clause scope anchors."""
     nearby = _clause_quantities(quantities, offset, offset + len(content))
     numbers = [item for item in nearby if item["kind"] == "quantity" and not item.get("scope_component")]
@@ -291,7 +337,11 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
         metric, subject = focus
     modality = comparison_modality(content)
     operator = comparison(content)
-    quantity = quantity_expression(content, offset, numbers, digest)
+    quantity = quantity_expression(content, offset, numbers, digest, retain_rational=metric in EXACT_DURATION_METRICS)
+    if quantity and "rational_bounds" in quantity:
+        quantity = exact_duration_seconds(quantity)
+    if metric in EXACT_DURATION_METRICS and not qualifier:
+        qualifier = duration_qualifier
     if quantity:
         prefix = content[:quantity["anchor"]["span"]["start"] - offset]
         if not operator and (equality := _exact_relation(prefix)):
