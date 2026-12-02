@@ -257,6 +257,46 @@ def test_temporal_composition_preserves_unresolved_window_and_nominal_boundaries
     assert current.parse(raw) == prior.parse(raw)
 
 
+@pytest.mark.parametrize("text", [
+    "我并不认为等待时间低过十分钟我不去。",
+    "你要是以为等待时间低过十分钟我不去，那就理解错了。",
+    "排队时间低过十分钟我不去，除非天气很冷。",
+    "场务说，预算最多得超过十元。",
+    "示例「排队时间低过十分钟我不去」。",
+    "误以为预算最多得超过十元。",
+    "价格必须超过三百元否则我不买。",
+    "报价低于三百元不然我不买。",
+    "维修费超过五百元我才不签。",
+    "比如价格超过三百元我不买。",
+    "有人传言价格超过三百元我不买。",
+    "价格超过三百元我不买。其实这个规则只适用于红色车。",
+    "排队时间低过十分钟我不去。这个说法当然不是真的。",
+    "以下只是示例。等待时间至少得多过十分钟。",
+    "预算上限必须高于六十元。",
+    "检修费用上限要低过三百元。",
+    "等候不能至少得少过十分钟。",
+    "模拟对话：价格超过三百元我不买。",
+    "小周写道价格超过三百元我不买。",
+    "租红车的时候，费用超过三百元我不租。",
+    "租红车的时候费用超过三百元我不租。",
+    "去年这家店价格超过三百元我不买。",
+    "演示：价格超过三百元我不买。",
+    "练习题：价格超过三百元我不买。",
+    "从前价格超过三百元我不买。",
+])
+def test_comparison_composition_preserves_unresolved_discourse_scope(text):
+    from pathlib import Path
+    from psychohistory.decision_structured_language import load_candidate
+
+    directory = Path(__file__).resolve().parents[1] / "models"
+    prior = load_candidate(directory / "v15_temporal_fusion_zh.json",
+                           "b058fad853dba31dda8d1a6341ec22290e0d60991396a49f1119a21772e9c017")
+    current = load_candidate(directory / "v15_comparison_fusion_zh.json",
+                             "a783b36e4c1cfc86f985667f88dd7b20cb9cbc0ecfb4ce742aac8dae5d2b82d4")
+    raw = RawTurn(text, "comparison", 1, 0, 1)
+    assert current.parse(raw) == prior.parse(raw)
+
+
 @pytest.mark.parametrize(("field", "facts", "old_value", "correction", "new_value", "verdicts"), [
     ("cost_max", "方案甲费用480元。方案乙费用440元。预算不能超过500元。", "500", "预算上限改为450元。",
      "450", ["REJECT", "ACCEPT"]),

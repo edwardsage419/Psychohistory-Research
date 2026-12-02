@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 
+from .decision_comparison_composition import compose_comparisons
 from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
 from .decision_scope_boundaries import compose_scope_boundaries
@@ -22,7 +23,9 @@ REPORT_SCOPE_SCHEMA = "decision-sequence-fusion-zh-v4"
 UNIT_TAIL_SCHEMA = "decision-sequence-fusion-zh-v5"
 DIMENSION_SCHEMA = "decision-sequence-fusion-zh-v6"
 TEMPORAL_SCHEMA = "decision-sequence-fusion-zh-v7"
-SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA, TEMPORAL_SCHEMA)
+COMPARISON_SCHEMA = "decision-sequence-fusion-zh-v8"
+SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
+           TEMPORAL_SCHEMA, COMPARISON_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -83,9 +86,12 @@ class SequenceFusionModel:
     qualify_unit_tails: bool = False
     extended_dimensions: bool = False
     compose_temporal_scopes: bool = False
+    compose_ordered_limits: bool = False
 
     @property
     def version(self):
+        if self.compose_ordered_limits:
+            return "0.15.8"
         if self.compose_temporal_scopes:
             return "0.15.7"
         if self.extended_dimensions:
@@ -128,7 +134,9 @@ class SequenceFusionModel:
             if reports:
                 reading = _attach_speaker(reading, reports)
             output.append(reading)
-        return compose_scope_boundaries(raw.text, output) if self.compose_temporal_scopes else output
+        if self.compose_temporal_scopes:
+            output = compose_scope_boundaries(raw.text, output)
+        return compose_comparisons(raw.text, output) if self.compose_ordered_limits else output
 
 
 def _weight_bytes(directory, reference):
@@ -145,7 +153,8 @@ def _weight_bytes(directory, reference):
 
 def load_fusion(path, payload, digest):
     schema = payload["schema"]
-    ranked_roles = schema in {ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA, TEMPORAL_SCHEMA}
+    level = SCHEMAS.index(schema)
+    ranked_roles = level >= SCHEMAS.index(ROLE_SCHEMA)
     fields = {"schema", "sequence", "structured"}
     if ranked_roles:
         fields.add("role_ranker")
@@ -161,10 +170,11 @@ def load_fusion(path, payload, digest):
                                _load_structured(json.loads(structured_data), structured_digest), digest,
                                aligned_scopes=schema != SCHEMA,
                                role_weights=load_role_weights(ranker_data) if ranked_roles else None,
-                               reported_complements=schema in {REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA, TEMPORAL_SCHEMA},
-                               qualify_unit_tails=schema in {UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA, TEMPORAL_SCHEMA},
-                               extended_dimensions=schema in {DIMENSION_SCHEMA, TEMPORAL_SCHEMA},
-                               compose_temporal_scopes=schema == TEMPORAL_SCHEMA)
+                               reported_complements=level >= SCHEMAS.index(REPORT_SCOPE_SCHEMA),
+                               qualify_unit_tails=level >= SCHEMAS.index(UNIT_TAIL_SCHEMA),
+                               extended_dimensions=level >= SCHEMAS.index(DIMENSION_SCHEMA),
+                               compose_temporal_scopes=level >= SCHEMAS.index(TEMPORAL_SCHEMA),
+                               compose_ordered_limits=schema == COMPARISON_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -179,6 +189,8 @@ def register_fusion(registry, model):
         capabilities += ("explicit_subunits_and_nominal_boundaries",)
     if model.compose_temporal_scopes:
         capabilities += ("temporal_and_modal_boundaries",)
+    if model.compose_ordered_limits:
+        capabilities += ("ordered_comparison_composition",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)
