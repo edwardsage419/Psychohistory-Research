@@ -26,7 +26,7 @@ from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, de
 from .decision_counted_windows import bind_counted_windows, weekly_followup_candidate
 from .decision_currency_clarification import joint_currency_candidate
 from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
-from .decision_history import draft_historical, historical_rules, resolve_historical
+from .decision_history import CalendarReference, draft_historical, historical_rules, resolve_historical
 from .decision_hub import capture_method_contexts
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
 from .decision_knowledge import discover_knowledge, local_knowledge
@@ -764,6 +764,7 @@ class ConversationHub:
 
     def _ingest(self, row, raw_text, reading, legacy_model_requested, *, mixed_report=None):
         text = mixed_report.remainder if mixed_report else raw_text
+        source_day = self._clock().astimezone(UTC).date() if row.release else None
         row.local_receipt = {
             "status": "LEGACY_REQUEST_RETIRED" if legacy_model_requested else "LOCAL_AI_DISABLED",
             "notice": "旧模型参数已退役。本轮使用自主离线解析。" if legacy_model_requested else None,
@@ -820,8 +821,10 @@ class ConversationHub:
         if row.release and "迟到" in text:
             previous_turn = row.semantic_turns[-1] if row.semantic_turns else None
             active = {item["id"] for item in active_claims(prior_claims) if item["field"] == TARDINESS_FIELD}
-            turn.update(tardiness_semantics(text, turn["raw_turn"], self._clock().astimezone(UTC).date(),
-                                           previous=previous_turn, active_claim_ids=active))
+            readings = tardiness_semantics(text, turn["raw_turn"], source_day, previous=previous_turn, active_claim_ids=active)
+            if readings:
+                turn.update(readings, calendar_reference=CalendarReference(day=source_day.isoformat(),
+                                                                            source_revision=raw_turn.revision).model_dump())
         if row.release and row.semantic_turns:
             report = mixed_report.report if mixed_report else budget_report(text, turn["raw_sha256"])
         else:
@@ -1001,8 +1004,7 @@ class ConversationHub:
                         if edit["target"]["source"] in sources:
                             edit.update(status="UNRESOLVED_TARGET", needs_target=True)
             resolve_pair = (lambda offset: reference_pair_at(turn, offset)) if row.retired_option_ids else None
-            drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
-                                      raw_turn.revision, resolve_pair=resolve_pair,
+            drafts = draft_historical(text, row.options.values(), source_day, raw_turn.revision, resolve_pair=resolve_pair,
                                       reported_spans=reported_complement_spans(turn), **historical_scope(row))
             turn["scoped_budget_spans"] = [
                 {"start": binding.start, "end": binding.end}
@@ -1011,8 +1013,11 @@ class ConversationHub:
             ]
             scoped_sources = {item["source"] for item in drafts}
             raw = [item for item in raw if item["source"] not in scoped_sources]
+            if drafts and "calendar_reference" not in turn:
+                turn["calendar_reference"] = CalendarReference(day=source_day.isoformat(),
+                                                               source_revision=raw_turn.revision).model_dump()
             for item in drafts:
-                item["metadata"] = {**source_metadata, **item["metadata"]}
+                item["metadata"] = {**source_metadata, **item["metadata"], "calendar_reference": turn["calendar_reference"]}
             raw.extend(drafts)
             resource_drafts = draft_resource_claims(text, metadata=source_metadata, prior_claims=prior_claims, semantic=turn)
             raw = detach_resource_claims(raw, turn, resource_drafts)
@@ -1706,7 +1711,7 @@ class ConversationHub:
             if 0 < end - start <= 400 and complete_tardiness_source(
                 text, start, end, turn, original=observation if notice is None else None,
             ):
-                return text[start:end], digest
+                return text[start:end], digest, turn.get("calendar_reference")
             break
         raise ValueError("无法核对这条迟到记录的原文来源。")
 
@@ -1741,13 +1746,15 @@ class ConversationHub:
         return original
 
     def _draft_tardiness(self, row, observation, scope, notice, basis, prior_claim_id=None):
-        source, digest = self._tardiness_source(row, observation, notice)
+        source, digest, calendar = self._tardiness_source(row, observation, notice)
         metadata = {"channel": "user_self_report", "source_identity": "current_user",
                     "version": row.semantic_turns[-1]["version"],
                     "tardiness": {"candidate_id": observation["observation"]["id"], "source_sha256": digest,
                                   "basis_candidate_id": basis["basis_candidate_id"],
                                   "basis_source_revision": basis["basis_source_revision"],
                                   "month": scope["month"], "mode": scope["mode"]}}
+        if calendar is not None:
+            metadata["calendar_reference"] = calendar
         if prior_claim_id:
             metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
         old_count = len(row.ledger.entries)
@@ -1771,11 +1778,11 @@ class ConversationHub:
             try:
                 original = self._tardiness_original(claims, tardiness_subject(scope["month"], scope["mode"]),
                                                     candidate_id, source_revision, prior, allow_preliminary=True)
-                source, _ = self._tardiness_source(row, observation, notice)
+                source, _, _ = self._tardiness_source(row, observation, notice)
                 if prior and original is None:
                     if len(row.ledger.entries) > MAX_CLAIMS - 2:
                         continue
-                    earlier_source, _ = self._tardiness_source(row, prior, None)
+                    earlier_source, _, _ = self._tardiness_source(row, prior, None)
                     preliminary["prior_source"] = {"candidate_id": prior["observation"]["id"],
                                                    "source_revision": prior["source_revision"],
                                                    "value": prior["value"], "source": earlier_source}

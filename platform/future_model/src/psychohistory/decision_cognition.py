@@ -70,13 +70,15 @@ _DURATION_DEPENDENT_SCOPE = re.compile(
 _DURATION_DEPENDENT_SOURCE = re.compile(
     rf"(?:(?:只|仅)?(?:作|供)(?:演示|示例|举例|参考|假设)|(?:只|仅|不过)?是(?:个|一个|一种)?"
     rf"(?:例子|示例|举例|设想|假设|猜测|演示|样稿|草稿)|(?:只|仅)?(?:是)?举(?:个|一个)?例(?:子)?|"
-    rf"(?:只|仅|不过)?是(?:随便)?(?:猜|估|推测)的|(?:先|暂时|暂且|目前)?(?:撤回|作废|取消|不生效|不算|别当真)|"
+    rf"(?:只|仅|不过)?是(?:随便)?(?:猜|估|推测)的|"
+    rf"(?:先|暂时|暂且|目前)?(?:撤回|作废|取消|不生效|不算|别当真|不准(?:确)?|有误|不正确)|"
     rf"(?:尚|还)?(?:没(?:有)?|未|未经)(?:核实|确认|证实|查证)(?:过)?|"
     rf"(?:并)?不是(?:我|本人|我们)(?:定|设定|提出|{_REPORTING_WORDS})的|"
     rf"是[\u4e00-\u9fff]{{1,12}}?(?:{_REPORTING_WORDS}|定|设定|提出|规定|要求)的)"
 )
 _DURATION_FRAMING_ACTOR = re.compile(r"^(?:(?:我|我们|本人)(?:先)?|下面(?:先)?)\s*")
 _DURATION_KNOWLEDGE_HEDGE = re.compile(r"据(?:我|我们|本人)(?:所知|了解|估计)")
+_CHECK_QUESTION = re.compile(r"(?:对|属实|正确|这(?:样|就)对|是(?:真的|这样)|真是这样|真的)(?:吗|嗎|么|麼|呢)")
 _OTHER_ACTOR = re.compile(
     r"(?P<actor>教练|司机|店主|维修店|队友|供应商|供应方|学校|承包商|同伴|工人|师傅)"
     r"(?P<cue>的|说|称|表示|要求|承诺|想|规定|预估)"
@@ -122,18 +124,22 @@ def condition_qualifier(text):
     return None
 
 
-def dependent_duration_qualifier(text):
-    """Recognize a trailing scope or evidence predicate about the prior duration."""
+def dependent_source_qualifier(text):
+    """Recognize a trailing scope or evidence predicate about the prior assertion."""
     if condition_qualifier(text):
         return True
     predicate = _DURATION_DISCOURSE_TARGET.sub("", text, count=1)
     return bool(_DURATION_DEPENDENT_SCOPE.fullmatch(predicate) or _DURATION_DEPENDENT_SOURCE.fullmatch(predicate))
 
 
-def leading_duration_qualifier(text):
+def leading_source_qualifier(text):
     predicate = _DURATION_FRAMING_ACTOR.sub("", text, count=1)
     return bool(attribution_head(text) or _DURATION_KNOWLEDGE_HEDGE.fullmatch(text)
                 or _DURATION_DEPENDENT_SOURCE.fullmatch(predicate))
+
+
+def confirmation_question(text):
+    return bool(_CHECK_QUESTION.fullmatch(text))
 
 
 def other_attribution(text, *, before_guard=False):

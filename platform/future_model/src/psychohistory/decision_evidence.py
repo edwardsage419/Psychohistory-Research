@@ -15,7 +15,7 @@ from pydantic import ConfigDict, Field, StringConstraints, field_validator, mode
 
 from .contracts import canonical
 from .decision_cognition import same_metric_unit
-from .decision_history import HistoricalBinding, HistoricalUse
+from .decision_history import CalendarReference, HistoricalBinding, HistoricalUse
 from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound, source_anchor
 from .decision_state import Identity, InputModel, Kind, Text, TextLine
 from .decision_tardiness import TARDINESS_FIELD, calendar_tardiness_days, tardiness_subject
@@ -140,6 +140,7 @@ class SourceMetadata(_Frozen):
     tardiness: TardinessBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     numeric_qualification: NumericQualification | None = Field(default=None, exclude_if=lambda value: value is None)
     observation_source: EvidenceSource | None = Field(default=None, exclude_if=lambda value: value is None)
+    calendar_reference: CalendarReference | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ClaimInput(_Frozen):
@@ -162,6 +163,8 @@ class ClaimInput(_Frozen):
             or not bound_operator(self.field, self.role, self.source, self.operator)
         ):
             raise ValueError('The typed comparison does not match the claim')
+        if self.metadata and self.metadata.calendar_reference and not (self.metadata.history or self.metadata.tardiness):
+            raise ValueError('A calendar reference must accompany the scoped evidence interpreted from that date')
         if self.metadata and (binding := self.metadata.tardiness):
             if (self.kind != 'fact' or self.field != TARDINESS_FIELD
                     or self.subject != tardiness_subject(binding.month, binding.mode)
@@ -324,8 +327,11 @@ class EvidenceLedger(_Frozen):
             binding = entry.claim.metadata.revision_binding if entry.claim.metadata else None
             tardiness = entry.claim.metadata.tardiness if entry.claim.metadata else None
             source = entry.claim.metadata.observation_source if entry.claim.metadata else None
+            calendar = entry.claim.metadata.calendar_reference if entry.claim.metadata else None
             if source and source.revision != entry.source_revision:
                 raise ValueError('An observation must retain its original source revision')
+            if calendar and calendar.source_revision != entry.source_revision:
+                raise ValueError('A calendar reference must retain its original source revision')
             if tardiness and (not entry.source_revision or
                     (binding is None and (entry.claim.role != 'open_quantity' or
                         tardiness.basis_source_revision != entry.source_revision or

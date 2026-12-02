@@ -1656,7 +1656,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     """Extract exact-source candidates. The conversation layer confirms or rejects them."""
     from .decision_cognition import (
         METRICS, VERSION, adjacent_qualifiers, attribution_head, compose_clause, condition_qualifier,
-        dependent_duration_qualifier, leading_duration_qualifier, other_attribution,
+        dependent_source_qualifier, leading_source_qualifier, other_attribution,
     )
 
     # The host may mask a span in place while keeping the original message's identity.
@@ -1721,13 +1721,13 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         if compose and sentence_index:
             prefix, prefix_start, alternative_scope = sentence_spans[sentence_index - 1]
             if (alternative_scope is None and len(_clauses(prefix)) == 1
-                    and (leading_duration_qualifier(prefix)
+                    and (leading_source_qualifier(prefix)
                          or _NESTED_GUARD.fullmatch(prefix) and not _BRANCH_MARKER.search(prefix))):
                 preceding_duration_qualifier = source_anchor(prefix, prefix_start, raw_sha256)
         if compose and sentence_index + 1 < len(sentence_spans):
             suffix, suffix_start, _ = sentence_spans[sentence_index + 1]
             first_clause = next(_parts(suffix, ",，"), None)
-            if first_clause and dependent_duration_qualifier(first_clause[0]):
+            if first_clause and dependent_source_qualifier(first_clause[0]):
                 following_duration_qualifier = source_anchor(first_clause[0], suffix_start + first_clause[1], raw_sha256)
         condition_links = dict(_condition_relations(sentence, start, clause_spans, raw_sha256))
         if (compose and not inquiry and len(clauses) == 3 and not _SAMPLE_SUFFIX.search(clauses[2])

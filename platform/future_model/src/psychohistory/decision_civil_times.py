@@ -3,7 +3,7 @@
 from hashlib import sha256
 import re
 
-from .decision_cognition import attribution_head, dependent_duration_qualifier, leading_duration_qualifier
+from .decision_cognition import attribution_head, confirmation_question, dependent_source_qualifier, leading_source_qualifier
 from .decision_language import (
     _AM, _CLOCK, _CLOCK_NON_TIME_PREFIX, _COUNT, _LEXICAL_DATE, _PM, _SUFFIX_GUARD,
     _colon_clock_matches, _lexical_candidates, _number, _parts,
@@ -31,7 +31,6 @@ _CLOCK_PREFIX = re.compile(_CIVIL_PERIOD.pattern + "$")
 _UNPADDED_HOUR = re.compile(r"[1-9１-９][:：]")
 _RELATIVE_DATE = re.compile(rf"{_COUNT}\s*(?:天|日|周|星期|个月|月)(?:前|后|以后|之后)|第{_COUNT}[天日]|昨天|前天")
 _QUESTION_SUFFIX = re.compile(r"(?:吗|嗎|么|麼|呢)?")
-_CHECK_QUESTION = re.compile(r"(?:对|属实|正确|这(?:样|就)对|是(?:真的|这样)|真是这样|真的)(?:吗|嗎|么|麼|呢)")
 _DUTY = re.compile(rf"{_HARD_MODAL.pattern}|要求|规定|限定")
 
 
@@ -157,11 +156,11 @@ def _apply_qualifiers(text, item, prior, following):
             scopes["speaker"] = item["parts"]["speaker"] = speaker
             if item["reading"] in {"direct", "conditional"}:
                 item.update(kind="none", reading="reported")
-        elif leading_duration_qualifier(source):
+        elif leading_source_qualifier(source):
             scopes["uncertainty"] = _anchor(text, base, base + len(source))
     if following:
         source, base = following
-        if _CHECK_QUESTION.fullmatch(source):
+        if confirmation_question(source):
             scopes["question"] = _anchor(text, base, base + len(source))
             item.update(kind="none", reading="question")
         elif _SUFFIX_GUARD.fullmatch(source):
@@ -172,7 +171,7 @@ def _apply_qualifiers(text, item, prior, following):
                 scopes["guard"] = item["parts"]["guard"] = anchor
                 if item["reading"] == "direct":
                     item["reading"] = "conditional"
-        elif dependent_duration_qualifier(source):
+        elif dependent_source_qualifier(source):
             scopes["uncertainty"] = _anchor(text, base, base + len(source))
     if "uncertainty" in scopes and item["reading"] in {"direct", "conditional"}:
         item.update(kind="none", reading="unknown")

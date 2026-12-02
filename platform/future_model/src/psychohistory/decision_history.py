@@ -9,8 +9,24 @@ from typing import Annotated, Literal
 from pydantic import ConfigDict, Field, StringConstraints, model_validator
 
 from .contracts import canonical
+from .decision_cognition import confirmation_question, dependent_source_qualifier, leading_source_qualifier
+from .decision_language import _BRANCH_MARKER, _GUARD_OPENERS, _SENTENCE_ENDS, _parts
 from .decision_resources import NonnegativeMoney
 from .decision_state import Identity, InputModel, Key
+
+
+class CalendarReference(InputModel):
+    """The service date used to interpret one immutable source turn."""
+
+    model_config = ConfigDict(frozen=True)
+    basis: Literal["SERVICE_UTC_DATE"] = "SERVICE_UTC_DATE"
+    day: Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
+    source_revision: int = Field(strict=True, ge=1)
+
+    @model_validator(mode="after")
+    def validate_day(self):
+        date.fromisoformat(self.day)
+        return self
 
 
 class BudgetKey(InputModel):
@@ -46,7 +62,7 @@ class HistoricalUse(InputModel):
 
 _PERIOD = r"本月|下月|[0-9]{4}年(?:1[0-2]|0?[1-9])月"
 _AMOUNT = r"[0-9]{1,12}(?:\.[0-9]{1,8})?|1000000000000(?:\.0{1,8})?"
-_SENTENCE = re.compile(r"[^。！？!?；;\n]+")
+_BUDGET_REFERENT = re.compile(r"^(?:这|那|此|该)(?:笔|个|项)?预算(?:金额|数额|数字|记录)?\s*")
 
 
 def _period(text, today):
@@ -64,9 +80,23 @@ def _amount(text):
     return format(Decimal(text).normalize(), "f")
 
 
+def _qualified_sentence(text, source, start, before, after):
+    if text[start + len(source):].lstrip().startswith(("?", "？")) or leading_source_qualifier(before):
+        return True
+    if _GUARD_OPENERS.match(before) and not _BRANCH_MARKER.search(before) and not any(mark in before for mark in "，,"):
+        return True
+    first = next(_parts(after, "，,", protect_groups=True), None)
+    if not first:
+        return False
+    predicate = _BUDGET_REFERENT.sub("", first[0], count=1)
+    return confirmation_question(predicate) or dependent_source_qualifier(predicate)
+
+
 def draft_historical(text, options, today, raw_revision, *, instance, generation, grant_sha256, resolve_pair=None,
                      reported_spans=()):
     """Bind only complete bounded clauses to the option order seen in this turn."""
+    if "预算" not in text:
+        return []
     labels = {item["label"]: item["id"] for item in options}
     order = list(labels.values())
     aliases = [*labels, "前者", "后者"]
@@ -89,14 +119,17 @@ def draft_historical(text, options, today, raw_revision, *, instance, generation
         return BudgetKey(option_id=option, period=period) if option and period else None
 
     drafts = []
-    for sentence in _SENTENCE.finditer(text):
-        source = sentence[0].strip()
-        start = sentence.start() + len(sentence[0]) - len(sentence[0].lstrip())
+    sentences = list(_parts(text, _SENTENCE_ENDS, protect_groups=True))
+    for index, (source, start) in enumerate(sentences):
         if any(first < start + len(source) and start < end for first, end in reported_spans):
             continue
         found_rule = rule.fullmatch(source)
         matched = found_rule or measure.fullmatch(source)
         if not matched:
+            continue
+        before = sentences[index - 1][0] if index else ""
+        after = sentences[index + 1][0] if index + 1 < len(sentences) else ""
+        if _qualified_sentence(text, source, start, before, after):
             continue
         first = key(matched["ref"], matched["period"], start)
         second = key(matched["other_ref"], matched["other_period"], start) if found_rule else None

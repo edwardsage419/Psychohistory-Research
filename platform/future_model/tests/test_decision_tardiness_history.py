@@ -29,6 +29,81 @@ def check_anchor(anchor, text, expected):
     assert anchor["id"] == sha256(f"{digest}:{start}:{end}".encode()).hexdigest()[:24]
 
 
+def test_one_source_turn_has_one_calendar_reference_across_temporal_metrics(tmp_path):
+    from psychohistory.decision_records import DecisionRecords
+
+    midnight = datetime(2026, 12, 1, tzinfo=UTC)
+    before_midnight = datetime(2026, 11, 30, 23, 59, 59, 999999, tzinfo=UTC)
+    stamps = iter(())
+    records = DecisionRecords(tmp_path / "calendar-provenance")
+    hub = ConversationHub(clock=lambda: next(stamps, midnight), records=records)
+    question = ("我想在「方案甲」和「方案乙」之间选一个。"
+                "方案甲费用200元。方案乙费用300元。我的预算不能超过250元。")
+    context = request(hub, "start", question=question)
+    stamps = iter((before_midnight,))
+    first = request(hub, "turn", context, text="上个月选择了骑车上班，实际有三天迟到。"
+                    "方案甲本月预算是300元。方案乙本月预算是340元。")
+    [observation] = latest(first)["historical_tardiness_observations"]
+    budgets = [c for c in first["claims"] if c["field"] == "historical_budget"]
+    assert observation["month"] == "2026-10" and len(budgets) == 2
+    assert [c["metadata"]["history"]["keys"][0]["period"] for c in budgets] == ["2026-11", "2026-11"]
+    expected = {"basis": "SERVICE_UTC_DATE", "day": "2026-11-30", "source_revision": first["revision"]}
+    assert latest(first)["calendar_reference"] == expected
+    assert all(c["metadata"]["calendar_reference"] == expected for c in budgets)
+    review = request(hub, "confirm_tardiness_observation", first, candidate_id=observation["observation"]["id"],
+                     source_revision=observation["source_revision"], confirmed=True)
+    [earlier] = [c for c in review["claims"] if c["field"] == "open_quantity:迟到天数"]
+    assert earlier["metadata"]["calendar_reference"] == expected
+
+    revised = request(hub, "turn", review, text=S08_CHANGE)
+    current = latest(revised)["historical_tardiness_revision"]["current"]
+    newer = {"basis": "SERVICE_UTC_DATE", "day": "2026-12-01", "source_revision": revised["revision"]}
+    assert latest(revised)["calendar_reference"] == newer
+    updated = request(hub, "confirm_tardiness_observation", revised, candidate_id=current["observation"]["id"],
+                      source_revision=current["source_revision"], prior_claim_id=earlier["id"], confirmed=True)
+    old, new = [c for c in updated["claims"] if c["field"] == "open_quantity:迟到天数"]
+    assert old["status"] == "SUPERSEDED" and new["supersedes"] == old["id"]
+    assert (old["subject"], new["subject"]) == ("2026-10骑车上班",) * 2
+    assert (old["metadata"]["calendar_reference"], new["metadata"]["calendar_reference"]) == (expected, newer)
+
+    relation = ("如果方案甲2026年11月预算超过250元，那么方案乙2026年11月预算不得超过350元。")
+    prepared = request(hub, "turn", updated, text=relation)
+    checked = request(hub, "confirm", prepared, accept_context=True,
+                      claim_ids=[c["id"] for c in prepared["claims"] if c["status"] == "PROVISIONAL"],
+                      option_ids=[o["id"] for o in prepared["options"]])
+    [result] = checked["historical_rules"]
+    assert result["status"] == "PASS" and result["applicability"] == "HISTORICAL_ONLY"
+    epoch = records.grant()["epoch"]
+    saved = request(hub, "save", checked, epoch=epoch, save_confirmed=True)
+    [snapshot] = DecisionRecords(records.root).get(epoch, saved["decision_id"])["snapshots"]
+    audit = {c["id"]: c for c in snapshot["analysis"]["conversation"]["evidence_history"]}
+    assert audit[old["id"]]["metadata"]["calendar_reference"] == expected
+    assert audit[new["id"]]["metadata"]["calendar_reference"] == newer
+
+
+@pytest.mark.parametrize("qualification", ["不要把它用于全月。", "这个数字不能确认。", "这条记录不准。"])
+def test_calendar_budget_mixed_with_caveated_late_arrival_does_not_confirm_it(qualification):
+    hub = ConversationHub(clock=lambda: NOW)
+    start = request(hub, "start", question="我想在「方案甲」和「方案乙」之间选一个。")
+    seen = request(hub, "turn", start, text=S08_PRIOR.split("。")[0] + "。" + qualification + "方案甲本月预算是300元。")
+    assert not seen["semantic"].get("pending_tardiness_confirmations")
+    assert [row["value"] for row in seen["claims"] if row["field"] == "historical_budget"] == ["300"]
+
+
+@pytest.mark.parametrize("text", [
+    "方案甲本月预算是300元？", "「示例。方案甲本月预算是300元。以上是例子」",
+    "馆员说。方案甲本月预算是300元。", "方案甲本月预算是300元。这只是个例子。",
+    "如果下雨；方案甲本月预算是300元。", "方案甲本月预算是300元。对吗？",
+    "方案甲本月预算是300元。这只是示例，后面再决定。",
+    "方案甲本月预算是300元。这笔预算不准。", "方案甲本月预算是300元。这个预算暂时作废。",
+])
+def test_calendar_budget_requires_an_asserted_complete_source(text):
+    hub = ConversationHub(clock=lambda: NOW)
+    start = request(hub, "start", question="我想在「方案甲」和「方案乙」之间选一个。")
+    seen = request(hub, "turn", start, text=text)
+    assert not any(row["field"] == "historical_budget" for row in seen["claims"])
+
+
 def test_public_s08_locates_the_past_selected_mode_and_observed_days():
     hub = ConversationHub(clock=lambda: NOW)
     before = request(hub, "start", question=S08_PRIOR)

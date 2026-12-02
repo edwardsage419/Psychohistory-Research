@@ -72,7 +72,10 @@ def complete_tardiness_source(text, start, end, turn, *, original=None):
                      for other in turn.get("historical_tardiness_observations", ())
                      if (other["month"], other["mode"]) != identity}
     other_sources.update((item["span"]["start"], item["span"]["end"]) for item in turn.get("obligations", ())
-                         if item.get("hard") and item.get("field") and not item.get("condition") and not item.get("actor"))
+                         if item.get("hard") and item.get("matches") and not (item.get("condition") or item.get("attribution")
+                                                                             or item.get("reference")))
+    # The historical-budget parser has independently matched the complete sentence.
+    other_sources.update((item["start"], item["end"]) for item in turn.get("scoped_budget_spans", ()))
     alternatives = {form for label, mode in _MODES.items() if mode != original["mode"]
                     for form in (label, label.removesuffix("上班"))}
     return all(span in other_sources or any(sentence.startswith(subject)
