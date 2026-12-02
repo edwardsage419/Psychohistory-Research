@@ -552,11 +552,13 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         {routes.length > 0 && <section className="conversation-confirm" aria-labelledby="route-confirmations">
           <h3 id="route-confirmations">核对步行上限</h3>
           <ul className="conversation-claim-list">{routes.map((item, index) => {
-            const label = `${item.prior ? '确认更正' : '确认'}${item.time_scope}${item.destination}步行上限为 ${item.value} 分钟`;
+            const action = item.prior_source ? '替换草案，确认' : item.prior ? '确认更正' : '确认';
+            const label = `${action}${item.time_scope}${item.destination}步行上限为 ${item.value} 分钟`;
             return <li key={`${item.operation}:${item.candidate_id}`}>
               <div>
                 <strong>{[item.destination, item.time_scope, item.scope, `至多 ${item.value} 分钟`].filter(Boolean).join(' · ')}</strong>
                 {item.prior && <small>原上限 {item.prior.value} 分钟 · {item.prior.source}</small>}
+                {item.prior_source && <small>原上限草案 {item.prior_source.value} 分钟（未确认） · {item.prior_source.source}</small>}
                 <small>原文 · {item.source}</small>
               </div>
               <button ref={index === 0 ? firstRouteButton : undefined} type="button" className="quiet" disabled={!!busy || dirty}
@@ -565,6 +567,9 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
                   candidate_id: item.candidate_id, confirmed: true,
                   ...(item.operation === 'confirm_route_scope_revision' ? { source_revision: item.source_revision } : {}),
                   ...(item.prior ? { prior_claim_id: item.prior.id } : {}),
+                  ...(item.prior_source ? { prior_source: {
+                    candidate_id: item.prior_source.candidate_id, source_revision: item.prior_source.source_revision,
+                  } } : {}),
                 }, view, true, 'route')}>
                 {label}
               </button>

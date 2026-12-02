@@ -486,8 +486,9 @@ class PhaseScopeNarrowingConfirmation(ScopeNarrowingConfirmation):
     confirm_prior_value: bool = Field(default=False, strict=True)
 
 
-class RouteScopeRevisionConfirmation(ScopeNarrowingConfirmation):
+class RouteScopeRevisionConfirmation(DestinationBoundConfirmation):
     source_revision: int = Field(ge=1, strict=True)
+    prior_source: ObservationSource | None = None
 
 
 class OptionReplacementConfirmation(CloseCurrentInput):

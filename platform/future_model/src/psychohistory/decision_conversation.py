@@ -1513,35 +1513,70 @@ class ConversationHub:
         source_revision = current["raw_turn"]["revision"]
         _, _, field, subject = self._route_bound_scope(bound)
         original = self._route_bound_prior(public_claims(row), field, subject, role, source_revision, prior_source)
-        metadata = {"source_identity": "current_user", "channel": "user_self_report",
-                    "scope": "source-confirmed-inclusive-upper", "version": current["version"]}
         correction = role == "revision"
         if correction:
             if original["id"] != prior_claim_id:
                 raise ValueError("请选择同一目的地和范围内仍有效的原始路线依据。")
-            metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
         elif prior_claim_id is not None:
             raise ValueError("已有同范围路线依据，请使用明确修订。")
-        old_count = len(row.ledger.entries)
-        row.ledger = draft_claims(row.ledger, [{
-            "kind": "fact", "role": role, "field": field, "subject": subject,
-            "value": duration["lower"], "unit": "minute", "source": source, "metadata": metadata,
-        }], source_revision=source_revision)
-        if len(row.ledger.entries) != old_count + 1:
-            raise ValueError("路线依据已经提交。")
-        claim_id = row.ledger.entries[-1].claim_id
+        claim_id = self._draft_route_bound(row, field, subject, duration["lower"], source, source_revision,
+                                           role, prior_claim_id)
         row.ledger = (confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
                       if correction else confirm_claim(row.ledger, claim_id))
         return self._revise_and_compute(row)
 
-    def confirm_route_scope_revision(self, session_id, revision, candidate_id, source_revision, prior_claim_id,
-                                     *, confirmed, session_instance):
+    @staticmethod
+    def _draft_route_bound(row, field, subject, value, source, source_revision, role, prior_claim_id=None):
+        metadata = {"source_identity": "current_user", "channel": "user_self_report",
+                    "scope": "source-confirmed-inclusive-upper", "version": row.semantic_turns[-1]["version"]}
+        if prior_claim_id is not None:
+            metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
+        old_count = len(row.ledger.entries)
+        row.ledger = draft_claims(row.ledger, [{
+            "kind": "fact", "role": role, "field": field, "subject": subject,
+            "value": value, "unit": "minute", "source": source, "metadata": metadata,
+        }], source_revision=source_revision)
+        if len(row.ledger.entries) != old_count + 1:
+            raise ValueError("路线依据已经提交。")
+        return row.ledger.entries[-1].claim_id
+
+    def confirm_route_scope_revision(self, session_id, revision, candidate_id, source_revision, prior_claim_id=None,
+                                     *, confirmed, session_instance, prior_source=None):
         if confirmed is not True:
             raise PermissionError("请明确核对原路线的目的地、适用范围及新的步行上限。")
+        if (prior_claim_id is None) == (prior_source is None):
+            raise ValueError("请选择一个原始路线依据或原文草案。")
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
             bound, duration, source, original = self._route_scope_revision_candidate(row, candidate_id, source_revision)
+            if prior_source is not None:
+                preview = self._unconfirmed_route_source(row, public_claims(row), bound, original)
+                if (preview is None or (prior_source.candidate_id, prior_source.source_revision)
+                        != (preview["candidate_id"], preview["source_revision"])):
+                    raise ValueError("请选择更正回执指向的原始路线草案。")
+                _, _, field, subject = self._route_bound_scope(bound)
+                old_revision, old_source, old_value, _ = original
+                old_id = self._draft_route_bound(row, field, subject, old_value, old_source, old_revision, "route_bound")
+                new_id = self._draft_route_bound(row, field, subject, duration["lower"], source, source_revision,
+                                                 "revision", old_id)
+                row.ledger = confirm_claim(row.ledger, new_id, mode="replace_proposal", replaces_proposal=old_id,
+                                           proposal_replacement_revision=source_revision)
+                return self._revise_and_compute(row)
             return self._confirm_route_bound(row, bound, duration, source, "revision", prior_claim_id, prior_source=original)
+
+    def _unconfirmed_route_source(self, row, claims, bound, original):
+        _, _, field, subject = self._route_bound_scope(bound)
+        revision, source, value, _ = original
+        inactive = {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}
+        if (len(row.ledger.entries) > MAX_CLAIMS - 2
+                or any((claim["field"], claim["subject"]) == (field, subject)
+                       and (claim["status"] not in inactive or (claim["source_revision"], claim["source"]) == (revision, source))
+                       for claim in claims)):
+            return None
+        anchor = row.semantic_turns[-1]["route_scope_review"]["prior_source"]
+        if not self._route_source(row, revision, anchor):
+            return None
+        return {"candidate_id": anchor["id"], "source_revision": revision, "value": value, "source": source}
 
     def _route_scope_revision_candidate(self, row, candidate_id, source_revision):
         turn = row.semantic_turns[-1]
@@ -1590,13 +1625,17 @@ class ConversationHub:
         for operation, candidate_id in candidates:
             try:
                 prior_source = None
+                replacement = None
                 if operation == "confirm_destination_bound":
                     bound, duration, source, role = self._destination_bound_candidate(row, candidate_id)
                 else:
                     bound, duration, source, prior_source = self._route_scope_revision_candidate(row, candidate_id, source_revision)
+                    replacement = self._unconfirmed_route_source(row, claims, bound, prior_source)
                     role = "revision"
                 timing, scope, field, destination = self._route_bound_scope(bound)
-                prior = self._route_bound_prior(claims, field, destination, role, source_revision, prior_source)
+                prior = None if replacement else self._route_bound_prior(
+                    claims, field, destination, role, source_revision, prior_source,
+                )
             except ValueError:
                 continue
             if any((claim["field"], claim["subject"], claim["source_revision"], claim["source"]) ==
@@ -1609,7 +1648,8 @@ class ConversationHub:
             previews[identity] = {"operation": operation, "candidate_id": candidate_id, "source_revision": source_revision,
                                   "destination": destination, "time_scope": timing, "scope": scope,
                                   "value": duration["lower"], "source": source,
-                                  "prior": {key: prior[key] for key in ("id", "value", "source")} if prior else None}
+                                  "prior": {key: prior[key] for key in ("id", "value", "source")} if prior else None,
+                                  **({"prior_source": replacement} if replacement else {})}
         return [preview for preview in previews.values() if preview is not None]
 
     @staticmethod
@@ -2229,10 +2269,13 @@ class ConversationHub:
         identity = (bound["field"], bound["subject"], "minute", "fact")
         while chain[-1]["kind"] == "revision":
             current = chain[-1]
-            prior_id = current["supersedes"]
+            replaced_proposal = current.get("replaces_proposal")
+            prior_id = current["supersedes"] or replaced_proposal
             prior = ledger.get(prior_id)
             binding = current["metadata"].get("revision_binding") or {}
-            if (prior is None or binding.get("prior_claim_id") != prior_id or prior["status"] != "SUPERSEDED"
+            expected_status = "OBSOLETE" if replaced_proposal else "SUPERSEDED"
+            if (prior is None or binding.get("prior_claim_id") != prior_id or prior["status"] != expected_status
+                    or replaced_proposal and (prior["kind"] != "route_bound" or prior["confirmed_at"] is not None)
                     or (prior["field"], prior["subject"], prior["unit"], prior["evidence_kind"]) != identity
                     or prior["source_revision"] >= current["source_revision"]):
                 return []

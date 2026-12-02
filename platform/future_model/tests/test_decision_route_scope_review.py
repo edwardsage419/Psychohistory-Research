@@ -5,6 +5,7 @@ import pytest
 from psychohistory import decision_conversation
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import invoke
+from psychohistory.decision_records import DecisionRecords
 
 
 STATION = "任何一套都必须离车站步行十五分钟以内。"
@@ -73,7 +74,8 @@ def test_route_preview_stays_hidden_for_legacy_and_unusable_source():
     assert len(latest(repeated)["frames"]) == 2 and "pending_route_confirmations" not in repeated["semantic"]
     unconfirmed = request(hub, "start", question=STATION)
     draft = request(hub, "turn", unconfirmed, text=S02_CHANGE)
-    assert "pending_route_confirmations" not in draft["semantic"]
+    [replace] = draft["semantic"]["pending_route_confirmations"]
+    assert replace["prior"] is None and replace["prior_source"]["value"] == "15"
     original = request(hub, "start", question=STATION)
     [frame] = latest(original)["frames"]
     original = request(hub, "confirm_destination_bound", original, candidate_id=frame["id"], confirmed=True)
@@ -142,8 +144,119 @@ def test_scope_revision_requires_the_original_route_to_be_confirmed_and_active()
     [prior] = checked["claims"]
     view = request(hub, "turn", checked, text=S02_CHANGE)
     withdrawn = request(hub, "withdraw_evidence", view, claim_ids=[prior["id"]], confirmed=True)
+    assert "pending_route_confirmations" not in withdrawn["semantic"]
     with pytest.raises(ValueError, match="原始路线"):
         request(hub, "confirm_route_scope_revision", withdrawn, **route_selection(view), prior_claim_id=prior["id"], confirmed=True)
+
+
+def test_route_scope_replaces_two_exact_sources_without_enabling_the_old_threshold(tmp_path):
+    records = DecisionRecords(tmp_path)
+    hub = ConversationHub(records=records)
+    question = ("我该选「方案甲」，还是「方案乙」？方案甲每周到岗1天，方案乙每周到岗4天。"
+                "我每周最多到岗4天。" + STATION)
+    initial = request(hub, "start", question=question)
+    checked = request(hub, "confirm", initial, accept_context=True,
+                      claim_ids=[c["id"] for c in initial["claims"]],
+                      option_ids=[option["id"] for option in initial["options"]])
+    change = request(hub, "turn", checked, text=S02_CHANGE)
+    [proposal] = change["semantic"]["pending_route_confirmations"]
+    assert not any(c["field"].startswith("route_walk_max:") for c in change["claims"]) and change["analysis"] is None
+    prior = proposal["prior_source"]
+    assert prior["source"] == STATION[:-1] and prior["source_revision"] == initial["revision"]
+    selector = {key: prior[key] for key in ("candidate_id", "source_revision")}
+    options = route_selection(change)
+    operation = "confirm_route_scope_revision"
+    with pytest.raises(PermissionError):
+        request(hub, operation, change, **options, prior_source=selector)
+    with pytest.raises(ValueError):
+        request(hub, operation, change, **options, prior_source={**selector, "candidate_id": "0" * 24}, confirmed=True)
+    with pytest.raises(ValueError):
+        request(hub, operation, change, **options, prior_source=selector, prior_claim_id="0" * 32, confirmed=True)
+    with pytest.raises(ValueError):
+        request(hub, operation, checked, **options, prior_source=selector, confirmed=True)
+
+    final = request(hub, operation, change, **options, prior_source=selector, confirmed=True)
+    old, new = [c for c in final["claims"] if c["field"].startswith("route_walk_max:")]
+    assert (old["status"], old["confirmed_at"], old["value"]) == ("OBSOLETE", None, "15")
+    assert (new["status"], new["value"], new["replaces_proposal"], new["supersedes"]) == (
+        "USER_CONFIRMED", "12", old["id"], None,
+    )
+    assert final["analysis"] is None
+    final = request(hub, "confirm", final, accept_context=True)
+    for option, minutes in zip(final["options"], (11, 13), strict=True):
+        final = request(hub, "record_destination_observation", final, option_id=option["id"], confirmed=True,
+                        observation={"destination": "车站", "all_options": True, "interval": {
+                            "lower": minutes, "upper": minutes, "unit": "minute", "kind": "fact",
+                            "source": option["label"] + "到车站的实测记录",
+                        }})
+    assert not final["semantic"].get("blocking_obligations")
+    assert [row["status"] for row in final["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+    epoch = records.grant()["epoch"]
+    saved = request(hub, "save", final, epoch=epoch, save_confirmed=True)
+    [snapshot] = DecisionRecords(tmp_path).get(epoch, saved["decision_id"])["snapshots"]
+    route_history = [row for row in snapshot["analysis"]["conversation"]["evidence_history"]
+                     if row["field"] == new["field"]]
+    assert [(row["source"], row["status"]) for row in route_history] == [
+        (STATION[:-1], "OBSOLETE"), ("步行上限改为十二分钟", "USER_CONFIRMED"),
+    ]
+
+    followup = request(hub, "turn", final, text="车站的步行上限改为十分钟。")
+    [named] = followup["semantic"]["pending_route_confirmations"]
+    latest = request(hub, "confirm_destination_bound", followup, candidate_id=named["candidate_id"],
+                     prior_claim_id=new["id"], confirmed=True)
+    latest = request(hub, "confirm", latest, accept_context=True)
+    assert [row["status"] for row in latest["analysis"]["feasibility"]] == ["REJECT", "REJECT"]
+    latest = request(hub, "withdraw_evidence", latest, claim_ids=[latest["claims"][-1]["id"]], confirmed=True)
+    assert latest["analysis"] is None
+    assert [row["status"] for row in latest["claims"] if row["field"] == new["field"]] == [
+        "OBSOLETE", "SUPERSEDED", "WITHDRAWN",
+    ]
+
+
+def test_a_short_yes_does_not_confirm_a_pair_of_route_sources():
+    hub = ConversationHub()
+    initial = request(hub, "start", question=STATION)
+    change = request(hub, "turn", initial, text=S02_CHANGE)
+    [proposal] = change["semantic"]["pending_route_confirmations"]
+    selector = {key: proposal["prior_source"][key] for key in ("candidate_id", "source_revision")}
+    reply = request(hub, "turn", change, text="对。")
+    assert not reply["claims"] and "pending_route_confirmations" not in reply["semantic"]
+    with pytest.raises(ValueError):
+        request(hub, "confirm_route_scope_revision", reply, **route_selection(change), prior_source=selector, confirmed=True)
+
+
+def test_a_fresh_unconfirmed_route_can_be_replaced_after_an_earlier_source_was_withdrawn():
+    hub = ConversationHub()
+    initial = request(hub, "start", question=STATION)
+    [candidate] = initial["semantic"]["pending_route_confirmations"]
+    checked = request(hub, "confirm_destination_bound", initial, candidate_id=candidate["candidate_id"], confirmed=True)
+    [old] = checked["claims"]
+    withdrawn = request(hub, "withdraw_evidence", checked, claim_ids=[old["id"]], confirmed=True)
+    restated = request(hub, "turn", withdrawn, text=STATION.replace("十五", "十四"))
+    updated = request(hub, "turn", restated, text=S02_CHANGE)
+    [proposal] = updated["semantic"]["pending_route_confirmations"]
+    prior = proposal["prior_source"]
+    assert prior["value"] == "14" and prior["source_revision"] == restated["revision"]
+    selector = {key: prior[key] for key in ("candidate_id", "source_revision")}
+    confirmed = request(hub, "confirm_route_scope_revision", updated, **route_selection(updated),
+                        prior_source=selector, confirmed=True)
+    assert [(c["value"], c["status"]) for c in confirmed["claims"]] == [
+        ("15", "WITHDRAWN"), ("14", "OBSOLETE"), ("12", "USER_CONFIRMED"),
+    ]
+
+
+@pytest.mark.parametrize(("before", "after"), [
+    (STATION + CLINIC, S02_CHANGE),
+    ("工作日" + STATION + "周末" + STATION, S02_CHANGE),
+    ("中介说，" + STATION, S02_CHANGE),
+    (STATION, S02_CHANGE + "这个只适用于周末。"),
+    (STATION, "如果周末，步行上限改为十二分钟。"),
+])
+def test_unconfirmed_route_replacement_has_no_preview_for_ambiguous_or_qualified_sources(before, after):
+    hub = ConversationHub()
+    original = request(hub, "start", question=before)
+    result = request(hub, "turn", original, text=after)
+    assert not any(item.get("prior_source") for item in result["semantic"].get("pending_route_confirmations", ()))
 
 
 def test_scope_revision_retains_weekend_and_cannot_select_same_destination_on_workdays():

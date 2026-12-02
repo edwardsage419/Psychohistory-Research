@@ -67,6 +67,7 @@ type RouteConfirmation = {
   value: string;
   source: string;
   prior: { id: string; value: string; source: string } | null;
+  prior_source?: ObservationSource;
 };
 type OptionReplacementReview = {
   prior_id: string;
