@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07/CR09: bind postposed numeric corrections to exact authorized source and recalculate on confirmation",
-    "next_task": "CR07: audit remaining fixed native revision links by operation, scope and authorization",
+    "active_task": "CR07: audit remaining fixed native revision links by operation, scope and authorization",
+    "next_task": "CR07/CR09: test explicit replacement of an unconfirmed destination-bound source",
     "next_actions": [
-      "Reproduce missing native proposals for raw '一米二才是更正后的运输距离上限' and '一分十秒才是修正后的等待时长下限'.",
-      "Reuse source-grounded predicate and verified active-ledger selection rules while retaining original comparator and scope.",
-      "Verify provisional and confirmed source lifecycles, conflicting/quoted/conditional inputs, exact C028 recomputation and persistent readback through normal entry points."
+      "Compare the raw S02 route review to the existing confirmed route path and two-source outlet replacement.",
+      "Verify whether explicit review can bind both original source and replacement with only the newer cap ever acquiring authority.",
+      "Replay multiple destinations, workday/weekend, uncertain reports, unrelated gates and obsolete sources before rerunning the frozen host score."
     ],
     "stop_reason": null
   },
@@ -896,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "ca5857a53c66bf6ae2b1425db4274ffdac1c8164",
-    "task_id": "CG02/CR02/CR04",
-    "evidence": "platform/future_model/reports/CG02_RELATIONAL_PREDICATES.md",
-    "result": "v0.15.11 composes desirability and postposed corrections. Frozen synthetic 1152/1152 with 36+36 recovered, complex 26/43, composed 16/16, combined scopes 10/10. Preregistered author set 24/24, parity across API/CLI, 1306 legacy receipts identical, 1983 tests and 11 subtests passed.",
+    "actual_head": "19ebdc143afe834b777102e99b61d69e3a2adc7a",
+    "task_id": "CG02/CR07/CR09",
+    "evidence": "platform/future_model/reports/CG02_TRUSTED_POSTPOSED_CORRECTIONS.md",
+    "result": "Source-verified leading-operand corrections replace exact numeric bounds and measurements only after confirmation. C028 recomputation agrees across authorized API and offline CLI. SQLite preserves exact prior and corrected sources. 1330 model receipts and all 64 frozen native turn-score records are unchanged. 2004 tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "eea77e8be11982e0b971d1217fa2768ad3704c0ced4a8f26927d76f64caa1eb2",
+    "runtime_receipt_sha256": "95c7ecbf9ed8be64cd22f9ee3dad78285d990cb362cd292ada72ad9686f5c38a",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Postposed roles remain descriptive until the trusted host proves exact scope and source. Fixed native revision link 1/10, unit 12/23, hard anchors 22/27. One fixed complex hard frame misses. Independent evaluation, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Postposed trusted binding covers known nonmonetary activities with an exact lexical match and native correction marker. Initial attempts mismatched budgets with option fees, ambiguous bound directions and vehicle waiting with queuing; controls now hold all three. Fixed native revision 1/10, number+unit 12/23, hard anchors 22/27 and unauthorized screening 0/64. Raw S02 has unique input sources but lacks an unconfirmed route replacement path. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -954,6 +954,12 @@
     "calendar_provenance_evidence": "platform/future_model/reports/CG02_CALENDAR_PROVENANCE.md",
     "calendar_provenance_receipt_sha256": "9e9e37e60be92bc9d4d101b2e801e97b1ab778d45a23f2df60a050cb2355a4e3",
     "signed_calendar_archive_evidence": "platform/future_model/reports/CG02_SIGNED_CALENDAR_ARCHIVE.md",
-    "signed_calendar_archive_receipt_sha256": "5e7db5a32eee2d535b01cacf5af8d14a0f8b6a45e50b0c02ed86aab4f60b11b3"
+    "signed_calendar_archive_receipt_sha256": "5e7db5a32eee2d535b01cacf5af8d14a0f8b6a45e50b0c02ed86aab4f60b11b3",
+    "relational_predicates_evidence": "platform/future_model/reports/CG02_RELATIONAL_PREDICATES.md",
+    "relational_predicates_receipt_sha256": "eea77e8be11982e0b971d1217fa2768ad3704c0ced4a8f26927d76f64caa1eb2",
+    "trusted_postposed_candidate_unchanged_receipt_sha256": "ea7372370da1660085064175ee8db44b70dfa7b00009ed77a82622fb72f148da",
+    "trusted_postposed_linux_elapsed_seconds": 2.943,
+    "trusted_postposed_linux_cpu_seconds": 3.052,
+    "trusted_postposed_linux_max_process_rss_kib": 78208
   }
 }
