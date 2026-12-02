@@ -36,6 +36,7 @@ from .decision_knowledge_planning import calculation_evidence
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import _specific_option_aliases, interpret
 from .decision_collective_allocation import challenged_collective_demands
+from .decision_consequences import later_consequence_attribution
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
 from .decision_obligation_revision import (
@@ -890,6 +891,15 @@ class ConversationHub:
             if readings:
                 turn.update(readings, calendar_reference=CalendarReference(day=source_day.isoformat(),
                                                                             source_revision=raw_turn.revision).model_dump())
+        if row.release and row.semantic_turns and row.semantic_turns[-1].get("hard_consequences"):
+            previous_text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
+            attribution = later_consequence_attribution(raw_text, turn, previous_text, row.semantic_turns[-1])
+            if attribution:
+                turn.update(consequence_attribution=attribution, obligations=[], unknowns=[], claim_candidates=[], clarification=None)
+                row.cutoff = datetime.now(UTC).isoformat()
+                row.semantic_turns.append(turn)
+                row.dialogue.append({"role": "user", "text": raw_text})
+                return
         if row.release and row.semantic_turns:
             report = mixed_report.report if mixed_report else budget_report(text, turn["raw_sha256"])
         else:

@@ -84,6 +84,8 @@ CLARIFICATIONS = {
     "VERIFY_INCOME_BASIS": "这笔月收入按税前还是税后到手计算？",
     "VERIFY_SUBJECT": "这是谁的条件，它是否适用于你的当前决定？",
     "VERIFY_CONDITION": "这个底线什么时候生效？请说明目前已满足的条件。",
+    "VERIFY_ELIGIBILITY": "哪项申请或提交受这个截止时间约束，截止时点是什么？",
+    "VERIFY_FUNDING": "这笔款预计何时到账，相关支出最晚何时要支付？",
     "VERIFY_EXPRESSION": "这里同时提到了多个比较条件，请分别说明适用范围和阈值。",
     "VERIFY_SCHEDULE": "这个岗位已经核对过的当前实际排班中是否有夜班？",
     "VERIFY_BOUND": "请用一句话说明这个底线的主体、数值、单位和适用范围。",
@@ -207,6 +209,10 @@ def source_anchor(source, start, raw_sha256):
     return {"id": identifier, "source": source, "span": {"start": start, "end": end}}
 
 
+def question_boundary(text, end):
+    return re.match(r"\s*[。！？!?；;.]*[？?]", text[end:]) is not None
+
+
 def reported_complement_spans(turn):
     return tuple((edge["target"]["span"]["start"], edge["target"]["span"]["end"])
                  for edge in turn.get("relations", ()) if edge.get("scope") == "REPORTED_COMPLEMENT")
@@ -289,6 +295,12 @@ def blocking_obligations(semantic_turns, claims, options, *, scoped_spans=None):
     covered, weekly_corrections = _covered_fingerprints(claims)
     qualified = set()
     observed_replacements = {}
+    attributed_consequences = {}
+    for semantic in semantic_turns:
+        if attribution := semantic.get("consequence_attribution"):
+            original = attribution["previous"]
+            identity = original["revision"], original["raw_sha256"]
+            attributed_consequences.setdefault(identity, []).append(original["anchor"]["span"])
     for claim in claims:
         metadata = claim.get("metadata") or {}
         binding = metadata.get("numeric_qualification")
@@ -308,7 +320,8 @@ def blocking_obligations(semantic_turns, claims, options, *, scoped_spans=None):
         raw = semantic.get("raw_turn", {})
         turn = raw.get("revision")
         spans = scoped_spans.get(turn, ()) if scoped_spans else ()
-        spans = (*spans, *observed_replacements.get((turn, raw.get("raw_sha256")), ()))
+        identity = turn, raw.get("raw_sha256")
+        spans = (*spans, *observed_replacements.get(identity, ()), *attributed_consequences.get(identity, ()))
         obligations = semantic["obligations"]
         for prior, replacement in weekly_corrections.get(turn, ()):
             targets = [item for item in obligations if item["source"] == replacement["source"]

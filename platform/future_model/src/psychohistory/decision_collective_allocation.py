@@ -8,7 +8,7 @@ from .decision_language import (
     _CALENDAR_PERIOD, _COUNT, _GUARD_OPENERS, _NESTED_GUARD, _SENTENCE_ENDS, _SUFFIX_GUARD, _explicit_choice_pair, _parts,
     _qualified_number,
 )
-from .decision_semantics import occurrence, source_anchor
+from .decision_semantics import occurrence, question_boundary, source_anchor
 
 
 _CLASSIFIER = "组|家|队|批|户|处|个|位|项"
@@ -49,10 +49,6 @@ def _grounded_pieces(sentences):
 
 def _direct_frame(frame):
     return frame is not None and not (frame["actor"] or frame["guard"] or frame["scope"])
-
-
-def _question_boundary(text, end):
-    return re.match(r"\s*[。！？!?；;.]*[？?]", text[end:]) is not None
 
 
 def _group_shape(text):
@@ -97,7 +93,7 @@ def challenged_collective_demands(text, turn, claims, field):
     if len(sentences) != 1:
         return set()
     [(source, start)] = sentences
-    if _question_boundary(text, start + len(source)):
+    if question_boundary(text, start + len(source)):
         return set()
     group = _recipient_group(source)
     count = _qualified_number(group["count"]) if group else None
@@ -163,7 +159,7 @@ def _collective_plans(names, pieces, by_span, candidate, supply, available, clas
     if sorted(frame["subject"] for frame in frames if frame) != sorted(names):
         return result
     for frame in frames:
-        if not _question_boundary(raw_text, frame["span"]["end"]) and (
+        if not question_boundary(raw_text, frame["span"]["end"]) and (
             reading := _option_demand(frame, candidate, available, classifier)
         ):
             frame["resource_demand"] = reading
@@ -207,10 +203,10 @@ def collective_allocation(text, frames, sentences, digest):
     if separation:
         common_sources["separate_request"] = separation
     if (group_scope or supply_scope or demand_scope or not count or not count.isdigit() or not 2 <= int(count) <= 96
-            or _question_boundary(text, group_start + len(group_text))
+            or question_boundary(text, group_start + len(group_text))
             or not _direct_frame(supply) or supply["subject"] or supply["epistemic"] != "ASSERTED"
-            or _question_boundary(text, supply_start + len(supply_text))
-            or names and _question_boundary(text, demand_start + len(demand_text))):
+            or question_boundary(text, supply_start + len(supply_text))
+            or names and question_boundary(text, demand_start + len(demand_text))):
         if names and _group_shape(group_text):
             return {"sources": common_sources, "alternatives": [], "authority": "NONE"}
         return None

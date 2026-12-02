@@ -1988,14 +1988,18 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                     hard=True, operator=comparison(source), reason=reason, matches=[focused],
                 ))
     allocation = None
+    consequences = []
     if compose:
         from .decision_availability import bind_resource_availability
         from .decision_collective_allocation import allocation_obligation, collective_allocation
+        from .decision_consequences import consequence_obligation, hard_consequences
 
         bind_resource_availability(frames, sentence_spans, raw_sha256)
         allocation = collective_allocation(text, frames, sentence_spans, raw_sha256)
         if allocation:
             obligations.append(allocation_obligation(allocation))
+        consequences = hard_consequences(text, frames, raw_sha256)
+        obligations.extend(map(consequence_obligation, consequences))
     deduplicated = list({tuple(item.values()): item for item in claims}.values())[:48]
     unknowns = [item for item in obligations if item["status"] == "UNKNOWN"]
     first_critical = next((item for item in unknowns if item["hard"]), None)
@@ -2003,6 +2007,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     semantic = {"version": VERSION if compose else SEMANTIC_VERSION,
                 "coverage": "COMPOSITIONAL_FRAMES" if compose else "BOUNDED_RULES", "outside": True,
                 **({"frames": frames[:96]} if compose else {}),
+                **({"hard_consequences": consequences} if consequences else {}),
                 **({"collective_plans": allocation} if allocation and "alternatives" in allocation else
                    {"collective_allocations": [allocation]} if allocation else {}),
                 **({"nested_guard_candidates": nested_guard_candidates[:96]} if nested_guard_candidates else {}),
