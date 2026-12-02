@@ -11,6 +11,7 @@ from .decision_language import (
     _COUNT, _GUARD_OPENERS, _QUOTES, _SENTENCE_ENDS, _SUFFIX_GUARD, _WEEK, _clock_separators, _explicit_choice_pair,
     _options, _parts, _personal_choice_segments, _qualified_number, _reported_complements,
 )
+from .decision_quantities import quantity_value_end
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
 from .decision_option_revision import declared_option_anchors
 from .decision_semantics import CNY, MONTH, NON_CNY, REPORTING_CUES, bound_operator, income_basis, occurrence, source_anchor
@@ -500,10 +501,17 @@ def bind_edits(text, turn, claims, budget_edits):
             continue
         while tail_start < end and text[tail_start].isspace():
             tail_start += 1
-        value = _qty(text, tail_start, end, frame, prior["unit"])
+        value_end = quantity_value_end(text, end, frame["quantities"])
+        value = _qty(text, tail_start, value_end, frame, prior["unit"])
         bounded = prior["field"] != concept
         if value is None or bounded and ".." in value:
             edit["needs_value"] = True
+            if bounded and prior["confirmed_at"] and any(
+                item["reading"] == "UNQUALIFIED_UNIT_TAIL"
+                and item["span"] == {"start": tail_start, "end": value_end}
+                for item in frame["quantities"]
+            ):
+                edit["unresolved_value_prior"] = {"claim_id": prior["id"], "source_revision": prior["source_revision"]}
             continue
         basis = income_scope(prior)
         explicit_basis = income_basis(head)

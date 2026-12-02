@@ -18,7 +18,8 @@ SCHEMA = "decision-sequence-fusion-zh-v1"
 SCOPE_SCHEMA = "decision-sequence-fusion-zh-v2"
 ROLE_SCHEMA = "decision-sequence-fusion-zh-v3"
 REPORT_SCOPE_SCHEMA = "decision-sequence-fusion-zh-v4"
-SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA)
+UNIT_TAIL_SCHEMA = "decision-sequence-fusion-zh-v5"
+SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -76,9 +77,12 @@ class SequenceFusionModel:
     aligned_scopes: bool = False
     role_weights: dict | None = None
     reported_complements: bool = False
+    qualify_unit_tails: bool = False
 
     @property
     def version(self):
+        if self.qualify_unit_tails:
+            return "0.15.5"
         if self.reported_complements:
             return "0.15.4"
         if self.role_weights is not None:
@@ -86,11 +90,11 @@ class SequenceFusionModel:
         return "0.15.2" if self.aligned_scopes else "0.15.1"
 
     def parse(self, raw):
-        readings = self.sequence.hybrid_readings(raw.text)
+        readings = self.sequence.hybrid_readings(raw.text, qualify_unit_tails=self.qualify_unit_tails)
         if not readings:
             return []
         frames = {(frame.parts["quantity"]["start"], frame.parts["quantity"]["end"]): frame
-                  for frame in hypotheses(raw.text)}
+                  for frame in hypotheses(raw.text, qualify_unit_tails=self.qualify_unit_tails)}
         reports = _reported_complements(raw.text) if self.reported_complements else {}
         output = []
         for reading in readings:
@@ -126,7 +130,7 @@ def _weight_bytes(directory, reference):
 
 
 def load_fusion(path, payload, digest):
-    ranked_roles = payload["schema"] in {ROLE_SCHEMA, REPORT_SCOPE_SCHEMA}
+    ranked_roles = payload["schema"] in {ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA}
     fields = {"schema", "sequence", "structured"}
     if ranked_roles:
         fields.add("role_ranker")
@@ -142,7 +146,8 @@ def load_fusion(path, payload, digest):
                                _load_structured(json.loads(structured_data), structured_digest), digest,
                                aligned_scopes=payload["schema"] != SCHEMA,
                                role_weights=load_role_weights(ranker_data) if ranked_roles else None,
-                               reported_complements=payload["schema"] == REPORT_SCOPE_SCHEMA)
+                               reported_complements=payload["schema"] in {REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA},
+                               qualify_unit_tails=payload["schema"] == UNIT_TAIL_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -151,6 +156,8 @@ def register_fusion(registry, model):
         capabilities += ("ranked_role_spans",)
     if model.reported_complements:
         capabilities += ("reported_complement_scopes",)
+    if model.qualify_unit_tails:
+        capabilities += ("complete_quantity_anchors",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

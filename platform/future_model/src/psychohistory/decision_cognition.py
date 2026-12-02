@@ -3,7 +3,7 @@
 from decimal import Decimal
 import re
 
-from .decision_quantities import quantity_edges, quantity_expression
+from .decision_quantities import quantity_edges, quantity_expression, quantity_value_end
 from .decision_semantics import (
     ABSOLUTE_NEGATION, COMPARATORS, COUNTERFACTUAL_CUE, ELSE_MARKERS, EXACT_COMPARATORS, REPORTING_CUES,
     comparison, comparison_modality,
@@ -154,6 +154,8 @@ def _typed_measure(frame, content, content_start, hit, edit):
         return None
     value = f"{low}..{high}" if expression["kind"] == "range" else low
     quantity_token = (quanta["start"] - content_start, quanta["end"] - content_start)
+    value_end = quantity_value_end(content, content_start + len(content), frame["quantities"], offset=content_start)
+    content = content[:value_end - content_start]
     if hit is None:
         # An elliptical answer must consist entirely of the quantity still requested.
         if quantity_token != (0, len(content)):

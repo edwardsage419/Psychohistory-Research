@@ -2169,10 +2169,24 @@ class ConversationHub:
                 if (row.dismissed_scope_candidates.get(candidate["id"]) == revision
                         or typed_scope_states.get(candidate["id"]) in {"DISMISSED", "OBSOLETE"}):
                     spans.setdefault(revision, []).append(candidate["target"]["span"])
+        source_revisions = {item["id"]: item.get("source_revision") for item in claims}
+        exact_replacements = {
+            item["supersedes"]: item.get("source_revision", 0) for item in claims
+            if item["confirmed_at"] is not None and item["supersedes"]
+            and ((item.get("metadata") or {}).get("revision_binding") or {}).get("prior_claim_id") == item["supersedes"]
+        }
         for turn in row.semantic_turns:
+            raw = turn.get("raw_turn")
+            if raw is None:
+                continue
+            revision = raw["revision"]
             for edit in turn.get("edits", ()):
                 if edit.get("requires") == "withdraw_evidence" and withdrawn.intersection(edit["prior_claim_ids"]):
-                    spans.setdefault(turn["raw_turn"]["revision"], []).append(edit["target"]["span"])
+                    spans.setdefault(revision, []).append(edit["target"]["span"])
+                incomplete = edit.get("unresolved_value_prior")
+                if (incomplete and source_revisions.get(incomplete["claim_id"]) == incomplete["source_revision"]
+                        and exact_replacements.get(incomplete["claim_id"], 0) > revision):
+                    spans.setdefault(revision, []).append(edit["target"]["span"])
         scoped_blockers = []
         for claim in claims:
             if claim["id"] not in historical:

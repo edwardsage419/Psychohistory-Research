@@ -158,14 +158,14 @@ class SequenceModel:
             start = end + 1
         return readings
 
-    def hybrid_readings(self, text, *, filter_overlap=True):
+    def hybrid_readings(self, text, *, filter_overlap=True, qualify_unit_tails=False):
         from .decision_structured_language import NONASSERTIVE, hypotheses
 
         if len(text.encode()) > MAX_INPUT_BYTES:
             return []
         learned = {_quantity_span(item): item for item in self.readings(text)}
         output = []
-        for frame in hypotheses(text):
+        for frame in hypotheses(text, qualify_unit_tails=qualify_unit_tails):
             parts = dict(frame.parts)
             scopes = {role: anchor for role, anchor in parts.items() if role in SCOPE_ROLES}
             candidate = frame.candidate("none" if frame.scope in NONASSERTIVE else frame.cue or "none", frame.scope)

@@ -902,6 +902,13 @@ _COMPOSED_UNIT = re.compile(
     + _LEXICAL_UNIT.pattern.replace("|(?P<workday>工作日)", "").removesuffix("|(?P<distance>公里|千米|米)"),
     re.IGNORECASE,
 )
+_UNIT_WITH_SUBUNITS = re.compile(
+    r"(?P<decimeter>分米)|(?P<centimeter>厘米)|(?P<millimeter>毫米)|" + _COMPOSED_UNIT.pattern, re.IGNORECASE,
+)
+_UNIT_TAIL = re.compile(_COUNT)
+_UNIT_TAIL_DIGITS = re.compile(rf"{_NUMERAL}{{1,3}}")
+_UNIT_TAIL_BOUNDARY = re.compile(r"\s*(?:$|[。！？!?，,；;：:.“”‘’「」『』\"'\n～~－—-]|到|至|才|以内|以下|以上|为准)")
+_DECIMAL_TAIL_UNITS = {"meter", "centimeter", "kilogram"}
 _CURRENCY_PREFIX = re.compile(rf"(?:{NON_CNY}|人民币|(?<![A-Za-z])(?:CNY|RMB)|[¥￥])\s*$", re.IGNORECASE)
 _PERIODS = re.compile(
     rf"(?P<month>{MONTH}|月薪)|(?P<week>{_WEEK})|(?P<year>每年|按年|[/／]\s*年|年薪)"
@@ -1199,9 +1206,34 @@ def _malformed_decimal_spans(text):
             yield match
 
 
-def _lexical_candidates(text, raw_sha256, *, compose=False):
+def _resolve_unit_tail(text, candidate, start, digest):
+    unit = candidate["unit"]
+    unit_anchor = candidate["unit_anchor"]
+    if (not unit or candidate["reading"] != "LITERAL" or candidate["period"] or not unit_anchor
+            or unit_anchor["span"]["start"] < candidate["span"]["end"]):
+        return
+    end = unit_anchor["span"]["end"]
+    tail = _UNIT_TAIL.match(text, end)
+    if (tail is None or tail[0] in {"半", "个半", "一个半"}
+            or not _UNIT_TAIL_BOUNDARY.match(text, tail.end())
+            or _UNIT_WITH_SUBUNITS.match(text, tail.end())):
+        return
+    digits = unicodedata.normalize("NFKC", tail[0]).translate(_CHINESE_DIGITS)
+    value = Decimal(candidate["value"])
+    qualified = (unit in _DECIMAL_TAIL_UNITS and re.fullmatch(_HALF_INTEGER, candidate["source"])
+                 and _UNIT_TAIL_DIGITS.fullmatch(tail[0])
+                 and digits.isascii() and digits.isdigit() and not re.search(r"[两俩]", tail[0])
+                 and value == value.to_integral_value() and value < 10**12)
+    combined = value + Decimal(digits).scaleb(-len(digits)) if qualified else None
+    raw = text[start:tail.end()]
+    candidate.update(source=raw, span=_span(raw, start), tail_anchor=source_anchor(tail[0], end, digest),
+                     reading="LITERAL" if qualified else "UNQUALIFIED_UNIT_TAIL",
+                     value=format(combined.normalize(), "f") if combined is not None else None)
+
+
+def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=False):
     numeral_pattern = _COMPOSED_NUMERAL if compose else _LEXICAL_NUMERAL
-    unit_pattern = _COMPOSED_UNIT if compose else _LEXICAL_UNIT
+    unit_pattern = (_UNIT_WITH_SUBUNITS if qualify_unit_tails else _COMPOSED_UNIT) if compose else _LEXICAL_UNIT
     calendars = list(_LEXICAL_DATE.finditer(text))
     durations = [match for match in calendars if _DURATION_BOUNDARY.fullmatch(match[0])]
     dates = [match for match in calendars if match not in durations]
@@ -1346,6 +1378,8 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
             candidate["unit_evidence"] = unit_evidence
         if attached_half:
             candidate["attached_half"] = True
+        if compose and qualify_unit_tails:
+            _resolve_unit_tail(text, candidate, match.start(), raw_sha256)
         if value is not None and unit in {"tenth", "percent"}:
             tenth_tail = match.groupdict().get("tenth_tail")
             if tenth_tail:
@@ -1591,7 +1625,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
 
     # The host may mask a span in place while keeping the original message's identity.
     raw_sha256 = raw_sha256 or sha256(text.encode("utf-8")).hexdigest()
-    quantities = _lexical_candidates(text, raw_sha256, compose=compose)
+    quantities = _lexical_candidates(text, raw_sha256, compose=compose, qualify_unit_tails=compose)
     report_sources = _reported_complements(text) if compose else {}
     clock_separators = _clock_separators(quantities)
     frames = []

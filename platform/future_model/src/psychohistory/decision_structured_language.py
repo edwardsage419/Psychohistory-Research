@@ -224,8 +224,9 @@ def _frame(text, start, end, quantity, guard, following, speaker=None, uncertain
     return Frame(source, start, parts, quantity, scope, cue, following)
 
 
-def _number_groups(source, digest):
-    numbers = [n for n in _lexical_candidates(source, digest, compose=True) if n["kind"] == "quantity"]
+def _number_groups(source, digest, *, qualify_unit_tails=False):
+    numbers = [n for n in _lexical_candidates(source, digest, compose=True, qualify_unit_tails=qualify_unit_tails)
+               if n["kind"] == "quantity"]
     groups = []
     for number in numbers:
         first, _ = quantity_edges(number)
@@ -239,7 +240,7 @@ def _number_groups(source, digest):
     return groups
 
 
-def hypotheses(text: str) -> list[Frame]:
+def hypotheses(text: str, *, qualify_unit_tails=False) -> list[Frame]:
     """Generate open anchored readings using lexical quantities and clause structure."""
     if len(text.encode("utf-8")) > MAX_INPUT_BYTES:
         return []
@@ -269,7 +270,7 @@ def hypotheses(text: str) -> list[Frame]:
             base = offset + relative
             if guard and (clause.startswith(("否则", "不然", "只有")) or _CONDITION.match(clause)):
                 guard, uncertain = None, True
-            groups = _number_groups(clause, digest)
+            groups = _number_groups(clause, digest, qualify_unit_tails=qualify_unit_tails)
             cuts = [0]
             for left, right in zip(groups, groups[1:]):
                 end, start = quantity_edges(left[-1])[1], quantity_edges(right[0])[0]
@@ -281,6 +282,11 @@ def hypotheses(text: str) -> list[Frame]:
                     continue
                 # Compose using clause-relative coordinates, then promote to turn offsets.
                 quantity = quantity_expression(clause[first:last], first, group, digest)
+                unknown_tail = any(number["reading"] == "UNQUALIFIED_UNIT_TAIL" for number in group)
+                if not quantity and unknown_tail:
+                    first_edge, last_edge = quantity_edges(group[0])[0], quantity_edges(group[-1])[1]
+                    quantity = {"kind": "unqualified_tail", "unit": None, "period": None, "lower": None, "upper": None,
+                                "anchor": source_anchor(clause[first_edge:last_edge], first_edge, digest)}
                 if not quantity:
                     [number] = group if len(group) == 1 else [None]
                     if (number is None or number["reading"] != "LITERAL" or number["value"] is None
@@ -297,7 +303,8 @@ def hypotheses(text: str) -> list[Frame]:
                         if role in scope:
                             span = scope[role]["span"]
                             scope[role]["span"] = {"start": base + span["start"], "end": base + span["end"]}
-                output.append(_frame(text, base + first, base + last, quantity, guard, following, speaker, uncertain))
+                output.append(_frame(text, base + first, base + last, quantity, guard, following, speaker,
+                                     uncertain or unknown_tail))
                 if len(output) > 96:
                     return []
     return output

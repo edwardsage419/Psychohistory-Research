@@ -86,6 +86,62 @@ def test_reports_preserve_first_person_subject_and_secondary_history_gate():
         assert [item["value"] for item in trial["claims"] if item["field"] == "cost_max"] == ["300"]
 
 
+@pytest.mark.parametrize(("metric", "field", "unit", "readings", "first", "current"), [
+    ("运输距离", "transport_distance_max", "meter", ("1.1米", "1.3米"), "一米二", "一米四"),
+    ("包裹重量", "parcel_mass_max", "gram", ("1400克", "1650克"), "一公斤六", "一公斤七"),
+])
+def test_unit_tail_requires_visible_full_source_and_recomputes_exact_bounds(metric, field, unit, readings, first, current):
+    from psychohistory.decision_conversation_api import invoke
+
+    hub = ConversationHub()
+
+    def call(action, view=None, **request):
+        if view:
+            request.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, action, request, release=True)
+
+    initial = call("start", question=("我想在「方案甲」和「方案乙」之间选一个。"
+                    f"方案甲：{metric}{readings[0]}。方案乙：{metric}{readings[1]}。{metric}不能超过{first}。"))
+    [bound] = [item for item in initial["claims"] if item["field"] == field]
+    assert bound["unit"] == unit and first in bound["source"]
+    assert initial["analysis"] is None
+    confirmed = call("confirm", initial, accept_context=True, claim_ids=[item["id"] for item in initial["claims"]],
+                     option_ids=[item["id"] for item in initial["options"]])
+    assert [item["status"] for item in confirmed["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+    malformed = "1.0米2" if unit == "meter" else "1.0公斤6"
+    confirmed = call("turn", confirmed, text=f"{metric}上限改为{malformed}。")
+    assert confirmed["analysis"] is None and not any(item["kind"] == "revision" for item in confirmed["claims"])
+    punctuation = "." if unit == "meter" else "。"
+    preview = call("turn", confirmed, text=f"{metric}上限改为{current}{punctuation}")
+    assert preview["analysis"] is None
+    [replacement] = [item for item in preview["claims"] if item["kind"] == "revision"]
+    assert replacement["prior_ids"] == [bound["id"]] and replacement["unit"] == unit
+    assert replacement["metadata"]["revision_binding"]["prior_claim_id"] == bound["id"]
+    final = call("confirm", preview, accept_context=True,
+                 corrections=[{"claim_id": replacement["id"], "supersedes": bound["id"]}])
+    assert [item["status"] for item in final["analysis"]["feasibility"]] == ["ACCEPT", "ACCEPT"]
+
+
+@pytest.mark.parametrize(("metric", "quantity"), [
+    ("运输距离", "1.0米2"), ("运输距离", "一点零米二"), ("包裹重量", "1.0公斤6"),
+    ("包裹重量", "一克二"), ("运输距离", "四毫米二"), ("预算", "300欧元5"),
+])
+def test_unqualified_unit_tail_cannot_mint_a_bound(metric, quantity):
+    from psychohistory.decision_language import interpret
+
+    reading = interpret(f"{metric}不能超过{quantity}。", compose=True)
+    assert not reading["claims"]
+    [candidate] = [item for item in reading["semantic"]["candidates"] if item["kind"] == "quantity"]
+    assert (candidate["source"], candidate["reading"], candidate["value"]) == (quantity, "UNQUALIFIED_UNIT_TAIL", None)
+
+
+def test_unit_tail_before_ascii_period_retains_the_exact_threshold():
+    from psychohistory.decision_language import interpret
+
+    [bound] = interpret("运输距离不得超过1米2.", compose=True)["claims"]
+    assert (bound["operator"], bound["value"], bound["unit"]) == ("<=", "1.2", "meter")
+
+
 def test_composes_two_typed_bounds_with_shared_guard_and_exact_unicode_spans():
     text = "🧭。如果下雨，就我的步行时间必须低于二十分钟且等待时间至少五分钟。"
     result = propose(text)

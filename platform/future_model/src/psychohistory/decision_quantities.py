@@ -17,6 +17,9 @@ _SCALES = {
     "second": ("minute", Fraction(1, 60)),
     "kilometer": ("meter", Fraction(1000)),
     "meter": ("meter", Fraction(1)),
+    "decimeter": ("meter", Fraction(1, 10)),
+    "centimeter": ("meter", Fraction(1, 100)),
+    "millimeter": ("meter", Fraction(1, 1000)),
     "kilogram": ("gram", Fraction(1000)),
     "gram": ("gram", Fraction(1)),
     "percent": ("ratio", Fraction(1, 100)),
@@ -63,6 +66,15 @@ def quantity_edges(candidate):
         sources.append(candidate["unit_anchor"])
     sources.extend(candidate.get("unit_evidence", ()))
     return min(item["span"]["start"] for item in sources), max(item["span"]["end"] for item in sources)
+
+
+def quantity_value_end(text, end, quantities, *, offset=0):
+    """Keep a terminal period outside a recognized compact quantity."""
+    if quantities and text[end - offset - 1:end - offset] == ".":
+        last = quantities[-1]
+        if last.get("tail_anchor") and quantity_edges(last)[1] == end - 1:
+            return end - 1
+    return end
 
 
 def _decimal_string(value):

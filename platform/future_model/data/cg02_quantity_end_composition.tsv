@@ -1,0 +1,19 @@
+# Fictional author development controls. Columns: family, expected original quantity, exact lower, exact upper, canonical unit, input.
+physical_fraction	一米二	1.2	1.2	meter	运输距离不得超过一米二。
+physical_fraction	1米25	1.25	1.25	meter	运送距离至多1米25。
+physical_fraction	一厘米二	0.012	0.012	meter	运输距离不低于一厘米二。
+physical_fraction	一公斤六	1600	1600	gram	包裹重量最多一公斤六。
+physical_fraction	二公斤零五	2050	2050	gram	包裹质量至少二公斤零五。
+explicit_subunit	一米二十厘米	1.2	1.2	meter	运输距离最多一米二十厘米。
+explicit_subunit	八厘米六毫米	0.086	0.086	meter	运输距离少于八厘米六毫米。
+explicit_subunit	一公斤六百克	1600	1600	gram	包裹重量最多一公斤六百克。
+explicit_subunit	两米五分米	2.5	2.5	meter	运输距离不能超过两米五分米。
+closed_interval	一米二到一米四	1.2	1.4	meter	运输距离一米二到一米四。
+closed_interval	一公斤三到一公斤六	1300	1600	gram	包裹重量一公斤三到一公斤六。
+independent_nominal	三百元	300	300	CNY	预算最多三百元二者平摊。
+independent_nominal	五分钟	5	5	minute	等待最多五分钟两项单看。
+independent_nominal	一米	1	1	meter	运输距离最多一米二者共用。
+independent_nominal	两公斤	2000	2000	gram	包裹重量最多两公斤三方重新核对。
+ambiguous_tail	一小时二	-	-	-	等待时间最多一小时二。
+ambiguous_tail	一公里五	-	-	-	运输距离最多一公里五。
+ambiguous_tail	三百元五	-	-	-	预算最多三百元五。
