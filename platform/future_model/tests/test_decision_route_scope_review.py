@@ -1,11 +1,13 @@
 from hashlib import sha256
+import json
 
 import pytest
 
 from psychohistory import decision_conversation
+from psychohistory.contracts import canonical
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import invoke
-from psychohistory.decision_records import DecisionRecords
+from psychohistory.decision_records import DecisionRecords, _signature
 
 
 STATION = "任何一套都必须离车站步行十五分钟以内。"
@@ -199,6 +201,37 @@ def test_route_scope_replaces_two_exact_sources_without_enabling_the_old_thresho
     assert [(row["source"], row["status"]) for row in route_history] == [
         (STATION[:-1], "OBSOLETE"), ("步行上限改为十二分钟", "USER_CONFIRMED"),
     ]
+    backup = records.export(epoch)
+    assert backup["backup_version"] == "1.11.0"
+    assert json.loads(backup["payload"])["coverage"]["route_replacements"] is True
+    with records._authorized(epoch) as (_, key):
+        altered = json.loads(backup["payload"])
+        altered["decisions"][0]["snapshots"][0]["route_replacements"][0]["prior"]["value"] = "14"
+        payload = canonical(altered)
+        incorrect = {**backup, "payload": payload, "signature": _signature(payload, key)}
+    invalid = records.restore(epoch, incorrect)
+    assert not invalid["eligible"] and "archived scope and minutes" in invalid["reason"]
+    database = tmp_path / "records.sqlite3"
+    database.rename(tmp_path / "before-route-restore.sqlite3")
+    restarted = DecisionRecords(tmp_path)
+    assert restarted.restore(epoch, backup)["eligible"] and not database.exists()
+    assert restarted.restore(epoch, backup, confirm=True)["decision_count"] == 1
+    assert restarted.restore(epoch, backup, confirm=True)["decision_count"] == 0
+    [restored] = restarted.get(epoch, saved["decision_id"])["snapshots"]
+    assert restored["analysis"] is None and restored["analysis_status"] == "RECOMPUTE_REQUIRED"
+    [replacement] = restored["route_replacements"]
+    assert replacement["authority"] == "NONE"
+    for name, expected in (("prior", old), ("current", new)):
+        endpoint = replacement[name]
+        assert (endpoint["id"], endpoint["status"], endpoint["confirmed_at"]) == (
+            expected["id"], expected["status"], expected["confirmed_at"],
+        )
+        assert endpoint["proof"]["anchor"]["source"] == expected["source"]
+        assert endpoint["proof"]["revision"] == expected["source_revision"]
+    assert replacement["current"]["replaces_proposal"] == replacement["prior"]["id"]
+    assert restarted.saved_route_source(epoch, saved["decision_id"], old["id"])["status"] == "NO_CONFIRMED_MATCH"
+    active = restarted.saved_route_source(epoch, saved["decision_id"], new["id"])
+    assert active["status"] == "HISTORICAL_READBACK" and active["authority"] == "NONE"
 
     followup = request(hub, "turn", final, text="车站的步行上限改为十分钟。")
     [named] = followup["semantic"]["pending_route_confirmations"]
@@ -206,6 +239,10 @@ def test_route_scope_replaces_two_exact_sources_without_enabling_the_old_thresho
                      prior_claim_id=new["id"], confirmed=True)
     latest = request(hub, "confirm", latest, accept_context=True)
     assert [row["status"] for row in latest["analysis"]["feasibility"]] == ["REJECT", "REJECT"]
+    later_saved = request(hub, "save", latest, epoch=epoch, save_confirmed=True)
+    [lineage] = later_saved["route_replacements"]
+    assert lineage["current"]["status"] == "SUPERSEDED" and lineage["superseded_by"] == latest["claims"][-1]["id"]
+    assert not restarted.restore(epoch, backup)["eligible"]
     latest = request(hub, "withdraw_evidence", latest, claim_ids=[latest["claims"][-1]["id"]], confirmed=True)
     assert latest["analysis"] is None
     assert [row["status"] for row in latest["claims"] if row["field"] == new["field"]] == [

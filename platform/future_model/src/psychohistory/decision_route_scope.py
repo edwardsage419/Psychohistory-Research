@@ -3,7 +3,7 @@
 import re
 
 from .decision_cognition import _DESTINATION_BOUND, _DESTINATION_EDIT_HEAD, _INDEPENDENT_CONTINUATION
-from .decision_language import _COUNT, _GUARD_OPENERS, _SENTENCE_ENDS, _SUFFIX_GUARD, _parts, _qualified_number
+from .decision_language import _COUNT, _GUARD_OPENERS, _SENTENCE_ENDS, _SUFFIX_GUARD, _parts, _qualified_number, interpret
 from .decision_semantics import source_anchor
 
 
@@ -199,6 +199,26 @@ def _walk_edit(text, turn):
         "destination": None, "option_scope": None,
         "time_scope": source_anchor(timing, start + match.start("timing"), digest) if timing else None,
     }
+
+
+def route_replacement_matches_sources(field, subject, prior_source, prior_value, current_source, current_value):
+    """Recheck route identity and exact minutes using the archived source text."""
+    routes = [frame["destination_bound"] for frame in interpret(prior_source, compose=True)["semantic"]["frames"]
+              if frame["source"] == prior_source and "destination_bound" in frame]
+    if len(routes) != 1:
+        return False
+    [route] = routes
+    timing = route.get("time_scope", {}).get("source", "")
+    scope = route.get("scope", {}).get("source", "")
+    if (field, subject, prior_value) != (f"route_walk_max:{timing}:{scope}", route["destination"]["source"],
+                                        route["duration"]["lower"]):
+        return False
+    reading = interpret(current_source, compose=True)["semantic"]
+    reading["raw_turn"] = {"raw_sha256": reading["raw_sha256"]}
+    change = _walk_edit(current_source, reading)
+    return bool(change and change["target"]["source"] == current_source
+                and (change["time_scope"] is None or change["time_scope"]["source"] == timing)
+                and change["duration"]["lower"] == current_value != prior_value)
 
 
 def _walk_report_fragments(text):

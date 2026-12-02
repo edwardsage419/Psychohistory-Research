@@ -1526,11 +1526,13 @@ class ConversationHub:
         return self._revise_and_compute(row)
 
     @staticmethod
-    def _draft_route_bound(row, field, subject, value, source, source_revision, role, prior_claim_id=None):
+    def _draft_route_bound(row, field, subject, value, source, source_revision, role, prior_claim_id=None, *, proof=None):
         metadata = {"source_identity": "current_user", "channel": "user_self_report",
                     "scope": "source-confirmed-inclusive-upper", "version": row.semantic_turns[-1]["version"]}
         if prior_claim_id is not None:
             metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
+        if proof is not None:
+            metadata["source_proof"] = proof
         old_count = len(row.ledger.entries)
         row.ledger = draft_claims(row.ledger, [{
             "kind": "fact", "role": role, "field": field, "subject": subject,
@@ -1556,9 +1558,17 @@ class ConversationHub:
                     raise ValueError("请选择更正回执指向的原始路线草案。")
                 _, _, field, subject = self._route_bound_scope(bound)
                 old_revision, old_source, old_value, _ = original
-                old_id = self._draft_route_bound(row, field, subject, old_value, old_source, old_revision, "route_bound")
+                turn = row.semantic_turns[-1]
+                review = turn["route_scope_review"]
+                raw_turns = {item["raw_turn"]["revision"]: item["raw_turn"] for item in row.semantic_turns}
+                old_proof = {"revision": old_revision, "raw_sha256": raw_turns[old_revision]["raw_sha256"],
+                             "anchor": review["prior_source"]}
+                new_proof = {"revision": source_revision, "raw_sha256": turn["raw_turn"]["raw_sha256"],
+                             "anchor": review["current"]["target"]}
+                old_id = self._draft_route_bound(row, field, subject, old_value, old_source, old_revision, "route_bound",
+                                                 proof=old_proof)
                 new_id = self._draft_route_bound(row, field, subject, duration["lower"], source, source_revision,
-                                                 "revision", old_id)
+                                                 "revision", old_id, proof=new_proof)
                 row.ledger = confirm_claim(row.ledger, new_id, mode="replace_proposal", replaces_proposal=old_id,
                                            proposal_replacement_revision=source_revision)
                 return self._revise_and_compute(row)

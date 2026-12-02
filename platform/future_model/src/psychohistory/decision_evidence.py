@@ -141,6 +141,7 @@ class SourceMetadata(_Frozen):
     tardiness: TardinessBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     numeric_qualification: NumericQualification | None = Field(default=None, exclude_if=lambda value: value is None)
     observation_source: EvidenceSource | None = Field(default=None, exclude_if=lambda value: value is None)
+    source_proof: EvidenceSource | None = Field(default=None, exclude_if=lambda value: value is None)
     calendar_reference: CalendarReference | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
@@ -201,6 +202,9 @@ class ClaimInput(_Frozen):
                     or not self.field.startswith('open_quantity:') or self.metadata.channel != 'user_self_report'
                     or self.source != source.anchor.source):
                 raise ValueError('A sourced observation requires its complete original statement')
+        if self.metadata and (proof := self.metadata.source_proof):
+            if self.kind != 'fact' or self.metadata.channel != 'user_self_report' or self.source != proof.anchor.source:
+                raise ValueError('A source proof must belong to its original user statement')
         return self
 
     def content_sha256(self):
@@ -347,9 +351,12 @@ class EvidenceLedger(_Frozen):
             tardiness = entry.claim.metadata.tardiness if entry.claim.metadata else None
             history = entry.claim.metadata.history if entry.claim.metadata else None
             source = entry.claim.metadata.observation_source if entry.claim.metadata else None
+            source_proof = entry.claim.metadata.source_proof if entry.claim.metadata else None
             calendar = entry.claim.metadata.calendar_reference if entry.claim.metadata else None
             if source and source.revision != entry.source_revision:
                 raise ValueError('An observation must retain its original source revision')
+            if source_proof and source_proof.revision != entry.source_revision:
+                raise ValueError('Evidence must retain the revision of its source proof')
             if calendar and calendar.source_revision != entry.source_revision:
                 raise ValueError('A calendar reference must retain its original source revision')
             if calendar is None and ((tardiness and tardiness.month_source) or (history and history.month_sources)):

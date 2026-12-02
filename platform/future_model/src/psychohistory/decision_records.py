@@ -18,6 +18,7 @@ from .decision_calendar_audit import calendar_sources, check_calendar_sources
 from .decision_evidence import ClaimInput, EvidenceSource, MAX_CLAIMS
 from .decision_preferences import AdoptedPreference, Hindsight
 from .decision_resources import ResourceState, evaluate_resources
+from .decision_route_scope import route_replacement_matches_sources
 from .decision_state import DecisionState, HUB_VERSION, Quantity, SCHEMA_VERSION
 from .decision_tardiness import TARDINESS_FIELD
 from .storage import checked_path, fsync_directory
@@ -38,6 +39,7 @@ _NUMERIC_QUALIFICATION_BACKUP_VERSION = '1.7.0'
 _SCOPED_REPLACEMENT_BACKUP_VERSION = '1.8.0'
 _OBSERVATION_REPLACEMENT_BACKUP_VERSION = '1.9.0'
 _CALENDAR_SOURCE_BACKUP_VERSION = '1.10.0'
+_ROUTE_REPLACEMENT_BACKUP_VERSION = '1.11.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
@@ -47,7 +49,7 @@ _WITHDRAWAL_FIELDS = {'withdrawn_at', 'withdrawn_revision'}
 _OBSERVATION_ENDPOINT_FIELDS = {'id', 'value', 'confirmed_at', 'status', 'proof'}
 _OBSERVATION_LINK_FIELDS = {'replaces_proposal', 'proposal_replacement_revision'}
 _SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources', 'numeric_qualifications',
-                   'observation_replacements', 'calendar_sources'}
+                   'observation_replacements', 'calendar_sources', 'route_replacements'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -178,6 +180,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('route_replacements' in snapshot for record in records for snapshot in record['snapshots']):
+        return _ROUTE_REPLACEMENT_BACKUP_VERSION
     if any('calendar_sources' in snapshot for record in records for snapshot in record['snapshots']):
         return _CALENDAR_SOURCE_BACKUP_VERSION
     if any('observation_replacements' in snapshot for record in records for snapshot in record['snapshots']):
@@ -385,6 +389,81 @@ def _check_route_source_receipts(receipts):
             raise ValueError('Route source minutes cannot be negative')
 
 
+def _route_replacements(analysis):
+    conversation = analysis.get('conversation')
+    history = conversation.get('evidence_history') if isinstance(conversation, dict) else None
+    if not isinstance(history, list):
+        return []
+    by_id = {item['id']: item for item in history if isinstance(item, dict) and item.get('id')}
+    superseded_by = {item['supersedes']: item['id'] for item in by_id.values() if item.get('supersedes')}
+    receipts = []
+    for current in by_id.values():
+        proof = (current.get('metadata') or {}).get('source_proof')
+        old_id = current.get('replaces_proposal')
+        if not old_id or not proof or not _ROUTE_BOUND_FIELD.fullmatch(current['field']):
+            continue
+        prior = by_id.get(old_id, {})
+        old_proof = (prior.get('metadata') or {}).get('source_proof')
+        identity = ('field', 'subject', 'unit', 'evidence_kind')
+        if (not old_proof or prior.get('kind') != 'route_bound' or current.get('kind') != 'revision'
+                or current['evidence_kind'] != 'fact' or any(prior.get(key) != current[key] for key in identity)):
+            raise ValueError('A route replacement requires both source proofs within the same scope')
+        endpoints = {name: {**{field: claim[field] for field in _OBSERVATION_ENDPOINT_FIELDS - {'proof'}}, 'proof': source}
+                     for name, claim, source in (('prior', prior, old_proof), ('current', current, proof))}
+        endpoints['current'].update({field: current[field] for field in _OBSERVATION_LINK_FIELDS | _WITHDRAWAL_FIELDS
+                                     if field in current})
+        receipts.append({**{key: current[key] for key in ('field', 'subject', 'unit')}, **endpoints,
+                         'authority': 'NONE', 'superseded_by': superseded_by.get(current['id'])})
+    return receipts
+
+
+def _check_route_replacements(receipts, route_sources):
+    if not isinstance(receipts, list) or not 1 <= len(receipts) <= MAX_CLAIMS // 2:
+        raise ValueError('Invalid route replacement history')
+    active_by_id = {item['id']: item for item in route_sources}
+    seen = set()
+    for pair in receipts:
+        if (not isinstance(pair, dict) or set(pair) != {'field', 'subject', 'unit', 'prior', 'current',
+                                                       'authority', 'superseded_by'} or pair['authority'] != 'NONE'):
+            raise ValueError('Invalid route replacement scope or authority')
+        scope = {key: pair[key] for key in ('field', 'subject', 'unit')}
+        prior, current = pair['prior'], pair['current']
+        if (not isinstance(prior, dict) or set(prior) != _OBSERVATION_ENDPOINT_FIELDS
+                or not isinstance(current, dict) or set(current) - _WITHDRAWAL_FIELDS !=
+                _OBSERVATION_ENDPOINT_FIELDS | _OBSERVATION_LINK_FIELDS):
+            raise ValueError('Invalid route replacement endpoints')
+        old_id, new_id = _decision_id(prior['id']), _decision_id(current['id'])
+        old_proof, new_proof = (EvidenceSource.model_validate(item['proof']) for item in (prior, current))
+        status = current['status']
+        confirmed = _time(current['confirmed_at'])
+        replaced_at = current['proposal_replacement_revision']
+        if (old_id == new_id or {old_id, new_id} & seen or prior['status'] != 'OBSOLETE' or prior['confirmed_at'] is not None
+                or current['replaces_proposal'] != old_id or type(replaced_at) is not int
+                or not old_proof.revision < new_proof.revision == replaced_at
+                or status not in {'USER_CONFIRMED', 'SUPERSEDED', 'WITHDRAWN'}):
+            raise ValueError('Invalid route replacement identity or chronology')
+        superseded_by = pair['superseded_by']
+        if (status == 'SUPERSEDED' and _decision_id(superseded_by) in {old_id, new_id}
+                or status != 'SUPERSEDED' and superseded_by is not None):
+            raise ValueError('Invalid subsequent route correction')
+        if status == 'WITHDRAWN':
+            if (type(current.get('withdrawn_revision')) is not int or current['withdrawn_revision'] <= new_proof.revision
+                    or _time(current.get('withdrawn_at')) < confirmed):
+                raise ValueError('Invalid route replacement withdrawal')
+        elif _WITHDRAWAL_FIELDS.intersection(current):
+            raise ValueError('Unexpected route replacement withdrawal')
+        endpoints = [{**scope, 'id': item['id'], 'value': item['value'], 'source': proof.anchor.source}
+                     for item, proof in ((prior, old_proof), (current, new_proof))]
+        _check_route_source_receipts(endpoints)
+        if not route_replacement_matches_sources(scope['field'], scope['subject'], old_proof.anchor.source,
+                                                 prior['value'], new_proof.anchor.source, current['value']):
+            raise ValueError('The route replacement does not match the archived scope and minutes')
+        if (old_id in active_by_id or status == 'USER_CONFIRMED' and active_by_id.get(new_id) != endpoints[1]
+                or status != 'USER_CONFIRMED' and new_id in active_by_id):
+            raise ValueError('Route replacement history does not match active readback')
+        seen.update((old_id, new_id))
+
+
 def _numeric_qualifications(analysis):
     conversation = analysis.get('conversation')
     history = conversation.get('evidence_history') if isinstance(conversation, dict) else None
@@ -528,6 +607,8 @@ def _validate_exported_record(record):
             _check_tardiness_history(snapshot['tardiness_history'], snapshot.get('open_quantity_sources', ()))
         if 'route_sources' in snapshot:
             _check_route_source_receipts(snapshot['route_sources'])
+        if 'route_replacements' in snapshot:
+            _check_route_replacements(snapshot['route_replacements'], snapshot.get('route_sources', ()))
         if 'numeric_qualifications' in snapshot:
             _check_numeric_qualifications(snapshot['numeric_qualifications'])
         if 'observation_replacements' in snapshot:
@@ -853,6 +934,9 @@ class DecisionRecords:
             route_sources = _route_source_receipts(analysis)
             if route_sources:
                 _check_route_source_receipts(route_sources)
+            route_replacements = _route_replacements(analysis)
+            if route_replacements:
+                _check_route_replacements(route_replacements, route_sources)
             numeric_qualifications = _numeric_qualifications(analysis)
             if numeric_qualifications:
                 _check_numeric_qualifications(numeric_qualifications)
@@ -883,6 +967,7 @@ class DecisionRecords:
                             and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
                             and ('calendar_sources' not in existing or existing['calendar_sources'] == calendar)
                             and ('route_sources' not in existing or existing['route_sources'] == route_sources)
+                            and ('route_replacements' not in existing or existing['route_replacements'] == route_replacements)
                             and existing.get('numeric_qualifications', []) == numeric_qualifications
                             and existing.get('observation_replacements', []) == observation_replacements
                             and ('open_quantity_sources' not in existing
@@ -914,6 +999,8 @@ class DecisionRecords:
                 snapshot['calendar_sources'] = calendar
             if route_sources or (record['snapshots'] and 'route_sources' in record['snapshots'][-1]):
                 snapshot['route_sources'] = route_sources
+            if route_replacements:
+                snapshot['route_replacements'] = route_replacements
             if numeric_qualifications:
                 snapshot['numeric_qualifications'] = numeric_qualifications
             if observation_replacements:
@@ -1252,8 +1339,10 @@ class DecisionRecords:
                 coverage['numeric_qualifications'] = True
             if any('observation_replacements' in item for record in records for item in record['snapshots']):
                 coverage['observation_replacements'] = True
-            if version == _CALENDAR_SOURCE_BACKUP_VERSION:
+            if any('calendar_sources' in item for record in records for item in record['snapshots']):
                 coverage['calendar_sources'] = True
+            if version == _ROUTE_REPLACEMENT_BACKUP_VERSION:
+                coverage['route_replacements'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1270,7 +1359,7 @@ class DecisionRecords:
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
             _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
             _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION, _OBSERVATION_REPLACEMENT_BACKUP_VERSION,
-            _CALENDAR_SOURCE_BACKUP_VERSION,
+            _CALENDAR_SOURCE_BACKUP_VERSION, _ROUTE_REPLACEMENT_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

@@ -39,7 +39,7 @@ async def replace(client, view, text):
     return result, entries
 
 
-async def replay(client):
+async def replay(client, *, save_epoch=None):
     probe = public_probe()
     view = await client.request("start", {"question": probe.before})
     view, raw = await replace(client, view, probe.change)
@@ -74,9 +74,13 @@ async def replay(client):
     assert {labels[row["option_id"]]: row["status"] for row in checks} == {
         name: "CERTAIN_PASS" if value <= threshold else "CERTAIN_FAIL" for name, value in points.items()
     }
+    saved = {}
+    if save_epoch is not None:
+        record = await client.request("save", {**bind(view), "epoch": save_epoch, "save_confirmed": True})
+        saved["decision_id"] = record["decision_id"]
     await client.request("end", bind(view))
     return {"raw_sources": raw, "measured_sources": measured, "threshold": str(threshold),
-            "checks": checks, "verdicts": expected}
+            "checks": checks, "verdicts": expected, **saved}
 
 
 async def native(model, digest):
