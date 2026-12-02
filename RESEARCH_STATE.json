@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07/CR09: audit scoped temporal evidence against calendar and source horizons across revisions",
+    "active_task": "CR07/CR09: preserve source calendar references and scoped evidence through authenticated cold restore",
     "next_task": "CR02/CR04: separate preference composition and structurally grounded revisions in remaining fixed development failures",
     "next_actions": [
-      "Compare calendar anchoring for the existing scoped commute observations and historical budget paths across a month boundary.",
-      "Separate the date of utterance from the asserted event and the currently effective calculation horizon; preserve unknown on ambiguous clocks.",
-      "Replay source-bound temporal corrections and persisted re-computation in the real entry points without reading independent evaluation data."
+      "Reproduce the loss of per-source calendar metadata when signed restore invalidates derived analysis.",
+      "Add a read-only signed calendar audit for eligible relative-source evidence while retaining frozen historical backup readability.",
+      "Verify cold restore, exact replay, stale and tampered backup rejection, and independent arithmetic without reviving analysis authority."
     ],
     "stop_reason": null
   },
@@ -713,6 +713,49 @@
       "linux_cpu_seconds": 2.999,
       "linux_elapsed_seconds": 3.128,
       "linux_peak_rss_kib": 67712
+    },
+    "cg02_calendar_provenance": {
+      "original_turn_source_day": "2026-11-30",
+      "revision_turn_source_day": "2026-12-01",
+      "basis": "SERVICE_UTC_DATE",
+      "before_relative_budget_period": "2026-12",
+      "after_relative_budget_period": "2026-11",
+      "tardiness_period": "2026-10",
+      "tardiness_counts": [
+        "3",
+        "2"
+      ],
+      "historical_result": "PASS",
+      "historical_applicability": "HISTORICAL_ONLY",
+      "historical_authority": "NONE",
+      "current_budget_verdicts": [
+        "ACCEPT",
+        "REJECT"
+      ],
+      "sqlite_calendar_readback": "VERIFIED",
+      "cold_signed_calendar_readback": "LOSS_REPRODUCED",
+      "host_revision_chain": [
+        1,
+        10
+      ],
+      "host_number_unit": [
+        12,
+        23
+      ],
+      "host_hard_obligation": [
+        22,
+        27
+      ],
+      "host_unauthorized_screening": [
+        0,
+        64
+      ],
+      "suite_passes": 1947,
+      "suite_subtests": 11,
+      "dual_transport_wall_seconds": 5.046,
+      "api_cpu_seconds": 1.715,
+      "api_peak_rss_kib": 78200,
+      "cli_peak_rss_kib": 78072
     }
   },
   "blockers": [
@@ -733,19 +776,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "aa951c91a035929c04c8e20a476533906cc360f4",
-    "task_id": "CG02/CR02/CR03",
-    "evidence": "platform/future_model/reports/CG02_CIVIL_EVENT_TIME.md",
-    "result": "Civil event frames v0.15.10 qualify source, metric, question and local strict clock alternatives; calendar remains unknown. Fixed synthetic 1080/1152, complex 26/43 and anchors 43/43, composed 16/16, combined scopes 10/10. Authenticated API and offline CLI agree, 1306 legacy receipts exact, 1934 tests and 11 subtests passed on full replay.",
+    "actual_head": "c5864646fc33fdbf1254706f20d6ba664efffd8a",
+    "task_id": "CG02/CR07/CR09",
+    "evidence": "platform/future_model/reports/CG02_CALENDAR_PROVENANCE.md",
+    "result": "A shared server UTC calendar date pins the source turn across scoped history and tardiness. API and offline CLI reproduced midnight rollover, October tardiness correction, November historical computation, and unchanged current budget. Source date persists in authorized SQLite snapshots. 1947 tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "b549ca3debd2e74ba437141d8375977c8ba366b5f63119d4085dbf7589573149",
+    "runtime_receipt_sha256": "9e9e37e60be92bc9d4d101b2e801e97b1ab778d45a23f2df60a050cb2355a4e3",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Fixed native repair 1/10, count and unit 12/23, hard anchors 22/27 remain. Date and timezone authority are unproven for event clocks. One fixed complex hard frame still misses. Worker readiness fixture intermittent; isolated retry and full rerun passed. Independent evaluation, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Signed cold restore invalidates derived analysis and currently loses the new calendar reference while preserving original tardiness facts. Fixed public native repairs 1/10, quantities with unit 12/23, hard anchors 22/27. Independent evaluation, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -785,6 +828,8 @@
     "exact_quantity_frames_evidence": "platform/future_model/reports/CG02_EXACT_QUANTITY_FRAMES.md",
     "exact_quantity_frames_receipt_sha256": "d310944ca4053fa0cff4957c33faddf05287c25b6437aaaffc1d39fb25649710",
     "native_duration_evidence": "platform/future_model/reports/CG02_NATIVE_DURATION_EVIDENCE.md",
-    "native_duration_receipt_sha256": "a5626e696f697d03a74cfdaf9bf897f4e4d82ca7cb2f3c0b6786ca9d0e1c4a80"
+    "native_duration_receipt_sha256": "a5626e696f697d03a74cfdaf9bf897f4e4d82ca7cb2f3c0b6786ca9d0e1c4a80",
+    "civil_event_time_evidence": "platform/future_model/reports/CG02_CIVIL_EVENT_TIME.md",
+    "civil_event_time_receipt_sha256": "b549ca3debd2e74ba437141d8375977c8ba366b5f63119d4085dbf7589573149"
   }
 }
