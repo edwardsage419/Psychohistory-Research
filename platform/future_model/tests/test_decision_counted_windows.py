@@ -2,6 +2,7 @@ import pytest
 
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import invoke
+from psychohistory.decision_counted_windows import counted_window_candidates
 
 
 KEY = "counted_window_candidates"
@@ -27,6 +28,7 @@ def test_counted_window_uses_exact_original_amount_and_period_anchors():
     text = "我想学会操作。四周最多十小时，想学得越多越好。"
     view = start(ConversationHub(), text)
     [candidate] = semantic(view)[KEY]
+    assert counted_window_candidates(text, semantic(view)) == [candidate]
     assert (candidate["period"], candidate["unit"], candidate["value"], candidate["operator"]) == ("4weeks", "hour", "10", "<=")
     assert candidate["calendar_anchor"] is None and candidate["authority"] == "NONE"
     assert candidate["reading"] == "UNANCHORED_WINDOW"
@@ -34,7 +36,17 @@ def test_counted_window_uses_exact_original_amount_and_period_anchors():
         anchor = candidate[key]
         assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"]
     [value] = [item for item in semantic(view)["candidates"] if item["kind"] == "quantity" and item["value"] == "10"]
-    assert value["period"] is None and view["analysis"] is None
+    assert value["period"] == "4weeks" and view["analysis"] is None
+    assert value["period_scope"] == {
+        "kind": "UNANCHORED_WINDOW", "cycle": "week", "count": 4, "direction": None,
+        "anchor": candidate["period_anchor"], "reading": "UNANCHORED_WINDOW", "calendar_anchor": None,
+        "authority": "NONE",
+    }
+    [frame] = [item for item in semantic(view)["frames"] if item["id"] == candidate["anchor"]["id"]]
+    amount = frame["quantity_expression"]
+    assert (amount["lower"], amount["unit"], amount["period"], amount["authority"]) == ("600", "minute", "4weeks", "NONE")
+    assert amount["period_scope"] == value["period_scope"]
+    assert [item["source"] for item in frame["quantities"] if item.get("scope_component")] == ["四"]
 
 
 def test_rejected_prior_count_stays_distinct_from_the_new_prohibition():
@@ -47,11 +59,17 @@ def test_rejected_prior_count_stays_distinct_from_the_new_prohibition():
         "REJECTED_BOUND", "A", "1", "year",
     )
     assert candidate["authority"] == "NONE" and reviewed["analysis"] is None
+    quantities = [item for item in semantic(reviewed)["candidates"]
+                  if item["kind"] == "quantity" and item["unit"] == "count"]
+    rejected, current = quantities
+    assert rejected["span"] == candidate["value_anchor"]["span"]
+    assert rejected["period"] == "year" and rejected["period_scope"]["reading"] == "REJECTED_BOUND"
+    assert current["period"] is None and "period_scope" not in current
     assert not any(item["value"] == "1" and item["field"] == "night_shift" for item in reviewed["claims"])
 
 
 @pytest.mark.parametrize("text", [
-    "四周最多十小时？", "同事说，四周最多十小时。", "如果工作忙，四周最多十小时。",
+    "四周最多十小时？", "四周最多十小时\u3000\t？", "同事说，四周最多十小时。", "如果工作忙，四周最多十小时。",
     "‘四周最多十小时’。", "四周最多十小时。这个只是举例。", "四周最多十小时或者两周最多五小时。",
     "四周最多一万。", "四周最多一点五次。", "未来四周最多十小时。", "四周最多十小时，按团队口径。",
     "举个例子。四周最多十小时。", "同事刚说了一个上限。四周最多十小时。", "四周最多十小时。这个只用于草案。",

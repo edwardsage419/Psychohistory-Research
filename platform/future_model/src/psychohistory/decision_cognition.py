@@ -415,6 +415,8 @@ def link_edits(turn, prior_turns, inactive):
     for previous in prior_turns:
         prior.extend({**frame, "source_revision": previous["raw_turn"]["revision"]}
                      for frame in previous.get("frames", ()) if frame["scope"] != "previous"
+                     and ((frame.get("quantity_expression") or {}).get("period_scope") or {}).get("reading")
+                     != "REJECTED_BOUND"
                      and (previous["raw_turn"]["revision"], frame["source"], frame.get("native_field"))
                      not in inactive)
     by_anchor = {(frame["span"]["start"], frame["span"]["end"]): frame for frame in turn["frames"]}

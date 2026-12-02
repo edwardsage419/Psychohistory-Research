@@ -4,6 +4,7 @@ from hashlib import sha256
 import re
 
 from .decision_language import _COUNT, _CYCLE_UNITS, _SENTENCE_ENDS, _parts, _qualified_number
+from .decision_quantities import quantity_expression
 from .decision_semantics import fingerprint, source_anchor
 
 
@@ -37,7 +38,7 @@ def counted_window_candidates(text, turn):
     if any(_CONTINUATION.match(sentence) or _DATED_SCOPE.search(sentence) for sentence, _ in sentences):
         return []
     for sentence, start in sentences:
-        if text[start + len(sentence):start + len(sentence) + 1] in {"?", "？"}:
+        if re.match(r"[^\S\n]*[?？]", text[start + len(sentence):]):
             continue
         for clause, offset in _parts(sentence, "，,", protect_groups=True):
             pattern = _WINDOW.fullmatch(clause)
@@ -54,22 +55,65 @@ def counted_window_candidates(text, turn):
             unit = _UNITS[re.sub(r"^个\s*", "", pattern["unit"])]
             unit_anchor = source_anchor(pattern["unit"], start + pattern.start("unit"), digest)
             if (count is None or not count.isdecimal() or not 1 <= int(count) <= 1000 or value is None
-                    or native is None or native["value"] != value or native["unit"] != unit or native["period"] is not None
+                    or native is None or native["value"] != value or native["unit"] != unit
                     or native.get("unit_anchor") != unit_anchor):
                 continue
             if unit == "count" and not value.isdecimal():
                 continue
             cycle = _CYCLE_UNITS[re.sub(r"^个\s*", "", pattern["cycle"])]
             period = cycle if count == "1" else f"{count}{cycle}s"
-            outcomes.append({"period": period, "cycle": cycle, "count": int(count), "unit": unit, "value": value,
-                             "operator": _OPERATOR[pattern["operator"]], "subject": pattern["subject"],
-                             "reading": "REJECTED_BOUND" if pattern["rejected"] else "UNANCHORED_WINDOW",
-                             "anchor": source_anchor(clause, start, digest), "unit_anchor": unit_anchor,
-                             "operator_anchor": source_anchor(pattern["operator"], start + pattern.start("operator"), digest),
-                             "period_anchor": source_anchor(pattern["period"], start + pattern.start("period"), digest),
-                             "value_anchor": source_anchor(pattern["value"], value_span[0], digest),
-                             "calendar_anchor": None, "authority": "NONE"})
+            window = {"period": period, "cycle": cycle, "count": int(count), "unit": unit, "value": value,
+                      "operator": _OPERATOR[pattern["operator"]], "subject": pattern["subject"],
+                      "reading": "REJECTED_BOUND" if pattern["rejected"] else "UNANCHORED_WINDOW",
+                      "anchor": source_anchor(clause, start, digest), "unit_anchor": unit_anchor,
+                      "operator_anchor": source_anchor(pattern["operator"], start + pattern.start("operator"), digest),
+                      "period_anchor": source_anchor(pattern["period"], start + pattern.start("period"), digest),
+                      "value_anchor": source_anchor(pattern["value"], value_span[0], digest),
+                      "calendar_anchor": None, "authority": "NONE"}
+            if native["period"] is None or (native["period"] == period and native.get("period_scope") == _basis(window)):
+                outcomes.append(window)
     return outcomes
+
+
+def _coordinates(anchor):
+    span = anchor["span"]
+    return span["start"], span["end"]
+
+
+def _basis(window):
+    return {"kind": "UNANCHORED_WINDOW", "cycle": window["cycle"], "count": window["count"],
+            "direction": None, "anchor": window["period_anchor"], "reading": window["reading"],
+            "calendar_anchor": None, "authority": "NONE"}
+
+
+def bind_counted_windows(text, turn):
+    """Publish one consistent, grounded quantity reading for each verified window."""
+    windows = counted_window_candidates(text, turn)
+    if not windows:
+        return
+    quantities = {_coordinates(item): item for item in turn["candidates"] if item["kind"] == "quantity"}
+    expressions = {}
+    for window in windows:
+        value_span = _coordinates(window["value_anchor"])
+        amount = {**quantities[value_span], "period": window["period"],
+                  "period_anchor": window["period_anchor"], "period_scope": _basis(window)}
+        quantities[value_span] = amount
+        start, end = _coordinates(window["period_anchor"])
+        for (left, right), item in quantities.items():
+            if start <= left < right <= end:
+                quantities[left, right] = {**item, "scope_component": True}
+        amount_start = value_span[0]
+        amount_end = window["unit_anchor"]["span"]["end"]
+        expression = quantity_expression(text[amount_start:amount_end], amount_start, [amount], turn["raw_sha256"])
+        if expression:
+            expressions[window["anchor"]["id"]] = expression
+    turn["counted_window_candidates"] = windows
+    turn["candidates"] = [quantities[_coordinates(item)] if item["kind"] == "quantity" else item
+                          for item in turn["candidates"]]
+    for frame in turn["frames"]:
+        if expression := expressions.get(frame["id"]):
+            frame["quantities"] = [quantities[_coordinates(item)] for item in frame["quantities"]]
+            frame["quantity_expression"] = expression
 
 
 _QUALIFIER = re.compile(
