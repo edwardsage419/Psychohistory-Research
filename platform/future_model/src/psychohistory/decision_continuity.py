@@ -6,14 +6,16 @@ import re
 from typing import NamedTuple
 
 from .decision_cognition import (
-    METRICS, attribution_head, condition_qualifier, exact_duration_field, native_measure_limit, same_metric_unit,
+    METRICS, _INDEPENDENT_CONTINUATION, attribution_head, condition_qualifier, exact_duration_field,
+    native_measure_limit, same_metric_unit,
 )
 from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
     _COUNT, _GUARD_OPENERS, _QUOTES, _SENTENCE_ENDS, _SUFFIX_GUARD, _WEEK, _clock_separators, _explicit_choice_pair,
-    _options, _parts, _personal_choice_segments, _qualified_number, _reported_complements,
+    _options, _parts, _personal_choice_segments, _qualified_number, _reported_complements, _unquoted_boundaries,
 )
 from .decision_quantities import quantity_value_end
+from .decision_relational_predicates import postposed_edit_predicate
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
 from .decision_option_revision import declared_option_anchors
 from .decision_semantics import CNY, MONTH, NON_CNY, REPORTING_CUES, bound_operator, income_basis, occurrence, source_anchor
@@ -432,6 +434,34 @@ def prepare_budget_edits(text, turn):
     return protected
 
 
+def _postposed_operand(text, start, end, frame, edit):
+    expression = frame.get("quantity_expression")
+    metric = METRICS.get(frame["concept"])
+    if not metric or not expression or frame["ambiguous_subject"] or edit["operation"] != "replace":
+        return None
+    value = expression["anchor"]["span"]
+    predicate = postposed_edit_predicate(text, start, end, value["start"], value["end"])
+    if predicate is None:
+        return None
+    marker = edit["marker"]["span"]
+    if (not predicate.start("marker") <= marker["start"] < marker["end"] <= predicate.end("marker")
+            or _unquoted_boundaries(text)[start:end] != text[start:end]):
+        return None
+    sentences = list(_parts(text, _SENTENCE_ENDS, protect_groups=True))
+    if (text[start:end], start) not in sentences or any(
+        offset != start and not _INDEPENDENT_CONTINUATION.fullmatch(sentence) for sentence, offset in sentences
+    ):
+        return None
+    field = predicate["nominal"].rstrip()
+    owner = predicate["owner"] or ""
+    time_suffix = r"(?:时间|时长)?" if metric[1] == "minute" else ""
+    target = re.fullmatch(rf"(?P<activity>{metric[3]}){time_suffix}(?P<direction>上限|下限)?", field)
+    # Global bounds need a direction and observations need an explicit owner.
+    if target is None or bool(target["direction"]) == bool(owner) or frame["subject"] not in {"", owner}:
+        return None
+    return field, owner, value["start"], value["end"], target["activity"]
+
+
 def bind_edits(text, turn, claims, budget_edits):
     """Yield provisional claim/binding pairs and keep unresolved edits visible."""
     frame_by_span = {(frame["span"]["start"], frame["span"]["end"]): frame
@@ -459,6 +489,8 @@ def bind_edits(text, turn, claims, budget_edits):
         edge = edit["marker"]["span"]
         head = text[start:edge["start"]]
         tail_start = edge["end"]
+        value_end = None
+        activity = None
         if edit["operation"] == "retract":
             head += text[tail_start:end]
         names = sorted((subject for subject in subjects if subject), key=lambda name: (-len(name), name))
@@ -467,6 +499,10 @@ def bind_edits(text, turn, claims, budget_edits):
             head = re.sub(rf"^(?:{prefixes})\s*[：:]?\s*", "", head, count=1)
         if budget_edit is not None:
             head = "预算上限"
+        elif postposed := _postposed_operand(text, start, end, frame, edit):
+            head, owner, tail_start, value_end, activity = postposed
+            subjects = {owner}
+            reference = ""
         surface = _CONCEPTS[concept]
         if not re.search(surface, head):
             continue
@@ -490,6 +526,15 @@ def bind_edits(text, turn, claims, budget_edits):
         # A still-unconfirmed interpretation cannot hide a unique active original.
         confirmed = [item for item in candidates if item["confirmed_at"]]
         candidates = confirmed or candidates
+        if activity and any(
+            set(re.findall(surface, item["source"].replace(item["subject"], "", 1))) != {activity}
+            for item in candidates
+        ):
+            # A common dimension alone cannot identify the measured activity.
+            for key in ("prior_ids", "prior_source_revision", "possible_targets"):
+                edit.pop(key, None)
+            edit.update(status="UNRESOLVED_TARGET", needs_target=True, review_reason="ACTIVITY_MISMATCH")
+            continue
         if confirmed:
             edit["challenged_claim_ids"] = [item["id"] for item in confirmed]
         elif len(candidates) == 2 and edit["operation"] == "replace":
@@ -517,7 +562,8 @@ def bind_edits(text, turn, claims, budget_edits):
             continue
         while tail_start < end and text[tail_start].isspace():
             tail_start += 1
-        value_end = quantity_value_end(text, end, frame["quantities"])
+        if value_end is None:
+            value_end = quantity_value_end(text, end, frame["quantities"])
         quantity = _qty(text, tail_start, value_end, frame, prior["field"], prior["unit"])
         value, unit = quantity if quantity else (None, None)
         bounded = prior["field"] != concept

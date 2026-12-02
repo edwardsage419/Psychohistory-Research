@@ -117,22 +117,31 @@ def _preference(text, item, masked):
     return {**item, "parts": parts, "scopes": scopes, "reading": reading, "kind": "preference"}
 
 
-def _postposed_revision(text, item, masked):
-    if item["reading"] not in _DIRECT or item["kind"] not in {"none", "measurement", "revision"}:
+def postposed_edit_predicate(text, start, end, value_start, value_end):
+    """Recognize an operand before a corrective predicate and its nominal target."""
+    if not _POSTPOSED_PREFIX.fullmatch(text, start, value_start):
         return None
-    parts = dict(item["parts"])
-    quantity = parts["quantity"]
-    if not _POSTPOSED_PREFIX.fullmatch(text, item["start"], quantity["start"]):
+    predicate = _POSTPOSED_EDIT.fullmatch(text, value_end, end)
+    if predicate is None:
         return None
-    predicate = _POSTPOSED_EDIT.fullmatch(text, quantity["end"], item["end"])
-    if predicate is None or _qualified_context(text, item, masked, quantity["start"]):
-        return None
-    nominal_start = predicate.start("nominal")
     nominal = predicate["nominal"].rstrip()
     if ("的" in nominal or _RESPONSE_MOOD.search(nominal) or _NOMINAL_LOCATION.search(nominal)
             or any(dependent_source_qualifier(_SOURCE_TRAILING_CONNECTOR.sub("", nominal[index:], count=1))
                    for index in range(len(nominal)))):
         return None
+    return predicate
+
+
+def _postposed_revision(text, item, masked):
+    if item["reading"] not in _DIRECT or item["kind"] not in {"none", "measurement", "revision"}:
+        return None
+    parts = dict(item["parts"])
+    quantity = parts["quantity"]
+    predicate = postposed_edit_predicate(text, item["start"], item["end"], quantity["start"], quantity["end"])
+    if predicate is None or _qualified_context(text, item, masked, quantity["start"]):
+        return None
+    nominal_start = predicate.start("nominal")
+    nominal = predicate["nominal"].rstrip()
     nominal_end = nominal_start + len(nominal)
     for role in ("subject", "reference", "metric", "negation"):
         if (part := parts.get(role)) and _within(part, quantity["end"], item["end"]):
