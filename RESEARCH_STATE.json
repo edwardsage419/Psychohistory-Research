@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR03: recover exact proposal coverage for rational duration and bounded compound quantity expressions",
-    "next_task": "CR08/CR09: verify exact quantities and computational scope through revisions and evidence replay",
+    "active_task": "CR08/CR09: qualify exact native duration evidence, conversion and revision through real entry points",
+    "next_task": "CR02/CR03: distinguish civil event times from elapsed-duration roles in complex frames",
     "next_actions": [
-      "Separate lexical boundary failure, exact decimal representation failure, and role-ranking failure in remaining fixed complex frames.",
-      "Compare boundary alignment and exact rational time retention in newly authored and existing frozen expression families.",
-      "Keep unsupported arithmetic descriptive until a reproducible exact representation is qualified in real native entry points."
+      "Reproduce loss of nonterminating minute fractions before trusted-native duration projection.",
+      "Qualify exact second-based comparison for recognized metrics while preserving raw units and confirmation scope.",
+      "Independently recompute exact boundaries and corrected durations through authenticated API, offline CLI and persisted evidence."
     ],
     "stop_reason": null
   },
@@ -518,6 +518,81 @@
       "suite_passes": 1822,
       "suite_subtests": 11,
       "web_protocol_tests": 5
+    },
+    "cg02_exact_quantity_frames": {
+      "candidate": "v0.15.9",
+      "manifest_sha256": "49b1424718e9a314b91edbee2b87bf593f97cde48a8352f7286b5501daeeb3c4",
+      "fixture_sha256": "948bbb87f8e3d8c5980c302c34061c8050626532c9ae914e57a66ffc386783c9",
+      "synthetic": [
+        1080,
+        1152
+      ],
+      "complex": [
+        25,
+        43
+      ],
+      "complex_anchors": [
+        42,
+        43
+      ],
+      "composed": [
+        16,
+        16
+      ],
+      "multi_scope": [
+        10,
+        10
+      ],
+      "complex_false_hard": 0,
+      "complex_hard_misses": 1,
+      "author_exact_role_before": [
+        11,
+        20
+      ],
+      "author_exact_role_after": [
+        20,
+        20
+      ],
+      "author_exact_value_before": [
+        1,
+        17
+      ],
+      "author_exact_value_after": [
+        17,
+        17
+      ],
+      "strict_70s": [
+        "FAIL",
+        "FAIL",
+        "PASS"
+      ],
+      "revised_strict_69s": [
+        "FAIL",
+        "PASS",
+        "PASS"
+      ],
+      "host_revision_chain": [
+        1,
+        10
+      ],
+      "host_number_unit": [
+        12,
+        23
+      ],
+      "host_hard_obligation": [
+        22,
+        27
+      ],
+      "host_unauthorized_screening": [
+        0,
+        64
+      ],
+      "suite_passes": 1845,
+      "suite_subtests": 11,
+      "model_bytes": 1570804,
+      "linux_cpu_seconds": 3.367,
+      "linux_elapsed_seconds": 3.372,
+      "linux_peak_rss_kib": 67664
     }
   },
   "blockers": [
@@ -538,19 +613,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "1e2960bb111c109e2d95c4ff50cf47b74ebeda4e",
-    "task_id": "CG02/CR07",
-    "evidence": "platform/future_model/reports/CG02_SCOPED_OUTLET_REPLACEMENT.md",
-    "result": "Location and availability explicitly qualify two raw inventory statements and confirm the corrected whole count while the original remains unconfirmed. Authenticated API, offline CLI, Chromium and signed 1.9 cold restore verified. 1822 tests and 11 subtests passed; 67 legacy frozen receipts byte-identical.",
+    "actual_head": "d2e2930da877f440fdbf27d88b8801c8dc0cbcf4",
+    "task_id": "CG02/CR02/CR03",
+    "evidence": "platform/future_model/reports/CG02_EXACT_QUANTITY_FRAMES.md",
+    "result": "Exact quantity frames v0.15.9 preserve full half-unit spans, exact rational duration, and paired comparison roles. Original exact 1080/1152, complex 25/43, composed 16/16, multiscope 10/10. Native API and offline CLI verified. 1845 tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "51408cc178dd8a9c48a0986d567a3915f5860f34260b56d9db891b25a7c667f0",
+    "runtime_receipt_sha256": "d310944ca4053fa0cff4957c33faddf05287c25b6437aaaffc1d39fb25649710",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Fixed native repairs 1/10, unit 12/23 and hard anchors 22/27 remain. Inventory observations alone cannot determine appliance occupancy. Complex frame coverage 23/43 still has literal anchor, exact representation, and role errors. Independent evaluation, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Raw natural-language rational durations remain descriptive for known trusted duration fields. Fixed native repairs 1/10, unit 12/23 and hard anchors 22/27 remain. Civil time, subject span and open roles remain. Independent evaluation, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -584,6 +659,8 @@
     "comparison_composition_evidence": "platform/future_model/reports/CG02_COMPARISON_COMPOSITION.md",
     "comparison_composition_receipt_sha256": "4deec29cbee158a3c818ddffd5fc08c07c9e7d36d6cd558f5869c9b33adb17f1",
     "method_execution_contexts_evidence": "platform/future_model/reports/CG02_METHOD_EXECUTION_CONTEXTS.md",
-    "method_execution_contexts_receipt_sha256": "e0e38b94e72d993ecb7376bffbe4e067e8a7537dd4a9c04c35a0a15767064913"
+    "method_execution_contexts_receipt_sha256": "e0e38b94e72d993ecb7376bffbe4e067e8a7537dd4a9c04c35a0a15767064913",
+    "scoped_outlet_replacement_evidence": "platform/future_model/reports/CG02_SCOPED_OUTLET_REPLACEMENT.md",
+    "scoped_outlet_replacement_receipt_sha256": "51408cc178dd8a9c48a0986d567a3915f5860f34260b56d9db891b25a7c667f0"
   }
 }
