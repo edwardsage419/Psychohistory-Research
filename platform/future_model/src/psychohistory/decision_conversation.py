@@ -44,6 +44,10 @@ from .decision_open_quantity import open_quantity_command, recall_target, route_
 from .decision_option_revision import option_replacement_candidate, proposed_option_origin
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
+from .decision_resource_pools import (
+    RESOURCE_POOL_PREFIX, bind_resource_pool_retractions, current_resource_horizon, project_resource_pools,
+    resource_pool_blocker, resource_pool_drafts,
+)
 from .decision_resources import (
     ACTUAL, CashState, ResourceState, evaluate_goal_deadlines, evaluate_joint_resources,
     evaluate_recurring_benefit, evaluate_resources,
@@ -474,7 +478,7 @@ def public_claims(row, *, pending_attributions=()):
             field = record["field"]
             if field.startswith("route_walk_observed:"):
                 retired = field.split(":", 2)[1] in row.retired_option_ids
-            elif field in MEASURES or field in TYPED or field.startswith(SCENARIO_POINTS_PREFIX):
+            elif field in MEASURES or field in TYPED or field.startswith((SCENARIO_POINTS_PREFIX, "resource_pool:")):
                 label = record["subject"]
                 owner = active_option_labels.get(normalize("NFC", label).strip())
                 retired = bool(label) and not row.can_register_option(owner, label)
@@ -713,6 +717,10 @@ class ConversationHub:
         if tracked and (tracked.as_of != datetime.now(UTC).date()
                         or tracked.authority_generation != row.authority_generation):
             self._pause_schedule(row, "DATE_OR_AUTHORITY_CHANGED")
+        if row.analysis is not None and self._pool_analysis_expired(row):
+            row.selected_option_id = None
+            row.selected_plan = None
+            self._compute(row)
         _expire_option_replacement(row)
         row.touched = monotonic()
         result = self._view(row)
@@ -970,6 +978,17 @@ class ConversationHub:
                         row.options.setdefault(key, {"id": key, "label": subject, "status": "PROVISIONAL"})
         if row.release:
             bind_option_pairs(text, turn, row.semantic_turns, row.options.values())
+            previous_resource = None
+            if row.semantic_turns and row.semantic_turns[-1].get("resource_source_day"):
+                prior_text = next(message["text"] for message in reversed(row.dialogue) if message["role"] == "user")
+                previous_resource = prior_text, row.semantic_turns[-1]
+            earlier_pool, current_pool = resource_pool_drafts(
+                raw_text, turn, row.options.values(), prior_claims, source_day, source_metadata, previous_resource,
+            )
+            if earlier_pool:
+                row.ledger = draft_claims(row.ledger, earlier_pool, dismissed=row.dismissed,
+                                          source_revision=row.semantic_turns[-1]["raw_turn"]["revision"])
+            raw.extend(current_pool)
             for proposal, binding in bind_edits(text, turn, prior_claims, budget_edits):
                 raw = [item for item in raw if item["role"] != "revision" or any(
                     item[key] != proposal[key] for key in ("source", "field", "subject")
@@ -1035,6 +1054,7 @@ class ConversationHub:
                 raw.append(scope_draft)
                 challenge_keys.add((scope_draft["field"], ""))
             edits = turn.get("edits", ())
+            bind_resource_pool_retractions(raw_text, turn, prior_claims, source_day)
             conflicting_sources = conflicting_edits(edits)
             if conflicting_sources:
                 raw = [item for item in raw if item["role"] != "revision" or item["source"] not in conflicting_sources]
@@ -2514,11 +2534,21 @@ class ConversationHub:
         if excluded:
             active = [claim for claim in active if claim["id"] not in excluded]
         routes = self._confirmed_route_constraints(row, claims, active)
-        if routes:
+        pools = []
+        if row.release and any((claim.get("metadata") or {}).get("resource_window") for claim in claims):
+            pools, pool_blockers, retired_pool_spans = project_resource_pools(
+                claims, row.options.values(), self._clock().astimezone(UTC).date(), row.semantic_turns,
+            )
+            scoped_blockers.extend(pool_blockers)
+            for revision, span in retired_pool_spans:
+                spans.setdefault(revision, []).append(span)
+        if routes or pools:
             preliminary = build_state(chosen, row.options.values(), active, ready=False, overrides=row.overrides)
             resource_slots = int(row.resources is not None or row.retained_cash is not None)
-            if len(preliminary.constraints) + len(routes) + resource_slots > MAX_CONSTRAINTS:
+            if len(preliminary.constraints) + len(routes) + len(pools) + resource_slots > MAX_CONSTRAINTS:
+                scoped_blockers.extend(resource_pool_blocker(cap, "VERIFY_BOUND") for _, _, cap in pools)
                 routes = []
+                pools = []
         for route_spans, _, _ in routes:
             for revision, span in route_spans:
                 spans.setdefault(revision, []).append(span)
@@ -2545,12 +2575,15 @@ class ConversationHub:
         ready = row.context_confirmed and not blocking and not row.blockers and sum(
             opt["status"] == "CONFIRMED" for opt in row.options.values()) >= 2
         projected = build_state(chosen, row.options.values(), active, ready=ready, overrides=row.overrides)
-        if routes:
+        if routes or pools:
             data = projected.model_dump(mode="python")
-            for _, constraint, readings in routes:
+            limits = [(constraint, readings) for _, constraint, readings in routes]
+            limits.extend((constraint, readings) for constraint, readings, _ in pools)
+            for constraint, readings in limits:
                 data["constraints"].append(constraint)
                 for option in data["options"]:
-                    option["measurements"][constraint.id] = readings[option["id"]]
+                    if value := readings.get(option["id"]):
+                        option["measurements"][constraint.id] = value
             projected = DecisionStateV05.model_validate(data)
         scenarios = confirmed_scenarios([claim for claim in claims if not claim.get("retired_option_evidence")],
                                         row.options.values())
@@ -2884,10 +2917,19 @@ class ConversationHub:
         self._compute(row)
         return self._update(row)
 
-    @staticmethod
-    def _check_resource_date(row):
+    def _check_resource_date(self, row):
         if row.resource_result is not None and row.resource_result["evaluated_on"] != datetime.now(UTC).date().isoformat():
             raise ValueError("共同资源时点已变化，请重新核对和计算。")
+        if self._pool_analysis_expired(row):
+            raise ValueError("可用资源时点已变化，请重新核对和计算。")
+
+    def _pool_analysis_expired(self, row):
+        horizons = [cutoff.horizon for cutoff in row.state.constraints
+                    if cutoff.id.startswith(RESOURCE_POOL_PREFIX)] if row.state is not None else []
+        if not horizons:
+            return False
+        today = self._clock().astimezone(UTC).date()
+        return any(not current_resource_horizon(horizon, today) for horizon in horizons)
 
     def select(self, session_id, revision, option_id, *, confirmed, session_instance=None):
         with self._lock:

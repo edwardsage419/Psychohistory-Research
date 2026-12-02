@@ -14,10 +14,11 @@ import unicodedata
 from pydantic import ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .contracts import canonical
+from .decision_availability import calendar_window, resource_field, resource_unit_matches
 from .decision_cognition import same_metric_unit
 from .decision_history import CalendarMonthSource, CalendarReference, HistoricalBinding, HistoricalUse, budget_month
 from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound, source_anchor
-from .decision_state import Identity, InputModel, Kind, Text, TextLine
+from .decision_state import Identity, InputModel, Kind, Quantity, Text, TextLine
 from .decision_tardiness import RELATIVE_TARDINESS_MONTHS, TARDINESS_FIELD, calendar_tardiness_days, tardiness_month, tardiness_subject
 
 ClaimOrigin = Literal['USER', 'LOCAL_MODEL', 'RULES']
@@ -105,6 +106,25 @@ class EvidenceSource(_Frozen):
         return self
 
 
+class ResourceWindow(_Frozen):
+    resource: TextLine
+    cycle: Literal['week', 'month']
+    source_day: date
+    period: EvidenceAnchor
+
+    @model_validator(mode='after')
+    def validate_window(self):
+        windows = {'week': {'本周', '本星期', '本礼拜'}, 'month': {'本月'}}
+        if ''.join(self.period.source.split()) not in windows[self.cycle]:
+            raise ValueError('A resource window requires an explicit current period')
+        calendar_window(self.source_day, self.cycle)
+        return self
+
+    def horizon(self):
+        start, end = calendar_window(self.source_day, self.cycle)
+        return f'{start.isoformat()}/{end.isoformat()}'
+
+
 class NumericQualification(_Frozen):
     prior_obligation_id: str = Field(pattern=r'^[a-f0-9]{24}$')
     original: EvidenceSource
@@ -142,6 +162,7 @@ class SourceMetadata(_Frozen):
     numeric_qualification: NumericQualification | None = Field(default=None, exclude_if=lambda value: value is None)
     observation_source: EvidenceSource | None = Field(default=None, exclude_if=lambda value: value is None)
     source_proof: EvidenceSource | None = Field(default=None, exclude_if=lambda value: value is None)
+    resource_window: ResourceWindow | None = Field(default=None, exclude_if=lambda value: value is None)
     calendar_reference: CalendarReference | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
@@ -205,6 +226,21 @@ class ClaimInput(_Frozen):
         if self.metadata and (proof := self.metadata.source_proof):
             if self.kind != 'fact' or self.metadata.channel != 'user_self_report' or self.source != proof.anchor.source:
                 raise ValueError('A source proof must belong to its original user statement')
+        if self.metadata and (window := self.metadata.resource_window):
+            proof = self.metadata.source_proof
+            start = window.period.span.start - proof.anchor.span.start if proof else -1
+            end = window.period.span.end - proof.anchor.span.start if proof else -1
+            if (not proof or self.role not in ('resource_capacity', 'resource_demand')
+                    or bool(self.subject) != (self.role == 'resource_demand')
+                    or not resource_unit_matches(window.resource, self.unit)
+                    or self.field != resource_field(window.resource, self.unit, window.horizon())
+                    or not 0 <= start < end <= len(self.source) or self.source[start:end] != window.period.source
+                    or not window.period.matches_digest(proof.raw_sha256)):
+                raise ValueError('Resource evidence must retain its exact subject, resource and current period')
+            lower, separator, upper = self.value.partition('..')
+            qty = Quantity(lower=lower, upper=upper or lower, unit=self.unit, kind='fact', source=self.source)
+            if qty.lower < 0 or separator and (not upper or self.role == 'resource_capacity'):
+                raise ValueError('Resource capacity requires an exact nonnegative quantity')
         return self
 
     def content_sha256(self):
@@ -223,6 +259,8 @@ class ClaimInput(_Frozen):
             qualification = metadata.numeric_qualification
             return (*key, qualification.prior_obligation_id, qualification.original.revision,
                     qualification.qualification.revision, qualification.qualification.anchor.id)
+        if metadata.resource_window:
+            return (*key, metadata.source_proof.revision, metadata.source_proof.anchor.id)
         return key
 
     def _key(self):

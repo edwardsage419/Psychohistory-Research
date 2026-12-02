@@ -1,5 +1,7 @@
 """Compose a current resource pool from possession, quantity and calendar roles."""
 
+from calendar import monthrange
+from datetime import timedelta
 import re
 
 from .decision_semantics import source_anchor
@@ -7,6 +9,7 @@ from .decision_semantics import source_anchor
 
 _OWNER = re.compile(r"本人|我")
 _EXCLUSIVE = re.compile(r"(?:只|仅)(?:有|剩(?:余|下)?|余)\s*$")
+_DEMAND = re.compile(r"(?:需用|需要|要用|用掉|消耗)\s*$")
 _CONNECTORS = re.compile(r"(?:\s|手里|手头|手边|还|仍|可用的)*")
 _DISCOURSE_REFERENCE = ("这", "那", "以上", "上述", "前述", "上文", "下文")
 _EVIDENCE_QUALIFIERS = ("引用", "转述", "说法", "例子", "示例", "估计", "推测", "猜测", "不对", "不确定", "未核实", "有误")
@@ -19,8 +22,25 @@ _RESOURCE_WORDS = {
 }
 
 
-def _resource_availability(text, offset, quantity, digest):
-    if quantity["kind"] != "scalar":
+def calendar_window(day, cycle):
+    if cycle == "week":
+        start = day - timedelta(days=day.weekday())
+        return start, start + timedelta(days=7)
+    start = day.replace(day=1)
+    return start, start + timedelta(days=monthrange(start.year, start.month)[1])
+
+
+def resource_field(resource, unit, horizon):
+    return f"resource_pool:{resource}:{unit}:{horizon}"
+
+
+def resource_unit_matches(resource, unit):
+    words = _RESOURCE_WORDS.get(unit)
+    return bool(words and words.fullmatch(resource))
+
+
+def _resource_reading(text, offset, quantity, digest, subject):
+    if not subject and quantity["kind"] != "scalar":
         return None
     words = _RESOURCE_WORDS.get(quantity["unit"])
     period = quantity.get("period_scope") or {}
@@ -31,10 +51,11 @@ def _resource_availability(text, offset, quantity, digest):
     value = quantity["anchor"]["span"]
     value_start, value_end = value["start"] - offset, value["end"] - offset
     head = text[:value_start]
-    predicate = _EXCLUSIVE.search(head)
+    predicate = (_DEMAND if subject else _EXCLUSIVE).search(head)
     if predicate is None:
         return None
-    owners = list(_OWNER.finditer(head, 0, predicate.start()))
+    owner_pattern = re.compile(rf"^{re.escape(subject)}") if subject else _OWNER
+    owners = list(owner_pattern.finditer(head, 0, predicate.start()))
     resources = [*words.finditer(head, 0, predicate.start()), *words.finditer(text, value_end)]
     if len(owners) != 1 or len(resources) != 1:
         return None
@@ -46,7 +67,10 @@ def _resource_availability(text, offset, quantity, digest):
     for start, stop in roles:
         if not end <= start < stop <= len(text):
             return None
-        if text[end:start].strip() and (end >= predicate.end() or not _CONNECTORS.fullmatch(text, end, start)):
+        gap = text[end:start]
+        if subject and end == owner.end():
+            gap = gap.lstrip().removeprefix("：").removeprefix(":")
+        if gap.strip() and (end >= predicate.end() or not _CONNECTORS.fullmatch(gap)):
             return None
         end = stop
     if text[end:].strip():
@@ -55,7 +79,8 @@ def _resource_availability(text, offset, quantity, digest):
         "owner": source_anchor(owner[0], offset + owner.start(), digest),
         "resource": source_anchor(resource[0], offset + resource.start(), digest),
         "predicate": source_anchor(predicate[0].rstrip(), offset + predicate.start(), digest),
-        "amount": quantity, "period": period, "operator": "<=", "authority": "NONE",
+        "amount": quantity, "period": period, "authority": "NONE",
+        **({} if subject else {"operator": "<="}),
     }
 
 
@@ -72,14 +97,15 @@ def bind_resource_availability(frames, sentences, digest):
     independent = {(start, start + len(source)): index for index, (source, start, alternative) in enumerate(sentences)
                    if alternative is None}
     for frame in frames:
-        if frame["epistemic"] != "ASSERTED" or frame["subject"] or frame["scope"] or frame["guard"]:
+        subject = frame["subject"]
+        if frame["epistemic"] != "ASSERTED" or frame["scope"] or frame["guard"] or subject and frame["ambiguous_subject"]:
             continue
         start, end = frame["span"]["start"], frame["span"]["end"]
         index = independent.get((start, end))
         quantity = frame.get("quantity_expression")
         if index is None or not quantity:
             continue
-        availability = _resource_availability(frame["source"], start, quantity, digest)
+        availability = _resource_reading(frame["source"], start, quantity, digest, subject)
         if availability is None:
             continue
         period = availability["period"]
@@ -95,4 +121,4 @@ def bind_resource_availability(frames, sentences, digest):
                 or _referential_qualifier(following) or following in _SHORT_DOUBT
                 or following.startswith(_LOCATE_AGAIN) and _CALENDAR_PERIOD.search(following)):
             continue
-        frame["availability"] = availability
+        frame["resource_demand" if subject else "availability"] = availability
