@@ -69,3 +69,18 @@ def test_scope_alignment_reconciles_compatible_roles_in_a_single_quantity_frame(
     assert candidate["parts"]["subject"]["source"] == "东坡地"
     assert (candidate["kind"], candidate["reading"], parser["authority"]) == ("none", "estimated", "NONE")
     assert view["analysis"] is None and not view["state"]["confirmed"]
+
+
+def test_fitted_role_ranking_is_available_as_source_grounded_readback(tmp_path):
+    manifest = MODELS / "v15_role_fusion_zh.json"
+    hub = create_conversation_root(tmp_path, candidate_model=manifest, candidate_sha256=sha256(manifest.read_bytes()).hexdigest())
+    text = "微光展的实地布置恰好一小时三十分钟，但琉璃展的撤场准备不能少过两小时。"
+    view = invoke(hub, "start", {"question": text}, release=True)
+    [parser] = [item for item in view["semantic"]["turns"][0]["alternative_parses"]
+                if item["key"] == "sequence_fusion_zh@0.15.3"]
+    [candidate] = [item for item in parser["candidates"] if item["parts"]["quantity"]["source"] == "一小时三十分钟"]
+    assert (candidate["kind"], candidate["reading"], parser["authority"]) == ("measurement", "direct", "NONE")
+    for role, value in (("subject", "微光展"), ("metric", "实地布置"), ("operator", "恰好")):
+        part = candidate["parts"][role]
+        assert text[part["span"]["start"]:part["span"]["end"]] == part["source"] == value
+    assert not view["claims"] and view["analysis"] is None

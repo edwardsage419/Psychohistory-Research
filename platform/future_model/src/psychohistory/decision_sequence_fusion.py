@@ -7,6 +7,7 @@ import re
 
 from .decision_parser_registry import ParserSpec
 from .decision_sequence_language import MAX_INPUT_BYTES, SequenceModel, _NUMERALS, _quantity_span, load_sequence
+from .decision_sequence_roles import load_role_weights, rank_role_parts
 from .decision_structured_language import (
     MAX_MODEL_BYTES, StructuredModel, _ESTIMATE, _load_structured, _verified_model_bytes, hypotheses,
 )
@@ -14,7 +15,8 @@ from .decision_structured_language import (
 
 SCHEMA = "decision-sequence-fusion-zh-v1"
 SCOPE_SCHEMA = "decision-sequence-fusion-zh-v2"
-SCHEMAS = (SCHEMA, SCOPE_SCHEMA)
+ROLE_SCHEMA = "decision-sequence-fusion-zh-v3"
+SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -54,6 +56,13 @@ class SequenceFusionModel:
     structured: StructuredModel
     digest: str
     aligned_scopes: bool = False
+    role_weights: dict | None = None
+
+    @property
+    def version(self):
+        if self.role_weights is not None:
+            return "0.15.3"
+        return "0.15.2" if self.aligned_scopes else "0.15.1"
 
     def parse(self, raw):
         readings = self.sequence.hybrid_readings(raw.text)
@@ -72,7 +81,11 @@ class SequenceFusionModel:
                 ranked, status = self.structured.rank(frame)
                 if status == "direct" and ranked[0] == "measurement":
                     reading = {**reading, "kind": "measurement"}
-            output.append(align_scopes(raw.text, reading) if self.aligned_scopes else reading)
+            if self.aligned_scopes:
+                reading = align_scopes(raw.text, reading)
+            if frame and self.role_weights is not None:
+                reading = rank_role_parts(raw.text, reading, frame.parts, self.role_weights)
+            output.append(reading)
         return output
 
 
@@ -89,22 +102,28 @@ def _weight_bytes(directory, reference):
 
 
 def load_fusion(path, payload, digest):
-    if set(payload) != {"schema", "sequence", "structured"}:
+    ranked_roles = payload["schema"] == ROLE_SCHEMA
+    fields = {"schema", "sequence", "structured"}
+    if ranked_roles:
+        fields.add("role_ranker")
+    if set(payload) != fields:
         raise ValueError("Invalid sequence fusion manifest")
     directory = Path(path).absolute().parent.resolve()
     sequence_data, sequence_digest = _weight_bytes(directory, payload["sequence"])
     structured_data, structured_digest = _weight_bytes(directory, payload["structured"])
-    if len(sequence_data) + len(structured_data) > MAX_MODEL_BYTES:
+    ranker_data = _weight_bytes(directory, payload["role_ranker"])[0] if ranked_roles else b""
+    if len(sequence_data) + len(structured_data) + len(ranker_data) > MAX_MODEL_BYTES:
         raise ValueError("Fusion model exceeds the combined size limit")
     return SequenceFusionModel(load_sequence(sequence_data, sequence_digest),
                                _load_structured(json.loads(structured_data), structured_digest), digest,
-                               aligned_scopes=payload["schema"] == SCOPE_SCHEMA)
+                               aligned_scopes=payload["schema"] != SCHEMA,
+                               role_weights=load_role_weights(ranker_data) if ranked_roles else None)
 
 
 def register_fusion(registry, model):
-    version = "0.15.2" if model.aligned_scopes else "0.15.1"
-    spec = ParserSpec("sequence_fusion_zh", version, "sha256:" + model.digest,
-                      ("raw_character_roles", "composed_scopes", "open_frame_proposals",
-                       "aligned_measurement_relations"), MAX_INPUT_BYTES)
+    capabilities = ("raw_character_roles", "composed_scopes", "open_frame_proposals", "aligned_measurement_relations")
+    if model.role_weights is not None:
+        capabilities += ("ranked_role_spans",)
+    spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

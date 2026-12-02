@@ -9,7 +9,6 @@ from evaluate_v07_public import bind
 from verify_v14_runtime import authenticated_api, offline_cli
 
 
-KEY = "sequence_fusion_zh@0.15.1"
 CASES = (
     ("102分钟是实测的苗圃灌溉延时", ("102分钟", "measurement", "direct")),
     ("室内乐团可以接受的联排时长至多有137小时", ("137小时", "upper_inclusive", "direct")),
@@ -17,17 +16,27 @@ CASES = (
     ("九十秒是冰芯分装的实测用时吗？", ("九十秒", "none", "question")),
 )
 SCOPE_CASE = ("合作社说，明年夏天东坡地的地租可能高于九百元。", ("九百元", "none", "estimated"))
+ROLE_CASE = ("微光展的实地布置恰好一小时三十分钟，但琉璃展的撤场准备不能少过两小时。",
+             ("一小时三十分钟", "measurement", "direct"))
 
 
-async def replay(transport, model, digest, *, aligned):
+async def replay(transport, model, digest, *, version):
     results = []
     async with transport(model, digest) as client:
-        key = "sequence_fusion_zh@0.15.2" if aligned else KEY
-        cases = (*CASES, SCOPE_CASE) if aligned else CASES
+        key = f"sequence_fusion_zh@{version}"
+        cases = CASES if version == "0.15.1" else (*CASES, SCOPE_CASE)
+        if version == "0.15.3":
+            cases = (*cases, ROLE_CASE)
         for text, expected in cases:
             view = await client.request("start", {"question": text})
             [parse] = [item for item in view["semantic"]["turns"][0]["alternative_parses"] if item["key"] == key]
-            [proposal] = parse["candidates"]
+            if text == ROLE_CASE[0]:
+                [proposal] = [item for item in parse["candidates"] if item["parts"]["quantity"]["source"] == expected[0]]
+                assert [proposal["parts"][role]["source"] for role in ("subject", "metric", "operator")] == [
+                    "微光展", "实地布置", "恰好",
+                ]
+            else:
+                [proposal] = parse["candidates"]
             quantity = proposal["parts"]["quantity"]
             span = quantity["span"]
             assert text[span["start"]:span["end"]] == quantity["source"]
@@ -50,7 +59,12 @@ def scorer_parity(path, digest):
     from psychohistory.decision_structured_language import load_candidate
 
     model = load_candidate(path, digest)
-    if model.aligned_scopes:
+    if model.role_weights is not None:
+        from compare_cg02_role_boundaries import rank_readings
+
+        def predict(text):
+            return rank_readings(text, model.role_weights)
+    elif model.aligned_scopes:
         from diagnose_cg02_scope_alignment import proposals
 
         def predict(text):
@@ -71,9 +85,12 @@ async def main():
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
     parser.add_argument("--score-parity", action="store_true")
-    parser.add_argument("--aligned-scopes", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--aligned-scopes", action="store_const", const="0.15.2", dest="version")
+    modes.add_argument("--ranked-roles", action="store_const", const="0.15.3", dest="version")
+    parser.set_defaults(version="0.15.1")
     args = parser.parse_args()
-    result = {entry.__name__: await replay(entry, args.model.resolve(), args.sha256, aligned=args.aligned_scopes)
+    result = {entry.__name__: await replay(entry, args.model.resolve(), args.sha256, version=args.version)
               for entry in (authenticated_api, offline_cli)}
     assert result["authenticated_api"] == result["offline_cli"]
     if args.score_parity:

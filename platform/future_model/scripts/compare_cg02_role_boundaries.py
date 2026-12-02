@@ -4,7 +4,6 @@ import argparse
 from collections import Counter
 from functools import cache
 from hashlib import sha256
-from itertools import product
 import json
 from pathlib import Path
 import resource
@@ -17,14 +16,8 @@ from diagnose_cr04_fusion import fixed, new, old
 from psychohistory.decision_parser_registry import RawTurn, _ground
 from psychohistory.decision_sequence_fusion import SequenceFusionModel
 from psychohistory.decision_sequence_language import _quantity_span, load_sequence, tagged_spans
+from psychohistory.decision_sequence_roles import ROLES, SCHEMA, features, overlaps, rank_role_parts, span_options
 from train_v15_sequence import PATHS, annotated, composed_metrics, corpus, evaluate, fit as fit_sequence, structure_metrics
-
-
-ROLES = ("subject", "metric", "operator")
-
-
-def overlaps(left, right):
-    return left["start"] < right["end"] and right["start"] < left["end"]
 
 
 @cache
@@ -32,36 +25,6 @@ def frames(text):
     inputs = proposals(text, time=True, uncertainty=True)
     structural = {_quantity_span(item): item for item in ARMS["v014"](text)}
     return [(row, structural.get(_quantity_span(row))) for row in inputs]
-
-
-def span_options(role, row, structural):
-    current = row["parts"].get(role)
-    earlier = structural["parts"].get(role) if structural else None
-    options = [(0, current)]
-    if (current and earlier and current != earlier
-            and row["start"] <= earlier["start"] < earlier["end"] <= row["end"]
-            and not overlaps(earlier, row["parts"]["quantity"])
-            and not any(overlaps(earlier, scope) for scope in row["scopes"])):
-        options.append((1, earlier))
-    return options
-
-
-def features(text, row, role, option):
-    origin, anchor = option
-    start, end = anchor["start"], anchor["end"]
-    qstart, qend = _quantity_span(row)
-    relative = max(qstart - end, start - qend, 0)
-    before = end <= qstart
-    adjacent = end == qstart or start == qend
-    lower, upper = max(0, start - 1), min(len(text), end + 1)
-    original_operator = row["parts"].get("operator")
-    flags = [f"source:{origin}", f"width:{min(end-start, 6)}",
-             f"quantity_side:{before}", f"distance:{min(relative, 7)}", f"adjacent:{adjacent}",
-             f"possessive_edge:{'的' in text[lower:start] + text[end:upper]}",
-             f"clause_edge:{start == row['start'] or end == row['end']}"]
-    if role != "operator" and original_operator:
-        flags.append(f"operator_edge:{end == original_operator['start']}")
-    return tuple((role, flag) for flag in flags)
 
 
 def role_gold(tags):
@@ -105,7 +68,7 @@ def training_examples(*, leave_family_out):
         for row, structural in predicted:
             roles = gold.get(_quantity_span(row), {})
             for role, expected in roles.items():
-                options = span_options(role, row, structural)
+                options = span_options(role, row, structural["parts"] if structural else {})
                 if len(options) != 2:
                     continue
                 actual = [(option[1]["start"], option[1]["end"]) for option in options]
@@ -131,23 +94,8 @@ def fit(examples, epochs):
 
 
 def rank_readings(text, weights):
-    output = []
-    for row, structural in frames(text):
-        candidates = [span_options(role, row, structural) for role in ROLES]
-        options = []
-        for combination in product(*candidates):
-            # A new movement may not introduce a collision between material
-            # roles. The existing interpretation is always an available arm.
-            parts = [anchor for _, anchor in combination if anchor]
-            changed = any(origin for origin, _ in combination)
-            if changed and any(overlaps(left, right) for i, left in enumerate(parts) for right in parts[i + 1:]):
-                continue
-            merit = sum(weights[key] for role, item in zip(ROLES, combination) if item[1]
-                        for key in features(text, row, role, item))
-            options.append((merit, combination))
-        _, best = max(options, key=lambda entry: entry[0])
-        parts = {**row["parts"], **{role: item[1] for role, item in zip(ROLES, best) if item[0]}}
-        output.append({**row, "parts": parts})
+    output = [rank_role_parts(text, row, structural["parts"] if structural else {}, weights)
+              for row, structural in frames(text)]
     _ground(text, output)
     return output
 
@@ -182,7 +130,7 @@ def available_roles(rows):
             for role, span in expected.get(_quantity_span(row), {}).items():
                 if role not in ROLES:
                     continue
-                options = span_options(role, row, structural)
+                options = span_options(role, row, structural["parts"] if structural else {})
                 actual = [(anchor["start"], anchor["end"]) if anchor else None for _, anchor in options]
                 counts[(role, "count")] += 1
                 counts[(role, "current_matches")] += actual[0] == span
@@ -194,6 +142,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--leave-family-out", action="store_true")
+    parser.add_argument("--weights-output", type=Path)
     args = parser.parse_args()
     started = process_time()
     examples, coverage = training_examples(leave_family_out=args.leave_family_out)
@@ -238,6 +187,9 @@ def main():
               "cpu_seconds": round(process_time() - started, 3),
               "peak_rss_kib": peak // 1024 if sys.platform == "darwin" else peak}
     args.output.write_text(json.dumps(result, sort_keys=True, ensure_ascii=False, indent=2) + "\n")
+    if args.weights_output is not None:
+        artifact = {"schema": SCHEMA, "training_receipt_sha256": result["joint_score_sha256"], "weights": weights["four_pass"]}
+        args.weights_output.write_text(json.dumps(artifact, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
 if __name__ == "__main__":
