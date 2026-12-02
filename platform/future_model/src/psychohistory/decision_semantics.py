@@ -41,6 +41,9 @@ EXTERNAL_PARTY = (
 )
 _EXTERNAL_PARTY = re.compile(EXTERNAL_PARTY, re.IGNORECASE)
 REPORTING_CUES = frozenset({"说", "听说", "称", "表示", "承诺", "转述", "告诉我", "转告"})
+ELSE_MARKERS = ("否则", "要不然", "不然")
+ABSOLUTE_NEGATION = r"(?<!拒)绝不"
+COUNTERFACTUAL_CUE = re.compile(r"本来会|(?:假如|如果|要是|倘若)(?:当初|当时)")
 REPORTED = r"听说|转述|据称|据说|口头(?:说|表示|承诺)|承诺|保证|宣称|计划|预计|如果|假如|假设|除非|尚未|未确认|不确定|不知道|能否|是否"
 QUOTE_OR_REPORT = r"[“”‘’「」『』\"`]|据|传闻|有人说|别人说|对方称"
 _DIRECTIVE_NEGATION = r"不可以|不允许|不应该|不要|不能|不得|不应|不可|不准|不该|切勿|请勿|严禁|禁止|别(?!的)|勿"
@@ -52,7 +55,7 @@ _UNCERTAIN_MODAL = re.compile(
 _PERMISSION = re.compile(
     r"(?<![不没无])(?:可以|能够|能|允许)(?:再|还)?\s*(?=超过|高于|低于|大于|小于|多于|少于|[<>＜＞≤≥])"
 )
-_EXPLICIT_DUTY = re.compile(r"必须|务必|硬约束|严禁|底线|绝不")
+_EXPLICIT_DUTY = re.compile(rf"必须|务必|硬约束|严禁|底线|{ABSOLUTE_NEGATION}")
 _MODAL_QUESTION = re.compile(
     r"^(?:请问[：:\s]*)?(?:(?:我们|我|本人)\s*)?"
     r"(?P<cue>可\s*不\s*可以|(?P<modal>可以|能够|需要|允许|应该|能|可|要|该|会|想|愿)\s*不\s*(?P=modal)|能否|是否)"

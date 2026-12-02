@@ -164,6 +164,96 @@ def test_modal_question_about_a_new_value_has_no_confirmable_fact_draft(text):
     assert not readback["claims"] and readback["analysis"] is None
 
 
+@pytest.mark.parametrize(("text", "trigger", "actor", "action", "mode", "polarity"), [
+    ("🧭。如果活动时间重叠，我就不联系场地方。", "如果活动时间重叠", "我", "联系", "REFUSE", "when_true"),
+    ("想省开支，可只要仍有手续费我就不参加。", "只要仍有手续费", "我", "参加", "REFUSE", "when_true"),
+    ("除非确认技术支持到场，否则我不签约。", "除非确认技术支持到场", "我", "签约", "REFUSE", "when_false"),
+    ("一旦防护措施缺失，本人就改选备用方案。", "一旦防护措施缺失", "本人", "改选", "SUBSTITUTE", "when_true"),
+    ("如果旧航班停运，我就改乘当天列车。", "如果旧航班停运", "我", "改乘", "SUBSTITUTE", "when_true"),
+    ("如果交付还要附加费用，就不接受。", "如果交付还要附加费用", None, "接受", "REFUSE", "when_true"),
+    ("除非手续费取消，不然我不参加。", "除非手续费取消", "我", "参加", "REFUSE", "when_false"),
+    ("如果排期太满，最终我不参加。", "如果排期太满", "我", "参加", "REFUSE", "when_true"),
+    ("如果主办方说“我就不参加”，我就改乘地铁。", "如果主办方说“我就不参加”", "我", "改乘", "SUBSTITUTE", "when_true"),
+])
+def test_conditional_disposition_combines_trigger_author_action_and_polarity(text, trigger, actor, action, mode, polarity):
+    view = ConversationHub().start(text, release=True)
+    turn = view["semantic"]["turns"][-1]
+    [decision] = [frame["conditional_disposition"] for frame in turn["frames"] if "conditional_disposition" in frame]
+    assert (decision["mode"], decision["polarity"], decision["authority"]) == (mode, polarity, "NONE")
+    for field, expected in (("guard", trigger), ("actor", actor), ("action", action)):
+        anchor = decision[field]
+        if expected is None:
+            assert anchor is None
+        else:
+            assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"] == expected
+    assert any(item["hard"] and item["condition"] == trigger for item in turn["obligations"])
+    assert view["analysis"] is None
+
+
+def test_necessary_trigger_is_preserved_separately_from_sufficient_trigger():
+    view = ConversationHub().start("只有旧线停运，我才改乘公交。", release=True)
+    [decision] = [frame["conditional_disposition"] for frame in view["semantic"]["turns"][-1]["frames"]
+                  if "conditional_disposition" in frame]
+    assert decision["guard_role"] == "NECESSARY" and decision["authority"] == "NONE"
+
+
+def test_unless_with_necessary_branch_keeps_the_complement_on_false():
+    text = "除非材料齐全，我才改用备用方案，不然我就不参加。"
+    view = ConversationHub().start(text, release=True)
+    turn = view["semantic"]["turns"][-1]
+    decisions = [frame["conditional_disposition"] for frame in turn["frames"]
+                 if "conditional_disposition" in frame]
+    assert [(item["guard_role"], item["polarity"]) for item in decisions] == [
+        ("NECESSARY", "when_true"), ("SUFFICIENT", "when_false"),
+    ]
+    assert decisions[0]["guard"] == decisions[1]["guard"]
+    assert not view["analysis"]
+
+
+def test_inline_refusal_preserves_hard_scope_for_review_without_inventing_a_trigger_boundary():
+    view = ConversationHub().start("如果费用再涨我不参加。", release=True)
+    turn = view["semantic"]["turns"][-1]
+    assert not any(frame.get("conditional_disposition") for frame in turn["frames"])
+    [obligation] = [item for item in turn["obligations"] if item["hard"]]
+    assert obligation["source"] == "如果费用再涨我不参加" and obligation["reason"] == "VERIFY_CONDITION"
+    assert view["analysis"] is None
+
+
+@pytest.mark.parametrize("text", [
+    "如果下雨，我就不舒服。",
+    "同事说，只要费用又涨，我就不参加。",
+    "如果需要重新排期，我也许不联系主办方。",
+    "如果道路施工，我最好改乘地铁。",
+    "只要有空，我就去听公开课。",
+    "只要发现空调有异味，我就不参加？",
+    "如果下周安排合适，供应商就不参加。",
+    "假如当初核对了账单，我就不续租。",
+    "如果当时知道实际价格，我就不接受。",
+    "「一旦下雨我就不参加」。",
+    "'如果下雨我就不参加'。",
+    "如果旧航班停运，我就改乘不了当天列车。",
+    "如果对方出价够高，我就拒绝不了。",
+    "如果下雨，我就不去不行。",
+    "只要费用还涨，我就不参加吧。",
+    "如果下雨，我就不参加，行吗。",
+    "主持人说，如果下雨，我就改乘地铁。",
+    "如果下雨，我就改乘地铁，这是同事说的。",
+    "如果发现有缺陷，我就不做作地掩饰。",
+    "如果旧航班取消，我就改乘地铁或者等消息。",
+    "如果下雨，我就不参加，这是个例子。",
+    "如果下雨，我就不参加，这只是个举例。",
+    "同事说。如果下雨，我就改乘地铁。",
+    "如果下雨，我不参加；以上是同事说的。",
+    "如果下雨，我就不参加。那只是一个假设。",
+])
+def test_conditional_disposition_distinguishes_observation_report_question_and_tentative_intent(text):
+    view = ConversationHub().start(text, release=True)
+    turn = view["semantic"]["turns"][-1]
+    assert not any(frame.get("conditional_disposition") for frame in turn["frames"])
+    assert not any(item["hard"] for item in turn["obligations"])
+    assert view["analysis"] is None
+
+
 @pytest.mark.parametrize(("text", "marker", "operator", "legacy_operator"), [
     ("门票120元以内才考虑。", "以内", "<=", None),
     ("补贴120元以上才考虑。", "以上", ">=", None),

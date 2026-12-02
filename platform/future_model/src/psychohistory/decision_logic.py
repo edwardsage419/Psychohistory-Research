@@ -213,6 +213,9 @@ def compile_conditions(turn, options, *, text=None, reference_pair=None):
         rule = {"guard_anchor": guard, "target_anchor": target, "polarity": relation["polarity"],
                 "authority": "NONE"}
         result.append(rule)
+        if relation.get("quoted_guard") or relation.get("qualification"):
+            rule["reason"] = "UNQUALIFIED_SCOPE"
+            continue
         if text is not None:
             if any(text[a["span"]["start"]:a["span"]["end"]] != a["source"] for a in (guard, target)):
                 rule["reason"] = "UNQUALIFIED_SCOPE"
@@ -227,7 +230,8 @@ def compile_conditions(turn, options, *, text=None, reference_pair=None):
             continue
         guard_prefix = _OPENER.match(guard["source"])
         target_prefix = _TARGET.match(target["source"])
-        if not guard_prefix or target["source"].startswith(("才", "我才", "本人才能")):
+        if (not guard_prefix or relation.get("guard_role") == "NECESSARY"
+                or target["source"].startswith(("才", "我才", "本人才能"))):
             rule["reason"] = "UNSUPPORTED_RELATION"
             continue
         if guard_prefix[0].strip() == "假设":

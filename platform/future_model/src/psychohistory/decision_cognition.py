@@ -5,7 +5,9 @@ import re
 
 from .decision_quantities import quantity_edges, quantity_expression
 from .decision_semantics import (
-    COMPARATORS, EXACT_COMPARATORS, comparison, comparison_modality, has_prohibition, occurrence, source_anchor,
+    ABSOLUTE_NEGATION, COMPARATORS, COUNTERFACTUAL_CUE, ELSE_MARKERS, EXACT_COMPARATORS, REPORTING_CUES,
+    comparison, comparison_modality,
+    has_prohibition, occurrence, scope_reference, source_anchor,
 )
 
 
@@ -28,16 +30,33 @@ _CONCEPT_WORD = re.compile(
     r"|(?P<refund>退款|退钱|退费|退不了)|(?P<delay>迟到|延误|延期)"
     r"|(?P<retention>保存|留存|保留原文)|(?P<training>训练)|(?P<deadline>截止|期限|最晚)"
 )
-_HARD_MODAL = re.compile(r"必须|务必|不许|不准|严禁|得(?=在|能)|须(?=在|能|有|达到)|不得|不能|不可以|不允许|绝不|只接受|不要|别(?=替|把|让|保存|留)")
+_HARD_MODAL = re.compile(rf"必须|务必|不许|不准|严禁|得(?=在|能)|须(?=在|能|有|达到)|不得|不能|不可以|不允许|{ABSOLUTE_NEGATION}|只接受|不要|别(?=替|把|让|保存|留)")
 _EPISTEMIC_MARKERS = (
     ("UNKNOWN", re.compile(r"尚未|还没|未核实|不知道|不清楚|未知|没谱")),
-    ("COUNTERFACTUAL", re.compile(r"本来会|假如当初|如果当初|要是当时")),
+    ("COUNTERFACTUAL", COUNTERFACTUAL_CUE),
     ("ASSUMPTION", re.compile(r"假设|假如|如果|仅作假设")),
     ("FORECAST", re.compile(r"预计|预期|预估|预测")),
     ("ESTIMATE", re.compile(r"估计|大约|大概|大致|可能|据说|看起来|左右")),
 )
 _MEASUREMENT_CHALLENGE = re.compile(r"不是|并非|不对|不准|待核实|待确认|未核实|没核实|未知|不确定|撤回|重测")
 _ACTION = re.compile(r"参加|报名|出发|联系|改选|换路|接受|签约|撤回|撤掉|取消|保留|申请|去|选")
+_RESPONSE_TIME = r"(?:最终|最后|届时|到时候)"
+_RESPONSE_HEAD = re.compile(
+    rf"^(?P<connector>{'|'.join(ELSE_MARKERS)}|那么|那|则|就)?\s*{_RESPONSE_TIME}?\s*"
+    rf"(?P<actor>我们|我|本人)?\s*{_RESPONSE_TIME}?\s*(?:就|则|才|也)?\s*"
+)
+_REFUSAL_ACTION = re.compile(rf"不(?P<action>{_ACTION.pattern}|签|做(?!作)|干|买|租|上|考虑|换)|(?P<refuse>拒绝)")
+_SUBSTITUTE_ACTION = re.compile(r"改选|改用|改乘|换路")
+_RESPONSE_COMPLEMENT = re.compile(r"\s*(?:不|得)(?:了|成|动|起|住|下|过|到|来)|\s*不(?:行|可以|允许)")
+_RESPONSE_MOOD = re.compile(r"(?:吗|么|吧|呢|好不好|行不行)\s*$")
+_RESPONSE_ALTERNATIVE = re.compile(r"或者|还是|要么|二者择一")
+_REPORTING_WORDS = "|".join(sorted(REPORTING_CUES, key=lambda word: (-len(word), word)))
+_REPORT_HEAD = re.compile(rf"(?P<actor>[\u4e00-\u9fff]{{1,12}}?)\s*(?P<cue>{_REPORTING_WORDS})[：:]?")
+_DISCOURSE_SUBJECT = r"(?:(?:这|那)(?:些|句话|段话)?|以上)"
+_REPORT_QUALIFIER = re.compile(rf"{_DISCOURSE_SUBJECT}是[\u4e00-\u9fff]{{1,12}}?(?:{_REPORTING_WORDS})的?")
+_ILLUSTRATIVE_QUALIFIER = re.compile(
+    rf"{_DISCOURSE_SUBJECT}(?:只|仅|不过)?是(?:一个|个|一种)?(?:例子|示例|举例|假设|设想|假定)"
+)
 _OTHER_ACTOR = re.compile(
     r"(?P<actor>教练|司机|店主|维修店|队友|供应商|供应方|学校|承包商|同伴|工人|师傅)"
     r"(?P<cue>的|说|称|表示|要求|承诺|想|规定|预估)"
@@ -70,8 +89,22 @@ _DECISION_BOUND_TAIL = re.compile(r"\s*(以内|以下|以上)\s*(才考虑)")
 _DIRECTION = {"<": "_max", "<=": "_max", ">": "_min", ">=": "_min"}
 
 
-def other_attribution(text):
-    return _OTHER_ACTOR.search(text) or _SCHEDULE_CONDITIONAL_REPORT.match(text)
+def attribution_head(text):
+    report = _REPORT_HEAD.fullmatch(text)
+    return report if report and report["actor"] not in {"我", "我们", "本人"} else None
+
+
+def condition_qualifier(text):
+    if _REPORT_QUALIFIER.fullmatch(text):
+        return "REPORTED"
+    if _ILLUSTRATIVE_QUALIFIER.fullmatch(text):
+        return "ASSUMPTION"
+    return None
+
+
+def other_attribution(text, *, before_guard=False):
+    return (_OTHER_ACTOR.search(text) or _SCHEDULE_CONDITIONAL_REPORT.match(text)
+            or (attribution_head(text) if before_guard else None))
 
 
 def adjacent_qualifiers(clauses, digest):
@@ -204,6 +237,42 @@ def _destination_bound(content, offset, numbers, digest):
                for key in ("destination", "mode", "comparison", "scope", "time_scope") if match[key]}}
 
 
+def _conditional_disposition(content, offset, clause_start, branch, qualifier, digest):
+    """Separate a decision about an action from what the trigger asserts."""
+    guard = branch["guard"]
+    if branch.get("quoted_guard") or branch.get("qualification"):
+        return None
+    if _RESPONSE_MOOD.search(content) or _RESPONSE_ALTERNATIVE.search(content):
+        return None
+    if qualifier and qualifier["span"]["start"] >= branch["target"]["span"]["end"]:
+        following = qualifier["source"]
+        if _RESPONSE_MOOD.search(following) or scope_reference(following) or condition_qualifier(following):
+            return None
+    head = _RESPONSE_HEAD.match(content)
+    if not (head["actor"] or head["connector"]):
+        return None
+    if not head["actor"] and guard["span"]["start"] >= clause_start:
+        return None
+    refusal = _REFUSAL_ACTION.match(content, head.end())
+    substitute = _SUBSTITUTE_ACTION.match(content, head.end())
+    predicate = refusal or substitute
+    if not predicate or _RESPONSE_COMPLEMENT.match(content, predicate.end()):
+        return None
+    if refusal:
+        action = refusal[refusal.lastgroup]
+        action_start = refusal.start(refusal.lastgroup)
+    else:
+        action = substitute[0]
+        action_start = substitute.start()
+    return {
+        "mode": "REFUSE" if refusal else "SUBSTITUTE",
+        "guard": guard, "target": branch["target"], "polarity": branch["polarity"],
+        "guard_role": branch.get("guard_role", "SUFFICIENT"),
+        "actor": (source_anchor(head["actor"], offset + head.start("actor"), digest) if head["actor"] else None),
+        "action": source_anchor(action, offset + action_start, digest), "authority": "NONE",
+    }
+
+
 def compose_clause(clause, content, start, offset, subject, scope, reference, actor, branch, edit,
                    quantities, prior_obligations, digest, *, ambiguous_subject=False, inquiry=False,
                    question_modal=None, focus=None, qualifier=None):
@@ -239,9 +308,17 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
         elif clock["edge"]:
             clock_edge = "<" if clock["edge"].endswith("前") else ">"
         operator = clock_edge
+    qualification = (branch or {}).get("qualification")
+    epistemic = ("REPORTED" if reference or actor else "HISTORICAL" if scope == "previous"
+                 else qualification["reading"] if qualification
+                 else "COUNTERFACTUAL" if branch and COUNTERFACTUAL_CUE.search(branch["guard"]["source"])
+                 else "UNKNOWN" if inquiry or question_modal or modality == "UNKNOWN"
+                 else next((role for role, marker in _EPISTEMIC_MARKERS if marker.search(content)), "ASSERTED"))
+    disposition = (_conditional_disposition(content, offset, start, branch, qualifier, digest)
+                   if branch and epistemic == "ASSERTED" and not (modality or ambiguous_subject) else None)
     duty_start = question_modal["span"]["end"] - offset if question_modal else 0
-    hard = any(item["hard"] for item in prior_obligations) or (
-        modality != "PREFERENCE" and (
+    hard = bool(disposition) or any(item["hard"] for item in prior_obligations) or (
+        modality != "PREFERENCE" and epistemic != "COUNTERFACTUAL" and not qualification and (
             ((_HARD_MODAL.search(content, duty_start) or has_prohibition(content, duty_start)) and
              (not subject or actor or operator in {"==", "!="} or content.startswith(("我", "本人"))))
             or clock_edge in {">=", "<="}
@@ -249,9 +326,6 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
                 (metric is not None or _EXPLICIT_CEILING.search(content)))
         )
     )
-    epistemic = ("REPORTED" if reference or actor else "HISTORICAL" if scope == "previous"
-                 else "UNKNOWN" if inquiry or question_modal or modality == "UNKNOWN"
-                 else next((role for role, marker in _EPISTEMIC_MARKERS if marker.search(content)), "ASSERTED"))
     action = _ACTION.search(content)
     if not (metric or hard or numbers or clock or branch or actor or action or edit or question_modal):
         return None, None, None
@@ -264,6 +338,8 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
              "action": action[0] if action else None, "authority": "NONE"}
     if question_modal:
         frame["inquiry_modal"] = question_modal
+    if disposition:
+        frame["conditional_disposition"] = disposition
     if quantity:
         frame["quantity_expression"] = quantity
         if (epistemic == "ASSERTED" and not (scope or branch or edit or qualifier or ambiguous_subject)
@@ -301,6 +377,10 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
     if proposal and frame["hard"]:
         extra = occurrence(clause, start, field=proposal["field"], subject="", hard=True,
                            operator=operator, matches=[proposal])
+    elif disposition and not any(item["hard"] and item["condition"] == branch["guard"]["source"]
+                                 for item in prior_obligations):
+        extra = occurrence(clause, start, field="conditional_disposition", subject=subject, hard=True,
+                           condition=branch["guard"]["source"], reason="VERIFY_CONDITION")
     elif (hard or branch or actor) and not any(item["hard"] or item["condition"]
                                                for item in prior_obligations):
         reason = ("VERIFY_SUBJECT" if actor or ambiguous_subject else "VERIFY_CONDITION" if branch

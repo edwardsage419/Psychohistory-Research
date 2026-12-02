@@ -9,7 +9,8 @@ from typing import NamedTuple
 
 from .decision_quantities import RANGE_CONNECTOR, currency_unit, quantity_edges
 from .decision_semantics import (
-    BOUND_FIELDS, CLARIFICATIONS, CNY, COMPARATORS, EXACT_COMPARATORS, MONTH, NIGHT, NON_CNY, NON_MONTHLY,
+    ABSOLUTE_NEGATION, BOUND_FIELDS, CLARIFICATIONS, CNY, COMPARATORS, COUNTERFACTUAL_CUE,
+    ELSE_MARKERS, EXACT_COMPARATORS, MONTH, NIGHT, NON_CNY, NON_MONTHLY,
     NUMERIC_BOUND_FIELDS, PARKING, RENT, REPORTED, REPORTING_CUES, SEMANTIC_VERSION,
     blocking_obligations, bound_operator, comparison, comparison_modality, external_attribution, has_prohibition,
     income_basis, inquiry_modal, is_joint, monetary_scope, occurrence, scope_reference, source_anchor,
@@ -759,7 +760,7 @@ _SIMPLE_RELOCATION_EXCEPTION = re.compile(
     rf"(?:如果|只要|若)?\s*(?:我\s*)?(?:{_WEEK})\s*(?:{_ONSITE})?\s*(?:{_UPPER})\s*{_COUNT}\s*"
     rf"(?:{_DAY})(?:\s*(?:{_ONSITE}))?\s*[,，]?\s*(?:我\s*)?(?:那么|则|就)\s*(?:可以|能)\s*(?:{_MOVE})"
 )
-_HARD_SIGNAL = re.compile(r"上限|下限|底线|不可以|不能|不得|务必|严禁|必须|零容忍|一律不要|不接受|硬约束|绝不|只(?:考虑|接受)")
+_HARD_SIGNAL = re.compile(rf"上限|下限|底线|不可以|不能|不得|务必|严禁|必须|零容忍|一律不要|不接受|硬约束|{ABSOLUTE_NEGATION}|只(?:考虑|接受)")
 _BOUND_SIGNAL = re.compile(rf"(?:{_UPPER}|{_LOWER}|{_UPPER_STRICT}|{_LOWER_STRICT})")
 _OPTION_REFERENCE = re.compile(
     r"这(?:个|项|份|家)(?:方案|岗位|公司|项目|选项)?|那(?:个|项|份|家)|另外(?:的|一个)?|另一个|"
@@ -880,6 +881,25 @@ def _condition_link(guard, target, polarity="when_true"):
     return {"kind": "condition", "guard": guard, "target": target, "polarity": polarity, "authority": "NONE"}
 
 
+def _unquoted_boundaries(text):
+    """Hide quoted predicates while retaining the original character offsets."""
+    result = list(text)
+    closing = []
+    for offset, character in enumerate(text):
+        apostrophe = (character == "'" and 0 < offset < len(text) - 1
+                      and text[offset - 1:offset + 2].isascii()
+                      and text[offset - 1].isalnum() and text[offset + 1].isalnum())
+        if closing and character == closing[-1] and not apostrophe:
+            closing.pop()
+            result[offset] = " "
+        elif character in _QUOTES or character == '"' or character == "'" and not apostrophe:
+            closing.append(_QUOTES.get(character, character))
+            result[offset] = " "
+        elif closing:
+            result[offset] = " "
+    return "".join(result)
+
+
 def _condition_relations(sentence, start, clauses, raw_sha256):
     """Attach guard and branch anchors without assuming either branch is true."""
     relations = []
@@ -887,6 +907,7 @@ def _condition_relations(sentence, start, clauses, raw_sha256):
     polarity = "when_true"
     primary_polarity = polarity
     branch_seen = False
+    quoted_guard = False
     for index, (clause, pos) in enumerate(clauses):
         target = clause
         target_pos = pos
@@ -894,7 +915,7 @@ def _condition_relations(sentence, start, clauses, raw_sha256):
         search = clause[prefix_length:]
         opening = _GUARD_OPENERS.match(search)
         if not opening:
-            prefix = re.match(r"^(?:但(?:是)?|不过|而)\s*", search)
+            prefix = re.match(r"^(?:但(?:是)?|可(?:是)?|不过|而)\s*", search)
             if prefix:
                 search = search[prefix.end():]
                 opening = _GUARD_OPENERS.match(search)
@@ -909,7 +930,9 @@ def _condition_relations(sentence, start, clauses, raw_sha256):
                 continue
         if opening:
             guard_start = pos + len(clause) - len(search)
-            boundary = _BRANCH_MARKER.search(search, opening.end())
+            quoted_guard = any(char in _QUOTES or char in "\"'" for char in clause[:prefix_length])
+            unquoted = _unquoted_boundaries(clause)[guard_start - pos:]
+            boundary = _BRANCH_MARKER.search(unquoted, opening.end())
             primary_polarity = "when_false" if opening[0] == "除非" else "when_true"
             polarity = primary_polarity
             branch_seen = False
@@ -927,15 +950,17 @@ def _condition_relations(sentence, start, clauses, raw_sha256):
             source = sentence[guard_start:pos + len(clause)]
             guard = source_anchor(source, start + guard_start, raw_sha256)
             continue
-        elif guard and clause.startswith("否则"):
+        elif guard and clause.startswith(ELSE_MARKERS):
             polarity = "when_false" if primary_polarity == "when_true" or not branch_seen else "when_true"
         elif scoped := _SCOPE_ONLY.search(clause):
             guard = source_anchor(scoped["scope"], start + pos + scoped.start("scope"), raw_sha256)
             primary_polarity = polarity = "when_true"
+            quoted_guard = False
         if guard and target:
-            relations.append((index, _condition_link(
-                guard, source_anchor(target, start + target_pos, raw_sha256), polarity,
-            )))
+            link = _condition_link(guard, source_anchor(target, start + target_pos, raw_sha256), polarity)
+            if quoted_guard:
+                link["quoted_guard"] = True
+            relations.append((index, link))
             branch_seen = True
     return relations
 
@@ -1278,7 +1303,7 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
 
 
 def _clause_obligations(clause, content, start, subject, scope, reference, candidates, exception, guard, *,
-                        hours_issue=None, duty_start=0):
+                        hours_issue=None, duty_start=0, legacy_refusal=True):
     """Audit obligation signals in raw text before depending on candidate availability."""
     if _RETRACTION.search(content):
         item = occurrence(clause, start, field="constraint", subject=subject, hard=True,
@@ -1302,7 +1327,7 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
     hard = bool(candidate_bounds or joint and not subject or monetary_bound and not subject
                 or explicit_duty and (not subject or reference and not night)
                 or subject and content.startswith(("我", "本人")) and explicit_duty
-                or scope == "conditional" and _CONDITIONAL_REFUSAL.search(content)
+                or legacy_refusal and scope == "conditional" and _CONDITIONAL_REFUSAL.search(content)
                 or externally_scoped_deadline
                 or not subject and operator and re.search(rf"{_ONSITE}|{_HOUR}|{_BOUND_SIGNAL.pattern}", content))
     if re.search(_PHRASE_NEGATED, content) and not candidate_bounds and not monetary_bound and not joint:
@@ -1476,7 +1501,9 @@ def _budget_sentence_spans(text: str, digest: str, other_attribution):
 def interpret(text: str, focus: str | None = None, *, known_options: Iterable[str] = (), compose=False,
               raw_sha256: str | None = None) -> dict:
     """Extract exact-source candidates. The conversation layer confirms or rejects them."""
-    from .decision_cognition import METRICS, VERSION, compose_clause, other_attribution, adjacent_qualifiers
+    from .decision_cognition import (
+        METRICS, VERSION, adjacent_qualifiers, attribution_head, compose_clause, condition_qualifier, other_attribution,
+    )
 
     # The host may mask a span in place while keeping the original message's identity.
     raw_sha256 = raw_sha256 or sha256(text.encode("utf-8")).hexdigest()
@@ -1540,9 +1567,24 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                     "authority": "NONE",
                 })
         if compose:
-            for link in condition_links.values():
-                if link["guard"]["source"].startswith("除非") and re.match(r"(?:我|本人)?才", link["target"]["source"]):
+            necessary_guards = set()
+            for index, link in condition_links.items():
+                trigger, response = link["guard"]["source"], link["target"]["source"]
+                unless_necessary = trigger.startswith("除非") and re.match(r"(?:我们|我|本人)?才", response)
+                consequence_else = response.startswith(ELSE_MARKERS)
+                if not consequence_else and (unless_necessary or trigger.startswith(("只有", "前提是"))):
+                    link["guard_role"] = "NECESSARY"
                     link["polarity"] = "when_true"
+                    necessary_guards.add(link["guard"]["id"])
+                elif consequence_else and link["guard"]["id"] in necessary_guards:
+                    link["polarity"] = "when_false"
+                if index + 1 < len(clause_spans):
+                    following, offset = clause_spans[index + 1]
+                    next_span = following, start + offset
+                else:
+                    next_span = sentence_spans[sentence_index + 1][:2] if sentence_index + 1 < len(sentence_spans) else None
+                if next_span and (qualification := condition_qualifier(next_span[0])):
+                    link["qualification"] = {**source_anchor(*next_span, raw_sha256), "reading": qualification}
         if clauses and not condition_links and sentence_index + 1 < len(sentence_spans):
             suffix, suffix_start, _ = sentence_spans[sentence_index + 1]
             target, target_start = clause_spans[-1]
@@ -1565,6 +1607,10 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         relations.extend(condition_links.values())
         subject = ""
         carried_actor = None
+        if compose and condition_links and sentence_index:
+            preceding, preceding_start, _ = sentence_spans[sentence_index - 1]
+            if report := attribution_head(preceding):
+                carried_actor = source_anchor(report["actor"], preceding_start + report.start("actor"), raw_sha256)
         inferred_focus = field
         correction_pending = False
         previous_branch = None
@@ -1607,7 +1653,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 actual_subject = focus_subject
             if _REPORT_RESET.match(clause):
                 carried_actor = None
-            attribution = external_attribution(content) or (other_attribution(content) if compose else None)
+            attribution = external_attribution(content) or (
+                other_attribution(content, before_guard=index + 1 == conditional_start) if compose else None)
             actor = carried_actor
             if attribution:
                 actor_start = content_start + attribution.start("actor")
@@ -1616,6 +1663,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                     carried_actor = actor
             reference = scope_reference(content) or (actor["source"] if actor else None)
             question = inquiry_modal(content, content_start, raw_sha256) if compose else None
+            counterfactual = compose and branch and COUNTERFACTUAL_CUE.search(branch["guard"]["source"])
             if question:
                 question_modals[index] = question
             clause_anchor = source_anchor(clause, start + pos, raw_sha256)
@@ -1648,7 +1696,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 hours_issue = _weekly_hours_issue(content, following)
                 if hours_issue:
                     hours_issues[index] = hours_issue
-            if not (reference or unresolved_reference or question):
+            if not (reference or unresolved_reference or question or counterfactual
+                    or branch and branch.get("qualification")):
                 if is_joint(content):
                     if joint := _joint_claim(content, actual_subject, source, scoped):
                         local.append(joint)
@@ -1694,8 +1743,13 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
             effective_guard = condition_links[index]["guard"]["source"] if index in condition_links else guard
             question = question_modals.get(index)
             duty_start = question["span"]["end"] - content_start if question else 0
-            extracted = _clause_obligations(*raw_clause[:7], exception, effective_guard,
-                                            hours_issue=hours_issues.get(index), duty_start=duty_start)
+            counterfactual = compose and effective_guard and COUNTERFACTUAL_CUE.search(effective_guard)
+            unbound_refusal = index not in condition_links and not (inquiry or question or actor or raw_clause[5])
+            qualified = condition_links.get(index, {}).get("qualification")
+            extracted = [] if counterfactual or qualified else _clause_obligations(
+                *raw_clause[:7], exception, effective_guard, hours_issue=hours_issues.get(index),
+                duty_start=duty_start, legacy_refusal=not compose or unbound_refusal,
+            )
             if compose:
                 clause, content, clause_start, subject, scope, reference, local = raw_clause[:7]
                 if (comparison_modality(content) == "PREFERENCE" and not reference and not scope
