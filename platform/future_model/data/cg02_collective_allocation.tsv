@@ -1,0 +1,22 @@
+# 2026-12-02 authored expression families for diagnostics, excluded from fitting.
+# family	count	total	limit	unit	result	text
+object_first	2	1000	2000	gram	WITHIN_DECLARED_LIMIT	两处展厅要布置。本周我只有两公斤木料。先各留五百克。
+object_first	3	1200	1000	gram	EXCEEDS_DECLARED_LIMIT	三组志愿者需要准备。本周我只有一公斤纸张。每组分配四百克。
+linked_clause	2	3	3	day	WITHIN_DECLARED_LIMIT	两户老人要照顾，这个月我只有三天年假。给每户预留1.5天。
+predicate_first	3	1.5	5	day	WITHIN_DECLARED_LIMIT	我需要陪护三家长辈。本月我仅余五天调休。每家安排半天。
+linked_clause	3	1500	1500	gram	WITHIN_DECLARED_LIMIT	三处场地均需布置，本周本人仅剩1500克纸。先给各处预留500克纸。
+recipient_first	2	2500	3000	gram	WITHIN_DECLARED_LIMIT	需要为两组工人准备材料。本周我手头只有三公斤木料。各组预留1.25公斤木料。
+object_first	2	2	1.5	day	EXCEEDS_DECLARED_LIMIT	有两批展品要布置。本月我只有1.5天调休。每批留一天。
+object_first	4	2	2	day	WITHIN_DECLARED_LIMIT	四家门店都要安排。这个月我只有两天调休。先各留半天。
+alternate	-	-	-	-	-	三个备选方案要比较。本周我只有两公斤木料。每个分配五百克。
+alternate	-	-	-	-	-	三项工作中只选一项要处理。本月我只有三天年假。各留一天。
+attribution	-	-	-	-	-	老板回复，两处展厅要布置。本周我只有两公斤木料。各留五百克。
+attribution	-	-	-	-	-	“两处展厅要布置。本周我只有两公斤木料。各留五百克。”
+attribution	-	-	-	-	-	两处展厅要布置。本周我只有两公斤木料。各留五百克。这只是示例。
+condition	-	-	-	-	-	如果两处展厅要布置，本周我只有两公斤木料。各留五百克。
+condition	-	-	-	-	-	两处展厅要布置。本周我只有两公斤木料。各留五百克，如果展厅都开放。
+quantity	-	-	-	-	-	两家老人要照顾。本月我只有三天年假。各留一天半年假。
+scope	-	-	-	-	-	两家老人要照顾。本月我只有三天年假。下个月先各留两天。
+scope	-	-	-	-	-	两家老人要照顾。本月我只有三天年假。每组安排两天。
+scope	-	-	-	-	-	两家老人要照顾。本月我只有三天年假。各留两公斤。
+scope	-	-	-	-	-	两家老人要照顾。本月我只有三天年假。本月我只有两天调休。各留一天。

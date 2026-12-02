@@ -576,6 +576,21 @@ def active_claims(claims):
             and (item["kind"] != "conditional" or item["field"] == "move_if_onsite_max")]
 
 
+def _independent_allocation_previews(row, active):
+    if not row.previous_gate or not any(turn.get("collective_allocations") for turn in row.semantic_turns):
+        return []
+    bound_revisions = [item.get("source_revision") or 0 for item in active
+                       if (item["field"] in BOUNDS and evidence_number(item) is not None)
+                       or item["kind"] in {"resource_capacity", "route_bound"}]
+    spans = []
+    for turn in row.semantic_turns:
+        revision = turn.get("raw_turn", {}).get("revision")
+        for reading in turn.get("collective_allocations", ()):
+            if "separate_request" in reading["sources"] and any(prior < revision for prior in bound_revisions):
+                spans.append((revision, reading["sources"]["supply"]["span"]))
+    return spans
+
+
 def _has_joint_cap(claims):
     return any(claim["field"] == "rent_parking_max" and not claim["subject"]
                and claim["status"] not in {"DISMISSED", "SUPERSEDED", "WITHDRAWN", "OBSOLETE"}
@@ -2525,6 +2540,9 @@ class ConversationHub:
                                     "reason": "VERIFY_CONDITION", "matches": []})
         chosen = row.base.model_copy(update={"revision": row.saved_revision + 1})
         active = active_claims(claims)
+        if row.release:
+            for revision, span in _independent_allocation_previews(row, active):
+                spans.setdefault(revision, []).append(span)
         scopes = self._scope_projections(row, claims, active)
         excluded = set()
         for revision, span, excluded_id in scopes:
@@ -3426,6 +3444,20 @@ def summarize(row, claims):
                              if turn.get("clarification")), None) or "能补充这项底线的口径和适用条件吗？"
             focus = None
     if row.analysis is None and latest:
+        if (allocations := latest.get("collective_allocations")) and not pending and not conflicts and all(
+            item["field"] == "collective_resource_capacity" for item in row.blockers
+        ):
+            [allocation] = allocations
+            unit = {"day": "天", "gram": "克"}[allocation["unit"]]
+            total, limit = allocation["total"], allocation["limit"]
+            relation = ("等于" if total == limit else
+                        "超过" if allocation["result"] == "EXCEEDS_DECLARED_LIMIT" else "低于")
+            initial = (f"按原文暂算，初始预留 {allocation['count']} × {allocation['per_recipient']} {unit}"
+                       f" = {total} {unit}，{relation}所述的 {limit} {unit}上限。")
+            differences = []
+            unknowns = ([f"后续调配「{allocation['followup']['source']}」仍需明确转出和接收对象。"]
+                        if allocation.get("followup") else [])
+            question, focus = None, None
         edits = latest.get("edits", ())
         if edit := next((item for item in edits if item.get("needs_target")), None):
             ids = set(edit.get("possible_claims", ()))
