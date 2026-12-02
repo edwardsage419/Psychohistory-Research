@@ -147,13 +147,29 @@ def _exact_quantity(item):
     return {"unit": "minute", "bounds": {key: list(value) for key, value in bounds.items()}}
 
 
+def _civil_time(item):
+    if (not isinstance(item, dict) or set(item) != {"local_times", "calendar_resolution"}
+            or item["calendar_resolution"] != "UNKNOWN"):
+        raise ValueError("A civil clock must preserve unknown calendar resolution")
+    readings = item["local_times"]
+    if (not isinstance(readings, list) or not 1 <= len(readings) <= 2
+            or any(not isinstance(value, str) or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value)
+                   for value in readings)
+            or len(readings) == 2 and (int(readings[1][:2]) - int(readings[0][:2]) != 12
+                                      or readings[0][2:] != readings[1][2:])):
+        raise ValueError("Invalid local clock readings")
+    return {"local_times": list(readings), "calendar_resolution": "UNKNOWN"}
+
+
 def _ground(text, items):
     if not isinstance(items, list) or len(items) > 96:
         raise ValueError("Invalid candidates")
     checked = []
     required = _ANCHOR_FIELDS | {"kind"}
     for item in items:
-        if not isinstance(item, dict) or not required <= set(item) <= required | {"parts", "reading", "scopes", "exact_quantity"}:
+        if (not isinstance(item, dict) or not required <= set(item) <= required | {
+            "parts", "reading", "scopes", "exact_quantity", "civil_time",
+        }):
             raise ValueError("Invalid candidate fields")
         kind = item["kind"]
         if not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", kind):
@@ -202,5 +218,10 @@ def _ground(text, items):
             if "quantity" not in candidate.get("parts", {}):
                 raise ValueError("An exact quantity requires its raw anchor")
             candidate["exact_quantity"] = _exact_quantity(item["exact_quantity"])
+        if "civil_time" in item:
+            if ("quantity" not in candidate.get("parts", {}) or "exact_quantity" in item
+                    or candidate["kind"] not in {"none", "measurement", "revision"}):
+                raise ValueError("A civil clock requires a raw anchor and descriptive event role")
+            candidate["civil_time"] = _civil_time(item["civil_time"])
         checked.append(candidate)
     return checked

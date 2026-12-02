@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 
+from .decision_civil_times import civil_time_candidates
 from .decision_comparison_composition import compose_comparisons
 from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
@@ -26,8 +27,9 @@ DIMENSION_SCHEMA = "decision-sequence-fusion-zh-v6"
 TEMPORAL_SCHEMA = "decision-sequence-fusion-zh-v7"
 COMPARISON_SCHEMA = "decision-sequence-fusion-zh-v8"
 QUANTITY_FRAME_SCHEMA = "decision-sequence-fusion-zh-v9"
+CIVIL_TIME_SCHEMA = "decision-sequence-fusion-zh-v10"
 SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
-           TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA)
+           TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA, CIVIL_TIME_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -90,9 +92,12 @@ class SequenceFusionModel:
     compose_temporal_scopes: bool = False
     compose_ordered_limits: bool = False
     complete_quantity_frames: bool = False
+    describe_civil_times: bool = False
 
     @property
     def version(self):
+        if self.describe_civil_times:
+            return "0.15.10"
         if self.complete_quantity_frames:
             return "0.15.9"
         if self.compose_ordered_limits:
@@ -110,10 +115,13 @@ class SequenceFusionModel:
         return "0.15.2" if self.aligned_scopes else "0.15.1"
 
     def parse(self, raw):
+        if len(raw.text.encode()) > MAX_INPUT_BYTES:
+            return []
         dimensions = {"qualify_unit_tails": self.qualify_unit_tails, "extended_dimensions": self.extended_dimensions,
                       "complete_quantity_frames": self.complete_quantity_frames}
         readings = self.sequence.hybrid_readings(raw.text, **dimensions)
-        if not readings:
+        clocks = civil_time_candidates(raw.text) if self.describe_civil_times else []
+        if not readings and not clocks:
             return []
         frames = {(frame.parts["quantity"]["start"], frame.parts["quantity"]["end"]): frame
                   for frame in hypotheses(raw.text, **dimensions)}
@@ -146,7 +154,18 @@ class SequenceFusionModel:
             output = compose_scope_boundaries(raw.text, output)
         if self.complete_quantity_frames:
             output = qualify_exact_quantity_frames(raw.text, output)
-        return compose_comparisons(raw.text, output) if self.compose_ordered_limits else output
+        if self.compose_ordered_limits:
+            output = compose_comparisons(raw.text, output)
+        for clock in clocks:
+            lo, hi = _quantity_span(clock)
+            spans = [_quantity_span(item) for item in output]
+            if any(first < hi and lo < end and not lo <= first < end <= hi for first, end in spans):
+                continue
+            output = [item for item, (first, end) in zip(output, spans, strict=True) if not lo <= first < end <= hi]
+            output.append(_attach_speaker(clock, reports) if reports else clock)
+        if not clocks:
+            return output
+        return sorted(output, key=_quantity_span) if len(output) <= 96 else []
 
 
 def _weight_bytes(directory, reference):
@@ -185,7 +204,8 @@ def load_fusion(path, payload, digest):
                                extended_dimensions=level >= SCHEMAS.index(DIMENSION_SCHEMA),
                                compose_temporal_scopes=level >= SCHEMAS.index(TEMPORAL_SCHEMA),
                                compose_ordered_limits=level >= SCHEMAS.index(COMPARISON_SCHEMA),
-                               complete_quantity_frames=schema == QUANTITY_FRAME_SCHEMA)
+                               complete_quantity_frames=level >= SCHEMAS.index(QUANTITY_FRAME_SCHEMA),
+                               describe_civil_times=schema == CIVIL_TIME_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -204,6 +224,8 @@ def register_fusion(registry, model):
         capabilities += ("ordered_comparison_composition",)
     if model.complete_quantity_frames:
         capabilities += ("exact_duration_and_postfix_quantities",)
+    if model.describe_civil_times:
+        capabilities += ("civil_event_time_frames",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

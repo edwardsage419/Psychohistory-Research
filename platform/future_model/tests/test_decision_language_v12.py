@@ -400,6 +400,97 @@ def test_rational_wire_coefficients_above_browser_integer_precision_are_strings(
     assert Fraction(*map(int, bounds["lower"])) == Fraction("1234567890.12345678") / 60
 
 
+@pytest.fixture
+def civil_clock_model():
+    from pathlib import Path
+    from psychohistory.decision_structured_language import load_candidate
+
+    path = Path(__file__).resolve().parents[1] / "models/v15_civil_time_fusion_zh.json"
+    return load_candidate(path, "9417bc84bc41b3ba7f35058d110e187bbb28ff422159da16956a5d44874008e4")
+
+
+@pytest.mark.parametrize(("source", "kind", "reading", "values"), [
+    ("温室配电间的断电时间真的到十点吗？", "none", "question", ["10:00", "22:00"]),
+    ("器件室的开放时刻为下午10:30。", "measurement", "direct", ["22:30"]),
+    ("会务组的停止接待时间为晚上十二点。", "measurement", "direct", ["00:00"]),
+    ("器件室的开放时间为07:30。", "measurement", "direct", ["07:30"]),
+    ("器件室的开放时间为7:30。", "measurement", "direct", ["07:30", "19:30"]),
+    ("器件室的开放时间为下午15:30。", "measurement", "direct", ["15:30"]),
+    ("明天早上开放时间为七点半。", "measurement", "direct", ["07:30"]),
+    ("晚上开放时间为七点半。", "measurement", "direct", ["19:30"]),
+    ("晚上，开放时间为七点半。", "measurement", "direct", ["19:30"]),
+    ("两天后，开放时间为07:30。", "measurement", "direct", ["07:30"]),
+    ("电池的充电开始时间为07:30。", "measurement", "direct", ["07:30"]),
+    ("教研组的会议时间为07:30。", "measurement", "direct", ["07:30"]),
+    ("员工的下班时间为18:00。", "measurement", "direct", ["18:00"]),
+    ("接班的时刻改到九点。", "revision", "direct", ["09:00", "21:00"]),
+    ("器件室的开放时刻必须为下午三点。", "none", "unknown", ["15:00"]),
+    ("开门时刻为下午十点。仅作演示。", "none", "unknown", ["22:00"]),
+    ("运营专员称。开门时刻为下午十点。", "none", "reported", ["22:00"]),
+    ("开门时刻为下午十点，前提是进行保养。", "measurement", "conditional", ["22:00"]),
+])
+def test_event_log_clock_representation_is_separate_from_duration(civil_clock_model, source, kind, reading, values):
+    from psychohistory.decision_parser_registry import _ground
+
+    [item] = [item for item in _ground(source, civil_clock_model.parse(RawTurn(source, "civil", 1, 0, 1)))
+              if "civil_time" in item]
+    assert (item["kind"], item["reading"]) == (kind, reading)
+    assert item["civil_time"] == {"local_times": values, "calendar_resolution": "UNKNOWN"}
+    assert "exact_quantity" not in item
+    for role in item["parts"].values():
+        span = role["span"]
+        assert source[span["start"]:span["end"]] == role["source"]
+    if reading == "question":
+        assert item["parts"]["subject"]["source"] == "温室配电间"
+        assert item["parts"]["metric"]["source"] == "断电时间"
+
+
+@pytest.mark.parametrize("source", [
+    "器件室的开放时间为上午十五点。", "器件室的开放时刻为下午零点。", "剧场的座位配比为07:30。",
+    "通勤时间为七十一秒。", "最终分数是十点五。", "步行时间超过十点。",
+    "仪器的倒计时时间为07:30。", "仪器的反应时间为07:30。", "设备的延迟时间为07:30。",
+    "到场所需的时间为7:30。", "电池的充电时间为07:30。",
+    "片段的总运行时间为7:30。", "行程结束到出发的间隔时间为17:30。",
+    "房间的累计开放时间为07:30。", "设备的启动等待时间为04:20。", "装置的开门延迟时间为04:20。",
+    "昨天下午，档案室的开门时间为08:30。",
+])
+def test_civil_time_abstains_on_conflicting_or_non_event_dimensions(civil_clock_model, source):
+    assert all("civil_time" not in item for item in civil_clock_model.parse(RawTurn(source, "civil", 1, 0, 1)))
+
+
+def test_civil_clock_keeps_date_and_guard_without_inheriting_an_else_polarity(civil_clock_model):
+    from psychohistory.decision_parser_registry import _ground
+
+    source = "如果设备完好，明天早上开放时间为七点半，否则开门时间为08:00。"
+    [item] = [item for item in _ground(source, civil_clock_model.parse(RawTurn(source, "civil-conditional", 1, 0, 1)))
+              if "civil_time" in item]
+    assert item["civil_time"] == {"local_times": ["07:30"], "calendar_resolution": "UNKNOWN"}
+    assert item["parts"]["metric"]["source"] == "开放时间"
+    assert {item["kind"]: item["source"] for item in item["scopes"]} == {"guard": "如果设备完好", "time": "明天早上"}
+
+
+@pytest.mark.parametrize("source,date", [
+    ("第二天的开门时间为07:30，对吗？", "第二天"), ("周一的开门时间为07:30。是真的吗？", "周一"),
+])
+def test_civil_clock_separates_ordinal_day_and_following_confirmation_question(civil_clock_model, source, date):
+    from psychohistory.decision_parser_registry import _ground
+
+    [item] = [item for item in _ground(source, civil_clock_model.parse(RawTurn(source, "civil", 1, 0, 1)))
+              if "civil_time" in item]
+    assert (item["kind"], item["reading"]) == ("none", "question")
+    assert item["parts"]["metric"]["source"] == "开门时间"
+    assert not item["parts"].get("subject")
+    assert next(node["source"] for node in item["scopes"] if node["kind"] == "time") == date
+
+
+@pytest.mark.parametrize("lead", ["早上？", "昨天下午？"])
+def test_civil_time_does_not_narrow_a_later_clock_from_a_preceding_question(civil_clock_model, lead):
+    text = lead + "开放时间为七点半。"
+    [item] = [item for item in civil_clock_model.parse(RawTurn(text, "civil", 1, 0, 1)) if "civil_time" in item]
+    assert item["civil_time"]["local_times"] == ["07:30", "19:30"]
+    assert not any(scope["kind"] == "time" for scope in item["scopes"])
+
+
 def test_raw_duration_seconds_and_minutes_recompute_the_same_exact_gate(tmp_path):
     from psychohistory.decision_conversation_api import invoke
     from psychohistory.decision_records import DecisionRecords
