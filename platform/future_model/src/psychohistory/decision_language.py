@@ -42,6 +42,16 @@ _QUOTES = dict(zip("“‘「『", "”’」』", strict=True))
 _GROUPS = dict(zip("(（[［【", ")）]］】", strict=True))
 _SELF_RESET = re.compile(r"^(?:(?:但(?:是)?|而|不过)\s*)?(?:我(?:本人|自己|的|不|只|必须|预算|从不)|本人)")
 _REPORT_RESET = re.compile(r"^(?:(?:但(?:是)?|而|不过)\s*(?:我|本人)|我(?:本人|自己)|本人)")
+_REPORT_HEAD = r"(?P<actor>[^\W\d_](?:[^\W\d_]|[· \t]){0,23}?)\s*(?P<verb>{verbs})\s*(?P<colon>[:：])?"
+_REPORT_COMPLEMENT = re.compile(_REPORT_HEAD.replace("{verbs}", "提到|提及|指出|提醒"))
+_REPORT_CONTINUATION = re.compile(_REPORT_HEAD.replace("{verbs}", "|".join(sorted(REPORTING_CUES))))
+_REPORT_ADJUNCT = (r"[昨今前后明]天|[昨今明]晚|[上下这那每前本]次|[此之先以]前|[早晚]上|[上中下]午|"
+                   r"方才|刚才|刚刚|当时|稍后|已经|明确|单独|这里|另外|再次")
+_REPORT_PREFIX = re.compile(rf"(?:(?:{_REPORT_ADJUNCT}|不过|但是|但|而且|并且|同时)\s*)*")
+_REPORT_SUFFIX = re.compile(rf"\s*(?:{_REPORT_ADJUNCT})+$")
+_REPORT_SELF_CONTRAST = re.compile(r"(?:但(?:是)?|而|不过)\s*(?=我|本人)")
+_REPORT_SELF_DECLARATION = re.compile(r"^(?:我们|我|本人)(?:要求|确认|决定|希望|坚持|规定|接受)")
+_OWN_SPEAKERS = {"我", "我们", "本人", "我方", "我自己", "我们自己", "我本人"}
 _ASCII_LABEL = r"[A-Za-zＡ-Ｚａ-ｚ][0-9０-９]{0,3}(?![A-Za-zＡ-Ｚａ-ｚ0-9０-９])"
 _HAN_LABEL = r"[甲乙丙丁戊己庚辛]"
 _LABEL_ROLE = r"方案|选项|岗位|工作|课程|培训|项目|房源|房子|公寓|计划|[Oo]ffer"
@@ -314,6 +324,55 @@ def _parts(text: str, delimiters: str, *, protect_groups=False):
 
 def _clauses(sentence: str) -> list[str]:
     return [clause for clause, _ in _parts(sentence, ",，")]
+
+
+def _reported_complements(text):
+    """Track the exact speaker through clauses in a report or introduced paragraph."""
+    clauses = ((clause, base + pos) for sentence, base in _parts(text, _SENTENCE_ENDS, protect_groups=True)
+               for clause, pos in _parts(sentence, ",，", protect_groups=True))
+    speakers = {}
+    speaker = None
+    previous_end = 0
+    waiting_for_content = False
+    introduced = False
+    for clause, start in clauses:
+        gap = text[previous_end:start]
+        previous_end = start + len(clause)
+        new_line = introduced and gap.isspace() and gap.count("\n") == 1
+        continuing_colon = waiting_for_content and new_line
+        waiting_for_content = False
+        if not continuing_colon and (not new_line and any(char in _SENTENCE_ENDS for char in gap)
+                or _SELF_RESET.match(clause) or _REPORT_RESET.match(clause) or _REPORT_SELF_DECLARATION.match(clause)):
+            speaker = None
+            introduced = False
+        head = _REPORT_COMPLEMENT.match(clause)
+        if not head and speaker:
+            head = _REPORT_CONTINUATION.match(clause)
+        if head:
+            prefix = _REPORT_PREFIX.match(head["actor"]).end()
+            actor = _REPORT_SUFFIX.sub("", head["actor"][prefix:]).rstrip()
+            tail = clause[head.end():].lstrip()
+            inline = not tail or head["colon"] or tail[0] in {*_QUOTES, '"', "'"} or (
+                (comparison(tail) or _HARD_SIGNAL.search(tail) or re.search(_REVISION, tail))
+                and not tail.startswith(("的", "过的")) and not re.match(_COUNT, tail)
+            )
+            if inline and actor in _OWN_SPEAKERS:
+                speaker = None
+                introduced = False
+            elif (inline and actor and not continuing_colon
+                    and not actor.startswith(("把", "将", "请", "别", "先", "不要", "谁"))):
+                speaker = (actor, start + head.start("actor") + prefix)
+                introduced = bool(head["colon"])
+                if not tail:
+                    waiting_for_content = introduced
+                    continue
+        if speaker:
+            speakers[start] = (*speaker, previous_end)
+    return speakers
+
+
+def _report_source_for_span(reports, start, end):
+    return next((speaker for first, speaker in reports.items() if first <= start and end <= speaker[2]), None)
 
 
 def _clock_separators(candidates):
@@ -976,6 +1035,29 @@ def _personal_choice_scope(sentence, start, clock_separators):
     return bool(choice_cue and choice_cue.start() < attribution.start())
 
 
+def _personal_choice_segments(sentence, start, clock_separators, reports):
+    clauses = list(_parts(sentence, ",，")) if reports else []
+    report_positions = {pos for clause, pos in clauses
+                        if _report_source_for_span(reports, start + pos, start + pos + len(clause))}
+    if not report_positions:
+        if _personal_choice_scope(sentence, start, clock_separators):
+            yield sentence, start
+        return
+    first = end = None
+    for clause, pos in (*clauses, ("", len(sentence))):
+        if clause and pos not in report_positions:
+            first = pos if first is None else first
+            end = pos + len(clause)
+            continue
+        if first is not None:
+            if contrast := _REPORT_SELF_CONTRAST.match(sentence, first):
+                first = contrast.end()
+            part = sentence[first:end]
+            if _personal_choice_scope(part, start + first, clock_separators):
+                yield part, start + first
+        first = None
+
+
 def _verified_amount(clause):
     """Return a lexical amount only when the clause has a single explicit CNY amount."""
     matches = list(re.finditer(_COUNT, clause))
@@ -1464,7 +1546,7 @@ def _budget_match_anchor(match, group, start, digest):
     return source_anchor(value, start + match.start(group), digest) if value else None
 
 
-def _budget_sentence_spans(text: str, digest: str, other_attribution):
+def _budget_sentence_spans(text: str, digest: str, other_attribution, report_sources):
     """Keep a budget alternative together unless its continuation states an independent budget."""
     for sentence, start in _parts(text, _SENTENCE_ENDS):
         if "预算" not in sentence:
@@ -1491,7 +1573,9 @@ def _budget_sentence_spans(text: str, digest: str, other_attribution):
         )
         continuation = sentence[offset:]
         reset = _INDEPENDENT_BUDGET.fullmatch(continuation)
-        if not scope.guard and reset and (not reset["bound"] or comparison(reset["bound"]) in {"<", "<="}):
+        leaves_report = (start in report_sources and bool(continuation)
+                         and start + offset not in report_sources)
+        if leaves_report or (not scope.guard and reset and (not reset["bound"] or comparison(reset["bound"]) in {"<", "<="})):
             yield sentence[:offset].rstrip()[:-1].rstrip(), start, scope
             yield continuation, start + offset, None
         else:
@@ -1508,17 +1592,18 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     # The host may mask a span in place while keeping the original message's identity.
     raw_sha256 = raw_sha256 or sha256(text.encode("utf-8")).hexdigest()
     quantities = _lexical_candidates(text, raw_sha256, compose=compose)
+    report_sources = _reported_complements(text) if compose else {}
     clock_separators = _clock_separators(quantities)
     frames = []
     nested_guard_candidates = []
     field, _, focus_subject = (focus or "").partition(":")
     focus_subject = focus_subject.strip()
-    sentence_spans = list(_budget_sentence_spans(text, raw_sha256, other_attribution) if compose else
+    sentence_spans = list(_budget_sentence_spans(text, raw_sha256, other_attribution, report_sources) if compose else
                           ((sentence, start, None) for sentence, start in _parts(text, _SENTENCE_ENDS)))
-    options = _options([(sentence, start) for sentence, start, budget_alternative in sentence_spans
-                        if budget_alternative is None
+    options = _options([part for sentence, start, alternative in sentence_spans if alternative is None
                         and not (compose and _OPTION_EXAMPLE_SUFFIX.search(sentence))
-                        and _personal_choice_scope(sentence, start, clock_separators)], field, clock_separators)
+                        for part in _personal_choice_segments(sentence, start, clock_separators, report_sources)],
+                       field, clock_separators)
     option_order = tuple(dict.fromkeys((*known_options, *options)))
     aliases = _option_aliases(option_order)
     contextual_focus = ((field, focus_subject) if compose and field in METRICS
@@ -1534,19 +1619,23 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     for sentence_index, (sentence, start, alternative) in enumerate(sentence_spans):
         if alternative is not None:
             actor, guard, inherited_polarity = alternative
+            reporter = _report_source_for_span(report_sources, start, start + len(sentence)) or report_sources.get(start)
+            if reporter:
+                actor = source_anchor(reporter[0], reporter[1], raw_sha256)
             target = source_anchor(sentence, start, raw_sha256)
             reason = "VERIFY_EXPRESSION"
             if actor:
                 reason = "VERIFY_SUBJECT"
                 relations.append({
                     "kind": "attribution", "authority": "NONE", "applicability": "UNKNOWN",
-                    "actor": actor, "target": target,
+                    "actor": actor, "target": target, **({"scope": "REPORTED_COMPLEMENT"} if reporter else {}),
                 })
             elif guard:
                 reason = "VERIFY_CONDITION"
             if guard and inherited_polarity:
                 relations.append(_condition_link(guard, target, inherited_polarity))
-            obligations.append(occurrence(sentence, start, field="constraint", subject="", hard=True,
+            obligations.append(occurrence(sentence, start, field="constraint", subject=actor["source"] if reporter else "",
+                                          hard=not reporter,
                                           condition=guard["source"] if guard else None, reason=reason,
                                           reference=actor["source"] if actor else None))
             continue
@@ -1655,8 +1744,9 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 carried_actor = None
             attribution = external_attribution(content) or (
                 other_attribution(content, before_guard=index + 1 == conditional_start) if compose else None)
-            actor = carried_actor
-            if attribution:
+            reporter = _report_source_for_span(report_sources, start + pos, start + pos + len(clause))
+            actor = source_anchor(reporter[0], reporter[1], raw_sha256) if reporter else carried_actor
+            if attribution and not reporter:
                 actor_start = content_start + attribution.start("actor")
                 actor = source_anchor(attribution["actor"], actor_start, raw_sha256)
                 if attribution["cue"] in REPORTING_CUES or compose and attribution["cue"] == "预估":
@@ -1669,7 +1759,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
             clause_anchor = source_anchor(clause, start + pos, raw_sha256)
             if actor:
                 relations.append({"kind": "attribution", "actor": actor, "target": clause_anchor,
-                                  "authority": "NONE", "applicability": "UNKNOWN"})
+                                  "authority": "NONE", "applicability": "UNKNOWN",
+                                  **({"scope": "REPORTED_COMPLEMENT"} if reporter else {})})
             edit = None
             if marker := _EDIT_MARKER.search(content):
                 marker_pos = content_start + marker.start()
@@ -1781,6 +1872,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 if actor:
                     obligation["attribution"] = actor
                     obligation["subject"] = obligation["subject"] or actor["source"]
+                    if _report_source_for_span(report_sources, raw_clause[2], raw_clause[2] + len(raw_clause[0])):
+                        obligation["hard"] = False
             obligations.extend(extracted)
             for item in raw_clause[6]:
                 claim_candidates.append(_claim_candidate(item, start if item["source"] == sentence

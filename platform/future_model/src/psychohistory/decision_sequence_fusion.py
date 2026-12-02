@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 
+from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
 from .decision_sequence_language import MAX_INPUT_BYTES, SequenceModel, _NUMERALS, _quantity_span, load_sequence
 from .decision_sequence_roles import load_role_weights, rank_role_parts
@@ -16,7 +17,8 @@ from .decision_structured_language import (
 SCHEMA = "decision-sequence-fusion-zh-v1"
 SCOPE_SCHEMA = "decision-sequence-fusion-zh-v2"
 ROLE_SCHEMA = "decision-sequence-fusion-zh-v3"
-SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA)
+REPORT_SCOPE_SCHEMA = "decision-sequence-fusion-zh-v4"
+SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -50,6 +52,22 @@ def align_scopes(text, reading, *, time=True, uncertainty=True):
     return {**reading, "parts": parts, "scopes": sorted(scopes.values(), key=lambda node: node["start"])}
 
 
+def _attach_speaker(reading, reports):
+    start, end = _quantity_span(reading)
+    source = _report_source_for_span(reports, start, end)
+    if source is None:
+        return reading
+    actor, actor_start, _ = source
+    speaker = {"source": actor, "start": actor_start, "end": actor_start + len(actor)}
+    scopes = [node for node in reading["scopes"] if node["kind"] != "speaker"]
+    scopes.append({"kind": "speaker", **speaker})
+    status = reading["reading"]
+    if status in {"direct", "conditional"}:
+        status = "reported"
+    return {**reading, "kind": "none", "reading": status, "parts": {**reading["parts"], "speaker": speaker},
+            "scopes": sorted(scopes, key=lambda node: node["start"])}
+
+
 @dataclass(frozen=True)
 class SequenceFusionModel:
     sequence: SequenceModel
@@ -57,9 +75,12 @@ class SequenceFusionModel:
     digest: str
     aligned_scopes: bool = False
     role_weights: dict | None = None
+    reported_complements: bool = False
 
     @property
     def version(self):
+        if self.reported_complements:
+            return "0.15.4"
         if self.role_weights is not None:
             return "0.15.3"
         return "0.15.2" if self.aligned_scopes else "0.15.1"
@@ -70,6 +91,7 @@ class SequenceFusionModel:
             return []
         frames = {(frame.parts["quantity"]["start"], frame.parts["quantity"]["end"]): frame
                   for frame in hypotheses(raw.text)}
+        reports = _reported_complements(raw.text) if self.reported_complements else {}
         output = []
         for reading in readings:
             frame = frames.get(_quantity_span(reading))
@@ -85,6 +107,8 @@ class SequenceFusionModel:
                 reading = align_scopes(raw.text, reading)
             if frame and self.role_weights is not None:
                 reading = rank_role_parts(raw.text, reading, frame.parts, self.role_weights)
+            if reports:
+                reading = _attach_speaker(reading, reports)
             output.append(reading)
         return output
 
@@ -102,7 +126,7 @@ def _weight_bytes(directory, reference):
 
 
 def load_fusion(path, payload, digest):
-    ranked_roles = payload["schema"] == ROLE_SCHEMA
+    ranked_roles = payload["schema"] in {ROLE_SCHEMA, REPORT_SCOPE_SCHEMA}
     fields = {"schema", "sequence", "structured"}
     if ranked_roles:
         fields.add("role_ranker")
@@ -117,13 +141,16 @@ def load_fusion(path, payload, digest):
     return SequenceFusionModel(load_sequence(sequence_data, sequence_digest),
                                _load_structured(json.loads(structured_data), structured_digest), digest,
                                aligned_scopes=payload["schema"] != SCHEMA,
-                               role_weights=load_role_weights(ranker_data) if ranked_roles else None)
+                               role_weights=load_role_weights(ranker_data) if ranked_roles else None,
+                               reported_complements=payload["schema"] == REPORT_SCOPE_SCHEMA)
 
 
 def register_fusion(registry, model):
     capabilities = ("raw_character_roles", "composed_scopes", "open_frame_proposals", "aligned_measurement_relations")
     if model.role_weights is not None:
         capabilities += ("ranked_role_spans",)
+    if model.reported_complements:
+        capabilities += ("reported_complement_scopes",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

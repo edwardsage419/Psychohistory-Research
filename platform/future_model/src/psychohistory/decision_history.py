@@ -64,7 +64,8 @@ def _amount(text):
     return format(Decimal(text).normalize(), "f")
 
 
-def draft_historical(text, options, today, raw_revision, *, instance, generation, grant_sha256, resolve_pair=None):
+def draft_historical(text, options, today, raw_revision, *, instance, generation, grant_sha256, resolve_pair=None,
+                     reported_spans=()):
     """Bind only complete bounded clauses to the option order seen in this turn."""
     labels = {item["label"]: item["id"] for item in options}
     order = list(labels.values())
@@ -91,6 +92,8 @@ def draft_historical(text, options, today, raw_revision, *, instance, generation
     for sentence in _SENTENCE.finditer(text):
         source = sentence[0].strip()
         start = sentence.start() + len(sentence[0]) - len(sentence[0].lstrip())
+        if any(first < start + len(source) and start < end for first, end in reported_spans):
+            continue
         found_rule = rule.fullmatch(source)
         matched = found_rule or measure.fullmatch(source)
         if not matched:

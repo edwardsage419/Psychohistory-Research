@@ -46,7 +46,7 @@ from .decision_resources import (
     ACTUAL, CashState, ResourceState, evaluate_goal_deadlines, evaluate_joint_resources,
     evaluate_recurring_benefit, evaluate_resources,
 )
-from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, occurrence, source_anchor
+from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, occurrence, reported_complement_spans, source_anchor
 from .decision_parser_registry import ParserRegistry, RawTurn
 from .decision_schedule_components import ComponentScheduleSolver
 from .decision_feedback import FeedbackLab
@@ -895,7 +895,8 @@ class ConversationHub:
                             edit.update(status="UNRESOLVED_TARGET", needs_target=True)
             resolve_pair = (lambda offset: reference_pair_at(turn, offset)) if row.retired_option_ids else None
             drafts = draft_historical(text, row.options.values(), self._clock().astimezone(UTC).date(),
-                                      raw_turn.revision, resolve_pair=resolve_pair, **historical_scope(row))
+                                      raw_turn.revision, resolve_pair=resolve_pair,
+                                      reported_spans=reported_complement_spans(turn), **historical_scope(row))
             turn["scoped_budget_spans"] = [
                 {"start": binding.start, "end": binding.end}
                 for item in drafts if item["role"] == "historical_budget"

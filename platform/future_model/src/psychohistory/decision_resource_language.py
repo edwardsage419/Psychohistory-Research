@@ -11,6 +11,7 @@ from .decision_feasibility import GATE_ID, check_constraint
 from .decision_language import _lexical_candidates, _parts
 from .decision_quantities import quantity_edges, quantity_expression
 from .decision_resources import JointResourceInput, ResourceState, evaluate_joint_resources
+from .decision_semantics import reported_complement_spans
 from .decision_state import Constraint, Quantity
 
 
@@ -167,6 +168,7 @@ def draft_resource_claims(text, *, metadata, prior_claims=(), semantic=None):
     """Read grounded declarations and an explicit simultaneous request only."""
     drafts = []
     quantities = digest = None
+    reported = reported_complement_spans(semantic or {})
     inquiry_spans = {(frame["span"]["start"], frame["span"]["end"])
                      for frame in (semantic or {}).get("frames", ()) if frame.get("inquiry_modal")}
     for sentence, sentence_start in _parts(text, "。；;!?！？\n"):
@@ -174,6 +176,8 @@ def draft_resource_claims(text, *, metadata, prior_claims=(), semantic=None):
         for source, pos in _parts(sentence, ",，"):
             candidate = _candidate(source)
             start = sentence_start + pos
+            if any(first < start + len(source) and start < end for first, end in reported):
+                continue
             if (start, start + len(source)) in inquiry_spans and (not candidate or candidate[0] != JOIN):
                 continue
             parts.append((source, pos, candidate))

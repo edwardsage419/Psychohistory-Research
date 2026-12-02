@@ -9,7 +9,7 @@ from .decision_cognition import METRICS, attribution_head, condition_qualifier
 from .decision_conversation_math import evidence_number, income_scope
 from .decision_language import (
     _COUNT, _GUARD_OPENERS, _QUOTES, _SENTENCE_ENDS, _SUFFIX_GUARD, _WEEK, _clock_separators, _explicit_choice_pair,
-    _options, _parts, _personal_choice_scope, _qualified_number,
+    _options, _parts, _personal_choice_segments, _qualified_number, _reported_complements,
 )
 from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
 from .decision_option_revision import declared_option_anchors
@@ -191,11 +191,12 @@ def bind_option_pairs(text, turn, prior_turns, options):
     declarations = []
     clock_separators = _clock_separators(turn["candidates"])
     sentences = list(_parts(text, _SENTENCE_ENDS))
-    for index, (sentence, start) in enumerate(sentences):
-        if not _personal_choice_scope(sentence, start, clock_separators):
-            continue
-        names = list(_explicit_choice_pair(sentence)) or _options([(sentence, start)], "", clock_separators)
-        if len(names) >= 2 and set(names) <= known:
+    reports = _reported_complements(text) if "frames" in turn else {}
+    for index, (whole, offset) in enumerate(sentences):
+        for sentence, start in _personal_choice_segments(whole, offset, clock_separators, reports):
+            names = list(_explicit_choice_pair(sentence)) or _options([(sentence, start)], "", clock_separators)
+            if len(names) < 2 or not set(names) <= known:
+                continue
             declarations.append({"end": start + len(sentence), "pair": names if len(names) == 2 else None})
             prior = sentences[index - 1][0] if index else ""
             next_sentence = sentences[index + 1][0] if index + 1 < len(sentences) else ""

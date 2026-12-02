@@ -10,6 +10,82 @@ def propose(text):
     return registry.propose(RawTurn(text, "test", 1, 0, 1))[0]
 
 
+def test_external_reported_coordination_cannot_become_my_budget():
+    hub = ConversationHub()
+    initial = hub.start("我想在「方案甲」和「方案乙」之间选一个。方案甲费用为二百五十元。方案乙费用为三百五十元。",
+                        release=True)
+    text = "馆员提到，等待至多两分钟，而且费用不到一百元，但我的实际预算不能超过三百元。"
+    preview = hub.turn(initial["session_id"], initial["revision"], text, session_instance=initial["session_instance"])
+    [budget] = [item for item in preview["claims"] if item["field"] == "cost_max"]
+    assert budget["source"] == "但我的实际预算不能超过三百元" and budget["value"] == "300"
+    turn = preview["semantic"]["turns"][-1]
+    scope = {edge["target"]["source"]: edge["actor"]["source"] for edge in turn["relations"]
+             if edge["kind"] == "attribution"}
+    assert scope == {"等待至多两分钟": "馆员", "而且费用不到一百元": "馆员"}
+    assert not any(item["hard"] and item["source"] in scope for item in turn["obligations"])
+    assert preview["analysis"] is None
+    verified = hub.confirm(preview["session_id"], preview["revision"], accept_context=True,
+                           claim_ids=[item["id"] for item in preview["claims"]],
+                           option_ids=[item["id"] for item in preview["options"]],
+                           session_instance=preview["session_instance"])
+    assert [item["status"] for item in verified["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+    assert [item["threshold"] for item in verified["state"]["constraints"]] == ["300"]
+
+
+def test_external_report_does_not_declare_options_and_direct_contrast_preserves_anchors():
+    hub = ConversationHub()
+    reported = "巡展手册指出：外借预算最多二百元。场务提到，方案丙：预算最多二百元，方案丁：预算最多三百元。"
+    view = hub.start(reported, release=True)
+    assert not {"巡展手册指出", "方案丙", "方案丁"}.intersection(option["label"] for option in view["options"])
+    text = "场务提到，方案丙和方案丁都没准备好，但我想在「方案甲」和「方案乙」之间选一个。"
+    view = hub.start(text, release=True)
+    assert [option["label"] for option in view["options"]] == ["方案甲", "方案乙"]
+    [declaration] = view["semantic"]["turns"][-1]["option_declarations"]
+    assert declaration["authority"] == "NONE"
+    assert declaration["declaration"]["source"] == "我想在「方案甲」和「方案乙」之间选一个"
+    for anchor in declaration["options"]:
+        assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"]
+
+
+@pytest.mark.parametrize(("report", "speaker"), [
+    ("馆员提到费用最多一百元。", "馆员"),
+    ("馆员提到：\n费用最多一百元\n等待时间必须低于两分钟。", "馆员"),
+    ("馆员提到，预算100元以内或者可以借用礼堂。", "馆员"),
+    ("馆员提到，'费用最多一百元，我的实际预算不能超过三百元'。", "馆员"),
+    ("Alex Chen提到，方案丙：预算最多二百元，方案丁：预算最多三百元。", "Alex Chen"),
+])
+def test_report_scope_crosses_explicit_complement_boundaries(report, speaker):
+    from psychohistory.decision_language import interpret
+
+    reading = interpret(report, compose=True)
+    assert not reading["options"] and not reading["claims"]
+    assert not any(item["hard"] for item in reading["semantic"]["obligations"])
+    assert any(edge["actor"]["source"] == speaker and edge.get("scope") == "REPORTED_COMPLEMENT"
+               for edge in reading["semantic"]["relations"] if edge["kind"] == "attribution")
+
+
+def test_reports_preserve_first_person_subject_and_secondary_history_gate():
+    hub = ConversationHub()
+    view = hub.start("我想在「方案甲」和「方案乙」之间选一个。", release=True)
+
+    def say(text):
+        return hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+
+    view = say("馆员提到：“先记一项。方案甲本月预算是100元。方案乙本月预算是200元。”")
+    assert not any(item["field"] == "historical_budget" for item in view["claims"])
+    short_reply = say("对。")
+    assert short_reply["claims"] == view["claims"]
+    view = short_reply
+    view = say("方案甲本月预算是300元。")
+    [history] = [item for item in view["claims"] if item["field"] == "historical_budget"]
+    assert history["value"] == "300" and history["status"] == "PROVISIONAL"
+    for text in ("我上午提到，预算不能超过三百元。", "我明确提到，预算不能超过三百元。",
+                 "我之前已经提到，预算不能超过三百元。",
+                 "馆员提到，费用最多一百元，我要求预算不能超过三百元。"):
+        trial = hub.start(text, release=True)
+        assert [item["value"] for item in trial["claims"] if item["field"] == "cost_max"] == ["300"]
+
+
 def test_composes_two_typed_bounds_with_shared_guard_and_exact_unicode_spans():
     text = "🧭。如果下雨，就我的步行时间必须低于二十分钟且等待时间至少五分钟。"
     result = propose(text)

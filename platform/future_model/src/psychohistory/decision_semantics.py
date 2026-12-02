@@ -207,6 +207,11 @@ def source_anchor(source, start, raw_sha256):
     return {"id": identifier, "source": source, "span": {"start": start, "end": end}}
 
 
+def reported_complement_spans(turn):
+    return tuple((edge["target"]["span"]["start"], edge["target"]["span"]["end"])
+                 for edge in turn.get("relations", ()) if edge.get("scope") == "REPORTED_COMPLEMENT")
+
+
 def fingerprint(item):
     result = {key: item[key] for key in CLAIM_KEYS}
     if item.get("operator") is not None:
