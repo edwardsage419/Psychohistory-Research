@@ -142,6 +142,127 @@ def test_unit_tail_before_ascii_period_retains_the_exact_threshold():
     assert (bound["operator"], bound["value"], bound["unit"]) == ("<=", "1.2", "meter")
 
 
+@pytest.mark.parametrize(("field", "facts", "old_value", "correction", "new_value", "verdicts"), [
+    ("cost_max", "方案甲费用480元。方案乙费用440元。预算不能超过500元。", "500", "预算上限改为450元。",
+     "450", ["REJECT", "ACCEPT"]),
+    ("accuracy_min", "方案甲：准确率95%。方案乙：准确率90%。准确率必须不低于90%。", "0.9", "准确率下限改为92%。",
+     "0.92", ["ACCEPT", "REJECT"]),
+    ("transport_distance_max", "方案甲：运输距离1.1米。方案乙：运输距离1.3米。运输距离不能超过1米。", "1",
+     "运输距离上限改为一米二。", "1.2", ["ACCEPT", "REJECT"]),
+])
+def test_exact_replacement_retires_unconfirmed_constraint_without_confirming_it(
+        field, facts, old_value, correction, new_value, verdicts, tmp_path):
+    from psychohistory.decision_conversation_api import invoke
+    from psychohistory.decision_records import DecisionRecords
+
+    records = DecisionRecords(tmp_path / "decisions")
+    hub = ConversationHub(records=records)
+
+    def call(action, view=None, **request):
+        if view:
+            request.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, action, request, release=True)
+
+    view = call("start", question="我想在「方案甲」和「方案乙」之间选一个。" + facts)
+    [old] = [item for item in view["claims"] if item["field"] == field]
+    assert old["value"] == old_value and old["status"] == "PROVISIONAL"
+    view = call("turn", view, text=old["source"] + "。")
+    view = call("turn", view, text=correction)
+    [new] = [item for item in view["claims"] if item["kind"] == "revision"]
+    assert new["prior_ids"] == [old["id"]] and new["value"] == new_value
+    assert view["summary"]["focus"] is None and view["analysis"] is None
+    short = call("turn", view, text="对。")
+    assert [item["status"] for item in short["claims"] if item["field"] == field] == ["PROVISIONAL", "PROVISIONAL"]
+    short = call("turn", short, text=old["source"] + "。")
+    assert not short["semantic"]["pending_proposal_replacements"][0]["available"]
+    short = call("turn", short, text=correction)
+    assert [item["id"] for item in short["claims"] if item["field"] == field] == [old["id"], new["id"]]
+    assert short["semantic"]["pending_proposal_replacements"][0]["available"]
+    replacement = {"claim_id": new["id"], "supersedes": old["id"]}
+    with pytest.raises(ValueError):
+        call("confirm", short, corrections=[replacement])
+    with pytest.raises(ValueError):
+        call("confirm", short, claim_ids=[old["id"]])
+    settled = call("confirm", short, accept_context=True, corrections=[{**replacement, "replace_provisional": True}],
+                   claim_ids=[item["id"] for item in short["claims"] if item["kind"] == "measurement"],
+                   option_ids=[item["id"] for item in short["options"]])
+    retired, active = [item for item in settled["claims"] if item["field"] == field]
+    assert retired["status"] == "OBSOLETE" and retired["confirmed_at"] is None
+    assert active["id"] == new["id"] and active["status"] == "USER_CONFIRMED"
+    assert active["replaces_proposal"] == old["id"] and active["supersedes"] is None
+    assert active["proposal_replacement_revision"] > active["source_revision"] == new["source_revision"]
+    assert [item["status"] for item in settled["analysis"]["feasibility"]] == verdicts
+    epoch = records.grant()["epoch"]
+    saved = call("save", settled, epoch=epoch, save_confirmed=True)
+    [snapshot] = DecisionRecords(records.root).get(epoch, saved["decision_id"])["snapshots"]
+    evidence = {item["id"]: item for item in snapshot["analysis"]["conversation"]["evidence_history"]}
+    assert evidence[old["id"]]["source"] == old["source"] and evidence[old["id"]]["confirmed_at"] is None
+    assert evidence[new["id"]]["replaces_proposal"] == old["id"]
+    withdrawn = call("withdraw_evidence", settled, claim_ids=[new["id"]], confirmed=True)
+    assert all(item["id"] != f"talk-{field}" for item in withdrawn["state"]["constraints"])
+    assert next(item for item in withdrawn["claims"] if item["id"] == old["id"])["status"] == "OBSOLETE"
+    with pytest.raises(ValueError):
+        call("confirm", withdrawn, claim_ids=[old["id"]])
+
+
+@pytest.mark.parametrize("later", ["预算上限改为四百元五。", "预算上限还没确定。", "预算不能超过500元。",
+                                      "预算上限改为460元。"])
+def test_new_unresolved_edit_prevents_an_older_proposal_replacement(later):
+    from psychohistory.decision_conversation_api import invoke
+
+    hub = ConversationHub()
+
+    def request(action, view=None, **values):
+        if view:
+            values.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, action, values, release=True)
+
+    view = request("start", question="预算不能超过500元。")
+    view = request("turn", view, text="预算上限改为450元。")
+    [review] = view["semantic"]["pending_proposal_replacements"]
+    assert review["available"]
+    view = request("turn", view, text="经纪人提到，预算上限改为400元。")
+    assert view["semantic"]["pending_proposal_replacements"] == [review]
+    view = request("turn", view, text=later)
+    assert view["semantic"]["pending_proposal_replacements"] == [{**review, "available": False}]
+    with pytest.raises(ValueError):
+        request("confirm", view, corrections=[{"claim_id": review["replacement_claim_id"],
+                "supersedes": review["prior_claim_id"], "replace_provisional": True}])
+    dismissed = request("confirm", view, dismiss_claim_ids=[review["replacement_claim_id"]])
+    assert "pending_proposal_replacements" not in dismissed["semantic"]
+    if later == "预算上限改为460元。":
+        [competing] = dismissed["semantic"]["competing_revisions"]
+        for claim_id in (competing["claim_id"], review["prior_claim_id"]):
+            with pytest.raises(ValueError):
+                request("confirm", dismissed, claim_ids=[claim_id])
+    else:
+        assert [item["status"] for item in dismissed["claims"]] == ["PROVISIONAL", "DISMISSED"]
+
+
+def test_numeric_proposal_replacement_cannot_discard_an_independent_phase_revision():
+    from psychohistory.decision_conversation_api import invoke
+
+    hub = ConversationHub()
+
+    def request(action, view=None, **values):
+        if view:
+            values.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, action, values, release=True)
+
+    view = request("start", question="准确率必须不低于90%。")
+    view = request("turn", view, text="准确率的要求仅用于正式交付，试验阶段不套用这个底线。")
+    scope = next(item for item in view["claims"] if item["kind"] == "scope_narrowing")
+    view = request("turn", view, text="准确率下限改为92%。")
+    [review] = view["semantic"]["pending_proposal_replacements"]
+    assert not review["available"]
+    with pytest.raises(ValueError):
+        request("confirm", view, accept_context=True, corrections=[{"claim_id": review["replacement_claim_id"],
+                "supersedes": review["prior_claim_id"], "replace_provisional": True}])
+    assert next(item for item in view["claims"] if item["id"] == scope["id"])["status"] == "PROVISIONAL"
+    kept = request("confirm", view, dismiss_claim_ids=[review["replacement_claim_id"]])
+    assert next(item for item in kept["claims"] if item["id"] == scope["id"])["scope_confirmation_available"]
+
+
 def test_composes_two_typed_bounds_with_shared_guard_and_exact_unicode_spans():
     text = "🧭。如果下雨，就我的步行时间必须低于二十分钟且等待时间至少五分钟。"
     result = propose(text)

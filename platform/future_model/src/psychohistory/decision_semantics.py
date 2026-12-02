@@ -241,11 +241,12 @@ def _covered_fingerprints(claims):
 
     from .decision_cognition import METRICS
 
-    def add(item, *, historical=False, corrected_in=None):
+    def add(item, *, historical=False, corrected_in=None, repeated_proposal=False):
         start = item.get("source_revision") if historical else None
         end = (item.get("withdrawn_revision") or start) if historical else None
         field = item["field"]
-        if corrected_in and start and (field.rpartition("_")[0] in METRICS or field in {"hours_min", "hours_max"}):
+        if corrected_in and start and (repeated_proposal or field.rpartition("_")[0] in METRICS
+                                      or field in {"hours_min", "hours_max"}):
             # Identical restatements deduplicate to this ledger entry. Exact
             # occurrences before the accepted edit remain linked to its history.
             end = max(end, corrected_in - 1)
@@ -253,6 +254,9 @@ def _covered_fingerprints(claims):
         covered.setdefault(key, set()).add((start, end, item.get("operator")))
 
     for item in claims:
+        replaces = item.get("replaces_proposal")
+        if replaces in by_id and item.get("confirmed_at") and by_id[replaces]["status"] == "OBSOLETE":
+            add(by_id[replaces], historical=True, corrected_in=item.get("proposal_replacement_revision"), repeated_proposal=True)
         withdrawn = item["status"] == "WITHDRAWN" and item.get("source_revision") is not None
         if item["status"] not in CONFIRMED and not withdrawn:
             continue

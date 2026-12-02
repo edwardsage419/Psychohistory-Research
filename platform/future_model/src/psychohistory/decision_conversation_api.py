@@ -78,6 +78,7 @@ class TurnInput(SessionInput):
 class Correction(InputModel):
     claim_id: Identity
     supersedes: Identity
+    replace_provisional: bool = Field(default=False, strict=True)
 
 
 class ConfirmInput(SessionInput):

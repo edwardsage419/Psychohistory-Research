@@ -178,6 +178,8 @@ export type ConversationView = SessionRevision & {
     pending_route_confirmations?: RouteConfirmation[];
     route_measurement_targets?: RouteMeasurementTarget[];
     pending_tardiness_confirmations?: TardinessConfirmation[];
+    pending_proposal_replacements?: { replacement_claim_id: string; prior_claim_id: string; available: boolean }[];
+    competing_revisions?: { claim_id: string; possible_claim_ids: string[] }[];
     pending_budget_scope_candidates?: { id: string; source: string; source_revision: number }[];
     blocking_obligations: { id: string; source: string }[];
     condition_evaluations?: {

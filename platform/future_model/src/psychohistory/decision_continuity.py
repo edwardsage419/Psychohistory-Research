@@ -486,6 +486,16 @@ def bind_edits(text, turn, claims, budget_edits):
         candidates = confirmed or candidates
         if confirmed:
             edit["challenged_claim_ids"] = [item["id"] for item in confirmed]
+        elif len(candidates) == 2 and edit["operation"] == "replace":
+            repeated = [item for item in candidates if item["kind"] == "revision" and item["status"] == "PROVISIONAL"
+                        and item["source"] == target["source"] and (item.get("metadata") or {}).get("revision_binding")]
+            if len(repeated) == 1:
+                [draft] = repeated
+                original = next(item for item in candidates if item["id"] != draft["id"])
+                if (draft["metadata"]["revision_binding"]["prior_claim_id"] == original["id"]
+                        and original["status"] == "PROVISIONAL"):
+                    edit["repeated_proposal_id"] = draft["id"]
+                    candidates = [original]
         if len(candidates) != 1 or reference and len(subjects) != 1:
             if candidates or reference:
                 edit.update(status="AMBIGUOUS_TARGET" if candidates else "UNRESOLVED_TARGET",

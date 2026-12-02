@@ -244,6 +244,8 @@ class EvidenceEntry(_Frozen):
     recorded_at: Text
     confirmed_at: Text | None = None
     supersedes: Identity | None = None
+    replaces_proposal: Identity | None = Field(default=None, exclude_if=lambda value: value is None)
+    proposal_replacement_revision: int | None = Field(default=None, strict=True, ge=1, exclude_if=lambda value: value is None)
     operator_proof: OperatorProof | None = None
     source_revision: int | None = Field(default=None, strict=True, ge=1, exclude_if=lambda value: value is None)
     withdrawn_at: Text | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -295,13 +297,14 @@ class EvidenceLedger(_Frozen):
     def coherent_history(self):
         seen = {}
         corrected = set()
+        replaced_proposals = set()
         hard_constraints = set()
         for index, entry in enumerate(self.entries, 1):
             if entry.claim_id != _claim_id(entry.claim, index):
                 raise ValueError('Evidence identity does not match its recorded content')
             recorded = _time(entry.recorded_at)
             if entry.confirmed_at is None:
-                if (entry.supersedes is not None or entry.operator_proof is not None
+                if (entry.supersedes is not None or entry.replaces_proposal is not None or entry.operator_proof is not None
                         or entry.withdrawn_at is not None or entry.historical_uses):
                     raise ValueError('A proposal cannot correct or verify evidence')
             elif _time(entry.confirmed_at) < recorded:
@@ -325,9 +328,27 @@ class EvidenceLedger(_Frozen):
                         or not original.source_revision or original.source_revision >= entry.source_revision
                         or original.claim._group_key() != entry.claim._group_key()
                         or original.claim.unit != entry.claim.unit or (entry.confirmed_at and
-                            entry.supersedes != binding.prior_claim_id)
+                            (entry.replaces_proposal or entry.supersedes) != binding.prior_claim_id)
                         or binding.income_basis != (original.claim.income_scope() or None)):
                     raise ValueError('A contextual revision must retain the original evidence binding')
+            if entry.replaces_proposal is not None:
+                prior = seen.get(entry.replaces_proposal)
+                old = prior.claim.metadata if prior else None
+                new = entry.claim.metadata
+                if (entry.supersedes is not None or entry.replaces_proposal in replaced_proposals
+                        or not binding or not prior or prior.confirmed_at is not None or not old
+                        or old.channel != 'user_self_report' or new.channel != old.channel
+                        or old.source_identity != new.source_identity or entry.proposal_replacement_revision is None
+                        or entry.proposal_replacement_revision < entry.source_revision):
+                    raise ValueError('Replacing a proposal requires its original unconfirmed user source')
+                if prior.claim.role in _HARD_ROLES:
+                    if bound_operator(prior.claim.field, prior.claim.role, prior.claim.source,
+                                      prior.claim.operator) != entry.claim.operator:
+                        raise ValueError('Replacing a proposed hard bound requires the exact comparison')
+                    hard_constraints.add(entry.claim_id)
+                replaced_proposals.add(entry.replaces_proposal)
+            elif entry.proposal_replacement_revision is not None:
+                raise ValueError('A replacement source revision requires an unconfirmed original')
             if entry.supersedes is not None:
                 if entry.supersedes in corrected or entry.supersedes not in seen:
                     raise ValueError('Correction must refer to earlier, active evidence')
@@ -380,7 +401,8 @@ class EvidenceLedger(_Frozen):
 
     def trace(self, *, verifier: ProofVerifier | None = None):
         superseded = {entry.supersedes for entry in self.entries if entry.supersedes is not None}
-        inactive = superseded | {entry.claim_id for entry in self.entries if entry.withdrawn_at is not None}
+        obsolete = {entry.replaces_proposal for entry in self.entries if entry.replaces_proposal is not None}
+        inactive = superseded | obsolete | {entry.claim_id for entry in self.entries if entry.withdrawn_at is not None}
         by_field = {}
         entries = []
         for entry in self.entries:
@@ -389,6 +411,8 @@ class EvidenceLedger(_Frozen):
             verified = _proof_trusted(proof, verifier)
             if entry.claim_id in superseded:
                 status = 'SUPERSEDED'
+            elif entry.claim_id in obsolete:
+                status = 'OBSOLETE'
             elif entry.withdrawn_at is not None:
                 status = 'WITHDRAWN'
             elif entry.confirmed_at is None:
@@ -408,7 +432,7 @@ class EvidenceLedger(_Frozen):
 
 def _group(field, subject, entries, inactive):
     active = [entry for entry in entries if entry.claim_id not in inactive and entry.confirmed_at is not None]
-    proposed = [entry.claim_id for entry in entries if entry.confirmed_at is None]
+    proposed = [entry.claim_id for entry in entries if entry.claim_id not in inactive and entry.confirmed_at is None]
     supported = [entry.claim for entry in active if entry.claim._supported()]
     value = unit = None
     if not supported:
@@ -434,8 +458,8 @@ def draft_claims(ledger: EvidenceLedger, claims: Iterable[ClaimInput | dict], *,
     if origin not in ('USER', 'LOCAL_MODEL', 'RULES'):
         raise ValueError('Unknown evidence origin')
     entries = list(ledger.entries)
-    superseded = {entry.supersedes for entry in entries if entry.supersedes is not None}
-    inactive = superseded | set(dismissed) | {entry.claim_id for entry in entries if entry.withdrawn_at is not None}
+    retired = {key for entry in entries for key in (entry.supersedes, entry.replaces_proposal) if key is not None}
+    inactive = retired | set(dismissed) | {entry.claim_id for entry in entries if entry.withdrawn_at is not None}
     known = {entry.claim._duplicate_key() for entry in entries if entry.claim_id not in inactive}
     for item in claims:
         claim = ClaimInput.model_validate(item)
@@ -463,26 +487,30 @@ def _find_entry(ledger, claim_id):
         raise ValueError('Unknown evidence claim') from None
 
 
-def confirm_claim(ledger: EvidenceLedger, claim_id: str, *, mode='accept', supersedes: str | None = None):
+def confirm_claim(ledger: EvidenceLedger, claim_id: str, *, mode='accept', supersedes: str | None = None,
+                  replaces_proposal: str | None = None, proposal_replacement_revision: int | None = None):
     """Confirm an exact proposal or explicitly link a same-source correction."""
-    if mode not in ('accept', 'correct') or (mode == 'correct') != (supersedes is not None):
+    if (mode not in ('accept', 'correct', 'replace_proposal') or (mode == 'correct') != (supersedes is not None)
+            or (mode == 'replace_proposal') != (replaces_proposal is not None)):
         raise ValueError('Explicit corrections require the identity of the original claim')
     entry = _find_entry(ledger, claim_id)
     if entry.confirmed_at is not None:
-        if entry.supersedes != supersedes:
+        if (entry.supersedes != supersedes or entry.replaces_proposal != replaces_proposal
+                or entry.proposal_replacement_revision != proposal_replacement_revision):
             raise ValueError('A confirmed evidence entry is immutable')
         return ledger
     if entry.claim.metadata and entry.claim.metadata.revision_binding and (
-        supersedes != entry.claim.metadata.revision_binding.prior_claim_id
+        (replaces_proposal or supersedes) != entry.claim.metadata.revision_binding.prior_claim_id
     ):
         raise ValueError('Confirm the specific prior evidence for this contextual revision')
-    if entry.claim.role == 'revision' and mode == 'accept':
+    if entry.claim.role == 'revision' and mode != 'correct':
         superseded = {other.supersedes for other in ledger.entries if other.supersedes is not None}
         if any(other.confirmed_at is not None and other.withdrawn_at is None and other.claim_id not in superseded
                and other.claim._supported()
                and other.claim._key() == entry.claim._key() for other in ledger.entries):
             raise ValueError('A revision of existing evidence requires an explicit correction')
-    return _replace_entry(ledger, claim_id, confirmed_at=_now(), supersedes=supersedes)
+    return _replace_entry(ledger, claim_id, confirmed_at=_now(), supersedes=supersedes,
+                          replaces_proposal=replaces_proposal, proposal_replacement_revision=proposal_replacement_revision)
 
 
 def withdraw_claims(ledger: EvidenceLedger, claim_ids: Iterable[str], *, revision: int | None = None):

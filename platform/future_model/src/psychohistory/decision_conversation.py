@@ -270,6 +270,101 @@ def _provisional_scope_edits(claims):
             and (item.get("metadata") or {}).get("scope_narrowing", {}).get("origin_status") == "PROVISIONAL"]
 
 
+def _provisional_revision_pairs(claims):
+    pending = {item["id"]: item for item in claims if item["status"] == "PROVISIONAL"}
+    pairs = []
+    for draft in pending.values():
+        binding = (draft.get("metadata") or {}).get("revision_binding")
+        prior = pending.get(binding["prior_claim_id"]) if binding else None
+        if prior and prior["confirmed_at"] is None and prior["kind"] in {"constraint", "strict_constraint", "measurement"}:
+            pairs.append((draft, prior))
+    return pairs
+
+
+def _competing_provisional_revisions(row, claims):
+    if not row.release:
+        return []
+    old_proposals = {item["id"] for item in claims if item["confirmed_at"] is None}
+    linked = {item["id"] for item in claims if (binding := (item.get("metadata") or {}).get("revision_binding"))
+              and binding["prior_claim_id"] in old_proposals}
+    if not linked:
+        return []
+    ambiguous = {}
+    for turn in row.semantic_turns:
+        for edit in turn.get("edits", ()):
+            targets = edit.get("possible_claims", ())
+            if edit["status"] == "AMBIGUOUS_TARGET" and linked.intersection(targets):
+                ambiguous[(turn["raw_turn"]["revision"], edit["target"]["source"])] = targets
+    return [(item, ambiguous[(item["source_revision"], item["source"])]) for item in claims
+            if item["status"] == "PROVISIONAL" and item["kind"] == "revision"
+            and (item.get("source_revision"), item["source"]) in ambiguous]
+
+
+def _verified_proposal_replacements(row, claims):
+    pairs = _provisional_revision_pairs(claims) if row.release else []
+    if not pairs:
+        return {}
+    turns = {}
+    messages = (item["text"] for item in row.dialogue if item["role"] == "user")
+    for turn, text in zip(row.semantic_turns, messages, strict=True):
+        raw = turn["raw_turn"]
+        if (raw["session_instance"] == row.instance and raw["authority_generation"] == row.authority_generation
+                and sha256(text.encode()).hexdigest() == raw["raw_sha256"]):
+            turns[raw["revision"]] = turn, text
+    discarded = {(item.get("source_revision"), item["source"]) for item in claims if item["status"] == "DISMISSED"}
+    scoped_priors = {item["metadata"]["scope_narrowing"]["prior_claim_id"] for item in _provisional_scope_edits(claims)}
+    result = {}
+    for draft, prior in pairs:
+        identities = {draft["id"], prior["id"]}
+        live = {item["id"] for item in claims if (item["field"], item["subject"]) == (prior["field"], prior["subject"])
+                and item["status"] not in {"SUPERSEDED", "WITHDRAWN", "OBSOLETE", "DISMISSED"}}
+        old_turn = turns.get(prior.get("source_revision"))
+        revision = draft.get("source_revision")
+        new_turn = turns.get(revision)
+        if live != identities or prior["id"] in scoped_priors or not old_turn or not new_turn:
+            continue
+        if old_turn[1].count(prior["source"]) != 1:
+            continue
+        revisions = []
+        for source_revision, (turn, text) in turns.items():
+            if source_revision < revision:
+                continue
+            digest = turn["raw_turn"]["raw_sha256"]
+            for edit in turn.get("edits", ()):
+                if (edit.get("requires") == "review_original" and edit["prior_claim_ids"] == [prior["id"]]
+                        and edit["prior_source_revision"] == prior["source_revision"]
+                        and (source_revision == revision or edit.get("repeated_proposal_id") == draft["id"])
+                        and edit["target"]["source"] == draft["source"] and _source_matches(text, edit["target"], digest)):
+                    revisions.append(source_revision)
+        if revisions.count(revision) != 1:
+            continue
+        latest_review = max(revisions)
+        if revisions.count(latest_review) != 1:
+            continue
+        later_turns = [(later, turn) for later, (turn, _) in turns.items() if later > latest_review]
+        later_references = any(
+            identities.intersection((*edit.get("possible_claims", ()), *edit.get("prior_claim_ids", ())))
+            and (later, edit["target"]["source"]) not in discarded
+            and edit.get("repeated_proposal_id") != draft["id"]
+            for later, turn in later_turns for edit in turn.get("edits", ())
+        )
+        field = prior["field"]
+        concept = BOUNDS[field][0] if field in BOUNDS else field
+        uncertain = any(
+            (frame["concept"], frame["subject"]) == (concept, prior["subject"]) and frame["epistemic"] == "UNKNOWN"
+            and not frame.get("actor") and not frame.get("guard") and frame["scope"] in {"", "revision"}
+            for _, turn in later_turns for frame in turn.get("frames", ())
+        )
+        restated_prior = any(
+            candidate.get("source") == prior["source"] and candidate.get("field") == field
+            for _, turn in later_turns for candidate in turn.get("claim_candidates", ())
+        )
+        if later_references or uncertain or restated_prior:
+            continue
+        result[(draft["id"], prior["id"])] = latest_review
+    return result
+
+
 def _phase_projectable(claim):
     return claim["kind"] == "scope_narrowing" and (
         claim["field"] == "scope_narrowing:cost_max"
@@ -313,7 +408,8 @@ def public_claims(row, *, pending_attributions=()):
     statuses = {key: group["status"] for group in trace["groups"] for key in group["active_claim_ids"]}
     previous = {i: group["active_claim_ids"] for group in trace["groups"] for i in group["provisional_claim_ids"]}
     entries = trace["entries"]
-    retired = row.dismissed | {entry["claim_id"] for entry in entries if entry["status"] in {"SUPERSEDED", "WITHDRAWN"}}
+    retired = row.dismissed | {entry["claim_id"] for entry in entries
+                               if entry["status"] in {"SUPERSEDED", "WITHDRAWN", "OBSOLETE"}}
     attributed = {}
     reviews = set()
     for attribution in (*_edit_attributions(row.semantic_turns), *pending_attributions):
@@ -358,6 +454,8 @@ def public_claims(row, *, pending_attributions=()):
                 prior_ids = [prior]
         elif scope_binding and state == "USER_CONFIRMED":
             prior_ids = [scope_binding["prior_claim_id"]]
+        elif entry.get("replaces_proposal"):
+            prior_ids = [entry["replaces_proposal"]]
         elif (state == "PROVISIONAL" and record["kind"] == "open_quantity"
               and challenge > source_revision):
             state, prior_ids = "OBSOLETE", []
@@ -381,7 +479,8 @@ def public_claims(row, *, pending_attributions=()):
         claims.append({"id": claim_id, **record, "status": state, "prior_ids": prior_ids,
                        "supersedes": entry["supersedes"], "recorded_at": entry["recorded_at"],
                        "confirmed_at": entry["confirmed_at"],
-                       **{key: entry[key] for key in ("source_revision", "withdrawn_at", "withdrawn_revision", "historical_uses")
+                       **{key: entry[key] for key in ("source_revision", "withdrawn_at", "withdrawn_revision", "historical_uses",
+                                                     "replaces_proposal", "proposal_replacement_revision")
                           if key in entry}})
     for scope in claims:
         binding = (scope.get("metadata") or {}).get("scope_narrowing") or {}
@@ -474,9 +573,11 @@ def _has_joint_cap(claims):
 
 def blocking_constraints(claims):
     """Unresolved hard obligations cannot disappear from the projection."""
+    replaced = {c["replaces_proposal"] for c in claims if c.get("replaces_proposal") and c["confirmed_at"]}
     relevant = [c for c in claims if c["field"] in set(BOUNDS) | {"move_if_onsite_max"}
                 and c["kind"] not in {"previous", "estimate"}
                 and c["status"] not in {"DISMISSED", "SUPERSEDED", "WITHDRAWN"}
+                and c.get("id") not in replaced
                 and not (c["status"] == "OBSOLETE" and c.get("walk_attribution_review"))]
     confirmed = {"USER_CONFIRMED", "EXTERNALLY_VERIFIED"}
     exceptions = [c for c in relevant if c["field"] == "move_if_onsite_max"]
@@ -1054,6 +1155,9 @@ class ConversationHub:
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
             claims = {item["id"]: item for item in public_claims(row)}
+            corrections = tuple(corrections)
+            proposed_replacements = {item.claim_id: item.supersedes for item in corrections
+                                     if getattr(item, "replace_provisional", False)}
             corrections = {item.claim_id: item.supersedes for item in corrections}
             targets = set(claim_ids) | set(corrections) | set(dismiss_claim_ids)
             if not targets <= claims.keys() or not set(option_ids) <= row.options.keys():
@@ -1061,6 +1165,17 @@ class ConversationHub:
             accepted = list(dict.fromkeys((*claim_ids, *corrections)))
             if set(accepted) & set(dismiss_claim_ids):
                 raise ValueError("同一项不能同时确认和略过。")
+            if proposed_replacements:
+                available = _verified_proposal_replacements(row, claims.values())
+                if (not proposed_replacements.items() <= available.keys()
+                        or set(proposed_replacements.values()) & set(dismiss_claim_ids)):
+                    raise ValueError("请选择来源一致且仍待核对的原草案和新数值。")
+            pending_pairs = _provisional_revision_pairs(claims.values()) if row.release else []
+            if any(prior["id"] in accepted and draft["id"] not in dismiss_claim_ids for draft, prior in pending_pairs):
+                raise ValueError("请核对更正后的数值，或先略过该更正以保留原草案。")
+            for item, possible in _competing_provisional_revisions(row, claims.values()):
+                if item["id"] in accepted or (item["id"] not in dismiss_claim_ids and set(possible).intersection(accepted)):
+                    raise ValueError("请明确这条更正指向哪个原数值，再确认新值。")
             for proposal in _provisional_scope_edits(claims.values()):
                 binding = proposal["metadata"]["scope_narrowing"]
                 if proposal["id"] in accepted:
@@ -1079,7 +1194,11 @@ class ConversationHub:
                     raise ValueError("仅可确认待核对的项目。")
                 if item["kind"] == "revision" and item["prior_ids"] and key not in corrections:
                     raise ValueError("更改已确认的条件时，请选择要替换的原条件。")
-                if key in corrections:
+                if key in proposed_replacements:
+                    row.ledger = confirm_claim(row.ledger, key, mode="replace_proposal",
+                                               replaces_proposal=proposed_replacements[key],
+                                               proposal_replacement_revision=available[(key, proposed_replacements[key])])
+                elif key in corrections:
                     row.ledger = confirm_claim(row.ledger, key, mode="correct", supersedes=corrections[key])
                 else:
                     row.ledger = confirm_claim(row.ledger, key)
@@ -2628,8 +2747,10 @@ class ConversationHub:
                          "result": result_receipt(row, row.state, public_claims(row), purpose="saved_decision"),
                          "selection": row.selected_option_id, "plan": row.selected_plan}}
             if row.release:
+                claims = public_claims(row)
+                replaced = {item["replaces_proposal"] for item in claims if item.get("replaces_proposal")}
                 analysis["conversation"].update(
-                    evidence_history=[item for item in public_claims(row) if item["confirmed_at"] is not None],
+                    evidence_history=[item for item in claims if item["confirmed_at"] is not None or item["id"] in replaced],
                     historical_rules=[rule for rule in row.historical_results
                                       if rule["status"] not in {"PROVISIONAL", "DISMISSED"}],
                 )
@@ -2739,6 +2860,13 @@ class ConversationHub:
                 [claim for claim in claims if claim["status"] != "OBSOLETE"],
                 as_of=self._clock().astimezone(UTC).date(), context_confirmed=row.context_confirmed)
         summary = summarize(row, claims)
+        pending_pairs = _provisional_revision_pairs(claims) if row.release else []
+        verified_replacements = _verified_proposal_replacements(row, claims)
+        pending_replacements = [{"replacement_claim_id": draft["id"], "prior_claim_id": prior["id"],
+                                 "available": (draft["id"], prior["id"]) in verified_replacements}
+                                for draft, prior in pending_pairs]
+        competing_revisions = [{"claim_id": item["id"], "possible_claim_ids": possible}
+                               for item, possible in _competing_provisional_revisions(row, claims)]
         if derived.get("shared_time") and summary["focus"] is None and not row.blockers:
             question = next((item["question"] for item in derived["shared_time"]["results"] if item.get("question")), None)
             if question:
@@ -2767,6 +2895,8 @@ class ConversationHub:
             "dialogue": row.dialogue, "summary": summary, "claims": claims, "options": list(row.options.values()),
             "state": state.model_dump(mode="json"), "analysis": row.analysis,
             "semantic": {"turns": row.semantic_turns, "blocking_obligations": row.blockers, **derived,
+                         **({"pending_proposal_replacements": pending_replacements} if pending_replacements else {}),
+                         **({"competing_revisions": competing_revisions} if competing_revisions else {}),
                          **({"pending_route_confirmations": pending_routes}
                             if (pending_routes := self._pending_route_confirmations(row, claims)) else {}),
                          **({"route_measurement_targets": route_measurements}
@@ -2925,10 +3055,17 @@ def summarize(row, claims):
     latest = row.semantic_turns[-1] if row.release and row.semantic_turns else {}
     inquiry_revision = _inquiry_revision(latest)
     scope_revision = max((item["source_revision"] for item in _provisional_scope_edits(claims)), default=0)
-    review_floor = max(inquiry_revision or 0, scope_revision)
+    pending_replacements = _provisional_revision_pairs(claims) if row.release else []
+    competing = _competing_provisional_revisions(row, claims)
+    replacement_revision = max((draft["source_revision"] for draft, _ in (*pending_replacements, *competing)), default=0)
+    review_floor = max(inquiry_revision or 0, scope_revision, replacement_revision)
+    replacement_ids = {item["id"] for pair in pending_replacements for item in pair}
+    for item, possible in competing:
+        replacement_ids.update((item["id"], *possible))
     review_revision = latest["raw_turn"]["revision"] if review_floor else None
     reviewable = pending if not review_floor else [
         item for item in pending if review_revision > review_floor and item["source_revision"] == review_revision
+        and item["id"] not in replacement_ids
     ]
     hard = [c for c in active if c["field"] in BOUNDS and evidence_number(c) is not None and c["kind"] != "estimate"]
     if hard:
@@ -2970,6 +3107,8 @@ def summarize(row, claims):
         if item["kind"] == "conditional" and item["field"] == "onsite_max":
             question = "每周到岗上限是新增条件，还是签约或搬家的明确例外？"
             focus = None
+    elif pending_replacements or competing:
+        question, focus = "请核对要替换的原草案和更正后的数值。", None
     elif row.analysis is not None:
         result = row.analysis
         checked = result["feasibility"]

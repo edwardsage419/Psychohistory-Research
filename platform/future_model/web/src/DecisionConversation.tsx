@@ -44,11 +44,20 @@ function List({ items }: { items: string[] }) {
 }
 
 type Confirmation = { claim_ids: string[]; option_ids: string[]; accept_context: boolean; dismiss_claim_ids: string[]; corrections: { claim_id: string; supersedes: string }[] };
-function scopedClaimIds(claims: Claim[]) {
-  return new Set(claims.flatMap(claim => {
+function heldClaimIds(view: ConversationView) {
+  const held = new Set(view.claims.flatMap(claim => {
     const scope = claim.metadata?.scope_narrowing;
     return isPending(claim) && scope?.origin_status === 'PROVISIONAL' ? [claim.id, scope.prior_claim_id] : [];
   }));
+  for (const proposal of view.semantic.pending_proposal_replacements ?? []) {
+    held.add(proposal.replacement_claim_id);
+    held.add(proposal.prior_claim_id);
+  }
+  for (const revision of view.semantic.competing_revisions ?? []) {
+    held.add(revision.claim_id);
+    revision.possible_claim_ids.forEach(id => held.add(id));
+  }
+  return held;
 }
 
 function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy: boolean; onConfirm: (choice: Confirmation) => void }) {
@@ -57,7 +66,7 @@ function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy:
   const [claimChoices, setClaimChoices] = useState<Record<string, string>>({});
   const [optionChoices, setOptionChoices] = useState<Record<string, boolean>>({});
   const [superseded, setSuperseded] = useState<Record<string, string>>({});
-  const scoped = scopedClaimIds(view.claims);
+  const scoped = heldClaimIds(view);
   const proposals = view.claims.filter(claim => isPending(claim) && !scoped.has(claim.id));
   const options = view.options.filter(option => option.status.toUpperCase() !== 'CONFIRMED');
   const replacement = (claim: Claim) => claim.metadata?.revision_binding?.prior_claim_id ?? superseded[claim.id];
@@ -460,6 +469,37 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
             {replacement.prior_status === 'PROVISIONAL' ? '将待核对的' : '确认将'}「{replacement.old.source}」替换为「{replacement.new.source}」
           </button>
         </section>}
+        {version === 'v9' && current && view.semantic.pending_proposal_replacements?.map(review => {
+          const old = view.claims.find(item => item.id === review.prior_claim_id);
+          const draft = view.claims.find(item => item.id === review.replacement_claim_id);
+          if (!old || !draft) return null;
+          const value = [draft.operator && operators[draft.operator], draft.value, displayUnits[draft.unit] ?? draft.unit]
+            .filter(Boolean).join(' ');
+          return <section key={draft.id} className="conversation-confirm" aria-label="核对待确认数值的更正">
+            <p>原草案「{old.source}」</p>
+            <p>更正「{draft.source}」</p>
+            <div className="decision-actions">
+              <button type="button" disabled={!!busy || dirty || !review.available}
+                onClick={() => void perform('confirm', { corrections: [
+                  { claim_id: draft.id, supersedes: old.id, replace_provisional: true },
+                ] }, view, true, 'reply')}>确认更正为 {value}</button>
+              <button type="button" className="quiet" disabled={!!busy || dirty}
+                onClick={() => void perform('confirm', { dismiss_claim_ids: [draft.id] }, view, true, 'reply')}>
+                保留原草案
+              </button>
+            </div>
+          </section>;
+        })}
+        {version === 'v9' && current && view.semantic.competing_revisions?.map(revision => {
+          const claim = view.claims.find(item => item.id === revision.claim_id);
+          return claim && <section key={claim.id} className="conversation-confirm" aria-label="核对更正对象">
+            <p>「{claim.source}」需要指明要替换的原数值。</p>
+            <button type="button" className="quiet" disabled={!!busy || dirty}
+              onClick={() => void perform('confirm', { dismiss_claim_ids: [claim.id] }, view, true, 'reply')}>
+              略过这条更正
+            </button>
+          </section>;
+        })}
         {version === 'v9' && current && view.claims.map(claim => {
           const scope = claim.metadata?.scope_narrowing;
           if (scope?.origin_status !== 'PROVISIONAL' || !['PROVISIONAL', 'USER_CONFIRMED'].includes(claim.status)) return null;
