@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import re
+from fractions import Fraction
 from threading import RLock
 
 
@@ -110,7 +111,7 @@ def register_compositional_candidate(registry: ParserRegistry):
 
 
 _PART_ROLES = {"subject", "owner", "metric", "modal", "operator", "quantity", "guard", "conjunction",
-               "speaker", "time", "reference", "negation", "revision_marker", "revision_target"}
+               "speaker", "time", "reference", "negation", "revision_marker", "revision_target", "postfix_operator"}
 _READINGS = {"direct", "conditional", "reported", "estimated", "hypothetical", "question", "unknown"}
 _ANCHOR_FIELDS = {"source", "start", "end"}
 
@@ -124,13 +125,35 @@ def _anchor(text, item):
     return {"source": source, "span": {"start": start, "end": end}}
 
 
+def _exact_quantity(item):
+    if not isinstance(item, dict) or set(item) != {"unit", "bounds"} or item["unit"] != "minute":
+        raise ValueError("Invalid exact quantity unit")
+    bounds = item["bounds"]
+    if not isinstance(bounds, dict) or set(bounds) != {"lower", "upper"}:
+        raise ValueError("Invalid exact quantity bounds")
+    fractions = []
+    for side in ("lower", "upper"):
+        pair = bounds[side]
+        if (not isinstance(pair, list) or len(pair) != 2 or not all(isinstance(value, str)
+                and re.fullmatch(r"(?:0|[1-9][0-9]{0,31})", value) for value in pair) or pair[1] == "0"):
+            raise ValueError("Invalid exact quantity coefficient")
+        numerator, denominator = map(int, pair)
+        fraction = Fraction(numerator, denominator)
+        if fraction.denominator != denominator:
+            raise ValueError("Exact quantity coefficients must be reduced")
+        fractions.append(fraction)
+    if fractions[0] > fractions[1]:
+        raise ValueError("Invalid exact quantity order")
+    return {"unit": "minute", "bounds": {key: list(value) for key, value in bounds.items()}}
+
+
 def _ground(text, items):
     if not isinstance(items, list) or len(items) > 96:
         raise ValueError("Invalid candidates")
     checked = []
     required = _ANCHOR_FIELDS | {"kind"}
     for item in items:
-        if not isinstance(item, dict) or not required <= set(item) <= required | {"parts", "reading", "scopes"}:
+        if not isinstance(item, dict) or not required <= set(item) <= required | {"parts", "reading", "scopes", "exact_quantity"}:
             raise ValueError("Invalid candidate fields")
         kind = item["kind"]
         if not isinstance(kind, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", kind):
@@ -175,5 +198,9 @@ def _ground(text, items):
                     raise ValueError("Invalid scope kind")
                 seen.add(kind)
                 candidate["scopes"].append({"kind": kind, **_anchor(text, scope)})
+        if "exact_quantity" in item:
+            if "quantity" not in candidate.get("parts", {}):
+                raise ValueError("An exact quantity requires its raw anchor")
+            candidate["exact_quantity"] = _exact_quantity(item["exact_quantity"])
         checked.append(candidate)
     return checked

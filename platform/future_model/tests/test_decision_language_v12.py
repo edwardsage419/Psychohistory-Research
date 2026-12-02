@@ -297,6 +297,107 @@ def test_comparison_composition_preserves_unresolved_discourse_scope(text):
     assert current.parse(raw) == prior.parse(raw)
 
 
+def test_exact_frame_keeps_rational_duration_without_decimal_rounding():
+    from psychohistory.decision_structured_language import hypotheses
+
+    text = "检测时间为一分十秒到一分二十秒。"
+    assert not hypotheses(text, qualify_unit_tails=True, extended_dimensions=True)
+    [frame] = hypotheses(text, qualify_unit_tails=True, extended_dimensions=True, complete_quantity_frames=True)
+    assert frame.parts["quantity"]["source"] == "一分十秒到一分二十秒"
+    assert frame.quantity["unit"] == "minute" and frame.quantity["lower"] is None and frame.quantity["upper"] is None
+    assert frame.quantity["rational_bounds"] == {"lower": [7, 6], "upper": [4, 3]}
+
+
+@pytest.mark.parametrize(("text", "quantity", "metric", "operator", "postfix"), [
+    ("灯塔巡检路程以四公里半封顶。", "四公里半", "灯塔巡检路程", "以", "封顶"),
+    ("巡检距离以三公里半就是上限。", "三公里半", "巡检距离", "以", "就是上限"),
+    ("中继箱的电缆长度以一米半作为下限。", "一米半", "电缆长度", "以", "作为下限"),
+    ("车站检票间歇至少得有七十秒。", "七十秒", "车站检票间歇", "至少得有", None),
+    ("冷却时间最低必须达到七十秒。", "七十秒", "冷却时间", "最低必须达到", None),
+    ("以四公里半封顶。", "四公里半", None, "以", "封顶"),
+])
+def test_exact_frame_binds_both_comparison_sides_without_truncating_the_value(text, quantity, metric, operator, postfix):
+    from psychohistory.decision_quantity_roles import complete_quantity_roles
+    from psychohistory.decision_structured_language import hypotheses
+
+    [frame] = hypotheses(text, qualify_unit_tails=True, extended_dimensions=True, complete_quantity_frames=True)
+    output = complete_quantity_roles(text, frame.candidate(frame.cue, frame.scope))
+    parts = output["parts"]
+    assert parts["quantity"]["source"] == quantity and (parts.get("metric") or {}).get("source") == metric
+    assert parts["operator"]["source"] == operator
+    assert (parts.get("postfix_operator") or {}).get("source") == postfix
+
+
+@pytest.mark.parametrize("text", [
+    "演示：冷却时间必须大于七十秒。", "小周写道冷却时间必须大于七十秒。", "台词：「冷却时间必须大于七十秒。」",
+    "冷却时间必须大于七十秒。只是举个例子。", "冷却时间必须大于七十秒，这个数还没有核实。",
+    "停机的时候，冷却时间必须大于七十秒。",
+    "停机的时候冷却时间必须大于七十秒。", "冷却时间必须大于七十秒这只是个例子。",
+    "冷却时间必须大于七十秒纯属举例。",
+    "冷却时间至少要有七十秒是例子。", "冷却时间至少要有七十秒是个例子。",
+])
+def test_exact_rational_proposals_do_not_promote_unqualified_sources(text):
+    from pathlib import Path
+    from psychohistory.decision_parser_registry import _ground
+    from psychohistory.decision_structured_language import HARD, load_candidate
+
+    directory = Path(__file__).resolve().parents[1] / "models"
+    model = load_candidate(directory / "v15_exact_quantity_fusion_zh.json",
+                           "49b1424718e9a314b91edbee2b87bf593f97cde48a8352f7286b5501daeeb3c4")
+    results = _ground(text, model.parse(RawTurn(text, "qualified-exact", 1, 0, 1)))
+    [matched] = [item for item in results if item["parts"]["quantity"]["source"] == "七十秒"]
+    assert matched["kind"] not in HARD
+    assert matched["exact_quantity"] == {"unit": "minute", "bounds": {"lower": ["7", "6"], "upper": ["7", "6"]}}
+
+
+@pytest.mark.parametrize(("text", "condition"), [
+    ("路程按三公里半封顶，前提是路况正常。", "前提是路况正常"),
+    ("冷却时间必须大于七十秒。仅限设备空转时。", "仅限设备空转时"),
+])
+def test_exact_quantity_preserves_an_anchored_trailing_condition(text, condition):
+    from pathlib import Path
+    from psychohistory.decision_parser_registry import _ground
+    from psychohistory.decision_structured_language import load_candidate
+
+    path = Path(__file__).resolve().parents[1] / "models/v15_exact_quantity_fusion_zh.json"
+    model = load_candidate(path, "49b1424718e9a314b91edbee2b87bf593f97cde48a8352f7286b5501daeeb3c4")
+    raw = RawTurn(text, "qualified-exact", 1, 0, 1)
+    [result] = _ground(raw.text, model.parse(raw))
+    assert result["reading"] == "conditional"
+    assert {item["source"] for item in result["scopes"] if item["kind"] == "guard"} == {condition}
+
+
+@pytest.mark.parametrize(("text", "quantity", "kind"), [
+    ("冷却时间为六十到七十秒，预算最多一百元。", "六十到七十秒", "measurement"),
+    ("冷却时间必须大于七十秒，另外预算最多一百元。", "七十秒", "lower_strict"),
+])
+def test_exact_time_coexists_with_an_independent_budget(text, quantity, kind):
+    from pathlib import Path
+    from psychohistory.decision_parser_registry import _ground
+    from psychohistory.decision_structured_language import load_candidate
+
+    path = Path(__file__).resolve().parents[1] / "models/v15_exact_quantity_fusion_zh.json"
+    model = load_candidate(path, "49b1424718e9a314b91edbee2b87bf593f97cde48a8352f7286b5501daeeb3c4")
+    raw = RawTurn(text, "qualified-exact", 1, 0, 1)
+    readings = _ground(text, model.parse(raw))
+    assert [(row["parts"]["quantity"]["source"], row["kind"], row["reading"]) for row in readings] == [
+        (quantity, kind, "direct"), ("一百元", "upper_inclusive", "direct"),
+    ]
+
+
+def test_rational_wire_coefficients_above_browser_integer_precision_are_strings():
+    from fractions import Fraction
+    from psychohistory.decision_parser_registry import _ground
+    from psychohistory.decision_structured_language import hypotheses
+
+    text = "校准时间为1234567890.12345678秒。"
+    [frame] = hypotheses(text, complete_quantity_frames=True)
+    [result] = _ground(text, [frame.candidate(frame.cue, frame.scope)])
+    bounds = result["exact_quantity"]["bounds"]
+    assert bounds["lower"] == bounds["upper"] == ["20576131502057613", "1000000000"]
+    assert Fraction(*map(int, bounds["lower"])) == Fraction("1234567890.12345678") / 60
+
+
 @pytest.mark.parametrize(("field", "facts", "old_value", "correction", "new_value", "verdicts"), [
     ("cost_max", "方案甲费用480元。方案乙费用440元。预算不能超过500元。", "500", "预算上限改为450元。",
      "450", ["REJECT", "ACCEPT"]),

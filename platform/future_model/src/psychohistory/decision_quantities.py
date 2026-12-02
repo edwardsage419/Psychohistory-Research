@@ -9,6 +9,9 @@ from .decision_semantics import source_anchor
 
 
 RANGE_CONNECTOR = r"\s*(?:到|至|[-~～—－])\s*"
+POSTFIX_QUANTITY_BOUND = re.compile(
+    r"\s*(?:就是|是|为|作为|作)?(?:(?P<upper>封顶|上限)|(?P<lower>下限))(?:为准)?\s*(?=$|[。！？!?，,；;])"
+)
 # The canonical units match the mathematical gate. Calendar days and months
 # remain distinct from elapsed time, and money never crosses currencies here.
 _SCALES = {
@@ -121,7 +124,7 @@ def _endpoint(items, gaps):
     return canonical, sum(scale * value for _, scale, value, _ in terms)
 
 
-def quantity_expression(content, offset, numbers, digest):
+def quantity_expression(content, offset, numbers, digest, *, retain_rational=False):
     """Resolve a scalar, adjacent mixed-unit compound, or ordered range.
 
     Each endpoint is interpreted in its own units before comparison. Conversion
@@ -163,7 +166,9 @@ def quantity_expression(content, offset, numbers, digest):
         high = low
         kind = "compound" if len(numbers) > 1 else "scalar"
     lower, upper = _decimal_string(low), _decimal_string(high)
-    if lower is None or upper is None or unit == "ratio" and not 0 <= low <= high <= 1:
+    rational = lower is None or upper is None
+    if (rational and not (retain_rational and unit == "minute")
+            or unit == "ratio" and not 0 <= low <= high <= 1):
         return None
     start, end = edges[0][0], edges[-1][1]
     if start < offset or end > offset + len(content):
@@ -172,4 +177,7 @@ def quantity_expression(content, offset, numbers, digest):
                   "unit": unit, "lower": lower, "upper": upper, "period": periods.pop(), "authority": "NONE"}
     if scope := numbers[0].get("period_scope"):
         expression["period_scope"] = scope
+    if rational:
+        expression["rational_bounds"] = {"lower": [low.numerator, low.denominator],
+                                         "upper": [high.numerator, high.denominator]}
     return expression

@@ -7,7 +7,7 @@ from decimal import Decimal
 from hashlib import sha256
 from typing import NamedTuple
 
-from .decision_quantities import RANGE_CONNECTOR, currency_unit, quantity_edges
+from .decision_quantities import POSTFIX_QUANTITY_BOUND, RANGE_CONNECTOR, currency_unit, quantity_edges
 from .decision_semantics import (
     ABSOLUTE_NEGATION, BOUND_FIELDS, CLARIFICATIONS, CNY, COMPARATORS, COUNTERFACTUAL_CUE,
     ELSE_MARKERS, EXACT_COMPARATORS, MONTH, NIGHT, NON_CNY, NON_MONTHLY,
@@ -1210,7 +1210,7 @@ def _malformed_decimal_spans(text):
             yield match
 
 
-def _resolve_unit_tail(text, candidate, start, digest, *, extended_dimensions=False):
+def _resolve_unit_tail(text, candidate, start, digest, *, extended_dimensions=False, complete_quantity_frames=False):
     unit = candidate["unit"]
     unit_anchor = candidate["unit_anchor"]
     if (not unit or candidate["reading"] != "LITERAL" or candidate["period"] or not unit_anchor
@@ -1219,9 +1219,12 @@ def _resolve_unit_tail(text, candidate, start, digest, *, extended_dimensions=Fa
     end = unit_anchor["span"]["end"]
     tail = _UNIT_TAIL.match(text, end)
     unit_pattern = _EXTENDED_UNITS if extended_dimensions else _UNIT_WITH_SUBUNITS
-    if tail is None or not _UNIT_TAIL_BOUNDARY.match(text, tail.end()) or unit_pattern.match(text, tail.end()):
+    if tail is None or unit_pattern.match(text, tail.end()):
         return
     half = extended_dimensions and tail[0] == "半" and unit in _HALF_TAIL_UNITS
+    if not (_UNIT_TAIL_BOUNDARY.match(text, tail.end())
+            or complete_quantity_frames and half and POSTFIX_QUANTITY_BOUND.match(text, tail.end())):
+        return
     if not half and tail[0] in {"半", "个半", "一个半"}:
         return
     digits = unicodedata.normalize("NFKC", tail[0]).translate(_CHINESE_DIGITS)
@@ -1239,18 +1242,21 @@ def _resolve_unit_tail(text, candidate, start, digest, *, extended_dimensions=Fa
                      value=format(combined.normalize(), "f") if combined is not None else None)
 
 
-def _literal_liter(text, start, end, segments):
+def _literal_liter(text, start, end, segments, *, complete_quantity_frames=False):
     if _UNIT_TAIL_BOUNDARY.match(text, end):
         return True
     tail = _UNIT_TAIL.match(text, end)
-    if tail and (_EXTENDED_UNITS.match(text, tail.end())
-                 or tail[0] == "半" and _UNIT_TAIL_BOUNDARY.match(text, tail.end())):
+    if tail and (_EXTENDED_UNITS.match(text, tail.end()) or tail[0] == "半" and (
+        _UNIT_TAIL_BOUNDARY.match(text, tail.end())
+        or complete_quantity_frames and POSTFIX_QUANTITY_BOUND.match(text, tail.end())
+    )):
         return True
     clause_start = next((left for left, right, _ in segments if left <= start < right), start)
     return bool(_VOLUME_MEASURE.search(text, clause_start, start))
 
 
-def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=False, extended_dimensions=False):
+def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=False, extended_dimensions=False,
+                        complete_quantity_frames=False):
     numeral_pattern = _COMPOSED_NUMERAL if compose else _LEXICAL_NUMERAL
     unit_pattern = (_UNIT_WITH_SUBUNITS if qualify_unit_tails else _COMPOSED_UNIT) if compose else _LEXICAL_UNIT
     if compose and extended_dimensions:
@@ -1309,7 +1315,8 @@ def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=F
             unit_start += 1
         unit_match = unit_pattern.match(text, unit_start)
         if (unit_match and unit_match.lastgroup == "liter"
-                and not _literal_liter(text, match.start(), unit_match.end(), segments)):
+                and not _literal_liter(text, match.start(), unit_match.end(), segments,
+                                       complete_quantity_frames=complete_quantity_frames)):
             unit_match = None
         prefix = _CURRENCY_PREFIX.search(text, max(0, match.start() - 16), match.start()) if compose else None
         previous = candidates[-1] if candidates else {}
@@ -1406,7 +1413,8 @@ def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=F
         if attached_half:
             candidate["attached_half"] = True
         if compose and qualify_unit_tails:
-            _resolve_unit_tail(text, candidate, match.start(), raw_sha256, extended_dimensions=extended_dimensions)
+            _resolve_unit_tail(text, candidate, match.start(), raw_sha256, extended_dimensions=extended_dimensions,
+                               complete_quantity_frames=complete_quantity_frames)
         if value is not None and unit in {"tenth", "percent"}:
             tenth_tail = match.groupdict().get("tenth_tail")
             if tenth_tail:

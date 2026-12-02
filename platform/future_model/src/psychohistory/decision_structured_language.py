@@ -133,8 +133,12 @@ class Frame:
         return tuple(sorted(keys))
 
     def candidate(self, label, scope):
-        return {"source": self.source, "start": self.start, "end": self.start + len(self.source),
-                "kind": label, "parts": self.parts, "reading": scope}
+        result = {"source": self.source, "start": self.start, "end": self.start + len(self.source),
+                  "kind": label, "parts": self.parts, "reading": scope}
+        if bounds := self.quantity.get("rational_bounds"):
+            result["exact_quantity"] = {"unit": self.quantity["unit"],
+                                        "bounds": {side: list(map(str, value)) for side, value in bounds.items()}}
+        return result
 
 
 def _frame(text, start, end, quantity, guard, following, speaker=None, uncertain=False):
@@ -224,9 +228,10 @@ def _frame(text, start, end, quantity, guard, following, speaker=None, uncertain
     return Frame(source, start, parts, quantity, scope, cue, following)
 
 
-def _number_groups(source, digest, *, qualify_unit_tails=False, extended_dimensions=False):
+def _number_groups(source, digest, *, qualify_unit_tails=False, extended_dimensions=False, complete_quantity_frames=False):
     numbers = [n for n in _lexical_candidates(source, digest, compose=True, qualify_unit_tails=qualify_unit_tails,
-                                            extended_dimensions=extended_dimensions)
+                                            extended_dimensions=extended_dimensions,
+                                            complete_quantity_frames=complete_quantity_frames)
                if n["kind"] == "quantity"]
     groups = []
     for number in numbers:
@@ -241,7 +246,7 @@ def _number_groups(source, digest, *, qualify_unit_tails=False, extended_dimensi
     return groups
 
 
-def hypotheses(text: str, *, qualify_unit_tails=False, extended_dimensions=False) -> list[Frame]:
+def hypotheses(text: str, *, qualify_unit_tails=False, extended_dimensions=False, complete_quantity_frames=False) -> list[Frame]:
     """Generate open anchored readings using lexical quantities and clause structure."""
     if len(text.encode("utf-8")) > MAX_INPUT_BYTES:
         return []
@@ -272,7 +277,7 @@ def hypotheses(text: str, *, qualify_unit_tails=False, extended_dimensions=False
             if guard and (clause.startswith(("否则", "不然", "只有")) or _CONDITION.match(clause)):
                 guard, uncertain = None, True
             groups = _number_groups(clause, digest, qualify_unit_tails=qualify_unit_tails,
-                                    extended_dimensions=extended_dimensions)
+                                    extended_dimensions=extended_dimensions, complete_quantity_frames=complete_quantity_frames)
             cuts = [0]
             for left, right in zip(groups, groups[1:]):
                 end, start = quantity_edges(left[-1])[1], quantity_edges(right[0])[0]
@@ -283,7 +288,7 @@ def hypotheses(text: str, *, qualify_unit_tails=False, extended_dimensions=False
                 if last - first > 400:
                     continue
                 # Compose using clause-relative coordinates, then promote to turn offsets.
-                quantity = quantity_expression(clause[first:last], first, group, digest)
+                quantity = quantity_expression(clause[first:last], first, group, digest, retain_rational=complete_quantity_frames)
                 unknown_tail = any(number["reading"] == "UNQUALIFIED_UNIT_TAIL" for number in group)
                 if not quantity and unknown_tail:
                     first_edge, last_edge = quantity_edges(group[0])[0], quantity_edges(group[-1])[1]

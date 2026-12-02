@@ -8,6 +8,7 @@ import re
 from .decision_comparison_composition import compose_comparisons
 from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
+from .decision_quantity_roles import complete_quantity_roles, qualify_exact_quantity_frames
 from .decision_scope_boundaries import compose_scope_boundaries
 from .decision_sequence_language import MAX_INPUT_BYTES, SequenceModel, _NUMERALS, _quantity_span, load_sequence
 from .decision_sequence_roles import complete_nominal_parts, load_role_weights, rank_role_parts
@@ -24,8 +25,9 @@ UNIT_TAIL_SCHEMA = "decision-sequence-fusion-zh-v5"
 DIMENSION_SCHEMA = "decision-sequence-fusion-zh-v6"
 TEMPORAL_SCHEMA = "decision-sequence-fusion-zh-v7"
 COMPARISON_SCHEMA = "decision-sequence-fusion-zh-v8"
+QUANTITY_FRAME_SCHEMA = "decision-sequence-fusion-zh-v9"
 SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
-           TEMPORAL_SCHEMA, COMPARISON_SCHEMA)
+           TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -87,9 +89,12 @@ class SequenceFusionModel:
     extended_dimensions: bool = False
     compose_temporal_scopes: bool = False
     compose_ordered_limits: bool = False
+    complete_quantity_frames: bool = False
 
     @property
     def version(self):
+        if self.complete_quantity_frames:
+            return "0.15.9"
         if self.compose_ordered_limits:
             return "0.15.8"
         if self.compose_temporal_scopes:
@@ -105,7 +110,8 @@ class SequenceFusionModel:
         return "0.15.2" if self.aligned_scopes else "0.15.1"
 
     def parse(self, raw):
-        dimensions = {"qualify_unit_tails": self.qualify_unit_tails, "extended_dimensions": self.extended_dimensions}
+        dimensions = {"qualify_unit_tails": self.qualify_unit_tails, "extended_dimensions": self.extended_dimensions,
+                      "complete_quantity_frames": self.complete_quantity_frames}
         readings = self.sequence.hybrid_readings(raw.text, **dimensions)
         if not readings:
             return []
@@ -133,9 +139,13 @@ class SequenceFusionModel:
                     reading = complete_nominal_parts(raw.text, reading, frame.parts)
             if reports:
                 reading = _attach_speaker(reading, reports)
+            if self.complete_quantity_frames:
+                reading = complete_quantity_roles(raw.text, reading)
             output.append(reading)
         if self.compose_temporal_scopes:
             output = compose_scope_boundaries(raw.text, output)
+        if self.complete_quantity_frames:
+            output = qualify_exact_quantity_frames(raw.text, output)
         return compose_comparisons(raw.text, output) if self.compose_ordered_limits else output
 
 
@@ -174,7 +184,8 @@ def load_fusion(path, payload, digest):
                                qualify_unit_tails=level >= SCHEMAS.index(UNIT_TAIL_SCHEMA),
                                extended_dimensions=level >= SCHEMAS.index(DIMENSION_SCHEMA),
                                compose_temporal_scopes=level >= SCHEMAS.index(TEMPORAL_SCHEMA),
-                               compose_ordered_limits=schema == COMPARISON_SCHEMA)
+                               compose_ordered_limits=level >= SCHEMAS.index(COMPARISON_SCHEMA),
+                               complete_quantity_frames=schema == QUANTITY_FRAME_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -191,6 +202,8 @@ def register_fusion(registry, model):
         capabilities += ("temporal_and_modal_boundaries",)
     if model.compose_ordered_limits:
         capabilities += ("ordered_comparison_composition",)
+    if model.complete_quantity_frames:
+        capabilities += ("exact_duration_and_postfix_quantities",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

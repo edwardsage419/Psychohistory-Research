@@ -1,0 +1,21 @@
+# Fictional author development groups. Fields are family, relation, reading, quantity, operator, exact native-axis value, and raw turn.
+second_rational	lower_strict	direct	七十秒	大于	7/6 minute	冷却时间必须大于七十秒。
+second_rational	lower_inclusive	direct	四十秒	至少要有	2/3 minute	抽检间隔至少要有四十秒。
+second_rational	upper_strict	direct	一百秒	短于	5/3 minute	旋转时间短于一百秒。
+second_rational	measurement	direct	三十三秒	为	11/20 minute	滤水时间为三十三秒。
+mixed_duration	upper_inclusive	direct	一分十秒	最多	7/6 minute	行灯测试用时最多一分十秒。
+mixed_duration	upper_inclusive	direct	两分十一秒	以	131/60 minute	搅拌时间以两分十一秒为上限。
+mixed_duration	measurement	direct	一分十秒到一分二十秒	为	7/6..4/3 minute	清洗时长为一分十秒到一分二十秒。
+mixed_duration	lower_inclusive	direct	一分一秒	至少得达到	61/60 minute	风扇送风用时至少得达到一分一秒。
+postfix_half	upper_inclusive	direct	三公里半	以	3500 meter	展务线路以三公里半封顶。
+postfix_half	upper_inclusive	direct	两升半	以	5/2 liter	混合液容积以两升半为上限。
+postfix_half	lower_inclusive	direct	一公斤半	以	1500 gram	地板用材重量以一公斤半作下限。
+postfix_half	upper_inclusive	direct	三米半	以	7/2 meter	电缆条长度以三米半作为上限。
+postfix_half	upper_inclusive	direct	四千米半	按	4500 meter	运输距离按四千米半封顶。
+qualified_reading	none	reported	七十秒	低于	7/6 minute	设备方说，测量间隔低于七十秒。
+qualified_reading	none	question	七十秒	低于	7/6 minute	冷却时间可以低于七十秒吗？
+qualified_reading	none	hypothetical	两分十秒	为	13/6 minute	假定打样时间为两分十秒。
+qualified_reading	none	estimated	五十秒	超过	5/6 minute	装配时间可能超过五十秒。
+ordinary_boundary	-	-	四公里半径	-	-	需要另核对四公里半径。
+ordinary_boundary	-	-	两升半程	-	-	两升半程的印刷内容改了。
+ordinary_boundary	-	-	两米半封顶机	-	-	两米半封顶机在库房。
