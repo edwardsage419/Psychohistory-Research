@@ -45,10 +45,17 @@ async def replay(client):
     initial = await client.request("start", {"question": PRIOR})
     changed = await client.request("turn", {**bind(initial), "text": CHANGE})
     reviewed = selection(changed)
+    previous, pending = [item for item in changed["claims"] if item["field"].startswith("open_quantity:")]
+    assert previous["status"] == pending["status"] == "REVIEW_REQUIRED" and pending["prior_ids"] == [previous["id"]]
+    await assert_rejected(client, "confirm", changed, http_status=422, claim_ids=[previous["id"]])
+    await assert_rejected(client, "confirm", changed, http_status=422, corrections=[
+        {"claim_id": pending["id"], "supersedes": previous["id"], "replace_provisional": True},
+    ])
     assert (reviewed["location"], reviewed["availability"]) == ("家里", "FREE")
     await assert_rejected(client, OPERATION, changed, http_status=422, **(reviewed | {"availability": "TOTAL"}))
     checked = await client.request(OPERATION, {**bind(changed), **reviewed})
     home, current = audit(checked, (PRIOR, CHANGE))
+    assert current == pending["id"]
     assert [item["value"] for item in home] == ["1", "2"]
     assert [item["source"] for item in checked["semantic"]["blocking_obligations"]] == ["我们两个人都得能用厨房"]
     assert checked["analysis"] is None and not checked["state"]["constraints"]

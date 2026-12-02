@@ -2,7 +2,7 @@
 from collections import OrderedDict
 from contextlib import nullcontext
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from hashlib import sha256
 from hmac import compare_digest
@@ -25,7 +25,9 @@ from .decision_continuity import (
 from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, descriptive_analysis, evidence_number
 from .decision_counted_windows import bind_counted_windows, weekly_followup_candidate
 from .decision_currency_clarification import joint_currency_candidate
-from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
+from .decision_evidence import (
+    MAX_CLAIMS, EvidenceEntry, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims,
+)
 from .decision_history import CalendarMonthSource, CalendarReference, draft_historical, historical_rules, resolve_historical
 from .decision_hub import capture_method_contexts
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
@@ -85,6 +87,8 @@ PARSER_VERSION = SEMANTIC_VERSION
 MAX_SESSIONS = 48
 SESSION_TTL = 45 * 60
 MAX_TURNS = 20
+_ROUTE_PAIR_CONFIRMATION = "confirm_route_scope_revision"
+_OUTLET_PAIR_CONFIRMATION = "confirm_outlet_revision"
 COUPLED = re.compile(r"(?:共用|共享|合计|合在一起|加在一起).{0,12}(?:预算|上限|总额|容量)|(?:共同上限|联合约束)")
 DEFAULT_OPTIONS = {
     "career": ("留在现有岗位", "考虑新的岗位"),
@@ -169,6 +173,16 @@ class TrackedSchedule:
         }
 
 
+@dataclass(frozen=True)
+class SourcePairReview:
+    ledger_size: int
+    entries: tuple[EvidenceEntry, EvidenceEntry]
+
+    @property
+    def claim_ids(self):
+        return tuple(entry.claim_id for entry in self.entries)
+
+
 @dataclass
 class Conversation:
     session_id: str
@@ -180,6 +194,7 @@ class Conversation:
     authority_generation: int = 0
     cancel_nonce: str | None = None
     ledger: EvidenceLedger = field(default_factory=EvidenceLedger)
+    source_pair_reviews: dict[tuple[str, int], SourcePairReview] = field(default_factory=dict)
     measurement_challenges: dict[tuple[str, str], list[int]] = field(default_factory=dict)
     options: dict[str, dict] = field(default_factory=dict)
     retired_option_ids: set[str] = field(default_factory=set)
@@ -420,6 +435,17 @@ def public_claims(row, *, pending_attributions=()):
     statuses = {key: group["status"] for group in trace["groups"] for key in group["active_claim_ids"]}
     previous = {i: group["active_claim_ids"] for group in trace["groups"] for i in group["provisional_claim_ids"]}
     entries = trace["entries"]
+    pair_statuses = {}
+    if row.source_pair_reviews:
+        latest_revision = row.semantic_turns[-1]["raw_turn"]["revision"]
+        committed = {entry["claim_id"] for entry in entries}
+        for (_, revision), review in row.source_pair_reviews.items():
+            if any(claim_id in committed for claim_id in review.claim_ids):
+                continue
+            pending = revision == latest_revision and review.ledger_size == len(row.ledger.entries)
+            for entry in review.entries:
+                entries.append({**entry.model_dump(mode="json", exclude={"operator_proof"}), "status": "PROVISIONAL"})
+                pair_statuses[entry.claim_id] = "REVIEW_REQUIRED" if pending else "OBSOLETE"
     retired = row.dismissed | {entry["claim_id"] for entry in entries
                                if entry["status"] in {"SUPERSEDED", "WITHDRAWN", "OBSOLETE"}}
     attributed = {}
@@ -471,6 +497,10 @@ def public_claims(row, *, pending_attributions=()):
         elif (state == "PROVISIONAL" and record["kind"] == "open_quantity"
               and challenge > source_revision):
             state, prior_ids = "OBSOLETE", []
+        if state == "PROVISIONAL" and claim_id in pair_statuses:
+            state = pair_statuses[claim_id]
+            if state == "OBSOLETE":
+                prior_ids = []
         if claim_id in reviews and state in {"PROVISIONAL", "OBSOLETE"}:
             if state == "PROVISIONAL":
                 state, prior_ids = ("OBSOLETE" if latest_walk_edit > source_revision else "UNKNOWN"), []
@@ -504,6 +534,15 @@ def public_claims(row, *, pending_attributions=()):
         if status == "USER_CONFIRMED" and prior is None and (target := _scope_rebind_target(scope, claims)):
             scope["scope_rebind_claim_id"] = target["id"]
     return claims
+
+
+def _pending_source_pair(row, operation, claims):
+    revision = row.semantic_turns[-1]["raw_turn"]["revision"]
+    pair = row.source_pair_reviews.get((operation, revision))
+    if pair is None:
+        return None
+    pending = {item["id"] for item in claims if item["status"] == "REVIEW_REQUIRED"}
+    return pair if all(claim_id in pending for claim_id in pair.claim_ids) else None
 
 
 def _budget_attribution_sources(turn, claims, report):
@@ -1101,6 +1140,8 @@ class ConversationHub:
                                           metadata=source_metadata, dismissed=row.dismissed, intervals=row.release)
         row.semantic_turns.append(turn)
         row.dialogue.append({"role": "user", "text": raw_text})
+        if row.release and ("route_scope_review" in turn or "outlet_count_revision" in turn):
+            self._stage_source_pair_reviews(row)
 
     def _withdraw_temporary_analysis(self, row, text):
         revision = row.revision + 1
@@ -1565,7 +1606,8 @@ class ConversationHub:
         return self._revise_and_compute(row)
 
     @staticmethod
-    def _draft_route_bound(row, field, subject, value, source, source_revision, role, prior_claim_id=None, *, proof=None):
+    def _draft_route_bound(row, field, subject, value, source, source_revision, role, prior_claim_id=None, *,
+                           proof=None, dismissed=()):
         metadata = {"source_identity": "current_user", "channel": "user_self_report",
                     "scope": "source-confirmed-inclusive-upper", "version": row.semantic_turns[-1]["version"]}
         if prior_claim_id is not None:
@@ -1576,7 +1618,7 @@ class ConversationHub:
         row.ledger = draft_claims(row.ledger, [{
             "kind": "fact", "role": role, "field": field, "subject": subject,
             "value": value, "unit": "minute", "source": source, "metadata": metadata,
-        }], source_revision=source_revision)
+        }], source_revision=source_revision, dismissed=dismissed)
         if len(row.ledger.entries) != old_count + 1:
             raise ValueError("路线依据已经提交。")
         return row.ledger.entries[-1].claim_id
@@ -1591,34 +1633,23 @@ class ConversationHub:
             row = deepcopy(self._read(session_id, revision, session_instance))
             bound, duration, source, original = self._route_scope_revision_candidate(row, candidate_id, source_revision)
             if prior_source is not None:
-                preview = self._unconfirmed_route_source(row, public_claims(row), bound, original)
+                claims = public_claims(row)
+                preview = self._unconfirmed_route_source(row, claims, bound, original)
                 if (preview is None or (prior_source.candidate_id, prior_source.source_revision)
                         != (preview["candidate_id"], preview["source_revision"])):
                     raise ValueError("请选择更正回执指向的原始路线草案。")
-                _, _, field, subject = self._route_bound_scope(bound)
-                old_revision, old_source, old_value, _ = original
-                turn = row.semantic_turns[-1]
-                review = turn["route_scope_review"]
-                raw_turns = {item["raw_turn"]["revision"]: item["raw_turn"] for item in row.semantic_turns}
-                old_proof = {"revision": old_revision, "raw_sha256": raw_turns[old_revision]["raw_sha256"],
-                             "anchor": review["prior_source"]}
-                new_proof = {"revision": source_revision, "raw_sha256": turn["raw_turn"]["raw_sha256"],
-                             "anchor": review["current"]["target"]}
-                old_id = self._draft_route_bound(row, field, subject, old_value, old_source, old_revision, "route_bound",
-                                                 proof=old_proof)
-                new_id = self._draft_route_bound(row, field, subject, duration["lower"], source, source_revision,
-                                                 "revision", old_id, proof=new_proof)
-                row.ledger = confirm_claim(row.ledger, new_id, mode="replace_proposal", replaces_proposal=old_id,
-                                           proposal_replacement_revision=source_revision)
-                return self._revise_and_compute(row)
+                pair = _pending_source_pair(row, _ROUTE_PAIR_CONFIRMATION, claims)
+                return self._confirm_source_pair(row, pair, source_revision)
             return self._confirm_route_bound(row, bound, duration, source, "revision", prior_claim_id, prior_source=original)
 
-    def _unconfirmed_route_source(self, row, claims, bound, original):
+    def _unconfirmed_route_source(self, row, claims, bound, original, *, staging=False):
         _, _, field, subject = self._route_bound_scope(bound)
         revision, source, value, _ = original
         inactive = {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}
-        if (len(row.ledger.entries) > MAX_CLAIMS - 2
-                or any((claim["field"], claim["subject"]) == (field, subject)
+        pair = None if staging else _pending_source_pair(row, _ROUTE_PAIR_CONFIRMATION, claims)
+        pair_ids = pair.claim_ids if pair else ()
+        if (not staging and pair is None
+                or any(claim["id"] not in pair_ids and (claim["field"], claim["subject"]) == (field, subject)
                        and (claim["status"] not in inactive or (claim["source_revision"], claim["source"]) == (revision, source))
                        for claim in claims)):
             return None
@@ -1661,15 +1692,20 @@ class ConversationHub:
         return bound, change["duration"], source, original
 
     def _pending_route_confirmations(self, row, claims):
-        if not row.release or len(row.ledger.entries) >= MAX_CLAIMS:
+        if not row.release:
+            return []
+        pair = _pending_source_pair(row, _ROUTE_PAIR_CONFIRMATION, claims)
+        pair_ids = pair.claim_ids if pair else ()
+        free_slots = len(row.ledger.entries) < MAX_CLAIMS
+        if not pair and not free_slots:
             return []
         current = row.semantic_turns[-1]
         source_revision = current["raw_turn"]["revision"]
         destination_candidates = [frame["id"] for frame in current["frames"] if "destination_bound" in frame]
         destination_candidates.extend(edit["destination"]["id"] for edit in current.get("destination_edit_candidates", ()))
-        candidates = [("confirm_destination_bound", candidate_id) for candidate_id in destination_candidates]
+        candidates = [("confirm_destination_bound", candidate_id) for candidate_id in destination_candidates] if free_slots else []
         if (review := current.get("route_scope_review")) and review["outcome"] == "PRIOR_ROUTE_SCOPE_REVIEW":
-            candidates.append(("confirm_route_scope_revision", review["current"]["target"]["id"]))
+            candidates.append((_ROUTE_PAIR_CONFIRMATION, review["current"]["target"]["id"]))
         previews = {}
         for operation, candidate_id in candidates:
             try:
@@ -1687,7 +1723,7 @@ class ConversationHub:
                 )
             except ValueError:
                 continue
-            if any((claim["field"], claim["subject"], claim["source_revision"], claim["source"]) ==
+            if any(claim["id"] not in pair_ids and (claim["field"], claim["subject"], claim["source_revision"], claim["source"]) ==
                    (field, destination, source_revision, source) for claim in claims):
                 continue
             identity = (operation, field, destination, duration["lower"], source)
@@ -1706,10 +1742,63 @@ class ConversationHub:
         scope = "任何一套都" if observation.all_options else ""
         return f"route_walk_observed:{option_id}:{observation.time_scope}:{scope}", observation.destination
 
+    def _stage_source_pair_reviews(self, row):
+        turn = row.semantic_turns[-1]
+        revision = turn["raw_turn"]["revision"]
+        size = len(row.ledger.entries)
+        if size > MAX_CLAIMS - 2:
+            return
+        claims = public_claims(row)
+        dismissed = row.dismissed | {item["id"] for item in claims if item["status"] == "OBSOLETE"}
+        staging = replace(row)
+        if (review := turn.get("route_scope_review")) and review["outcome"] == "PRIOR_ROUTE_SCOPE_REVIEW":
+            try:
+                bound, duration, source, original = self._route_scope_revision_candidate(
+                    row, review["current"]["target"]["id"], revision,
+                )
+            except ValueError:
+                return
+            if self._unconfirmed_route_source(row, claims, bound, original, staging=True) is None:
+                return
+            _, _, field, subject = self._route_bound_scope(bound)
+            old_revision, old_source, old_value, _ = original
+            if max(len(old_source), len(source)) > 400:
+                return
+            old = next(item["raw_turn"] for item in row.semantic_turns if item["raw_turn"]["revision"] == old_revision)
+            old_proof = {"revision": old_revision, "raw_sha256": old["raw_sha256"], "anchor": review["prior_source"]}
+            new_proof = {"revision": revision, "raw_sha256": turn["raw_turn"]["raw_sha256"],
+                         "anchor": review["current"]["target"]}
+            prior_id = self._draft_route_bound(staging, field, subject, old_value, old_source, old_revision, "route_bound",
+                                               proof=old_proof, dismissed=dismissed)
+            self._draft_route_bound(staging, field, subject, duration["lower"], source, revision,
+                                    "revision", prior_id, proof=new_proof, dismissed=dismissed)
+            operation = _ROUTE_PAIR_CONFIRMATION
+        elif qualified := self._outlet_revision_sources(row, claims, staging=True):
+            preview, sources = qualified
+            if any(len(source["anchor"]["source"]) > 400 for source in sources):
+                return
+            self._draft_outlet_pair(staging, preview, sources, dismissed)
+            operation = _OUTLET_PAIR_CONFIRMATION
+        else:
+            return
+        prior, current = staging.ledger.entries[size:]
+        row.source_pair_reviews[operation, revision] = SourcePairReview(size, (prior, current))
+
+    def _confirm_source_pair(self, row, pair, source_revision):
+        prior_id, current_id = pair.claim_ids
+        row.ledger = EvidenceLedger(entries=(*row.ledger.entries, *pair.entries))
+        row.ledger = confirm_claim(row.ledger, current_id, mode="replace_proposal", replaces_proposal=prior_id,
+                                   proposal_replacement_revision=source_revision)
+        return self._revise_and_compute(row)
+
     @staticmethod
-    def _outlet_revision_sources(row, claims):
-        if not row.release or len(row.semantic_turns) < 2 or len(row.ledger.entries) > MAX_CLAIMS - 2:
+    def _outlet_revision_sources(row, claims, *, staging=False):
+        if not row.release or len(row.semantic_turns) < 2:
             return None
+        pair = None if staging else _pending_source_pair(row, _OUTLET_PAIR_CONFIRMATION, claims)
+        if not staging and pair is None:
+            return None
+        pair_ids = pair.claim_ids if pair else ()
         previous, latest = row.semantic_turns[-2:]
         receipt = latest.get("outlet_count_revision")
         if receipt is None:
@@ -1720,9 +1809,10 @@ class ConversationHub:
             return None
         if any(current[key] not in (None, prior[key]) for key in ("location", "availability")):
             return None
+        others = [item for item in claims if item["id"] not in pair_ids]
         if any(same_outlet_location(item["subject"], location)
                and item["status"] not in {"SUPERSEDED", "WITHDRAWN", "OBSOLETE", "DISMISSED"}
-               and outlet_field_scope(item["field"]) in {availability, "UNCLASSIFIED"} for item in claims):
+               and outlet_field_scope(item["field"]) in {availability, "UNCLASSIFIED"} for item in others):
             return None
         earlier_raw, current_raw = previous["raw_turn"], latest["raw_turn"]
         if ((earlier_raw["revision"], current_raw["revision"]) != (receipt["prior_revision"], receipt["source_revision"])
@@ -1730,7 +1820,7 @@ class ConversationHub:
                        for raw in (earlier_raw, current_raw))):
             return None
         if any(((item.get("metadata") or {}).get("observation_source") or {}).get("revision") == current_raw["revision"]
-               for item in claims):
+               for item in others):
             return None
         original, update = [message["text"] for message in row.dialogue if message["role"] == "user"][-2:]
         labels = {item["label"] for item in row.options.values()}
@@ -1752,34 +1842,37 @@ class ConversationHub:
             raise PermissionError("请明确核对位置、可用性和更正后的数量。")
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
-            qualified = self._outlet_revision_sources(row, public_claims(row))
+            claims = public_claims(row)
+            qualified = self._outlet_revision_sources(row, claims)
             if qualified is None:
                 raise ValueError("找不到可明确更正的两条插座记录。")
-            preview, sources = qualified
+            preview, _ = qualified
             if ((location, availability) != (preview["location"], preview["availability"])
                     or any((choice.candidate_id, choice.source_revision) != (stored["candidate_id"], stored["source_revision"])
                            for choice, stored in ((prior_source, preview["prior_source"]), (source, preview["source"])))):
                 raise ValueError("请选择当前两条原文及其共同位置和可用范围。")
-            field = OUTLET_INVENTORY_FIELDS[availability]
-            prior_id = None
-            for receipt, origin in zip((preview["prior_source"], preview["source"]), sources, strict=True):
-                metadata = {"channel": "user_self_report", "source_identity": "current_user", "observation_source": origin}
-                if prior_id is not None:
-                    metadata["revision_binding"] = {"prior_claim_id": prior_id}
-                count = len(row.ledger.entries)
-                row.ledger = draft_claims(row.ledger, [{
-                    "kind": "fact", "role": "open_quantity" if prior_id is None else "revision", "field": field,
-                    "subject": location, "value": receipt["value"], "unit": "item", "source": receipt["source"],
-                    "metadata": metadata,
-                }], dismissed=row.dismissed, source_revision=receipt["source_revision"])
-                if len(row.ledger.entries) != count + 1:
-                    raise ValueError("这条观察已经提交。")
-                claim_id = row.ledger.entries[-1].claim_id
-                if prior_id is None:
-                    prior_id = claim_id
-            row.ledger = confirm_claim(row.ledger, claim_id, mode="replace_proposal", replaces_proposal=prior_id,
-                                       proposal_replacement_revision=source.source_revision)
-            return self._revise_and_compute(row)
+            pair = _pending_source_pair(row, _OUTLET_PAIR_CONFIRMATION, claims)
+            return self._confirm_source_pair(row, pair, source.source_revision)
+
+    @staticmethod
+    def _draft_outlet_pair(row, preview, sources, dismissed):
+        field = OUTLET_INVENTORY_FIELDS[preview["availability"]]
+        prior_id = None
+        for receipt, origin in zip((preview["prior_source"], preview["source"]), sources, strict=True):
+            metadata = {"channel": "user_self_report", "source_identity": "current_user", "observation_source": origin}
+            if prior_id is not None:
+                metadata["revision_binding"] = {"prior_claim_id": prior_id}
+            count = len(row.ledger.entries)
+            row.ledger = draft_claims(row.ledger, [{
+                "kind": "fact", "role": "open_quantity" if prior_id is None else "revision", "field": field,
+                "subject": preview["location"], "value": receipt["value"], "unit": "item", "source": receipt["source"],
+                "metadata": metadata,
+            }], dismissed=dismissed, source_revision=receipt["source_revision"])
+            if len(row.ledger.entries) != count + 1:
+                raise ValueError("这条观察已经提交。")
+            current_id = row.ledger.entries[-1].claim_id
+            if prior_id is None:
+                prior_id = current_id
 
     @staticmethod
     def _tardiness_source(row, observation, notice):

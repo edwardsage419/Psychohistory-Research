@@ -138,7 +138,7 @@ def test_scope_revision_requires_the_original_route_to_be_confirmed_and_active()
     view = request(hub, "turn", before, text=S02_CHANGE)
     with pytest.raises(ValueError, match="原始路线"):
         request(hub, "confirm_route_scope_revision", view, **route_selection(view), prior_claim_id="0" * 32, confirmed=True)
-    assert not view["claims"]
+    assert [item["status"] for item in view["claims"]] == ["REVIEW_REQUIRED", "REVIEW_REQUIRED"]
 
     before = request(hub, "start", question=STATION)
     [frame] = latest(before)["frames"]
@@ -162,7 +162,9 @@ def test_route_scope_replaces_two_exact_sources_without_enabling_the_old_thresho
                       option_ids=[option["id"] for option in initial["options"]])
     change = request(hub, "turn", checked, text=S02_CHANGE)
     [proposal] = change["semantic"]["pending_route_confirmations"]
-    assert not any(c["field"].startswith("route_walk_max:") for c in change["claims"]) and change["analysis"] is None
+    drafted = [item for item in change["claims"] if item["field"].startswith("route_walk_max:")]
+    assert [item["status"] for item in drafted] == ["REVIEW_REQUIRED", "REVIEW_REQUIRED"]
+    assert change["analysis"] is None
     prior = proposal["prior_source"]
     assert prior["source"] == STATION[:-1] and prior["source_revision"] == initial["revision"]
     selector = {key: prior[key] for key in ("candidate_id", "source_revision")}
@@ -257,7 +259,8 @@ def test_a_short_yes_does_not_confirm_a_pair_of_route_sources():
     [proposal] = change["semantic"]["pending_route_confirmations"]
     selector = {key: proposal["prior_source"][key] for key in ("candidate_id", "source_revision")}
     reply = request(hub, "turn", change, text="对。")
-    assert not reply["claims"] and "pending_route_confirmations" not in reply["semantic"]
+    assert [item["status"] for item in reply["claims"]] == ["OBSOLETE", "OBSOLETE"]
+    assert "pending_route_confirmations" not in reply["semantic"]
     with pytest.raises(ValueError):
         request(hub, "confirm_route_scope_revision", reply, **route_selection(change), prior_source=selector, confirmed=True)
 

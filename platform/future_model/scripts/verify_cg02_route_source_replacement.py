@@ -20,7 +20,13 @@ GATE = "c028_interval_feasibility@1.0.0"
 
 async def replace(client, view, text):
     before = await say(client, view, text)
-    assert before["analysis"] is None and not any(item["field"].startswith("route_walk_max:") for item in before["claims"])
+    assert before["analysis"] is None
+    previous, pending = [item for item in before["claims"] if item["field"].startswith("route_walk_max:")]
+    assert previous["status"] == pending["status"] == "REVIEW_REQUIRED" and pending["prior_ids"] == [previous["id"]]
+    await assert_rejected(client, "confirm", before, http_status=422, claim_ids=[previous["id"]])
+    await assert_rejected(client, "confirm", before, http_status=422, corrections=[
+        {"claim_id": pending["id"], "supersedes": previous["id"], "replace_provisional": True},
+    ])
     [proposal] = before["semantic"]["pending_route_confirmations"]
     selector = {key: proposal["prior_source"][key] for key in ("candidate_id", "source_revision")}
     args = {**selected(before), "prior_source": selector}
@@ -29,6 +35,7 @@ async def replace(client, view, text):
                           **{**args, "prior_source": {**selector, "candidate_id": "0" * 24}})
     result = await client.request(OPERATION, {**bind(before), **args, "confirmed": True})
     old, new = [item for item in result["claims"] if item["field"].startswith("route_walk_max:")]
+    assert (old["id"], new["id"]) == (previous["id"], pending["id"])
     assert old["confirmed_at"] is None and old["status"] == "OBSOLETE"
     assert new["status"] == "USER_CONFIRMED" and new["supersedes"] is None and new["replaces_proposal"] == old["id"]
     assert (old["source"], old["value"]) == (proposal["prior_source"]["source"], "15")

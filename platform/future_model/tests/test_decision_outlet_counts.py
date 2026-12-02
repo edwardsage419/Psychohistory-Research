@@ -51,14 +51,16 @@ def test_s04_publishes_review_with_actual_scope_and_no_confirmation_authority():
     assert_anchor(new["quantity"], S04_CHANGE, "两个")
     assert_anchor(receipt["revision_notice"], S04_CHANGE, "之前那个数字不准")
     assert new["location_anchor"] is None and new["availability_anchor"] is None
-    assert not after["claims"] and after["analysis"] is None
+    assert [item["status"] for item in after["claims"]] == ["REVIEW_REQUIRED", "REVIEW_REQUIRED"]
+    assert after["analysis"] is None
     assert any(obligation["source"] == "我们两个人都得能用厨房"
                for obligation in after["semantic"]["blocking_obligations"])
     ident = sha256(new["anchor"]["id"].encode()).hexdigest()[:32]
     with pytest.raises(ValueError, match="仅可核对本会话中显示的项目"):
         request(hub, "confirm", after, claim_ids=[ident])
     ack = request(hub, "turn", after, text="对。")
-    assert not ack["claims"] and "outlet_count_revision" not in latest(ack)
+    assert [item["status"] for item in ack["claims"]] == ["OBSOLETE", "OBSOLETE"]
+    assert "outlet_count_revision" not in latest(ack)
     with pytest.raises(ValueError, match="此会话已更新"):
         request(hub, "confirm", after, claim_ids=[ident])
 
@@ -76,7 +78,10 @@ def test_outlet_count_revision_can_select_a_unique_matching_observation(prior, c
     assert receipt["outcome"] == outcome
     assert receipt["prior"]["value"] == "1" and receipt["current"]["value"] == value
     assert receipt["prior"]["availability"] == receipt["current"]["availability"]
-    assert not after["claims"]
+    if prior == "家里一共有一个插座。":
+        assert [item["status"] for item in after["claims"]] == ["REVIEW_REQUIRED", "REVIEW_REQUIRED"]
+    else:
+        assert not after["claims"]
 
 
 @pytest.mark.parametrize(("prior", "change", "has_candidate"), [
@@ -150,7 +155,7 @@ def test_exact_pair_confirms_revised_inventory_without_affirming_the_old_value(o
             request(hub, "confirm_outlet_revision", upcoming, **(body | wrong))
     with pytest.raises(PermissionError):
         request(hub, "confirm_outlet_revision", upcoming, **(body | {"confirmed": False}))
-    assert not open_claims(upcoming)
+    assert [item["status"] for item in open_claims(upcoming)] == ["REVIEW_REQUIRED", "REVIEW_REQUIRED"]
     checked = request(hub, "confirm_outlet_revision", upcoming, **body)
     earlier, current = open_claims(checked)
     field, before, after = expected
