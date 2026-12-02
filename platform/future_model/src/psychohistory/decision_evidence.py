@@ -65,6 +65,7 @@ class ScopeNarrowingBinding(_Frozen):
     prior_claim_id: Identity
     prior_source_revision: int = Field(ge=1, strict=True)
     excluded: Text
+    origin_status: Literal["PROVISIONAL"] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TardinessBinding(_Frozen):

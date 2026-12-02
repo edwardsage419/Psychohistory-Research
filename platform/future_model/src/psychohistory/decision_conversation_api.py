@@ -467,6 +467,10 @@ class ScopeNarrowingConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class PhaseScopeNarrowingConfirmation(ScopeNarrowingConfirmation):
+    confirm_prior_value: bool = Field(default=False, strict=True)
+
+
 class RouteScopeRevisionConfirmation(ScopeNarrowingConfirmation):
     source_revision: int = Field(ge=1, strict=True)
 
@@ -551,7 +555,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "evaluate_destination_bound": DestinationBoundEvaluation,
                       "evaluate_conditional_cancellation": ConditionalCancellationEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
-                      "confirm_scope_narrowing": ScopeNarrowingConfirmation,
+                      "confirm_scope_narrowing": PhaseScopeNarrowingConfirmation,
                       "dismiss_scope_narrowing": ScopeNarrowingDismissal,
                       "confirm_scope_phase": ScopePhaseConfirmation,
                       "rebind_scope_narrowing": ScopeNarrowingRebind,

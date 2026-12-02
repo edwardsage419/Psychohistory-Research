@@ -14,7 +14,11 @@ export type Claim = {
   confirmed_at?: string | null;
   status: string;
   prior_ids: string[];
-  metadata?: { revision_binding?: { prior_claim_id: string; income_basis: string | null } };
+  scope_confirmation_available?: boolean;
+  metadata?: {
+    revision_binding?: { prior_claim_id: string; income_basis: string | null };
+    scope_narrowing?: { candidate_id: string; prior_claim_id: string; excluded: string; origin_status?: 'PROVISIONAL' };
+  };
   supersedes: string | null;
 };
 

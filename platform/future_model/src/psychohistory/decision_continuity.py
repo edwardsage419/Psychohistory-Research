@@ -146,7 +146,7 @@ _SCOPE_NARROWING = re.compile(
 )
 
 
-def scope_narrowing_prior(field, prior_claims, *, allow_budget_revision=False):
+def scope_narrowing_prior(field, prior_claims, *, allow_budget_revision=False, allow_provisional=False):
     matching = [item for item in prior_claims if item["field"] == field and not item["subject"].strip()
                 and item["kind"] in _ROLES and item["status"] not in _STOP]
     if len(matching) != 1:
@@ -157,24 +157,31 @@ def scope_narrowing_prior(field, prior_claims, *, allow_budget_revision=False):
     )
     if eligible and prior["status"] == "USER_CONFIRMED" and "source_revision" in prior:
         return prior
+    if (allow_provisional and eligible and prior["status"] == "PROVISIONAL" and prior.get("source_revision")
+            and prior["evidence_kind"] == "fact"
+            and (prior.get("metadata") or {}).get("channel") == "user_self_report"):
+        return prior
     return None
 
 
-def scope_narrowing_candidate(text, prior_claims, raw_sha256):
-    """Bind an explicit stage pair to a uniquely confirmed global constraint."""
+def scope_narrowing_candidate(text, prior_claims, raw_sha256, *, allow_provisional=False):
+    """Bind an explicit stage pair to a unique, source-bearing global constraint."""
     trimmed = text.strip()
     match = _SCOPE_NARROWING.fullmatch(trimmed)
     if match is None or (match["included"], match["excluded"]) not in _SCOPE_PAIRS:
         return None
     field = _SCOPE_FIELDS[match["metric"]]
-    prior = scope_narrowing_prior(field, prior_claims)
+    prior = scope_narrowing_prior(field, prior_claims, allow_provisional=allow_provisional)
     if prior is None:
         return None
     offset = len(text) - len(text.lstrip())
-    return {"field": field, "prior_claim_id": prior["id"], "prior_source_revision": prior["source_revision"],
+    candidate = {"field": field, "prior_claim_id": prior["id"], "prior_source_revision": prior["source_revision"],
             "authority": "NONE", "target": source_anchor(trimmed, offset, raw_sha256),
             **{key: source_anchor(match[key], offset + match.start(key), raw_sha256)
                for key in ("metric", "included", "excluded")}}
+    if prior["status"] == "PROVISIONAL":
+        candidate["prior_status"] = "PROVISIONAL"
+    return candidate
 
 
 def bind_option_pairs(text, turn, prior_turns, options):

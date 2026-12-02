@@ -44,13 +44,21 @@ function List({ items }: { items: string[] }) {
 }
 
 type Confirmation = { claim_ids: string[]; option_ids: string[]; accept_context: boolean; dismiss_claim_ids: string[]; corrections: { claim_id: string; supersedes: string }[] };
+function scopedClaimIds(claims: Claim[]) {
+  return new Set(claims.flatMap(claim => {
+    const scope = claim.metadata?.scope_narrowing;
+    return isPending(claim) && scope?.origin_status === 'PROVISIONAL' ? [claim.id, scope.prior_claim_id] : [];
+  }));
+}
+
 function ConfirmGroup({ view, busy, onConfirm }: { view: ConversationView; busy: boolean; onConfirm: (choice: Confirmation) => void }) {
   const [checked, setChecked] = useState(false);
   const [context, setContext] = useState(false);
   const [claimChoices, setClaimChoices] = useState<Record<string, string>>({});
   const [optionChoices, setOptionChoices] = useState<Record<string, boolean>>({});
   const [superseded, setSuperseded] = useState<Record<string, string>>({});
-  const proposals = view.claims.filter(isPending);
+  const scoped = scopedClaimIds(view.claims);
+  const proposals = view.claims.filter(claim => isPending(claim) && !scoped.has(claim.id));
   const options = view.options.filter(option => option.status.toUpperCase() !== 'CONFIRMED');
   const replacement = (claim: Claim) => claim.metadata?.revision_binding?.prior_claim_id ?? superseded[claim.id];
   const incompleteCorrection = proposals.some(claim =>
@@ -452,6 +460,34 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
             {replacement.prior_status === 'PROVISIONAL' ? '将待核对的' : '确认将'}「{replacement.old.source}」替换为「{replacement.new.source}」
           </button>
         </section>}
+        {version === 'v9' && current && view.claims.map(claim => {
+          const scope = claim.metadata?.scope_narrowing;
+          if (scope?.origin_status !== 'PROVISIONAL' || !['PROVISIONAL', 'USER_CONFIRMED'].includes(claim.status)) return null;
+          const original = view.claims.find(item => item.id === scope.prior_claim_id);
+          if (!original || (claim.status === 'USER_CONFIRMED' && original.status !== 'USER_CONFIRMED')) return null;
+          return <section key={claim.id} className="conversation-confirm" aria-label="核对适用阶段">
+            <p>{claim.source}</p>
+            {claim.status === 'PROVISIONAL' ? <div className="decision-actions">
+              <button type="button" disabled={!!busy || dirty || !claim.scope_confirmation_available}
+                onClick={() => void perform('confirm_scope_narrowing', {
+                  candidate_id: scope.candidate_id, prior_claim_id: original.id,
+                  confirmed: true, confirm_prior_value: true,
+                }, view, true, 'reply')}>
+                确认原要求「{original.source}」及适用阶段
+              </button>
+              <button type="button" className="quiet" disabled={!!busy || dirty}
+                onClick={() => void perform('confirm', { dismiss_claim_ids: [claim.id] }, view, true, 'reply')}>
+                略过阶段更正
+              </button>
+            </div> : <div className="decision-actions">
+              {[claim.value, scope.excluded].map(phase => <button key={phase} type="button"
+                disabled={!!busy || dirty || !claim.scope_confirmation_available}
+                onClick={() => void perform('confirm_scope_phase', {
+                  scope_claim_id: claim.id, phase, confirmed: true,
+                }, view, true)}>按「{phase}」计算</button>)}
+            </div>}
+          </section>;
+        })}
         {softening?.authority === 'NONE' && <section className="conversation-confirm" aria-label="核对条件变更">
           <button type="button" className="quiet" disabled={!!busy || dirty}
             onClick={() => void perform('confirm_obligation_softening', {

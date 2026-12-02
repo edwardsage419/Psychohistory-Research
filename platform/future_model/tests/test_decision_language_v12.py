@@ -1136,6 +1136,123 @@ def test_confirmed_phase_scope_records_lineage_without_releasing_gate():
     assert withdrawn["analysis"] is None and withdrawn["semantic"]["blocking_obligations"]
 
 
+def test_provisional_phase_revision_requires_explicit_scope_and_original_exact_value():
+    from psychohistory.decision_conversation_api import invoke
+
+    hub = ConversationHub()
+
+    def call(operation, view=None, **params):
+        if view:
+            params.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, params, release=True)
+
+    initial = call("start", question=(
+        "我想在「方案甲」和「方案乙」之间选一个。方案甲：准确率95%。方案乙：准确率85%。准确率必须不低于90%。"
+    ))
+    [prior] = [item for item in initial["claims"] if item["field"] == "accuracy_min"]
+    text = "准确率的要求仅用于正式交付，试验阶段不套用这个底线。"
+    view = call("turn", initial, text=text)
+    [proposal] = view["semantic"]["turns"][-1]["scope_narrowing_candidates"]
+    [scope] = [item for item in view["claims"] if item["field"] == "scope_narrowing:accuracy_min"]
+    assert proposal["prior_status"] == "PROVISIONAL" and proposal["prior_claim_id"] == prior["id"]
+    assert scope["status"] == "PROVISIONAL" and scope["prior_ids"] == [prior["id"]]
+    assert scope["source"] == text and scope["supersedes"] is None
+    for target in (prior, scope):
+        with pytest.raises(ValueError):
+            call("confirm", view, claim_ids=[target["id"]])
+    with pytest.raises(ValueError):
+        call("confirm", view, claim_ids=[scope["id"]], dismiss_claim_ids=[prior["id"]])
+    assert view["summary"]["focus"] is None
+    unchanged = call("turn", view, text="对。")
+    assert unchanged["claims"] == view["claims"] and unchanged["analysis"] is None
+    assert unchanged["summary"]["focus"] is None
+
+    view = unchanged
+    args = {"candidate_id": proposal["id"], "prior_claim_id": prior["id"], "confirmed": True}
+    with pytest.raises(PermissionError):
+        call("confirm_scope_narrowing", view, **args)
+    qualified = call("confirm_scope_narrowing", view, **args, confirm_prior_value=True)
+    [current] = [item for item in qualified["claims"]
+                 if item["field"] == "scope_narrowing:accuracy_min" and item["status"] == "USER_CONFIRMED"]
+    assert current["prior_ids"] == [prior["id"]] and current["supersedes"] is None
+    verified = next(item for item in qualified["claims"] if item["id"] == prior["id"])
+    assert (verified["value"], verified["unit"], verified["operator"]) == ("0.9", "ratio", ">=")
+
+    verified = call("confirm", qualified, accept_context=True,
+                    claim_ids=[item["id"] for item in qualified["claims"] if item["status"] == "PROVISIONAL"],
+                    option_ids=[item["id"] for item in qualified["options"]])
+    assert verified["analysis"] is None
+    with pytest.raises(ValueError):
+        call("confirm_scope_phase", verified, scope_claim_id=current["id"], phase="未核对的阶段", confirmed=True)
+    for phase, expected in (("正式交付", {"方案甲": "ACCEPT", "方案乙": "REJECT"}),
+                            ("试验阶段", {"方案甲": "ACCEPT", "方案乙": "ACCEPT"})):
+        verified = call("confirm_scope_phase", verified, scope_claim_id=current["id"], phase=phase, confirmed=True)
+        assert {item["label"]: item["status"] for item in verified["analysis"]["feasibility"]} == expected
+    competing = call("turn", verified, text="准确率必须不低于92%。")
+    scope = next(item for item in competing["claims"] if item["id"] == current["id"])
+    assert scope["status"] == "USER_CONFIRMED" and not scope["scope_confirmation_available"]
+    assert competing["analysis"] is None
+    with pytest.raises(ValueError):
+        call("confirm_scope_phase", competing, scope_claim_id=current["id"], phase="正式交付", confirmed=True)
+
+
+@pytest.mark.parametrize("compatible", [True, False])
+def test_exact_shared_phase_projects_only_compatible_confirmed_constraints(compatible):
+    hub = ConversationHub()
+    view = hub.start(
+        "我想在「方案甲」和「方案乙」之间选一个。方案甲：准确率95%。方案乙：准确率85%。"
+        "准确率必须不低于90%。预算不能超过六百元。", release=True,
+    )
+
+    def invoke_now(method, **values):
+        return method(view["session_id"], view["revision"], session_instance=view["session_instance"], **values)
+
+    for field, label in (("accuracy_min", "准确率"), ("cost_max", "预算")):
+        included, excluded = (("正式交付", "试验阶段") if field == "accuracy_min" or compatible
+                              else ("正式上线", "内部试运行"))
+        view = invoke_now(hub.turn, text=f"{label}的要求仅用于{included}，{excluded}不套用这个底线。")
+        [review] = view["semantic"]["turns"][-1]["scope_narrowing_candidates"]
+        assert review["field"] == field
+        view = invoke_now(hub.confirm_scope_narrowing, candidate_id=review["id"],
+                          prior_claim_id=review["prior_claim_id"], confirmed=True, confirm_prior_value=True)
+    view = invoke_now(hub.confirm, accept_context=True, option_ids=[item["id"] for item in view["options"]],
+                      claim_ids=[item["id"] for item in view["claims"] if item["status"] == "PROVISIONAL"])
+    assert view["analysis"] is None
+    accuracy = next(item for item in view["claims"] if item["field"] == "scope_narrowing:accuracy_min")
+    for phase, expected in (("正式交付", {"talk-accuracy_min", "talk-cost_max"}), ("试验阶段", set())):
+        view = invoke_now(hub.confirm_scope_phase, scope_claim_id=accuracy["id"], phase=phase, confirmed=True)
+        if compatible:
+            assert view["analysis"] and {item["id"] for item in view["state"]["constraints"]} == expected
+        else:
+            assert view["analysis"] is None
+            assert any("内部试运行" in item["source"] for item in view["semantic"]["blocking_obligations"])
+
+
+def test_scope_confirmation_holds_coexisting_drafts_and_rejects_masked_source():
+    hub = ConversationHub()
+    view = hub.start("准确率必须不低于90%。", release=True)
+
+    def invoke_now(method, **values):
+        return method(view["session_id"], view["revision"], session_instance=view["session_instance"], **values)
+
+    view = invoke_now(hub.turn, text="记录「设备」的「清洁次数」为两次。")
+    cleaning = next(item for item in view["claims"] if item["subject"] == "设备")
+    view = invoke_now(hub.confirm, claim_ids=[cleaning["id"]])
+    change = "准确率的要求仅用于正式交付，试验阶段不套用这个底线。"
+    view = invoke_now(hub.turn, text="这条预算更正是小林转述的\n" + change)
+    assert not any(item["kind"] == "scope_narrowing" for item in view["claims"])
+    view = invoke_now(hub.turn, text=change)
+    [draft] = [item for item in view["claims"] if item["kind"] == "scope_narrowing"]
+    assert draft["scope_confirmation_available"]
+    view = invoke_now(hub.turn, text="撤回「设备」的「清洁次数」。")
+    assert view["summary"]["focus"] == "confirm_withdrawal:" + cleaning["id"]
+    view = invoke_now(hub.turn, text="对。")
+    assert next(item for item in view["claims"] if item["id"] == cleaning["id"])["status"] == "WITHDRAWN"
+    view = invoke_now(hub.turn, text="准确率必须不低于92%。")
+    [draft] = [item for item in view["claims"] if item["kind"] == "scope_narrowing"]
+    assert draft["status"] == "PROVISIONAL" and not draft["scope_confirmation_available"]
+
+
 @pytest.mark.parametrize(("second_cost", "included_status"), [
     ("方案乙费用为六百元。", "REJECT"),
     ("", "UNRESOLVED"),
