@@ -93,7 +93,7 @@ def _gate_arguments(state, outcome):
     return checks
 
 
-def calculation_evidence(state, analysis, registry, index):
+def calculation_evidence(state, analysis, registry, index, *, contexts=None):
     """Describe the code paths and source versions of the actual calculation."""
     methods = []
     for outcome in analysis["methods"]:
@@ -104,10 +104,13 @@ def calculation_evidence(state, analysis, registry, index):
         receipt = {"method": model.key, "source_baseline": model.source_baseline, "scope": model.candidate_scope,
                    "source_status": source_status, "sources": sources,
                    "result_sha256": _digest(outcome["result"]), "authority": "NONE"}
+        if contexts and (context := contexts.get(model.key)) is not None:
+            receipt["arguments"] = context
+            receipt["arguments_sha256"] = _digest({"method": model.key, **context})
         if model.model_id == GATE_ID:
             receipt["checks"] = _gate_arguments(state, outcome["result"])
         methods.append(receipt)
-    return {"version": "1.0.0", "input_sha256": analysis["input_hash"], "state_revision": state.revision,
+    return {"version": "1.1.0" if contexts else "1.0.0", "input_sha256": analysis["input_hash"], "state_revision": state.revision,
             "methods": methods, "authority": "NONE"}
 
 

@@ -1,5 +1,6 @@
 """Temporary, revision-bound conversations over the v0.5 decision engine."""
 from collections import OrderedDict
+from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -26,6 +27,7 @@ from .decision_counted_windows import bind_counted_windows, weekly_followup_cand
 from .decision_currency_clarification import joint_currency_candidate
 from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
 from .decision_history import draft_historical, historical_rules, resolve_historical
+from .decision_hub import capture_method_contexts
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
 from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_knowledge_planning import calculation_evidence
@@ -2435,11 +2437,14 @@ class ConversationHub:
         row.changes = []
         if not row.state.confirmed:
             return
-        result = self.hub.analyze(row.state)
+        with capture_method_contexts(self.hub, row.state) if row.release else nullcontext() as contexts:
+            result = self.hub.analyze(row.state)
         if result["status"] == "CLARIFY":
             return
         if row.release:
-            result["calculation_evidence"] = calculation_evidence(row.state, result, self.hub.registry, local_knowledge())
+            result["calculation_evidence"] = calculation_evidence(
+                row.state, result, self.hub.registry, local_knowledge(), contexts=contexts,
+            )
         current = {item["option_id"]: item["status"] for item in result["feasibility"]}
         names = {key: option["label"] for key, option in row.options.items()}
         names_of_status = {"ACCEPT": "通过底线", "REJECT": "不符合底线", "UNRESOLVED": "还待核对"}

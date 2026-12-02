@@ -1,6 +1,8 @@
 """Reviewable natural-language clarification and deterministic decision dispatch."""
 from collections import defaultdict
 from collections.abc import Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 from hashlib import sha256
 import math
@@ -12,6 +14,20 @@ from .contracts import canonical
 from .decision_feasibility import GATE_ID, metric_key
 from .decision_registry import Context, DecisionRegistry, default_registry
 from .decision_state import DecisionState, HUB_VERSION, UnderstandingReceipt
+
+
+_METHOD_CONTEXTS = ContextVar("decision_method_contexts", default=None)
+
+
+@contextmanager
+def capture_method_contexts(engine, state):
+    """Reserve one analysis call for recording its executed method arguments."""
+    contexts = {}
+    token = _METHOD_CONTEXTS.set((engine, state, contexts))
+    try:
+        yield contexts
+    finally:
+        _METHOD_CONTEXTS.reset(token)
 
 
 class UnderstandingProvider(Protocol):
@@ -146,16 +162,29 @@ def validate_gate(result, state):
             raise ValueError("硬约束结果与逐项状态冲突")
 
 
-def run_method(method, context):
+def run_method(method, context, *, contexts=None):
     try:
         reasons = method.validate(deepcopy(context))
         if not isinstance(reasons, list) or any(not isinstance(reason, str) for reason in reasons):
             raise ValueError("无效的方法适用条件结果")
         if reasons:
             return entry(method, "INELIGIBLE", reasons)
-        result = valid_result(method.execute(deepcopy(context)), context)
+        execution = deepcopy(context)
+        if contexts is not None:
+            screening = method.model_id == GATE_ID
+            candidates = execution.state.options if screening else execution.feasible
+            arguments = {
+                "state_sha256": sha256(canonical(execution.state.model_dump(mode="json")).encode()).hexdigest(),
+                "candidate_source": "STATE_OPTIONS" if screening else "METHOD_SCOPE",
+                "candidate_ids": [option.id for option in candidates],
+                "prerequisite_results": {key: sha256(canonical(value).encode()).hexdigest()
+                                         for key, value in execution.results.items()},
+            }
+        result = valid_result(deepcopy(method.execute(execution)), context)
         if method.model_id == GATE_ID:
             validate_gate(result, context.state)
+        if contexts is not None:
+            contexts[method.key] = arguments
         return entry(method, "EXECUTED", ["本次输入满足方法声明的适用条件。"], result)
     except Exception:
         return entry(method, "FAILED", ["方法执行或输出校验失败。此方法的结果已隔离。"])
@@ -208,6 +237,11 @@ class DecisionHub:
 
     def analyze(self, state: DecisionState | dict):
         state = self.state_model.model_validate(state)
+        reservation = _METHOD_CONTEXTS.get()
+        contexts = None
+        if reservation is not None and reservation[0] is self and reservation[1] is state:
+            contexts = reservation[2]
+            _METHOD_CONTEXTS.set(None)
         input_hash = sha256(canonical(state.model_dump(mode="json")).encode()).hexdigest()
         questions = [*question_list(state), *conflict_questions(state)]
         base = dict(decision_id=state.decision_id, revision=state.revision, input_hash=input_hash,
@@ -219,7 +253,7 @@ class DecisionHub:
             return self._response(base, "CLARIFY", [], attempted, ["请先完成澄清。"], [],
                                   [q["prompt"] for q in questions])
 
-        gate = run_method(self.gate, Context(state))
+        gate = run_method(self.gate, Context(state), contexts=contexts)
         feasibility = gate["result"]["feasibility"] if gate["status"] == "EXECUTED" else []
         accepted = {item["option_id"] for item in feasibility if item["status"] == "ACCEPT"}
         feasible = tuple(option for option in state.options if option.id in accepted)
@@ -239,7 +273,7 @@ class DecisionHub:
                 outcome = entry(method, "INELIGIBLE", [f"前置方法尚未成功执行：{key}" for key in missing])
             else:
                 dependencies = {key: executed[key] for key in method.depends_on}
-                outcome = run_method(method, Context(state, candidates, dependencies))
+                outcome = run_method(method, Context(state, candidates, dependencies), contexts=contexts)
             attempted.append(outcome)
             if outcome["status"] == "EXECUTED":
                 executed[method.key] = outcome["result"]

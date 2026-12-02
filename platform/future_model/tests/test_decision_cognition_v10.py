@@ -166,6 +166,159 @@ def test_calculation_evidence_exposes_missing_catalog_and_missing_measurement(tm
     assert missing["status"] == "UNKNOWN" and missing["measurement_sha256"] is None
 
 
+def test_calculation_evidence_binds_each_executed_methods_actual_scope_and_dependencies(tmp_path):
+    from copy import deepcopy
+    from psychohistory.decision_conversation_api import create_conversation_root, invoke
+
+    hub = create_conversation_root(tmp_path)
+    initial = start(hub, "比较可用方案的跨情景后悔和行动时机。")
+
+    def score(value):
+        return {"lower": value, "upper": value, "unit": "分", "kind": "synthetic", "source": "作者合成对照"}
+
+    def cutoff(at, inclusive=True):
+        return {"at": at, "inclusive": inclusive, "kind": "synthetic", "source": "作者合成期限"}
+
+    amounts = {"a": 10, "b": 5, "c": 4}
+    state = {**initial["state"], "confirmed": True, "constraints_confirmed": True, "deadline": "今天",
+             "objectives": [{"id": "quality", "label": "分数", "unit": "分", "direction": "max"}],
+             "options": [{"id": key, "label": key, "scores": {"quality": score(value)}} for key, value in amounts.items()],
+             "scenario_basis": "同量纲效用", "scenarios": [{"id": "one", "label": "日间场景", "kind": "synthetic",
+                "source": "作者合成对照", "utilities": {key: score(value) for key, value in amounts.items()}}],
+             "timing": {"confirmed": True, "time_unit": "日", "time_origin": "现在", "horizon": cutoff(1),
+                        "actions": {"a": {"cutoff": cutoff(0, False)}, "b": {}, "c": {}}}}
+
+    def analyze(view, advanced):
+        return invoke(hub, "analyze", {**{key: view[key] for key in ("session_id", "session_instance", "revision")},
+                                      "state": advanced, "confirmed": True}, release=True)
+
+    def save(view, epoch):
+        return invoke(hub, "save", {**{key: view[key] for key in ("session_id", "session_instance", "revision")},
+                                   "epoch": epoch, "save_confirmed": True}, release=True)
+
+    def check(view, current):
+        receipt = view["analysis"]["calculation_evidence"]
+        attempted = {f'{method["model_id"]}@{method["version"]}': method for method in view["analysis"]["methods"]}
+        executed = {key: value for key, value in attempted.items() if value["status"] == "EXECUTED"}
+        traces = {method["method"]: method for method in receipt["methods"]}
+        assert traces.keys() == executed.keys()
+        assert receipt["version"] == "1.1.0" and receipt["authority"] == "NONE"
+        assert receipt["input_sha256"] == sha256(canonical(view["state"]).encode()).hexdigest()
+        for key, proof in traces.items():
+            context = proof["arguments"]
+            assert context["state_sha256"] == receipt["input_sha256"]
+            assert proof["arguments_sha256"] == sha256(canonical({"method": key, **context}).encode()).hexdigest()
+            assert context["prerequisite_results"] == {dependence: traces[dependence]["result_sha256"]
+                                                       for dependence in executed[key].get("depends_on", ())}
+        assert traces["c028_interval_feasibility@1.0.0"]["arguments"]["candidate_ids"] == ["a", "b", "c"]
+        assert traces["timing_actions@1.0.0"]["arguments"]["candidate_ids"] == ["a", "b", "c"]
+        for key in ("C029@1.0.0", "C030@1.0.0", "pareto@1.0.0"):
+            assert traces[key]["arguments"]["candidate_ids"] == current
+        assert executed["C029@1.0.0"]["result"]["leaders"] == [max(current, key=amounts.__getitem__)]
+        return traces
+
+    first = analyze(initial, state)
+    assert first["analysis"]["temporal_scope"]["a"] == "EXPIRED"
+    previous = check(first, ["b", "c"])
+    epoch = hub.records.grant()["epoch"]
+    saved = save(first, epoch)
+    revised = deepcopy(first["state"])
+    revised["timing"]["actions"]["a"]["cutoff"] = cutoff(1)
+    after = analyze(first, revised)
+    latest = check(after, ["a", "b", "c"])
+    gate = "c028_interval_feasibility@1.0.0"
+    regret = "C029@1.0.0"
+    assert previous[gate]["result_sha256"] == latest[gate]["result_sha256"]
+    assert previous[regret]["arguments_sha256"] != latest[regret]["arguments_sha256"]
+    assert previous[regret]["result_sha256"] != latest[regret]["result_sha256"]
+    assert save(after, epoch)["decision_id"] == saved["decision_id"]
+    snapshots = hub.records.get(epoch, saved["decision_id"])["snapshots"]
+    assert [item["analysis"]["calculation_evidence"] for item in snapshots] == [
+        item["analysis"]["calculation_evidence"] for item in (first, after)
+    ]
+
+
+def test_nested_failed_method_cannot_replace_completed_outer_scope_receipts():
+    from dataclasses import replace
+    from psychohistory.decision_conversation_api import invoke
+    from psychohistory.decision_feasibility import METHOD
+    from psychohistory.decision_registry import DecisionRegistry
+    from psychohistory.decision_v05 import DecisionHubV05
+
+    class Inner(DecisionHubV05):
+        def comparison_scope(self, state, feasible):
+            return tuple(reversed(feasible)), []
+
+    class Outer(DecisionHubV05):
+        def analyze(self, state):
+            self.original = state
+            return super().analyze(state)
+
+    shared = replace(METHOD, model_id="scope_probe", depends_on=(METHOD.key,), validate=lambda context: [],
+                     execute=lambda context: {"summary": "合成执行探针", "order": [option.id for option in context.feasible]})
+    inner_registry = DecisionRegistry()
+    inner_registry.register(METHOD)
+    inner_registry.register(shared)
+    inner = Inner(registry=inner_registry)
+
+    def fail_after_nested(context):
+        inner.analyze(outer.original)
+        raise ValueError("合成失败验证")
+
+    outer_registry = DecisionRegistry()
+    outer_registry.register(METHOD)
+    outer_registry.register(shared)
+    outer_registry.register(replace(shared, model_id="nested_failure", depends_on=(shared.key,), execute=fail_after_nested))
+    outer = Outer(registry=outer_registry)
+    hub = ConversationHub(hub=outer)
+    view = start(hub, "核对已选方案。")
+    state = {**view["state"], "confirmed": True, "constraints_confirmed": True, "deadline": "今天",
+             "objectives": [{"id": "quality", "label": "分数", "unit": "分", "direction": "max"}],
+             "options": [{"id": key, "label": key} for key in ("b", "a", "c")]}
+    result = invoke(hub, "analyze", {**{key: view[key] for key in ("session_id", "session_instance", "revision")},
+                                    "state": state, "confirmed": True}, release=True)["analysis"]
+    attempted = {item["model_id"]: item for item in result["methods"]}
+    assert attempted["nested_failure"]["status"] == "FAILED"
+    receipts = {item["method"]: item for item in result["calculation_evidence"]["methods"]}
+    assert set(receipts) == {METHOD.key, shared.key}
+    assert receipts[shared.key]["arguments"]["candidate_ids"] == attempted["scope_probe"]["result"]["order"] == ["b", "a", "c"]
+
+
+def test_receipt_snapshots_the_prerequisite_before_dependent_execution():
+    from dataclasses import replace
+    from psychohistory.decision_conversation_api import invoke
+    from psychohistory.decision_feasibility import METHOD
+    from psychohistory.decision_registry import DecisionRegistry
+    from psychohistory.decision_v05 import DecisionHubV05
+
+    returned = {"summary": "合成前置结果", "value": 1}
+    source = replace(METHOD, model_id="receipt_source", depends_on=(METHOD.key,), validate=lambda context: [],
+                     execute=lambda context: returned)
+
+    def dependent(context):
+        actual = context.results[source.key]["value"]
+        returned["value"] = 2
+        return {"summary": "合成下游结果", "observed": actual}
+
+    registry = DecisionRegistry()
+    registry.register(METHOD)
+    registry.register(source)
+    registry.register(replace(source, model_id="receipt_dependent", depends_on=(source.key,), execute=dependent))
+    hub = ConversationHub(hub=DecisionHubV05(registry=registry))
+    view = start(hub, "核对两个合成方案。")
+    state = {**view["state"], "confirmed": True, "constraints_confirmed": True, "deadline": "今天",
+             "objectives": [{"id": "quality", "label": "分数", "unit": "分", "direction": "max"}],
+             "options": [{"id": key, "label": key} for key in ("a", "b")]}
+    answer = invoke(hub, "analyze", {**{key: view[key] for key in ("session_id", "session_instance", "revision")},
+                                    "state": state, "confirmed": True}, release=True)["analysis"]
+    actual = {item["model_id"]: item["result"] for item in answer["methods"]}
+    proofs = {item["method"]: item for item in answer["calculation_evidence"]["methods"]}
+    assert returned["value"] == 2 and actual["receipt_source"]["value"] == actual["receipt_dependent"]["observed"] == 1
+    assert proofs["receipt_dependent@1.0.0"]["arguments"]["prerequisite_results"] == {
+        source.key: sha256(canonical(actual["receipt_source"]).encode()).hexdigest(),
+    }
+
+
 def test_ratio_reuses_same_gate_with_two_surface_units():
     hub = ConversationHub()
     view = start(hub, "准确率必须不低于九成。方案甲：准确率百分之九十一。方案乙：准确率89％。")
