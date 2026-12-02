@@ -209,6 +209,54 @@ def test_dimensional_nominal_completion_preserves_local_subject_and_question():
         assert candidate["parts"]["metric"]["source"] == "容量"
 
 
+@pytest.mark.parametrize(("separator", "folded"), [("", True), ("。", False), ("\n", False), ("，", False)])
+def test_counted_window_requires_a_contiguous_governed_frame(separator, folded):
+    from psychohistory.decision_scope_boundaries import compose_scope_boundaries
+
+    text = f"往后两周{separator}方亭社的经费为三百元"
+
+    def anchor(source):
+        start = text.index(source)
+        return {"source": source, "start": start, "end": start + len(source)}
+
+    period = {**anchor("往后两周"), "kind": "none", "reading": "direct", "scopes": [],
+              "parts": {"metric": anchor("往后"), "quantity": anchor("两周")}}
+    statement = {**anchor("方亭社的经费为三百元"), "kind": "measurement", "reading": "direct", "scopes": [],
+                 "parts": {"subject": anchor("方亭社"), "metric": anchor("经费"),
+                           "operator": anchor("为"), "quantity": anchor("三百元")}}
+    result = compose_scope_boundaries(text, [period, statement])
+    if folded:
+        assert len(result) == 1 and result[0]["parts"] == statement["parts"]
+        assert result[0]["scopes"] == [{"kind": "time", **anchor("往后两周")}]
+    else:
+        assert result == [period, statement]
+
+
+@pytest.mark.parametrize("text", [
+    "未来三天半后乙组的清洁费可能是六十元。",
+    "未来三天期满后乙组的清洁费可能是六十元。",
+    "未来三天 乙组将告诉我清洁费可能是六十元。",
+    "从周六前台组的设备租金最多两百元。",
+    "从周六后台组的设备租金最多两百元。",
+    "舞美主任说，撤场后勤组的设备租金最多两百元。",
+    "工程员说，验收后勤组的设备租金最多两百元。",
+    "从周五下午班组的设备租金最多两百元。",
+    "从周五晚上班组的设备租金最多两百元。",
+    "从周五夜间班组的设备租金最多两百元。",
+])
+def test_temporal_composition_preserves_unresolved_window_and_nominal_boundaries(text):
+    from pathlib import Path
+    from psychohistory.decision_structured_language import load_candidate
+
+    directory = Path(__file__).resolve().parents[1] / "models"
+    prior = load_candidate(directory / "v15_dimension_fusion_zh.json",
+                           "6bf307ab3df3d98f9b14fa52f9cdacf339fef63ba1e45eb58613358ab35ac614")
+    current = load_candidate(directory / "v15_temporal_fusion_zh.json",
+                             "b058fad853dba31dda8d1a6341ec22290e0d60991396a49f1119a21772e9c017")
+    raw = RawTurn(text, "temporal", 1, 0, 1)
+    assert current.parse(raw) == prior.parse(raw)
+
+
 @pytest.mark.parametrize(("field", "facts", "old_value", "correction", "new_value", "verdicts"), [
     ("cost_max", "方案甲费用480元。方案乙费用440元。预算不能超过500元。", "500", "预算上限改为450元。",
      "450", ["REJECT", "ACCEPT"]),

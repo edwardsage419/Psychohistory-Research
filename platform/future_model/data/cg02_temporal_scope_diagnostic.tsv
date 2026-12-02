@@ -1,0 +1,21 @@
+# Fictional author development controls. Each family changes one type of scope or its boundary.
+event_relative	none:reported	[A:舞美主任]说，[T:撤场后][M:吊灯回收费用][O:最多][Q:八十元]。
+event_relative	none:reported	[A:工程员]说，[G:只要提前完工]，[T:验收前][S:墨垓站]的[M:设备租金][O:至少][Q:两百元]。
+event_relative	upper_inclusive:conditional	[G:如果临时闭市]，[T:收摊以后][S:槐荫摊]的[M:冷藏费用][O:最多][Q:四百元]。
+event_relative	none:reported	[A:库管]说，[M:后台储物费][O:不超过][Q:五百元]。
+weekday_boundary	none:estimated	[A:场务]说，[T:截至周三][S:蒲柏社]的[M:材料费][U:也许][O:会超过][Q:两百元]。
+weekday_boundary	upper_inclusive:direct	[T:从周六起][S:蓬岛社]的[M:夜场租金][O:不超过][Q:三百元]。
+weekday_boundary	measurement:direct	[T:到星期五晚上][S:松萝站]的[M:清洁费][O:为][Q:八十元]。
+weekday_boundary	none:reported	[A:设备方]表示，[T:周二前][S:星苔间]的[M:托运费][O:最多][Q:八百元]。
+qualified_hypothesis	none:hypothetical	[H:姑且假定][G:只要降温]，[T:开馆后][S:松梢台]的[M:保温费][O:是][Q:六十元]。
+qualified_hypothesis	none:hypothetical	[H:先假设][T:下个月][S:折扇馆]的[M:布景时间][O:少于][Q:一小时]。
+qualified_hypothesis	none:hypothetical	[H:权且假定][M:洗釉机用时][O:为][Q:两小时]。
+qualified_hypothesis	none:hypothetical	[H:假定][M:码头泊位费][O:要][Q:四百元]。
+prospective_operator	none:estimated	[T:下周][S:文栎营]的[M:取材费][U:可能][O:会低于][Q:一百元]。
+prospective_operator	none:estimated	[M:车棚维修费][U:大概][O:要][Q:五十元]。
+prospective_operator	none:estimated	[A:工作组]称，[M:摆渡艇周转时间][U:或许][O:将会超过][Q:二十分钟]。
+prospective_operator	none:estimated	[M:单次抽检用时][U:估计][O:超过][Q:十五分钟]。
+counted_window	none:estimated	[T:往后四周][S:紫陂队]的[M:早班补贴][U:估计][O:要][Q:九十元]。
+counted_window	none:estimated	[T:未来三天][S:石鹬站]的[M:临时清洁费][U:可能][O:是][Q:六十元]。
+counted_window	none:estimated	[T:今后五天][S:麻石湾]的[M:等候时间][U:或许][O:会超过][Q:十分钟]。
+counted_window	measurement:direct	先核对旧账。[S:茶亭站]的[M:已付费用][O:为][Q:一百元]。
