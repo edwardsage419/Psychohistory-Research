@@ -1987,6 +1987,10 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                     source, text.index(source), field=field, subject=focus_subject,
                     hard=True, operator=comparison(source), reason=reason, matches=[focused],
                 ))
+    if compose:
+        from .decision_availability import bind_resource_availability
+
+        bind_resource_availability(frames, sentence_spans, raw_sha256)
     deduplicated = list({tuple(item.values()): item for item in claims}.values())[:48]
     unknowns = [item for item in obligations if item["status"] == "UNKNOWN"]
     first_critical = next((item for item in unknowns if item["hard"]), None)
