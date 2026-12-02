@@ -27,20 +27,40 @@ def _joint_cap(item):
     )
 
 
+def _unresolved_scope(turn):
+    if any(len(item.get("possible_targets", ())) != 1 or item.get("outside") for item in turn.get("references", ())):
+        return True
+    if any(item["operation"] == "retract" and not item.get("prior_claim_ids")
+           for item in turn.get("edits", ())):
+        return True
+    # A report with its own typed object can stand apart from the earlier cap.
+    # An unattached attribution can instead describe who proposed that cap.
+    return any(relation["kind"] == "attribution" and not any(
+        frame.get("concept") and frame["span"] == relation["target"]["span"]
+        for frame in turn["frames"]
+    ) for relation in turn.get("relations", ()))
+
+
 def joint_currency_candidate(text, latest, prior_texts, prior_turns, blockers):
     """Link an explicit currency-only statement to a unique live monthly cap."""
     source = _CURRENCY_ONLY.fullmatch(text.strip())
     if source is None or sha256(text.encode()).hexdigest() != latest["raw_sha256"]:
         return None
-    active = {(item["id"], item["source"]) for item in blockers}
-    competing = {(item["id"], item["source"]) for item in blockers if _joint_cap(item)}
+    # The host's projection returns the live occurrence objects. Equal text
+    # and offsets can recur in a new turn after an earlier withdrawal.
+    competing = [item for item in blockers if _joint_cap(item)]
     if len(competing) != 1:
         return None
+    [active] = competing
     matches = []
     history = list(zip(prior_texts, prior_turns, strict=True))
     sentences = [list(_parts(raw_text, _SENTENCE_ENDS, protect_groups=True)) for raw_text, _ in history]
-    qualified = [any(_QUALIFIER.match(clause) for sentence, _ in parts
-                     for clause, _ in _parts(sentence, "，,", protect_groups=True)) for parts in sentences]
+    qualified = [
+        not _CURRENCY_ONLY.fullmatch(raw_text.strip()) and (
+            _unresolved_scope(turn) or any(_QUALIFIER.match(clause) for sentence, _ in parts
+                                          for clause, _ in _parts(sentence, "，,", protect_groups=True))
+        ) for (raw_text, turn), parts in zip(history, sentences, strict=True)
+    ]
     for index, (raw_text, turn) in enumerate(history):
         prior = turn["raw_turn"]
         if (any(qualified[index:]) or prior["session_instance"] != latest["session_instance"]
@@ -53,12 +73,12 @@ def joint_currency_candidate(text, latest, prior_texts, prior_turns, blockers):
             span = item["span"]
             parsed = _ORIGINAL.fullmatch(original)
             inquiry = any(start <= span["start"] < span["end"] <= start + len(sentence)
-                          and raw_text[start + len(sentence):start + len(sentence) + 1] in {"?", "？"}
+                          and raw_text[start + len(sentence):].lstrip().startswith(("?", "？"))
                           for sentence, start in sentences[index])
             if (repair and item["hard"] and item["reason"] == "VERIFY_CURRENCY"
                     and repair["field"] == "rent_parking_max" and repair["operator"] in {"<", "<="}
                     and not item["subject"] and not item["condition"] and not item["reference"]
-                    and (item["id"], original) in active and not inquiry
+                    and item is active and not inquiry
                     and raw_text[span["start"]:span["end"]] == original and parsed
                     and _qualified_number(parsed["value"]) == repair["value"]):
                 digest, start = prior["raw_sha256"], span["start"]

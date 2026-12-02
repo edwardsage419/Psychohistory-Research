@@ -352,6 +352,12 @@ def active_claims(claims):
             and (item["kind"] != "conditional" or item["field"] == "move_if_onsite_max")]
 
 
+def _has_joint_cap(claims):
+    return any(claim["field"] == "rent_parking_max" and not claim["subject"]
+               and claim["status"] not in {"DISMISSED", "SUPERSEDED", "WITHDRAWN", "OBSOLETE"}
+               for claim in claims)
+
+
 def blocking_constraints(claims):
     """Unresolved hard obligations cannot disappear from the projection."""
     relevant = [c for c in claims if c["field"] in set(BOUNDS) | {"move_if_onsite_max"}
@@ -652,9 +658,10 @@ class ConversationHub:
         row.cutoff = datetime.now(UTC).isoformat()
         if row.release and row.semantic_turns:
             prior_texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
-            if "币种" in raw_text and (currency := joint_currency_candidate(
+            if ("币种" in raw_text and len(row.ledger.entries) < MAX_CLAIMS and not _has_joint_cap(prior_claims)
+                    and (currency := joint_currency_candidate(
                 raw_text, raw, prior_texts, row.semantic_turns, row.blockers,
-            )):
+            ))):
                 turn["joint_currency_review"] = currency
                 for key in ("obligations", "unknowns"):
                     turn[key] = [item for item in turn.get(key, ()) if item["reason"] != "VERIFY_JOINT"]
@@ -854,7 +861,8 @@ class ConversationHub:
         if operation not in {"confirm_claim", "confirm_correction", "confirm_withdrawal"}:
             target = None
         previous_turn = snapshot.semantic_turns[-1]
-        was_confirmed = snapshot.context_confirmed or previous_turn.get("resume_context_after_edit", False)
+        context_was_confirmed = snapshot.context_confirmed
+        was_confirmed = context_was_confirmed or previous_turn.get("resume_context_after_edit", False)
         answer = text.strip().strip("。！!")
         short_yes = answer in {"对", "是", "正确", "没错", "对的"}
         reject_correction = operation == "confirm_correction" and answer in {"不对", "不是", "不正确"}
@@ -877,6 +885,8 @@ class ConversationHub:
             snapshot.scope_phase = None
             self._ingest(snapshot, text, reading, use_local_model, mixed_report=mixed_report)
             current_turn = snapshot.semantic_turns[-1]
+            if context_was_confirmed and current_turn.get("joint_currency_review"):
+                current_turn["resume_context_after_currency_confirmation"] = True
             if was_confirmed and len(current_turn.get("edits", ())) == 1:
                 [edit] = current_turn["edits"]
                 if (edit.get("requires") in {"confirm_correction", "withdraw_evidence"}
@@ -994,6 +1004,59 @@ class ConversationHub:
         return next((item for item in active_claims(claims) if item["field"] == HALF_DAY_GOAL_FIELD
                      and item["subject"] == HALF_DAY_GOAL_SUBJECT and item["value"] == "半天"
                      and (item.get("metadata") or {}).get("scope") == HALF_DAY_GOAL_SCOPE), None)
+
+    def confirm_joint_currency(self, session_id, revision, candidate_id, source_revision,
+                               prior_obligation_id, prior_source_revision, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对原合计上限及补充的币种。")
+        with self._lock:
+            row = deepcopy(self._read(session_id, revision, session_instance))
+            if not row.release:
+                raise ValueError("请在当前版本会话中核对币种。")
+            turn = row.semantic_turns[-1]
+            preview = turn.get("joint_currency_review")
+            raw = turn["raw_turn"]
+            if (not preview or turn.get("joint_currency_confirmation")
+                    or (preview["currency_anchor"]["id"], raw["revision"], preview["prior"]["id"],
+                        preview["prior"]["revision"]) != (candidate_id, source_revision, prior_obligation_id,
+                                                          prior_source_revision)):
+                raise ValueError("请选择本轮币种补充及它对应的原合计上限。")
+            texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
+            if (raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
+                    or joint_currency_candidate(texts[-1], raw, texts[:-1], row.semantic_turns[:-1], row.blockers) != preview):
+                raise ValueError("无法同时核对合计上限与币种的原文来源。")
+            if _has_joint_cap(public_claims(row)):
+                raise ValueError("已有同范围合计上限，请先核对该依据。")
+            original = next(item["raw_turn"] for item in row.semantic_turns
+                            if item["raw_turn"]["revision"] == prior_source_revision)
+            prior = preview["prior"]
+            qualification = {
+                "prior_obligation_id": prior_obligation_id,
+                "original": {"revision": prior_source_revision, "raw_sha256": original["raw_sha256"],
+                             "anchor": prior["anchor"]},
+                "qualification": {"revision": source_revision, "raw_sha256": raw["raw_sha256"],
+                                  "anchor": preview["currency_anchor"]},
+                "amount": prior["value_anchor"], "period": prior["period_anchor"],
+            }
+            old_count = len(row.ledger.entries)
+            row.ledger = draft_claims(row.ledger, [{
+                "kind": "fact", "role": "strict_constraint" if prior["operator"] == "<" else "constraint",
+                "field": "rent_parking_max", "subject": "", "value": prior["value"], "unit": "yuan/month",
+                "source": prior["anchor"]["source"], "operator": prior["operator"],
+                "metadata": {"source_identity": "current_user", "channel": "user_self_report",
+                             "version": turn["version"], "numeric_qualification": qualification},
+            }], dismissed=row.dismissed, source_revision=source_revision)
+            if len(row.ledger.entries) != old_count + 1:
+                raise ValueError("此币种补充已经核对。")
+            claim_id = row.ledger.entries[-1].claim_id
+            claim = next(item for item in public_claims(row) if item["id"] == claim_id)
+            if evidence_number(claim) is None:
+                raise ValueError("无法按原文金额、周期和币种建立合计上限。")
+            row.ledger = confirm_claim(row.ledger, claim_id)
+            turn["joint_currency_confirmation"] = {"claim_id": claim_id, "confirmed_revision": row.revision + 1}
+            if row.revision == source_revision and turn.get("resume_context_after_currency_confirmation"):
+                row.context_confirmed = True
+            return self._revise_and_compute(row)
 
     def confirm_obligation_softening(self, session_id, revision, candidate_id, source_revision,
                                      prior_obligation_id, prior_source_revision, *, confirmed, session_instance):

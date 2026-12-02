@@ -33,13 +33,14 @@ _PHASE_AUDIT_BACKUP_VERSION = '1.3.0'
 _OPEN_QUANTITY_BACKUP_VERSION = '1.4.0'
 _TARDINESS_HISTORY_BACKUP_VERSION = '1.5.0'
 _ROUTE_SOURCE_BACKUP_VERSION = '1.6.0'
+_NUMERIC_QUALIFICATION_BACKUP_VERSION = '1.7.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
 _ROUTE_BOUND_FIELD = re.compile(r'route_walk_max:(?:工作日|周末)?:(?:任何一套都)?')
 _ROUTE_OBSERVATION_FIELD = re.compile(r'route_walk_observed:[a-zA-Z0-9_-]{1,48}:(?:工作日|周末)?:(?:任何一套都)?')
 _WITHDRAWAL_FIELDS = {'withdrawn_at', 'withdrawn_revision'}
-_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources'}
+_SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources', 'numeric_qualifications'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -170,6 +171,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('numeric_qualifications' in snapshot for record in records for snapshot in record['snapshots']):
+        return _NUMERIC_QUALIFICATION_BACKUP_VERSION
     if any('route_sources' in snapshot for record in records for snapshot in record['snapshots']):
         return _ROUTE_SOURCE_BACKUP_VERSION
     if any('tardiness_history' in snapshot for record in records for snapshot in record['snapshots']):
@@ -364,6 +367,58 @@ def _check_route_source_receipts(receipts):
             raise ValueError('Route source minutes cannot be negative')
 
 
+def _numeric_qualifications(analysis):
+    conversation = analysis.get('conversation')
+    history = conversation.get('evidence_history') if isinstance(conversation, dict) else None
+    if not isinstance(history, list):
+        return []
+    replacements = {item['supersedes']: item['id'] for item in history
+                    if isinstance(item, dict) and item.get('supersedes')}
+    receipts = []
+    for item in history:
+        metadata = item.get('metadata') if isinstance(item, dict) else None
+        if not isinstance(metadata, dict) or metadata.get('numeric_qualification') is None:
+            continue
+        claim = {key: item[key] for key in ('field', 'subject', 'value', 'unit', 'source', 'operator', 'metadata')}
+        claim.update(kind=item['evidence_kind'], role=item['kind'])
+        receipts.append({'id': item['id'], 'status': item['status'], 'source_revision': item['source_revision'],
+                         'confirmed_at': item['confirmed_at'], 'claim': claim,
+                         'superseded_by': replacements.get(item['id']),
+                         **{key: item[key] for key in _WITHDRAWAL_FIELDS if key in item}})
+    return receipts
+
+
+def _check_numeric_qualifications(receipts):
+    if not isinstance(receipts, list) or not 1 <= len(receipts) <= MAX_CLAIMS:
+        raise ValueError('Invalid numeric qualification history')
+    required = {'id', 'status', 'source_revision', 'confirmed_at', 'claim', 'superseded_by'}
+    seen = set()
+    for item in receipts:
+        if not isinstance(item, dict) or set(item) - _WITHDRAWAL_FIELDS != required:
+            raise ValueError('Invalid numeric qualification receipt')
+        identity = _decision_id(item['id'])
+        claim = ClaimInput.model_validate(item['claim'])
+        binding = claim.metadata.numeric_qualification if claim.metadata else None
+        status = item['status']
+        confirmed = _time(item['confirmed_at'])
+        revision = item['source_revision']
+        if (identity in seen or binding is None or type(revision) is not int or revision != binding.qualification.revision
+                or status not in {'USER_CONFIRMED', 'SUPERSEDED', 'WITHDRAWN', 'UNKNOWN', 'CONFLICT', 'INCOMPARABLE'}):
+            raise ValueError('Invalid numeric qualification status or origin')
+        replacement = item['superseded_by']
+        if (replacement is not None) != (status == 'SUPERSEDED') or (
+            replacement is not None and _decision_id(replacement) == identity
+        ):
+            raise ValueError('Invalid numeric qualification replacement')
+        if status == 'WITHDRAWN':
+            withdrawn = item.get('withdrawn_revision')
+            if type(withdrawn) is not int or withdrawn <= revision or _time(item.get('withdrawn_at')) < confirmed:
+                raise ValueError('Invalid numeric qualification withdrawal')
+        elif _WITHDRAWAL_FIELDS.intersection(item):
+            raise ValueError('Unexpected numeric qualification withdrawal')
+        seen.add(identity)
+
+
 def _validate_exported_record(record):
     if not isinstance(record, dict) or set(record) != {'decision_id', 'snapshots', 'action', 'reviews'}:
         raise ValueError('The export contains an invalid decision record')
@@ -391,6 +446,8 @@ def _validate_exported_record(record):
             _check_tardiness_history(snapshot['tardiness_history'], snapshot.get('open_quantity_sources', ()))
         if 'route_sources' in snapshot:
             _check_route_source_receipts(snapshot['route_sources'])
+        if 'numeric_qualifications' in snapshot:
+            _check_numeric_qualifications(snapshot['numeric_qualifications'])
         if 'resource_state' in snapshot:
             _check_resource(snapshot['resource_state'], snapshot['state'])
             if not isinstance(snapshot['resource_prediction'], dict):
@@ -709,6 +766,9 @@ class DecisionRecords:
             route_sources = _route_source_receipts(analysis)
             if route_sources:
                 _check_route_source_receipts(route_sources)
+            numeric_qualifications = _numeric_qualifications(analysis)
+            if numeric_qualifications:
+                _check_numeric_qualifications(numeric_qualifications)
             resource = _check_resource(resource_state, state) if resource_state is not None else None
             resource_data = resource.model_dump(mode='json') if resource is not None else None
             history = self._history(db, decision_id)
@@ -732,6 +792,7 @@ class DecisionRecords:
                             and existing.get('phase_audit') == phase_audit
                             and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
                             and ('route_sources' not in existing or existing['route_sources'] == route_sources)
+                            and existing.get('numeric_qualifications', []) == numeric_qualifications
                             and ('open_quantity_sources' not in existing
                                  or existing['open_quantity_sources'] == open_quantity_sources)):
                         return _present(existing)
@@ -759,6 +820,8 @@ class DecisionRecords:
                 snapshot['tardiness_history'] = tardiness_history
             if route_sources or (record['snapshots'] and 'route_sources' in record['snapshots'][-1]):
                 snapshot['route_sources'] = route_sources
+            if numeric_qualifications:
+                snapshot['numeric_qualifications'] = numeric_qualifications
             record['snapshots'].append(snapshot)
             self._write_record(db, record)
             self._remove_resource_reuse(db, decision_id)
@@ -1087,8 +1150,10 @@ class DecisionRecords:
                 coverage['open_quantity_sources'] = True
             if any('tardiness_history' in item for record in records for item in record['snapshots']):
                 coverage['tardiness_history'] = True
-            if version == _ROUTE_SOURCE_BACKUP_VERSION:
+            if any('route_sources' in item for record in records for item in record['snapshots']):
                 coverage['route_sources'] = True
+            if version == _NUMERIC_QUALIFICATION_BACKUP_VERSION:
+                coverage['numeric_qualifications'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1104,6 +1169,7 @@ class DecisionRecords:
         if not isinstance(backup, dict) or backup.get('backup_version') not in (
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
             _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
+            _NUMERIC_QUALIFICATION_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

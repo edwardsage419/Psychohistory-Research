@@ -256,11 +256,20 @@ def _repair_key(claim, operator, source):
 def blocking_obligations(semantic_turns, claims, options, *, scoped_spans=None):
     """Keep raw obligations current through explicit confirmation and revision links."""
     covered, weekly_corrections = _covered_fingerprints(claims)
+    qualified = set()
+    for claim in claims:
+        binding = (claim.get("metadata") or {}).get("numeric_qualification")
+        if (binding and claim["status"] in CONFIRMED | {"SUPERSEDED", "WITHDRAWN"}
+                and binding["qualification"]["revision"] == claim.get("source_revision")):
+            original = binding["original"]
+            qualified.add((original["revision"], original["raw_sha256"], binding["prior_obligation_id"],
+                           original["anchor"]["id"]))
     confirmed_options = {option["label"] for option in options if option["status"] == "CONFIRMED"}
     groups = []
     subsequent = set()
     for semantic in reversed(semantic_turns):
-        turn = semantic.get("raw_turn", {}).get("revision")
+        raw = semantic.get("raw_turn", {})
+        turn = raw.get("revision")
         spans = scoped_spans.get(turn, ()) if scoped_spans else ()
         obligations = semantic["obligations"]
         for prior, replacement in weekly_corrections.get(turn, ()):
@@ -283,6 +292,11 @@ def blocking_obligations(semantic_turns, claims, options, *, scoped_spans=None):
                 continue
             repair = obligation.get("repair")
             source = obligation["source"]
+            if repair and qualified and raw.get("raw_sha256"):
+                digest = raw["raw_sha256"]
+                anchor = source_anchor(source, obligation["span"]["start"], digest)
+                if (turn, digest, obligation["id"], anchor["id"]) in qualified:
+                    continue
             if repair and _repair_key(repair, repair["operator"], source) in subsequent:
                 continue
             if obligation["status"] != "UNKNOWN":

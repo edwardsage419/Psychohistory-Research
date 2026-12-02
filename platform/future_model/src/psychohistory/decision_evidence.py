@@ -15,7 +15,7 @@ from pydantic import ConfigDict, Field, StringConstraints, field_validator, mode
 
 from .contracts import canonical
 from .decision_history import HistoricalBinding, HistoricalUse
-from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound
+from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound, source_anchor
 from .decision_state import Identity, InputModel, Kind, Text, TextLine
 from .decision_tardiness import TARDINESS_FIELD, calendar_tardiness_days, tardiness_subject
 
@@ -76,6 +76,53 @@ class TardinessBinding(_Frozen):
     mode: Literal['BICYCLE', 'BUS', 'SUBWAY', 'WALK', 'CAR']
 
 
+class SourceSpan(_Frozen):
+    start: int = Field(ge=0, strict=True)
+    end: int = Field(gt=0, strict=True)
+
+
+class EvidenceAnchor(_Frozen):
+    id: str = Field(pattern=r'^[a-f0-9]{24}$')
+    source: TextLine
+    span: SourceSpan
+
+    def matches_digest(self, digest):
+        return self.model_dump() == source_anchor(self.source, self.span.start, digest)
+
+
+class EvidenceSource(_Frozen):
+    revision: int = Field(ge=1, strict=True)
+    raw_sha256: Digest
+    anchor: EvidenceAnchor
+
+    @model_validator(mode='after')
+    def validate_anchor(self):
+        if not self.anchor.matches_digest(self.raw_sha256):
+            raise ValueError('The source anchor must match the turn digest and range')
+        return self
+
+
+class NumericQualification(_Frozen):
+    prior_obligation_id: str = Field(pattern=r'^[a-f0-9]{24}$')
+    original: EvidenceSource
+    qualification: EvidenceSource
+    amount: EvidenceAnchor
+    period: EvidenceAnchor
+
+    @model_validator(mode='after')
+    def validate_origins(self):
+        if self.original.revision >= self.qualification.revision:
+            raise ValueError('A qualification must follow the original obligation')
+        original = self.original.anchor
+        for component in (self.amount, self.period):
+            start = component.span.start - original.span.start
+            end = component.span.end - original.span.start
+            if (not 0 <= start < end <= len(original.source) or original.source[start:end] != component.source
+                    or not component.matches_digest(self.original.raw_sha256)):
+                raise ValueError('The numeric component must be anchored within the original obligation')
+        return self
+
+
 class SourceMetadata(_Frozen):
     version: Text | None = None
     observed_at: Text | None = None
@@ -89,6 +136,7 @@ class SourceMetadata(_Frozen):
     history: HistoricalBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     scope_narrowing: ScopeNarrowingBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     tardiness: TardinessBinding | None = Field(default=None, exclude_if=lambda value: value is None)
+    numeric_qualification: NumericQualification | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ClaimInput(_Frozen):
@@ -118,6 +166,11 @@ class ClaimInput(_Frozen):
                     or not self.value.isascii() or not self.value.isdecimal() or len(self.value) > 2
                     or not calendar_tardiness_days(binding.month, self.value, self.unit)):
                 raise ValueError('A tardiness observation requires the exact month, mode and count of days')
+        if self.metadata and (qualification := self.metadata.numeric_qualification):
+            if (self.kind != 'fact' or self.role not in _HARD_ROLES or not native_numeric_bound(self.field)
+                    or self.operator is None or self.metadata.channel != 'user_self_report'
+                    or self.source != qualification.original.anchor.source):
+                raise ValueError('Numeric qualification requires a hard bound and its exact original source')
         return self
 
     def content_sha256(self):
@@ -132,6 +185,10 @@ class ClaimInput(_Frozen):
                                        metadata.revision_binding.prior_claim_id if metadata.revision_binding else None)))
         if metadata.scope_narrowing:
             return (*key, metadata.scope_narrowing.candidate_id, metadata.scope_narrowing.prior_claim_id)
+        if metadata.numeric_qualification:
+            qualification = metadata.numeric_qualification
+            return (*key, qualification.prior_obligation_id, qualification.original.revision,
+                    qualification.qualification.revision, qualification.qualification.anchor.id)
         return key
 
     def _key(self):

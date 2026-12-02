@@ -103,8 +103,9 @@ type WeeklyLimitWithdrawal = {
   authority: 'NONE';
 };
 type JointCurrencyReview = {
-  prior: { anchor: { source: string } };
-  currency_anchor: { source: string };
+  prior: { id: string; revision: number; anchor: { source: string } };
+  source_revision: number;
+  currency_anchor: { id: string; source: string };
   authority: 'NONE';
 };
 export type RouteMeasurementTarget = {
@@ -156,6 +157,7 @@ export type ConversationView = SessionRevision & {
       weekly_limit_disposition?: WeeklyLimitDisposition;
       weekly_limit_withdrawal_review?: WeeklyLimitWithdrawal;
       joint_currency_review?: JointCurrencyReview;
+      joint_currency_confirmation?: { claim_id: string; confirmed_revision: number };
       alternative_parses?: {
         key: string;
         candidates: {

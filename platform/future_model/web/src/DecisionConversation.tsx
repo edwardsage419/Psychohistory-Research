@@ -579,8 +579,17 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           确认停止使用「{weeklyWithdrawal.prior.source}」
         </button>
       </section>}
-      {jointCurrency?.authority === 'NONE' && <section className="conversation-details" aria-label="合计上限的币种补充">
+      {jointCurrency?.authority === 'NONE' && !latestTurn?.joint_currency_confirmation
+        && <section className="conversation-details" aria-label="合计上限的币种补充">
         <p>「{jointCurrency.currency_anchor.source}」对应原上限「{jointCurrency.prior.anchor.source}」。币种仍待核对。</p>
+        <button type="button" className="quiet" disabled={!!busy || dirty}
+          onClick={() => void perform('confirm_joint_currency', {
+            candidate_id: jointCurrency.currency_anchor.id, source_revision: jointCurrency.source_revision,
+            prior_obligation_id: jointCurrency.prior.id, prior_source_revision: jointCurrency.prior.revision,
+            confirmed: true,
+          }, view, true, 'reply')}>
+          确认合计上限以人民币计
+        </button>
       </section>}
       {current && !!view.semantic.condition_evaluations?.length && <details className="conversation-details">
         <summary>条件求值</summary>

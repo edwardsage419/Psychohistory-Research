@@ -56,9 +56,14 @@ def evidence_number(item):
     if expected is None or item["unit"] != expected:
         return None
     if field in {"rent_monthly", "parking_monthly", "rent_parking", "income", "cost"}:
-        scope_issue = monetary_scope(item["source"], monthly=field in {"rent_monthly", "parking_monthly", "rent_parking"})
-        contextual_currency = (scope_issue == "VERIFY_CURRENCY"
-                               and (item.get("metadata") or {}).get("revision_binding")
+        metadata = item.get("metadata") or {}
+        monthly = field in {"rent_monthly", "parking_monthly", "rent_parking"}
+        scope_issue = monetary_scope(item["source"], monthly=monthly)
+        if (scope_issue == "VERIFY_CURRENCY" and field == "rent_parking"
+                and (binding := metadata.get("numeric_qualification"))):
+            unit_source = binding["qualification"]["anchor"]["source"]
+            scope_issue = monetary_scope(f"{item['source']} {unit_source}", monthly=monthly)
+        contextual_currency = (scope_issue == "VERIFY_CURRENCY" and metadata.get("revision_binding")
                                and field in {"income", "cost"})
         if scope_issue and not contextual_currency:
             return None
