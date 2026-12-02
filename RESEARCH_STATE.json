@@ -22,11 +22,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR03: verify the fitted role ranker through the local candidate protocol",
-    "next_task": "CR08/CR09: verify exact component replanning through a current ledger snapshot",
+    "active_task": "CR08/CR09: verify exact component replanning through a current ledger snapshot",
+    "next_task": "CR02/CR07: improve source-bound revision proposals for genuinely open entities",
     "next_actions": [
-      "Package the 31-feature role candidate with both frozen language model hashes and prove native scoring parity.",
       "Verify independent component solver cost and evidence across current scoped schedule calls while retaining default tie behavior.",
+      "Check that budget reuse cannot preserve a stale result after date, task, payment or authority changes.",
       "Continue improving fixed revision links, hard safety and quantity semantics on held expression families."
     ],
     "stop_reason": null
@@ -117,7 +117,7 @@
       "fixed_multi_scope": [6, 10],
       "new_authored_frames": [10, 28],
       "result_sha256": "2faf50379627619a4b3ea15ba56cdecbebc437d0166bd6ceb59186ad37f865ec",
-      "status": "RESEARCH_SCRIPT_ONLY_NOT_ADMITTED"
+      "status": "REGISTERED_LOCAL_CANDIDATE_NOT_ADMITTED"
     },
     "syntax_semantic_span_compatibility": [
       70,
@@ -142,13 +142,13 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e7ba9fa2b4c9bed5f7601d0d36ab4904dee4d28e",
-    "task_id": "CG02/CR02/CR03/CR08",
-    "evidence": "platform/future_model/reports/CG02_ROLE_BOUNDARIES.md",
-    "result": "Role ranker trained on leave-story-out sequence proposals improves fixed complex 20 to 21 of 43 and preserves 1080/1152, 10/16 and 6/10. Exact component scheduling matched 9450 enumeration queries, with 6962 checked witnesses.",
+    "actual_head": "cf34e1539bfdfc0de56aa76058f1180b659112ac",
+    "task_id": "CG02/CR02/CR03",
+    "evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
+    "result": "The registered 31-feature role candidate matches 1242 scoring predictions and both native transports. Complex 21/43, synthesis 1080/1152, composition 10/16 and multi-scope 6/10. 1629 Python tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "8e7914bd071de260f343bbe4feb4952b5357f2e6c7f1caaa56e55c09a0c6664c",
+    "runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
