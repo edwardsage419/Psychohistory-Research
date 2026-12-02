@@ -22,11 +22,11 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR04: align quantity spans and assertion scope in the shared language candidate",
+    "active_task": "CR02/CR04: evaluate complete quantity boundaries and assertion scope",
     "next_task": "CR02/CR07: evaluate provenance-bound graph links and authorization across revisions",
     "next_actions": [
-      "Validate an opt-in aligned quantity and relation candidate through the local parser registry, API and socket-denied CLI.",
-      "Compare compositional assertion scope and complete quantity boundaries using separated expression families with the fixed scores.",
+      "Compare clause-bounded quantity candidates and controls for numeral-prefixed non-quantity references.",
+      "Compare compositional assertion scope on separate speech-act families under the fixed scores.",
       "Replay minimum-case native revision chains and use qualified evidence to test invalidation and recomputation."
     ],
     "stop_reason": null
@@ -124,12 +124,14 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
-    "task_id": "CG02/CR05",
-    "evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
-    "result": "Exact two-origin confirmation reproduced authenticated API, offline CLI and Chromium, strict monthly screening, revision, withdrawal and cold recovery. 1608 Python tests, 11 subtests and five Web checks passed.",
-    "runtime_receipt_sha256": "85490b2882bbd60de0ea35a63e118a3b1b2df6e9ee17f09b402acbd743b8b708",
+    "actual_head": "46a674be65efac830d000699c6a0af1f27bc3514",
+    "task_id": "CG02/CR02/CR04",
+    "evidence": "platform/future_model/reports/CG02_FUSION_RUNTIME.md",
+    "result": "Opt-in fusion matches 1242 source-grounded scoring outputs and authenticated API agrees with offline CLI. 1615 Python tests and 11 subtests passed. The earlier two-source exact confirmation also passed native gate, revision, withdrawal and signed cold recovery.",
+    "runtime_receipt_sha256": "bc9b28ea3acf72745b840c2a3273383757b561f1752a66f62b09b82c9eac4e61",
+    "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
+    "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Fixed revision score remains 0/10. The fusion probe reaches 1080/1152 with unchanged complex and composed scores and still has two hard false proposals on eight new author expression families."
+    "remaining_defects": "Fixed revision score remains 0/10. The registered fusion reaches 1080/1152 with unchanged complex and composed scores. Preliminary quantity-tail widening reduced one false hard proposal but captured a numeral from an adjacent reference. The current candidate retains the verified baseline."
   }
 }
