@@ -34,6 +34,7 @@ _OPEN_QUANTITY_BACKUP_VERSION = '1.4.0'
 _TARDINESS_HISTORY_BACKUP_VERSION = '1.5.0'
 _ROUTE_SOURCE_BACKUP_VERSION = '1.6.0'
 _NUMERIC_QUALIFICATION_BACKUP_VERSION = '1.7.0'
+_SCOPED_REPLACEMENT_BACKUP_VERSION = '1.8.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
@@ -171,6 +172,9 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any(item.get('replaces_proposal') for record in records for snapshot in record['snapshots']
+           for item in snapshot.get('tardiness_history', ())):
+        return _SCOPED_REPLACEMENT_BACKUP_VERSION
     if any('numeric_qualifications' in snapshot for record in records for snapshot in record['snapshots']):
         return _NUMERIC_QUALIFICATION_BACKUP_VERSION
     if any('route_sources' in snapshot for record in records for snapshot in record['snapshots']):
@@ -256,6 +260,7 @@ def _tardiness_history(analysis):
         if isinstance(metadata, dict) and metadata.get('tardiness') is not None:
             receipts.append({**{key: item[key] for key in _TARDINESS_HISTORY_FIELDS if key in item},
                              **{key: item[key] for key in _WITHDRAWAL_FIELDS if key in item},
+                             **({'replaces_proposal': item['replaces_proposal']} if item.get('replaces_proposal') else {}),
                              'binding': metadata['tardiness']})
     return receipts
 
@@ -267,14 +272,17 @@ def _check_tardiness_history(history, open_sources):
     open_by_id = {item['id']: item for item in open_sources}
     seen, linked, candidates = {}, set(), set()
     for item in history:
-        if not isinstance(item, dict) or set(item) - _WITHDRAWAL_FIELDS != required:
+        if not isinstance(item, dict) or set(item) - _WITHDRAWAL_FIELDS - {'replaces_proposal'} != required:
             raise ValueError('Invalid tardiness history entry')
         identity = _decision_id(item['id'])
-        prior = item['supersedes']
+        proposal = _decision_id(item['replaces_proposal']) if 'replaces_proposal' in item else None
+        prior = _decision_id(item['supersedes']) if item['supersedes'] is not None else proposal
         status, source_revision = item['status'], item['source_revision']
-        confirmed = _time(item['confirmed_at'])
+        confirmed = None if status == 'OBSOLETE' else _time(item['confirmed_at'])
         if (identity in seen or type(source_revision) is not int or source_revision < 1
-                or status not in ('USER_CONFIRMED', 'SUPERSEDED', 'WITHDRAWN', 'UNKNOWN', 'CONFLICT', 'INCOMPARABLE')):
+                or (status == 'OBSOLETE' and (prior is not None or item['confirmed_at'] is not None))
+                or (proposal is not None and item['supersedes'] is not None)
+                or status not in ('USER_CONFIRMED', 'SUPERSEDED', 'WITHDRAWN', 'UNKNOWN', 'CONFLICT', 'INCOMPARABLE', 'OBSOLETE')):
             raise ValueError('Invalid tardiness history identity or status')
         claim = ClaimInput(kind='fact', role='open_quantity' if prior is None else 'revision', field=TARDINESS_FIELD,
                            **{key: item[key] for key in ('subject', 'value', 'unit', 'source')},
@@ -288,11 +296,11 @@ def _check_tardiness_history(history, open_sources):
             if basis != (binding.candidate_id, source_revision):
                 raise ValueError('An original tardiness observation must retain its source identity')
         else:
-            previous = seen.get(_decision_id(prior))
-            if (previous is None or prior in linked or previous[0]['status'] != 'SUPERSEDED'
+            previous = seen.get(prior)
+            if (previous is None or prior in linked or previous[0]['status'] != ('OBSOLETE' if proposal else 'SUPERSEDED')
                     or previous[0]['subject'] != item['subject'] or previous[0]['source_revision'] >= source_revision
-                    or _time(previous[0]['confirmed_at']) > confirmed or previous[1] != basis):
-                raise ValueError('Invalid tardiness supersession')
+                    or (not proposal and _time(previous[0]['confirmed_at']) > confirmed) or previous[1] != basis):
+                raise ValueError('Invalid tardiness replacement')
             linked.add(prior)
         if status == 'WITHDRAWN':
             if (type(item.get('withdrawn_revision')) is not int or item['withdrawn_revision'] <= source_revision
@@ -307,8 +315,8 @@ def _check_tardiness_history(history, open_sources):
         elif identity in open_by_id:
             raise ValueError('Inactive tardiness history cannot appear in readback')
         seen[identity] = (item, basis)
-    if linked != {key for key, (item, _) in seen.items() if item['status'] == 'SUPERSEDED'}:
-        raise ValueError('Superseded tardiness history requires a recorded correction')
+    if linked != {key for key, (item, _) in seen.items() if item['status'] in {'SUPERSEDED', 'OBSOLETE'}}:
+        raise ValueError('Retired tardiness history requires a recorded correction')
 
 
 def _recover_tardiness_history(snapshot):
@@ -1152,7 +1160,7 @@ class DecisionRecords:
                 coverage['tardiness_history'] = True
             if any('route_sources' in item for record in records for item in record['snapshots']):
                 coverage['route_sources'] = True
-            if version == _NUMERIC_QUALIFICATION_BACKUP_VERSION:
+            if any('numeric_qualifications' in item for record in records for item in record['snapshots']):
                 coverage['numeric_qualifications'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
@@ -1169,7 +1177,7 @@ class DecisionRecords:
         if not isinstance(backup, dict) or backup.get('backup_version') not in (
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
             _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
-            _NUMERIC_QUALIFICATION_BACKUP_VERSION,
+            _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

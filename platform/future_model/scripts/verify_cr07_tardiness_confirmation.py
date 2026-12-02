@@ -94,10 +94,36 @@ async def source_confirmation(client):
             | {"supersedes_previous": index > 0} for index, c in enumerate(claims(after))]
 
 
+async def preliminary_replacement(client):
+    initial = await client.request("start", {"question": PRIOR})
+    draft = await say(client, initial, CHANGE)
+    review = latest(draft)["historical_tardiness_revision"]
+    prior = selected(review["prior"])
+    await assert_rejected(client, OP, draft, http_status=422, confirmed=True, **selected(review["current"]),
+                          prior_source={**prior, "source_revision": prior["source_revision"] + 1})
+    before = await say(client, draft, "对。")
+    assert not claims(before)
+    draft = await say(client, before, PRIOR)
+    draft = await say(client, draft, CHANGE)
+    review = latest(draft)["historical_tardiness_revision"]
+    prior = selected(review["prior"])
+    checked = await approve(client, draft, review["current"], prior_source=prior)
+    original, current = claims(checked)
+    assert original["confirmed_at"] is None and current["supersedes"] is None
+    assert current["replaces_proposal"] == original["id"] and current["prior_ids"] == [original["id"]]
+    assert [item["status"] for item in (original, current)] == ["OBSOLETE", "USER_CONFIRMED"]
+    assert [item["metadata"]["tardiness"]["source_sha256"] for item in (original, current)] == [
+        sha256(text.encode()).hexdigest() for text in (PRIOR, CHANGE)]
+    await client.request("end", bind(checked))
+    return [{key: item[key] for key in ("status", "subject", "value", "source", "source_revision", "metadata")}
+            for item in (original, current)]
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
+    parser.add_argument("--preliminary-replacement", action="store_true")
     args = parser.parse_args()
     result = {}
     for transport in (authenticated_api, offline_cli):
@@ -106,6 +132,8 @@ async def main():
                 "manual_reference": await manual_reference(client),
                 "source_confirmation": await source_confirmation(client),
             }
+            if args.preliminary_replacement:
+                result[transport.__name__]["preliminary_replacement"] = await preliminary_replacement(client)
     for receipts in result.values():
         assert [r[:2] for r in receipts["manual_reference"]] == [
             [c["subject"], c["value"]] for c in receipts["source_confirmation"][:2]

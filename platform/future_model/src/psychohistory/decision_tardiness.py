@@ -28,6 +28,7 @@ _DURATION = re.compile(rf"(?:(?:我)?实际(?:是|有)?)?迟到(?:了)?(?P<numbe
 _OCCURRENCES = re.compile(rf"(?:(?:我)?实际(?:是|有)?|有)?(?P<number>{_COUNT})次迟到")
 _POSTPOSED_OCCURRENCES = re.compile(rf"(?:(?:我)?实际(?:是|有)?)?迟到(?:了)?(?P<number>{_COUNT})次")
 _QUESTION = re.compile(r"(?:对吗|是吗|吗|么|吧)$")
+_UNKNOWN_ALTERNATIVE = re.compile(r"(?:会怎样|的情况)(?:我不知道|我不清楚)")
 _RELAY_HEADER = re.compile(r"(?P<speaker>[\u4e00-\u9fffA-Za-z]{1,12}?)(?:说(?!明)|表示|称|转述)[：:]?")
 _NAMED_RELAY = re.compile(
     r"(?:这条|那条)(?:(?:迟到天数|记录)更正|迟到记录)是\s*"
@@ -54,6 +55,29 @@ _SUBJECT = re.compile(rf"(?P<month>[0-9]{{4}}-(?:0[1-9]|1[0-2]))(?:{'|'.join(sor
 
 def tardiness_subject(month, mode):
     return month + _MODE_LABELS[mode]
+
+
+def complete_tardiness_source(text, start, end, turn, *, original=None):
+    """Require complete sentences and explicit independence for surrounding claims."""
+    sentences = {(offset, offset + len(sentence)): sentence for sentence, offset in
+                 _parts(text, _SENTENCE_ENDS, protect_groups=True)}
+    if sentences.pop((start, end), None) is None:
+        return False
+    if not sentences:
+        return True
+    if original is None:
+        return False
+    identity = original["month"], original["mode"]
+    other_sources = {(other["period"]["span"]["start"], other["observation"]["span"]["end"])
+                     for other in turn.get("historical_tardiness_observations", ())
+                     if (other["month"], other["mode"]) != identity}
+    other_sources.update((item["span"]["start"], item["span"]["end"]) for item in turn.get("obligations", ())
+                         if item.get("hard") and item.get("field") and not item.get("condition") and not item.get("actor"))
+    alternatives = {form for label, mode in _MODES.items() if mode != original["mode"]
+                    for form in (label, label.removesuffix("上班"))}
+    return all(span in other_sources or any(sentence.startswith(subject)
+                                            and _UNKNOWN_ALTERNATIVE.fullmatch(sentence, len(subject))
+                                            for subject in alternatives) for span, sentence in sentences.items())
 
 
 def named_tardiness_month(field, subject):
@@ -270,10 +294,16 @@ def tardiness_semantics(text, raw, today, *, previous=None, active_claim_ids=())
             continue
         scope_head = head
         measured_index = index + 1
-        if notice_match and not notice_match["period"] and (stated := _SELECTED.fullmatch(sources[measured_index].text)):
-            scope_head = sources[measured_index]
-            selection = stated
-            measured_index += 1
+        if notice_match and not notice_match["period"]:
+            if stated := _SELECTED.fullmatch(sources[measured_index].text):
+                scope_head = sources[measured_index]
+                selection = stated
+                measured_index += 1
+            elif index and sources[index - 1].sentence == head.sentence:
+                leading = sources[index - 1]
+                if stated := _SELECTED.fullmatch(leading.text):
+                    scope_head = leading
+                    selection = stated
         if measured_index >= len(sources):
             continue
         measured = sources[measured_index]

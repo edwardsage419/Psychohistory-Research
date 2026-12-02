@@ -574,14 +574,18 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
             <div>
               <strong>{item.month} · {commuteModes[item.mode]} · {item.value} 天</strong>
               {item.prior && <small>原记录 {item.prior.value} 天 · {item.prior.source}</small>}
+              {item.prior_source && <small>原草案 {item.prior_source.value} 天（未确认） · {item.prior_source.source}</small>}
               <small>原文 · {item.source}</small>
             </div>
             <button ref={index === 0 ? firstTardinessButton : undefined} type="button" className="quiet" disabled={!!busy || dirty}
               onClick={() => void perform('confirm_tardiness_observation', {
                 candidate_id: item.candidate_id, source_revision: item.source_revision, confirmed: true,
                 ...(item.prior ? { prior_claim_id: item.prior.id } : {}),
+                ...(item.prior_source ? { prior_source: {
+                  candidate_id: item.prior_source.candidate_id, source_revision: item.prior_source.source_revision,
+                } } : {}),
               }, view, true, 'tardiness')}>
-              {item.prior ? '确认更正为' : '确认记录'} {item.value} 天
+              {item.prior ? '确认更正为' : item.prior_source ? '替换草案，只确认' : '确认记录'} {item.value} 天
             </button>
           </li>)}</ul>
         </section>}

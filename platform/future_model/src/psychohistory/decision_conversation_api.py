@@ -451,8 +451,14 @@ class DestinationBoundConfirmation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class ObservationSource(InputModel):
+    candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    source_revision: int = Field(ge=1, strict=True)
+
+
 class TardinessObservationConfirmation(DestinationBoundConfirmation):
     source_revision: int = Field(ge=1, strict=True)
+    prior_source: ObservationSource | None = None
 
 
 class DestinationObservation(InputModel):

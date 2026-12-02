@@ -22,7 +22,8 @@ def send(page, text):
 
 
 def expected_selection(view, **fields):
-    [item] = view["semantic"]["pending_tardiness_confirmations"]
+    [item] = [candidate for candidate in view["semantic"]["pending_tardiness_confirmations"]
+              if ("prior_source" in candidate) == ("prior_source" in fields)]
     selection = {key: item[key] for key in ("candidate_id", "source_revision")}
     return {**session(view), **selection, "confirmed": True, **fields}
 
@@ -59,11 +60,31 @@ def verify(page, url, token):
             "pending_before_original_confirmation": 1, "pending_after_question": 0}
 
 
+def verify_preliminary(page, url, token):
+    connect(page, url, token, version=None)
+    page.get_by_role("textbox", name="你的决策问题", exact=True).fill(PRIOR)
+    post_ui(page, API, "start", button(page, "开始对话").click)
+    before = send(page, CHANGE)
+    preview = page.get_by_role("region", name="核对通勤迟到天数")
+    expect(preview).to_contain_text("原草案 3 天（未确认）")
+    [proposal] = [item for item in before["semantic"]["pending_tardiness_confirmations"] if "prior_source" in item]
+    prior = {key: proposal["prior_source"][key] for key in ("candidate_id", "source_revision")}
+    checked, selection = post_ui(page, API, OP, lambda: button(preview, "替换草案，只确认 2 天").press("Enter"))
+    assert selection == expected_selection(before, prior_source=prior)
+    history = [item for item in checked["claims"] if item["field"] == FIELD]
+    assert [(item["value"], item["status"]) for item in history] == [("3", "OBSOLETE"), ("2", "USER_CONFIRMED")]
+    assert history[0]["confirmed_at"] is None and history[1]["replaces_proposal"] == history[0]["id"]
+    expect(preview).to_have_count(0)
+    expect(page.get_by_role("textbox", name="补充或修正", exact=True)).to_be_focused()
+    return {"outcome": [[item["value"], item["status"]] for item in history], "bound_sources": 2, "keyboard_focus": True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
     parser.add_argument("--chromium", default=shutil.which("chromium"))
+    parser.add_argument("--preliminary-replacement", action="store_true")
     args = parser.parse_args()
     options = ("--candidate-model", str(args.model.resolve()), "--candidate-sha256", args.sha256)
     with TemporaryDirectory(prefix="ph-cr07-browser-") as directory, sync_playwright() as playwright:
@@ -72,6 +93,9 @@ def main():
         try:
             with browser_session(browser, Path(directory) / "workspace", serve_options=options) as (page, url, token, _):
                 result = verify(page, url, token)
+            if args.preliminary_replacement:
+                with browser_session(browser, Path(directory) / "preliminary", serve_options=options) as (page, url, token, _):
+                    result["preliminary_replacement"] = verify_preliminary(page, url, token)
         finally:
             browser.close()
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))

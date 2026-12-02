@@ -93,6 +93,115 @@ def test_original_can_be_confirmed_separately_from_review_without_implicit_repla
     assert [(c["value"], c["status"]) for c in facts(done)] == [("3", "SUPERSEDED"), ("2", "USER_CONFIRMED")]
 
 
+@pytest.mark.parametrize(("original_text", "change_text", "subject"), [
+    (PRIOR, CHANGE, SUBJECT),
+    ("2024年二月坐公交上班，实际有三天迟到。",
+     "2024年二月坐公交上班，记录更正一下，实际是两天迟到。", "2024-02坐公交上班"),
+])
+def test_explicit_source_pair_replaces_a_preliminary_observation_without_confirming_it(original_text, change_text, subject):
+    hub = ConversationHub()
+    before = request(hub, "start", question=original_text)
+    after = request(hub, "turn", before, text=change_text)
+    review = turn(after)["historical_tardiness_revision"]
+    prior = candidate(review["prior"])
+    [proposal] = [item for item in after["semantic"]["pending_tardiness_confirmations"] if "prior_source" in item]
+    assert proposal["prior"] is None and proposal["prior_source"] == {
+        **prior, "value": "3", "source": original_text.split("。", 1)[0],
+    }
+    with pytest.raises(ValueError):
+        approve(hub, after, review["current"], prior_source={**prior, "source_revision": prior["source_revision"] + 1})
+    with pytest.raises(ValueError):
+        approve(hub, after, review["current"], prior_source={**prior, "candidate_id": "0" * 24})
+    with pytest.raises(PermissionError):
+        request(hub, "confirm_tardiness_observation", after, **candidate(review["current"]), prior_source=prior)
+    assert not facts(after)
+    checked = approve(hub, after, review["current"], prior_source=prior)
+    original, current = facts(checked)
+    assert (original["subject"], original["value"], original["status"], original["confirmed_at"]) == (
+        subject, "3", "OBSOLETE", None)
+    assert (current["subject"], current["value"], current["status"], current["supersedes"],
+            current["replaces_proposal"], current["prior_ids"]) == (subject, "2", "USER_CONFIRMED", None,
+                                                                       original["id"], [original["id"]])
+    assert not checked["semantic"].get("pending_tardiness_confirmations")
+    with pytest.raises(ValueError):
+        approve(hub, checked, review["prior"])
+    follow = request(hub, "turn", checked, text="记录更正一下，实际有四天迟到。")
+    newer = turn(follow)["historical_tardiness_revision"]["current"]
+    final = approve(hub, follow, newer, prior_claim_id=current["id"])
+    assert [item["status"] for item in facts(final)] == ["OBSOLETE", "SUPERSEDED", "USER_CONFIRMED"]
+    assert facts(final)[-1]["metadata"]["tardiness"]["basis_source_revision"] == prior["source_revision"]
+
+
+def test_raw_pair_cannot_replace_an_existing_confirmed_history_or_competing_scope():
+    hub = ConversationHub()
+    before = request(hub, "start", question=PRIOR)
+    [observation] = turn(before)["historical_tardiness_observations"]
+    confirmed = approve(hub, before, observation)
+    changed = request(hub, "turn", confirmed, text=CHANGE)
+    review = turn(changed)["historical_tardiness_revision"]
+    with pytest.raises(ValueError):
+        approve(hub, changed, review["current"], prior_source=candidate(observation))
+    mixed = request(hub, "start", question=PRIOR + "2024年二月坐公交上班，实际有三天迟到。")
+    latest = request(hub, "turn", mixed, text=CHANGE)
+    review = turn(latest)["historical_tardiness_revision"]
+    assert review["outcome"] == "AMBIGUOUS_PRIOR" and not latest["semantic"].get("pending_tardiness_confirmations")
+    with pytest.raises(ValueError):
+        approve(hub, latest, review["current"], prior_source=candidate(observation))
+
+
+@pytest.mark.parametrize(("prior_tail", "change"), [
+    ("", "记录更正一下，实际是两天迟到，这条更正作废。"),
+    ("", "记录更正一下，实际是两天迟到，但这条只统计上半月。"),
+    ("", "记录更正一下，实际是两天迟到。这个数字还没确认。"),
+    ("", "记录更正一下，实际是两天迟到，不过那是三月份。"),
+    ("", "原记录暂时不要用。记录更正一下，实际是两天迟到。"),
+    ("，这只统计上半月。", CHANGE),
+    ("。这条记录作废。", CHANGE),
+    ("，以上是我同事的记录。", CHANGE),
+    ("。坐公交是否也像这条记录一样只统计上半月我不知道。", CHANGE),
+    ("。坐公交的人是否也和这条假设一样是三天我不知道。", CHANGE),
+])
+def test_qualified_source_pair_cannot_ignore_unconsumed_text(prior_tail, change):
+    hub = ConversationHub()
+    original = "2024年二月选择了骑车上班，实际有三天迟到"
+    before = request(hub, "start", question=original + (prior_tail or "。"))
+    after = request(hub, "turn", before, text=change)
+    linked = turn(after)["historical_tardiness_revision"]
+    assert not any("prior_source" in item for item in after["semantic"].get("pending_tardiness_confirmations", ()))
+    with pytest.raises(ValueError):
+        approve(hub, after, linked["current"], prior_source=candidate(linked["prior"]))
+    assert not facts(after)
+
+
+def test_confirmed_predecessor_does_not_authorize_a_cropped_correction():
+    hub = ConversationHub()
+    before = request(hub, "start", question=PRIOR)
+    [observation] = turn(before)["historical_tardiness_observations"]
+    original_view = approve(hub, before, observation)
+    [original] = facts(original_view)
+    changed = request(hub, "turn", original_view, text="记录更正一下，实际是两天迟到，这条更正作废。")
+    linked = turn(changed)["historical_tardiness_revision"]
+    assert not changed["semantic"].get("pending_tardiness_confirmations")
+    with pytest.raises(ValueError):
+        approve(hub, changed, linked["current"], prior_claim_id=original["id"])
+    assert facts(changed) == [original]
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("2024年二月坐公交上班，实际有两天迟到。2024年三月骑车上班，实际有三天迟到。",
+     {("2024-02", "BUS"), ("2024-03", "BICYCLE")}),
+    ("我每周最多到岗两天。2024年二月选择了骑车上班，实际有三天迟到。", {("2024-02", "BICYCLE")}),
+])
+def test_distinct_complete_statements_do_not_hide_observation_confirmations(text, expected):
+    hub = ConversationHub()
+    view = request(hub, "start", question=text)
+    pending = view["semantic"].get("pending_tardiness_confirmations", ())
+    assert {(item["month"], item["mode"]) for item in pending} == expected
+    for record in turn(view)["historical_tardiness_observations"]:
+        view = approve(hub, view, record)
+    assert len(facts(view)) == len(expected)
+
+
 def test_published_observation_cannot_change_the_source_bound_month_or_value():
     hub = ConversationHub()
     view = request(hub, "start", question=PRIOR)
@@ -108,7 +217,7 @@ def test_current_view_offers_only_the_exact_tardiness_source_that_can_be_confirm
     view = request(hub, "start", question=PRIOR)
     view = request(hub, "turn", view, text=CHANGE)
     review = turn(view)["historical_tardiness_revision"]
-    [initial] = view["semantic"]["pending_tardiness_confirmations"]
+    [initial] = [item for item in view["semantic"]["pending_tardiness_confirmations"] if "prior_source" not in item]
     assert initial == {**candidate(review["prior"]), "month": "2024-02", "mode": "BICYCLE", "value": "3",
                        "source": "2024年二月选择了骑车上班，实际有三天迟到", "prior": None}
     view = approve(hub, view, review["prior"])
@@ -259,6 +368,42 @@ def test_saved_readback_uses_the_confirmed_historical_source_and_local_grant(sav
     hub.records.revoke(epoch)
     with pytest.raises(PermissionError):
         request(hub, "recall_open_quantity", reader, confirmed=True, **options)
+
+
+@pytest.mark.parametrize("withdraw", [False, True])
+def test_signed_readback_preserves_preliminary_and_confirmed_source_origins(tmp_path, withdraw):
+    hub = create_conversation_root(tmp_path)
+    view = request(hub, "start", question=DECISION)
+    view = request(hub, "turn", view, text=PRIOR)
+    view = request(hub, "turn", view, text=CHANGE)
+    linked = turn(view)["historical_tardiness_revision"]
+    view = approve(hub, view, linked["current"], prior_source=candidate(linked["prior"]))
+    original, current = facts(view)
+    view = request(hub, "confirm", view, claim_ids=[c["id"] for c in view["claims"] if c["status"] == "PROVISIONAL"],
+                   option_ids=[o["id"] for o in view["options"]], accept_context=True)
+    if withdraw:
+        view = request(hub, "withdraw_evidence", view, claim_ids=[current["id"]], confirmed=True)
+    epoch = hub.records.grant()["epoch"]
+    saved = request(hub, "save", view, epoch=epoch, save_confirmed=True)
+    backup = hub.records.export(epoch)
+    assert backup["backup_version"] == "1.8.0"
+    [record] = json.loads(backup["payload"])["decisions"]
+    earlier, later = record["snapshots"][-1]["tardiness_history"]
+    assert (earlier["status"], earlier["confirmed_at"]) == ("OBSOLETE", None)
+    assert (later["status"], later["supersedes"], later["replaces_proposal"]) == (
+        "WITHDRAWN" if withdraw else "USER_CONFIRMED", None, original["id"])
+    saved_db = hub.records.root / "records.sqlite3"
+    saved_db.rename(tmp_path / "before-restore.sqlite3")
+    hub = create_conversation_root(tmp_path)
+    assert hub.records.restore(epoch, backup)["eligible"] and not saved_db.exists()
+    assert hub.records.restore(epoch, backup, confirm=True)["decision_count"] == 1 and saved_db.exists()
+    restored = hub.records.get(epoch, saved["decision_id"])["snapshots"][-1]
+    assert restored["tardiness_history"] == [earlier, later]
+    reader = request(hub, "start", question="查看以前的通勤记录。")
+    readback = request(hub, "recall_open_quantity", reader, confirmed=True, epoch=epoch,
+                       decision_id=saved["decision_id"], text=f"查前次记录的「{SUBJECT}」的「迟到天数」。")
+    assert [item["value"] for item in readback["values"]] == ([] if withdraw else ["2"])
+    assert readback["authority"] == "NONE"
 
 
 @pytest.mark.parametrize("withdraw", [False, True], ids=["active", "withdrawn"])

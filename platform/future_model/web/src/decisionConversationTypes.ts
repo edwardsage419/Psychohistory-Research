@@ -48,6 +48,7 @@ type TardinessConfirmation = {
   value: string;
   source: string;
   prior: { id: string; value: string; source: string } | null;
+  prior_source?: { candidate_id: string; source_revision: number; value: string; source: string };
 };
 type RouteConfirmation = {
   operation: 'confirm_destination_bound' | 'confirm_route_scope_revision';
