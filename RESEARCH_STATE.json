@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR08/CR09: verify exact component replanning through a current ledger snapshot",
-    "next_task": "CR02/CR07: improve source-bound revision proposals for genuinely open entities",
+    "active_task": "CR02/CR07: bind described revisions to confirmed open quantities",
+    "next_task": "CR02/CR04: continue transferable quantity and attribution composition",
     "next_actions": [
-      "Verify independent component solver cost and evidence across current scoped schedule calls while retaining default tie behavior.",
-      "Check that budget reuse cannot preserve a stale result after date, task, payment or authority changes.",
-      "Continue improving fixed revision links, hard safety and quantity semantics on held expression families."
+      "Reproduce the missing confirmed-link path for property, earlier amount, unit and clause scope.",
+      "Validate unique exact grounding and preserved abstention for duplicate amounts, unsupported expressions and attributed edits.",
+      "Replay fixed host scores and build non-overlapping development expression families."
     ],
     "stop_reason": null
   },
@@ -92,30 +92,75 @@
       "actual_entry_replay_sha256": "200887a146a5d90d978e1202ab1a798ac9ca7651beaa0f322f44a06a275ac50f"
     },
     "cg02_fusion_candidate": {
-      "fixed_synthetic_exact": [1080, 1152],
-      "fixed_complex_frames": [20, 43],
-      "fixed_composed_frames": [9, 16],
-      "fixed_multi_scope": [5, 10],
-      "new_authored_frames": [10, 28],
+      "fixed_synthetic_exact": [
+        1080,
+        1152
+      ],
+      "fixed_complex_frames": [
+        20,
+        43
+      ],
+      "fixed_composed_frames": [
+        9,
+        16
+      ],
+      "fixed_multi_scope": [
+        5,
+        10
+      ],
+      "new_authored_frames": [
+        10,
+        28
+      ],
       "deterministic_metrics_sha256": "fdbcccff7909e1b723a655ae09c80aaa71687899ed7bcec804d28f28a1e52c13",
       "status": "DEVELOPMENT_ONLY_NOT_ADMITTED",
       "remaining": "Out-of-lexicon numeric units, speech-act scope and two hard proposal errors on the new author families."
     },
     "cg02_scope_alignment": {
-      "fixed_synthetic_exact": [1080, 1152],
-      "fixed_complex_frames": [20, 43],
-      "fixed_composed_frames": [10, 16],
-      "fixed_multi_scope": [6, 10],
-      "new_authored_frames": [10, 28],
+      "fixed_synthetic_exact": [
+        1080,
+        1152
+      ],
+      "fixed_complex_frames": [
+        20,
+        43
+      ],
+      "fixed_composed_frames": [
+        10,
+        16
+      ],
+      "fixed_multi_scope": [
+        6,
+        10
+      ],
+      "new_authored_frames": [
+        10,
+        28
+      ],
       "status": "DEVELOPMENT_ONLY_NOT_ADMITTED",
       "remaining": "No gain on the new expression families. Boundaries and reported speech still require conservative projection."
     },
     "cg02_role_boundary_research": {
-      "fixed_synthetic_exact": [1080, 1152],
-      "fixed_complex_frames": [21, 43],
-      "fixed_composed_frames": [10, 16],
-      "fixed_multi_scope": [6, 10],
-      "new_authored_frames": [10, 28],
+      "fixed_synthetic_exact": [
+        1080,
+        1152
+      ],
+      "fixed_complex_frames": [
+        21,
+        43
+      ],
+      "fixed_composed_frames": [
+        10,
+        16
+      ],
+      "fixed_multi_scope": [
+        6,
+        10
+      ],
+      "new_authored_frames": [
+        10,
+        28
+      ],
       "result_sha256": "2faf50379627619a4b3ea15ba56cdecbebc437d0166bd6ceb59186ad37f865ec",
       "status": "REGISTERED_LOCAL_CANDIDATE_NOT_ADMITTED"
     },
@@ -142,18 +187,20 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "cf34e1539bfdfc0de56aa76058f1180b659112ac",
-    "task_id": "CG02/CR02/CR03",
-    "evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
-    "result": "The registered 31-feature role candidate matches 1242 scoring predictions and both native transports. Complex 21/43, synthesis 1080/1152, composition 10/16 and multi-scope 6/10. 1629 Python tests and 11 subtests passed.",
+    "actual_head": "66b30e3c09055cd9c5293cde9d21edcb7e5804a9",
+    "task_id": "CG02/CR08/CR09",
+    "evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
+    "result": "Structured opt-in component scheduling matched 9450 native and exhaustive queries and both actual transports. Current checked cash and dependency updates republish only valid witnesses. 1631 tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
+    "runtime_receipt_sha256": "d07142dc1f4310231b64a3e9c09c177589911b49919b68a9f81559a5503a8b3a",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Fixed revision score remains 0/10. Four-pass role ranking gains only one complete fixed frame overall and remains flat on the new authored families. Exact component caching is research-only and does not yet bind to the live ledger."
+    "remaining_defects": "Fixed revisions remain 0/10. Role ranking stays flat on independently authored development expression families, hard misses and some false proposals persist. Optional component scheduling can be slower for a single cold relevant query and ties may differ.",
+    "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
+    "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb"
   }
 }
