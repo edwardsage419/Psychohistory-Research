@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import replace
 
 import pytest
@@ -8,6 +9,7 @@ from psychohistory.decision_joint_schedule import (
     ScheduleTask,
     solve_joint_schedule,
 )
+from psychohistory.decision_schedule_components import ComponentScheduleSolver
 from scripts.reproduce_decision_joint_schedule import evaluate
 
 
@@ -47,6 +49,18 @@ def test_mutually_exclusive_modes_cannot_be_combined_for_goal_coverage():
     )
     assert solve_joint_schedule(problem) is None
     assert solve_joint_schedule(replace(problem, required_goals=0)).placements == ()
+
+
+def test_component_frontier_only_builds_tables_that_can_contribute_requested_goals():
+    problem = ScheduleProblem(3, 1, 4, (
+        ScheduleTask("unused", (ScheduleMode("only", 0, 2, 1, 1000, 3),)),
+        ScheduleTask("requested", (ScheduleMode("only", 2, 3, 1, 1, 4),)),
+    ))
+    stats = Counter()
+    result = ComponentScheduleSolver().solve(problem, stats)
+    assert result == solve_joint_schedule(problem)
+    assert stats["maximum_components"] == 2
+    assert stats["computed_components"] == stats["local_optimizations"] == 1
 
 
 @pytest.mark.parametrize("field, value", [

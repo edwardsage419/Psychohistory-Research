@@ -48,6 +48,7 @@ from .decision_resources import (
 )
 from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, occurrence, source_anchor
 from .decision_parser_registry import ParserRegistry, RawTurn
+from .decision_schedule_components import ComponentScheduleSolver
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import outlet_count_semantics
 from .decision_refunds import refund_semantics
@@ -132,9 +133,15 @@ class TrackedSchedule:
     as_of: date
     authority_generation: int
     latest: dict
+    component_solver: ComponentScheduleSolver | None = None
 
     def recompute(self, resources):
-        result = self.request.evaluate(resources, diagnose_budget=True)
+        if self.request.solver == "component_frontier":
+            if self.component_solver is None:
+                self.component_solver = ComponentScheduleSolver()
+            result = self.request.evaluate(resources, diagnose_budget=True, component_solver=self.component_solver)
+        else:
+            result = self.request.evaluate(resources, diagnose_budget=True)
         self.latest = {
             "status": "TRACKING", "authority": "NONE", "analysis": {**self.proposal, **result},
             "method_candidate": "tracked_ledger_schedule@1.0.0",

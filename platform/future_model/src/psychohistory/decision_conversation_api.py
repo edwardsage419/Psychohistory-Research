@@ -28,6 +28,7 @@ from .decision_cognition import VERSION as COGNITION_VERSION
 from .decision_conversation import VERSION, ConversationHub
 from .decision_public_facts import PublicFactService
 from .decision_records import DecisionRecords
+from .decision_schedule_components import ComponentScheduleSolver
 from .decision_schedule_language import compile_schedule
 from .decision_service import personal_data_root
 from .decision_state import Identity, InputModel, Key, Original, Quantity, Text
@@ -172,8 +173,10 @@ class JointScheduleInputs(InputModel):
     required_goals: int = Field(strict=True, ge=0, le=(1 << MAX_GOALS) - 1)
     fixed_slots: list[Annotated[int, Field(strict=True, ge=0, le=MAX_HORIZON - 1)]] = Field(default_factory=list, max_length=MAX_HORIZON)
     tasks: list[JointScheduleTask] = Field(max_length=MAX_TASKS)
+    solver: Literal["native", "component_frontier"] = Field(default="native", exclude_if=lambda value: value == "native")
 
-    def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=(), completed_tasks=(), elapsed_days=0):
+    def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=(), completed_tasks=(), elapsed_days=0,
+               component_solver=None):
         problem = ScheduleProblem(
             horizon=self.horizon, budget=budget, required_goals=self.required_goals,
             fixed_slots=tuple(self.fixed_slots),
@@ -211,17 +214,25 @@ class JointScheduleInputs(InputModel):
             problem = replace(problem, tasks=tasks, horizon=max(0, problem.horizon - elapsed_days),
                               fixed_slots=tuple(slot - elapsed_days for slot in problem.fixed_slots
                                                 if slot >= elapsed_days))
+        if self.solver == "component_frontier":
+            component_solver = component_solver if component_solver is not None else ComponentScheduleSolver()
+            solve = component_solver.solve
+        else:
+            component_solver = None
+            solve = solve_joint_schedule
         try:
-            witness = solve_joint_schedule(problem)
+            witness = solve(problem)
         except ScheduleSearchLimit:
             return {**result, "status": "UNKNOWN", "reason": "SEARCH_LIMIT", "witness": None}
+        if component_solver is not None:
+            result = {**result, "optimizer": component_solver.optimizer}
         if witness is None:
             failure = {**result, "status": "INFEASIBLE",
                        "reason": "NO_SCHEDULE_MEETS_ALL_SUPPLIED_CONSTRAINTS", "witness": None}
             upper = sum(max(mode.cost for mode in task.modes) for task in problem.tasks)
             if diagnose_budget and upper > budget:
                 try:
-                    relaxed = solve_joint_schedule(replace(problem, budget=upper))
+                    relaxed = solve(replace(problem, budget=upper))
                 except ScheduleSearchLimit:
                     return {**failure, "budget_diagnosis": "SEARCH_LIMIT"}
                 if relaxed is not None:
@@ -254,7 +265,7 @@ class LedgerScheduleInputs(JointScheduleInputs):
     task_completed_on: dict[Key, CivilDate] = Field(default_factory=dict, max_length=MAX_TASKS)
     calendar_start: CivilDate | None = None
 
-    def evaluate(self, resources, *, diagnose_budget=False):
+    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None):
         result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
                   "admission": "NOT_ADMITTED", "currency": self.currency}
         if not self.confirmed:
@@ -311,12 +322,13 @@ class LedgerScheduleInputs(JointScheduleInputs):
                 return {**result, "status": "UNKNOWN", "reason": "SCHEDULE_CALENDAR_NOT_STARTED", "witness": None}
             result.update(calendar_start=self.calendar_start.isoformat(), remaining_calendar_start=today.isoformat())
         return self._solve(budget, result, diagnose_budget=diagnose_budget, paid_tasks=self.task_payments,
-                           completed_tasks=self.task_completed_on, elapsed_days=elapsed_days)
+                           completed_tasks=self.task_completed_on, elapsed_days=elapsed_days,
+                           component_solver=component_solver)
 
 
 class StructuredLedgerScheduleInputs(LedgerScheduleInputs):
-    def evaluate(self, resources, *, diagnose_budget=False):
-        return {**super().evaluate(resources, diagnose_budget=diagnose_budget),
+    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None):
+        return {**super().evaluate(resources, diagnose_budget=diagnose_budget, component_solver=component_solver),
                 "research_candidate": CALENDAR_LEDGER_SCHEDULE.key}
 
 

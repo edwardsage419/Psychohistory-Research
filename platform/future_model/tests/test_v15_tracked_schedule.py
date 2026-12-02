@@ -6,6 +6,53 @@ import pytest
 from psychohistory.decision_conversation_api import create_conversation_root, invoke
 
 
+def test_component_schedule_uses_current_authority_and_recomputes_a_cash_only_change(tmp_path):
+    hub = create_conversation_root(tmp_path)
+
+    def call(operation, view=None, **fields):
+        if view:
+            fields.update({key: view[key] for key in ("session_id", "session_instance", "revision")})
+        return invoke(hub, operation, fields, release=True)
+
+    today = datetime.now(UTC).date().isoformat()
+    state = call("start", question="我想在两段独立的时间内完成准备和交付。")
+    state = call("update_resources", state, confirmed=True, resources={
+        "as_of": today, "reserve": "20",
+        "cash": {"currency": "CNY", "opening_balance": "100", "opening_date": today,
+                 "covered_through": today, "events": []},
+    })
+    request = {"confirmed": True, "currency": "CNY", "minor_unit_digits": 2, "committed_minor": 0,
+               "solver": "component_frontier", "horizon": 5, "required_goals": 3, "calendar_start": today, "tasks": [
+                   {"id": "prepare", "modes": [{"id": "only", "release": 0, "deadline": 2,
+                                                "duration": 1, "cost": 1500, "goals": 1}]},
+                   {"id": "deliver", "modes": [{"id": "only", "release": 3, "deadline": 5,
+                                                "duration": 1, "cost": 1500, "goals": 2}]},
+               ]}
+    draft = call("track_ledger_schedule", state, request=request)["analysis"]
+    assert draft["request"]["solver"] == "component_frontier" and "witness" not in draft
+    digest = draft["proposal_sha256"]
+    with pytest.raises(ValueError):
+        call("track_ledger_schedule", state, request={**request, "solver": "native"},
+             confirmed=True, proposal_sha256=digest)
+    tracked = call("track_ledger_schedule", state, request=request, confirmed=True, proposal_sha256=digest)
+    initial = tracked["tracked_schedule"]
+    assert initial["analysis"]["optimizer"] == "component_frontier@1.0.0"
+    assert initial["analysis"]["witness"]["cost"] == 3000
+    paid = {"id": "extra", "kind": "actual_expense", "amount": "70", "date": today, "source": "虚构计划外付款"}
+    shortage = call("record_cash_event", tracked, event=paid, confirmed=True, outside_tracked_schedule=True)
+    updated = shortage["tracked_schedule"]
+    assert updated["analysis"]["budget_adjustment_minor"] == 2000
+    assert updated["analysis"]["witness"] is None and updated["dependency_sha256"] != initial["dependency_sha256"]
+    current = call("record_cash_event", shortage, event={**paid, "amount": "50"}, corrects="extra",
+                   confirmed=True, outside_tracked_schedule=True)
+    recalculated = current["tracked_schedule"]
+    assert recalculated["analysis"]["witness"] == initial["analysis"]["witness"]
+    assert recalculated["dependency_sha256"] not in {initial["dependency_sha256"], updated["dependency_sha256"]}
+    paused = call("record_cash_event", current, event={**paid, "id": "unclassified"}, confirmed=True)
+    assert paused["tracked_schedule"] == {"status": "PAUSED", "reason": "CASH_SCOPE_REVIEW_REQUIRED",
+                                          "authority": "NONE"}
+
+
 def test_tracked_schedule_recomputes_only_for_qualified_cash_edits(tmp_path):
     hub = create_conversation_root(tmp_path)
 
