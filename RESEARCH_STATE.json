@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04/CR09: bind explicit payment and actual receipt times to contingent funding consequences",
-    "next_task": "CR07/CR11: inspect durable typed consequence readback and cold restore of scoped provenance",
+    "active_task": "CR07/CR11: preserve scoped threshold provenance through signed cold restore",
+    "next_task": "CR07/CR09: verify durable typed consequence readback and recomputation after revision",
     "next_actions": [
-      "Compare actual and estimated receipts in the existing cash ledger and preserve distinct payment identity, named funding and calendar scope.",
-      "Reuse exact date proof assembly and C028 where applicable, verify only the trigger asserted by the user, and never infer an amount or solvency from a timely receipt.",
-      "Replay same-day boundary, missing coverage, unrelated funding, unknown guarantee and stale source cases through authenticated API and offline CLI."
+      "Trace confirmed phase selections, numeric antecedents and comparator inheritance across revisions in the current evidence ledger.",
+      "Compare local saved records with signed cold restore and retain verifiable source anchors, phase selection and applied or excluded threshold without granting live screening authority.",
+      "Replay old format controls and reject contradictory signed evidence through authenticated API and offline CLI."
     ],
     "stop_reason": null
   },
@@ -896,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "491cbb81264c3213e985ccb70cb43527cc442cfa",
+    "actual_head": "0d1f9f3d6c1f536b52d9897787ac42ffab9f5643",
     "task_id": "CG02/CR09",
-    "evidence": "platform/future_model/reports/CG02_DATED_ELIGIBILITY.md",
-    "result": "Named submission rule, exact cutoff and actual submission date enter C028 as a source-traced conditional calculation. Three duration-boundary cases agree across authenticated API and offline CLI. Stage guards prevent context, related event and title attribution errors, stale reuse and returned-proof alias mutation. Fixed public host output is identical by turn. Full shared regression 2254 + 11.",
+    "evidence": "platform/future_model/reports/CG02_DATED_FUNDING.md",
+    "result": "Named payment, exact cutoff boundary and actual named receipt feed the shared C028 date check. Multiple independent rules can be evaluated in one turn without mixing dates or selectors. The optional cash evidence requires a unique positive actual record with the same original statement and date; missing, estimated, duplicate or stale evidence stays unknown. Both real entries agree, the previous eligibility replay and fixed public host turns are identical, and full shared regression is 2270 + 11.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "e18ddf8acd13b719213c1e91710b8817b31b3e21f23209715845a5f4f60d5e6d",
+    "runtime_receipt_sha256": "ff4e0d677b44ca941474949a4479ae38d256ba95d286c19316c07be69849b198",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Submission consequence is a read-only calculation when named in exact dates; time-of-day, durable decision integration and contingent funding remain. Open revisions and cold-restored phase proof also remain. Fixed host revisions 3/10, hard 26/27, comparison 8/10, quantity-unit 12/23 and unauthorized screening 0/64. Legacy current-turn anchor warnings 2, both exact in their originating turns. Frozen model 1152/1152 synthetic, 26/43 complex, composed 16/16 and scopes 10/10. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Dated funding and eligibility are read-only, source-qualified calculations. Time-of-day and durable updates remain, along with open revisions and full cold-restored phase proof. Timely receipt does not establish solvency. Fixed host revisions 3/10, hard 26/27, comparison 8/10, quantity-unit 12/23 and unauthorized screening 0/64. Legacy current-turn anchor warnings 2, both exact in their originating turns. Frozen model 1152/1152 synthetic, 26/43 complex, composed 16/16 and scopes 10/10. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -1014,9 +1014,15 @@
     "confirmed_phase_scope_linux_elapsed_seconds": 4.282,
     "confirmed_phase_scope_linux_cpu_seconds": 4.246,
     "confirmed_phase_scope_linux_max_process_rss_kib": 80036,
+    "dated_eligibility_evidence": "platform/future_model/reports/CG02_DATED_ELIGIBILITY.md",
+    "dated_eligibility_receipt_sha256": "e18ddf8acd13b719213c1e91710b8817b31b3e21f23209715845a5f4f60d5e6d",
     "dated_eligibility_host_turns_sha256": "a04367de2a40b0e1f46e815643dd915d3a4bf28a5c854ba4b8b931318f25b2be",
     "dated_eligibility_linux_elapsed_seconds": 2.815,
     "dated_eligibility_linux_cpu_seconds": 2.765,
-    "dated_eligibility_linux_max_process_rss_kib": 78172
+    "dated_eligibility_linux_max_process_rss_kib": 78172,
+    "dated_funding_host_turns_sha256": "a04367de2a40b0e1f46e815643dd915d3a4bf28a5c854ba4b8b931318f25b2be",
+    "dated_funding_linux_elapsed_seconds": 3.496,
+    "dated_funding_linux_cpu_seconds": 3.414,
+    "dated_funding_linux_max_process_rss_kib": 78688
   }
 }
