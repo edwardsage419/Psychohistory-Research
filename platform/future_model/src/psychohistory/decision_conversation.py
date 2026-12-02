@@ -36,7 +36,7 @@ from .decision_knowledge_planning import calculation_evidence
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import _specific_option_aliases, interpret
 from .decision_collective_allocation import challenged_collective_demands
-from .decision_consequences import later_consequence_attribution
+from .decision_consequences import deadline_eligibility, evaluate_dated_eligibility, later_consequence_attribution
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
 from .decision_obligation_revision import (
@@ -2371,6 +2371,40 @@ class ConversationHub:
                 "result": result, "authority_generation": row.authority_generation,
             })}
 
+    @staticmethod
+    def _deadline_eligibility(row):
+        if not row.release or not row.semantic_turns:
+            return None
+        latest = row.semantic_turns[-1]
+        if not latest.get("hard_consequences") and not latest.get("dated_eligibility_sources"):
+            return None
+        messages = [item["text"] for item in row.dialogue if item["role"] == "user"]
+        sources = deadline_eligibility(row.semantic_turns, messages, session_instance=row.instance,
+                                       authority_generation=row.authority_generation)
+        if sources is None:
+            return None
+        source_revision = latest["raw_turn"]["revision"]
+        candidate_id = _sha({"session_instance": row.instance, "authority_generation": row.authority_generation,
+                             "source_revision": source_revision, "sources": sources})[:24]
+        return {"candidate_id": candidate_id, "source_revision": source_revision, "authority": "NONE", **sources}
+
+    def evaluate_eligibility_consequence(self, session_id, revision, candidate_id, source_revision, *,
+                                         confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对同一任务的截止日期、是否包含当天及实际提交日期。")
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            preview = self._deadline_eligibility(row)
+            if not preview or (preview["candidate_id"], preview["source_revision"]) != (candidate_id, source_revision):
+                raise ValueError("请选择当前任务的资格规则、截止日期和实际提交日期。")
+            sources = {role: preview[role] for role in ("rule", "deadline", "submission")}
+            result = evaluate_dated_eligibility(sources, self._clock().astimezone(UTC).date(), confirmed=True)
+            result.update(session_id=row.session_id, session_instance=row.instance,
+                          revision=row.revision, candidate_id=candidate_id)
+            return {**result, "dependency_sha256": _sha({
+                "result": result, "authority_generation": row.authority_generation,
+            })}
+
     def evaluate_destination_bound(self, session_id, revision, bound_claim_id, option_id, observation, *,
                                    confirmed, session_instance, observation_claim_id=None):
         if confirmed is not True:
@@ -3273,10 +3307,22 @@ class ConversationHub:
             else:
                 derived["condition_evaluations"] = []
             derived["reviewed_edits"] = reviewed_edits(claims)
+            if deadline := self._deadline_eligibility(row):
+                inputs = {role: deadline[role] for role in ("rule", "deadline", "submission")}
+                preliminary = evaluate_dated_eligibility(inputs, self._clock().astimezone(UTC).date(), confirmed=False)
+                derived["deadline_eligibility"] = {**deadline, "preliminary": {
+                    key: value for key, value in preliminary.items() if key != "sources"
+                }}
             derived["shared_time"] = evaluate_resource_language(
                 [claim for claim in claims if claim["status"] != "OBSOLETE"],
                 as_of=self._clock().astimezone(UTC).date(), context_confirmed=row.context_confirmed)
         summary = summarize(row, claims)
+        if deadline := derived.get("deadline_eligibility"):
+            task = deadline["rule"]["task"]["source"]
+            status = deadline["preliminary"]["status"]
+            conclusion = {"APPLIES": "逾期后果触发", "DOES_NOT_APPLY": "逾期后果未触发",
+                          "UNKNOWN": "实际提交日期仍待核对"}[status]
+            summary["conclusion"] = f"按原文暂算，「{task}」的{conclusion}。"
         pending_pairs = _provisional_revision_pairs(claims) if row.release else []
         verified_replacements = _verified_proposal_replacements(row, claims)
         pending_replacements = [{"replacement_claim_id": draft["id"], "prior_claim_id": prior["id"],

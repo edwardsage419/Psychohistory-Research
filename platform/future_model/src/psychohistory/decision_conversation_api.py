@@ -546,6 +546,12 @@ class ScopeNarrowingEvaluation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class EligibilityConsequenceEvaluation(CloseCurrentInput):
+    candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    source_revision: int = Field(ge=1, strict=True)
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class DestinationBoundEvaluation(CloseCurrentInput):
     bound_claim_id: Identity
     option_id: Key
@@ -572,6 +578,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "evaluate_destination_bound": DestinationBoundEvaluation,
                       "evaluate_conditional_cancellation": ConditionalCancellationEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
+                      "evaluate_eligibility_consequence": EligibilityConsequenceEvaluation,
                       "confirm_scope_narrowing": PhaseScopeNarrowingConfirmation,
                       "dismiss_scope_narrowing": ScopeNarrowingDismissal,
                       "confirm_scope_phase": ScopePhaseConfirmation,

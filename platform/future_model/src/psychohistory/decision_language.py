@@ -1989,10 +1989,11 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 ))
     allocation = None
     consequences = []
+    dated_eligibility = []
     if compose:
         from .decision_availability import bind_resource_availability
         from .decision_collective_allocation import allocation_obligation, collective_allocation
-        from .decision_consequences import consequence_obligation, hard_consequences
+        from .decision_consequences import consequence_obligation, dated_eligibility_sources, hard_consequences
 
         bind_resource_availability(frames, sentence_spans, raw_sha256)
         allocation = collective_allocation(text, frames, sentence_spans, raw_sha256)
@@ -2000,6 +2001,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
             obligations.append(allocation_obligation(allocation))
         consequences = hard_consequences(text, frames, raw_sha256)
         obligations.extend(map(consequence_obligation, consequences))
+        dated_eligibility = dated_eligibility_sources(text, frames, raw_sha256)
     deduplicated = list({tuple(item.values()): item for item in claims}.values())[:48]
     unknowns = [item for item in obligations if item["status"] == "UNKNOWN"]
     first_critical = next((item for item in unknowns if item["hard"]), None)
@@ -2008,6 +2010,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 "coverage": "COMPOSITIONAL_FRAMES" if compose else "BOUNDED_RULES", "outside": True,
                 **({"frames": frames[:96]} if compose else {}),
                 **({"hard_consequences": consequences} if consequences else {}),
+                **({"dated_eligibility_sources": dated_eligibility} if dated_eligibility else {}),
                 **({"collective_plans": allocation} if allocation and "alternatives" in allocation else
                    {"collective_allocations": [allocation]} if allocation else {}),
                 **({"nested_guard_candidates": nested_guard_candidates[:96]} if nested_guard_candidates else {}),

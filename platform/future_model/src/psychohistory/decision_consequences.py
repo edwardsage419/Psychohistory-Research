@@ -1,18 +1,27 @@
 """Bind a hard conditional consequence to its event and original scope."""
 
+from datetime import date
 from hashlib import sha256
 import re
 
 from .decision_cognition import dependent_source_qualifier, leading_source_qualifier, other_attribution
-from .decision_language import _GUARD_OPENERS, _SENTENCE_ENDS, _SUFFIX_GUARD, _parts
+from .decision_feasibility import METHOD as FEASIBILITY_METHOD, check_constraint
+from .decision_language import (
+    _GUARD_OPENERS, _NUMERAL, _POSITIONAL_DIGIT, _SENTENCE_ENDS, _SUFFIX_GUARD,
+    _number, _parts, _qualified_number, _unquoted_boundaries,
+)
 from .decision_relational_predicates import _REPORT_HEADER, _REPORT_OWNERSHIP
 from .decision_semantics import occurrence, question_boundary, source_anchor
+from .decision_state import Constraint, Quantity
 
 
 _CONDITION = r"(?:如果|若是|要是|一旦|若)?\s*(?:我|我们|本人)?\s*"
 _RESULT = r"(?:那么|就会|就|则|会|将)?\s*"
 _DEADLINE = r"(?:(?:报名|提交|参赛|投标|申请|交付)?截止(?:时间|日期|时点)?|提交期限|期限)"
-_LATE = rf"(?:(?:逾期|延期)(?:提交|递交|交付|报名)?|晚交|迟交|(?:超过|错过)(?:原定)?{_DEADLINE})"
+_TASK = r"(?P<task_open>[「『《])(?P<task>\w(?:[\w· -]{0,46}\w)?)(?P<task_close>[」』》])"
+_TITLE_END = {"「": "」", "『": "』", "《": "》"}
+_LATE = (rf"(?:(?:逾期|延期)(?:提交|递交|交付|报名)?|晚交|迟交|"
+         rf"(?:超过|错过)(?:(?:{_TASK}的)(?:原定)?(?P<deadline_term>{_DEADLINE})|(?:原定)?{_DEADLINE}))")
 _QUALIFICATION = r"(?:报名|参赛|投标|申请|录取|入围|审核)资格"
 _INVALID = r"(?:就|将|会)?(?:自动)?(?:作废|失效)"
 _DISQUALIFIED = (rf"(?:(?:失去|丧失){_QUALIFICATION}|(?:被)?(?:取消|撤销){_QUALIFICATION}|"
@@ -40,6 +49,11 @@ _DRAFT_FRAMING = re.compile(
 _SOURCE_NOTICE = re.compile(r"[\u4e00-\u9fff]{1,14}(?:通知|公告|备忘录|口头答复)[：:]?")
 _SCOPE_RESTRICTION = re.compile(r"(?:仅|只)(?:对|用于|限于|适用于)")
 _CLARIFICATION_INTRO = re.compile(r"(?:补充|说明|澄清)(?:一下)?")
+_ILLUSTRATIVE_CONTEXT = re.compile(
+    r"(?:请|以下|下面|这里|后面|以上|现在)?(?:只|仅)?(?:把这(?:段|些))?"
+    r"(?:当作|当成|视为|作为)(?:一个|个)?(?:例子|示例|演示|假设)"
+)
+_REPORT_CONTEXT = re.compile(r"(?:以下|下面|这里|后面|以上|接下来)(?:只|仅)?(?:引用|转述|复述)(?:.+)")
 _PERSPECTIVE = re.compile(
     r"(?:其实|原本|本来|这里)?(?:(?P<earlier>(?:说|讲|指)的是|"
     r"(?:以上|上面|刚才|这(?:条|个|句话)?)(?:只|仅|原本)?(?:是|指))"
@@ -61,6 +75,13 @@ _ATTRIBUTION_COMMAND = re.compile(
     r"[，,]\s*(?P<disavowal>(?:不是|不属于)(?:我(?:们|自己)?|本人)的(?:义务|要求|底线|计划)|"
     rf"{_DETACHMENT.pattern})\s*[。.!！]?"
 )
+_CIVIL_DATE = rf"(?P<date>\d{{4}}-\d{{2}}-\d{{2}}|{_NUMERAL}{{4}}年{_POSITIONAL_DIGIT}{{1,3}}月{_POSITIONAL_DIGIT}{{1,3}}日)"
+_DUE_DATE = re.compile(
+    rf"{_TASK}的(?P<deadline_term>(?:提交)?截止日期)(?:是|为)\s*{_CIVIL_DATE}\s*(?P<open>[（(])"
+    r"(?P<boundary>(?:不)?(?:含|包含)当天)(?P<close>[）)])"
+)
+_SUBMISSION_DATE = re.compile(rf"我(?:在|于)\s*{_CIVIL_DATE}\s*(?:实际)?(?:提交了|已提交){_TASK}")
+_SUBMISSION_DEADLINES = {"截止日期", "提交截止日期"}
 
 
 def _perspectives(segments):
@@ -71,24 +92,39 @@ def _perspectives(segments):
         yield current
 
 
-def _qualifies(text, segments, perspectives, frames, first, last):
+def _restricting_context(source):
+    perspective = _PERSPECTIVE.fullmatch(source)
+    return (leading_source_qualifier(source) or _REPORT_HEADER.fullmatch(source) or other_attribution(_unquoted_boundaries(source))
+            or _SOURCE_NOTICE.fullmatch(source) or _DRAFT_FRAMING.fullmatch(source)
+            or _ILLUSTRATIVE_CONTEXT.fullmatch(source) or _REPORT_CONTEXT.fullmatch(source)
+            or _SUFFIX_GUARD.fullmatch(source) or _SCOPE_RESTRICTION.match(source)
+            or _OUTER_CONDITION.match(source) and not _CLOSED_CONDITION.search(source)
+            or perspective and perspective["owner"] not in _SELF)
+
+
+def _frame_restricts(frame, start, task_label):
+    actor = frame["actor"]
+    label_in_frame = bool(task_label and frame["span"]["start"] <= task_label[0] < task_label[1] <= frame["span"]["end"])
+    actor_in_label = bool(task_label and actor and task_label[0] <= actor["span"]["start"]
+                          < actor["span"]["end"] <= task_label[1])
+    guard = frame["guard"]
+    return (actor and not actor_in_label or frame["epistemic"] == "COUNTERFACTUAL"
+            or frame["epistemic"] == "REPORTED" and not (label_in_frame or actor_in_label)
+            or guard and guard["span"]["start"] < start)
+
+
+def _qualifies(text, segments, perspectives, frames, first, last, *, task_label=None):
     _, start, sentence = segments[first]
     ending, offset, _ = segments[last]
     end = offset + len(ending)
     if perspectives[first] or question_boundary(text, end):
         return False
-    if any(start <= frame["span"]["start"] < end and (
-        frame["actor"] or frame["epistemic"] in {"REPORTED", "COUNTERFACTUAL"} or
-        frame["guard"] and frame["guard"]["span"]["start"] < start
-    ) for frame in frames):
+    if any(start <= frame["span"]["start"] < end and _frame_restricts(frame, start, task_label) for frame in frames):
         return False
     preceding = [part for part, _, number in segments[:first] if number == sentence]
     if first and not preceding:
         preceding = [segments[first - 1][0]]
-    if any(leading_source_qualifier(part) or _REPORT_HEADER.fullmatch(part) or other_attribution(part)
-           or _SOURCE_NOTICE.fullmatch(part) or _DRAFT_FRAMING.fullmatch(part)
-           or _SUFFIX_GUARD.fullmatch(part) or _SCOPE_RESTRICTION.match(part)
-           or _OUTER_CONDITION.match(part) and not _CLOSED_CONDITION.search(part) for part in preceding):
+    if any(_restricting_context(part) for part in preceding):
         return False
     after = last + 1
     if after < len(segments) and _CLARIFICATION_INTRO.fullmatch(segments[after][0]):
@@ -109,6 +145,9 @@ def _qualifies(text, segments, perspectives, frames, first, last):
 
 
 def _consequence(text, match, start, end, digest, category, **context):
+    if match.groupdict().get("task"):
+        for part in ("task", "deadline_term"):
+            context[part] = source_anchor(match[part], start + match.start(part), digest)
     return {
         "type": category, "authority": "NONE", "source": source_anchor(text[start:end], start, digest),
         **{role: source_anchor(match[role], start + match.start(role), digest) for role in ("trigger", "effect")},
@@ -128,18 +167,30 @@ def _joined_roles(pattern, text, segments, index):
     return None
 
 
+def _segments(text):
+    return [(part, start + offset, number)
+            for number, (sentence, start) in enumerate(_parts(text, _SENTENCE_ENDS, protect_groups=True))
+            for part, offset in _parts(sentence, ",，", protect_groups=True)]
+
+
+def _task_label(match, start):
+    if _TITLE_END.get(match["task_open"]) == match["task_close"]:
+        return start + match.start("task"), start + match.end("task")
+    return None
+
+
 def hard_consequences(text, frames, digest):
     if not _EFFECT_MARKER.search(text):
         return []
     readings = []
-    segments = [(part, start + offset, number)
-                for number, (sentence, start) in enumerate(_parts(text, _SENTENCE_ENDS, protect_groups=True))
-                for part, offset in _parts(sentence, ",，", protect_groups=True)]
+    segments = _segments(text)
     perspectives = list(_perspectives(segments))
     for index, (_, start, number) in enumerate(segments):
         if joined := _joined_roles(_DISQUALIFICATION, text, segments, index):
             consequence, end, last = joined
-            if _qualifies(text, segments, perspectives, frames, index, last):
+            label = _task_label(consequence, start) if consequence["task"] else None
+            if ((not consequence["task"] or label)
+                    and _qualifies(text, segments, perspectives, frames, index, last, task_label=label)):
                 readings.append(_consequence(text, consequence, start, end, digest, "eligibility_loss"))
 
         if not index or (joined := _joined_roles(_SHORTFALL, text, segments, index)) is None:
@@ -188,3 +239,109 @@ def later_consequence_attribution(text, current, prior_text, prior):
     leading = len(text) - len(text.lstrip())
     return {"previous": {"revision": original["revision"], "raw_sha256": original["raw_sha256"], "anchor": anchor},
             "attribution": source_anchor(text.strip(), leading, present["raw_sha256"]), "authority": "NONE"}
+
+
+def dated_eligibility_sources(text, frames, digest):
+    if "截止日期" not in text and "提交" not in text:
+        return []
+    segments = _segments(text)
+    perspectives = list(_perspectives(segments))
+    observations = []
+    for index, (source, start, _) in enumerate(segments):
+        due = _DUE_DATE.fullmatch(source)
+        submitted = None if due else _SUBMISSION_DATE.fullmatch(source)
+        match = due or submitted
+        if not match or not (label := _task_label(match, start)):
+            continue
+        if not _qualifies(text, segments, perspectives, frames, index, index, task_label=label):
+            continue
+        if due and (due["open"], due["close"]) not in {("(", ")"), ("（", "）")}:
+            continue
+        try:
+            year, month, day_token = re.split(r"[-年月]", match["date"].removesuffix("日"))
+            day = date(int(_number(year)), int(_qualified_number(month)), int(_qualified_number(day_token)))
+        except (TypeError, ValueError):
+            continue
+        reading = {"type": "deadline" if due else "submission", "day": day.isoformat(),
+                   "source": source_anchor(source, start, digest),
+                   **{part: source_anchor(match[part], start + match.start(part), digest) for part in ("task", "date")}}
+        if due:
+            reading.update(boundary=source_anchor(due["boundary"], start + due.start("boundary"), digest),
+                           deadline_term=source_anchor(due["deadline_term"], start + due.start("deadline_term"), digest),
+                           operator="<" if due["boundary"].startswith("不") else "<=")
+        observations.append(reading)
+    return observations
+
+
+def _complete_eligibility_sources(turn, text):
+    remembered_rules = [reading for reading in turn.get("hard_consequences", ()) if "task" in reading]
+    remembered_dates = turn.get("dated_eligibility_sources", [])
+    if not remembered_rules and not remembered_dates:
+        return None
+    raw = turn["raw_turn"]
+    if sha256(text.encode()).hexdigest() != raw["raw_sha256"]:
+        return None
+    digest, frames = raw["raw_sha256"], turn["frames"]
+    stated_rules = [reading for reading in hard_consequences(text, frames, digest) if "task" in reading]
+    dates = dated_eligibility_sources(text, frames, digest)
+    if stated_rules != remembered_rules or dates != remembered_dates:
+        return None
+    rules = [{"type": "rule", **{part: reading[part] for part in ("source", "task", "trigger", "effect", "deadline_term")}}
+             for reading in stated_rules if reading["deadline_term"]["source"] in _SUBMISSION_DEADLINES]
+    readings = [*rules, *dates]
+    spans = [reading["source"]["span"] for reading in readings]
+    if any(not any(span["start"] <= start and start + len(source) <= span["end"] for span in spans)
+           for source, start, _ in _segments(text)):
+        return None
+    return [{**reading, "revision": raw["revision"], "raw_sha256": raw["raw_sha256"]} for reading in readings]
+
+
+def deadline_eligibility(semantic_turns, messages, *, session_instance, authority_generation):
+    roles = {}
+    task = None
+    oldest = len(messages)
+    for index in range(len(messages) - 1, max(-1, len(messages) - 4), -1):
+        turn, text = semantic_turns[index], messages[index]
+        readings = _complete_eligibility_sources(turn, text)
+        if readings is None:
+            break
+        raw = turn["raw_turn"]
+        if (raw["session_instance"], raw["authority_generation"]) != (session_instance, authority_generation):
+            break
+        names = {reading["task"]["source"] for reading in readings}
+        if len(names) != 1:
+            return None
+        [name] = names
+        if task is not None and name != task:
+            break
+        task = name
+        for reading in readings:
+            role = reading["type"]
+            if role in roles:
+                return None
+            roles[role] = reading
+        oldest = index
+    if set(roles) != {"rule", "deadline", "submission"}:
+        return None
+    if oldest and any(_restricting_context(source) for source, _, _ in _segments(messages[oldest - 1])):
+        return None
+    return roles
+
+
+def evaluate_dated_eligibility(sources, as_of, *, confirmed):
+    due, submission = sources["deadline"], sources["submission"]
+    deadline_day, submitted_day = (date.fromisoformat(item["day"]) for item in (due, submission))
+    operator = due["operator"]
+    result = {"authority": "NONE", "basis": "USER_CONFIRMED_INPUTS" if confirmed else "RAW_SOURCE_CONDITIONAL",
+              "operator": operator, "as_of": as_of.isoformat(),
+              "task": due["task"]["source"], "sources": sources,
+              "method": f"{FEASIBILITY_METHOD.model_id}@{FEASIBILITY_METHOD.version}"}
+    if submitted_day > as_of:
+        return {**result, "status": "UNKNOWN", "reason": "SUBMISSION_IN_FUTURE"}
+    cutoff = Constraint(id="eligibility-deadline", label="截止日期", threshold=deadline_day.toordinal(), unit="day",
+                        operator=operator, source=due["source"]["source"])
+    observed = Quantity(lower=submitted_day.toordinal(), upper=submitted_day.toordinal(), unit="day", kind="fact",
+                        source=submission["source"]["source"])
+    checked, _ = check_constraint(cutoff, observed, None)
+    applicability = {"CERTAIN_PASS": "DOES_NOT_APPLY", "CERTAIN_FAIL": "APPLIES"}
+    return {**result, "status": applicability[checked], "reason": checked}
