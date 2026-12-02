@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07: distinguish preliminary source replacement from confirmed supersession for scoped observations",
-    "next_task": "CR02/CR03: compare role coverage and qualified abstention on remaining fixed complex frames and author families",
+    "active_task": "CR02/CR03: verify algebraic comparison composition against independent author expression groups",
+    "next_task": "CR07/CR09: verify scoped observation generalization to distinct location and availability and current calculation proof",
     "next_actions": [
-      "Reproduce BICYCLE, transit and location observations with exact raw pairs, competing scope, and unconfirmed predecessors.",
-      "Compare the confirmed-source path with an explicit pair selection that retires an unconfirmed observation without affirming its number.",
-      "Verify replay and signed readback of the current and obsolete records, then evaluate relevance to other scoped observations."
+      "Distinguish missing anchors, role boundary substitution and comparison interpretation in original complex scoring.",
+      "Freeze new authorship groups for nested same-value comparisons, contradiction, limiting refusal, reported or estimated forms, and unrelated quantities.",
+      "Verify grounding, no new authority, and frozen candidate parity before promoting a prototype."
     ],
     "stop_reason": null
   },
@@ -357,6 +357,38 @@
       "model_bytes": 1570804,
       "local_diagnostic_cpu_seconds": 3.3168,
       "local_diagnostic_peak_rss_kib": 64888
+    },
+    "cg02_scoped_observation_sources": {
+      "host_revision_chain": [
+        1,
+        10
+      ],
+      "host_number_unit": [
+        12,
+        23
+      ],
+      "host_hard_obligation": [
+        22,
+        27
+      ],
+      "host_unauthorized_screening": [
+        0,
+        64
+      ],
+      "confirmed_old_source_replacement": [
+        "SUPERSEDED",
+        "USER_CONFIRMED"
+      ],
+      "preliminary_old_source_replacement": [
+        "OBSOLETE",
+        "USER_CONFIRMED"
+      ],
+      "cold_restore_withdrawal": "VERIFIED",
+      "signed_backup_format_for_preliminary_pair": "1.8.0",
+      "targeted_passes": 75,
+      "suite_passes": 1774,
+      "suite_subtests": 11,
+      "suite_retry_passes": 1
     }
   },
   "blockers": [
@@ -377,19 +409,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "d3305db76ff5559ff3f0e3a07a1820b0cdc784b6",
-    "task_id": "CG02/CR02",
-    "evidence": "platform/future_model/reports/CG02_TEMPORAL_SCOPES.md",
-    "result": "Temporal boundary composition yields fixed 16/16 and multiple scopes 10/10 on unchanged scoring, with 1080/1152 synthesis and 21/43 complex frames. New author controls improve 6 to 11 of 20, multiple scopes 5 to 9 of 12, and zero false hard proposals. API and offline CLI agreed; 1757 tests and 11 subtests passed.",
+    "actual_head": "c55a606e5529569f7dd266f7e6180c12a33b8e5d",
+    "task_id": "CG02/CR07",
+    "evidence": "platform/future_model/reports/CG02_SCOPED_OBSERVATION_SOURCES.md",
+    "result": "Two selected complete sources can explicitly retire an unconfirmed commuting observation and confirm its replacement; the old observation retains no confirmation time. Confirmed original supersession, signed cold restore, withdrawal, API, CLI and Chromium verified. 1774 regression tests and 11 subtests passed; an existing worker readiness race passed isolated retry.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "a150d44fdda518e88fa917c2759f4f16f3836a839afae20f9c8284ca8be5961b",
+    "runtime_receipt_sha256": "f54a957b465b159c52a03be9caaf22a8be1e88093b23f008efa5514dfb9ad82b",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Fixed host revision links 1/10, literal quantity and unit 12/23, hard anchors 22/27. Nine new temporal author cases fail complete matching, including bare hypothetical anchors, span attachment and report/estimate scope. Independent acceptance, Apple devices and real usage NOT_RUN.",
+    "remaining_defects": "Original native score still 1/10 revision links, 12/23 quantity/unit, 22/27 hard anchors. Outlet scope and other protocols require their own proof of complete identity. Role substitution probe recovers some attributes but loses more whole frames. Comparison-composition prototype scores 23/43 complex, with author transfer and safety still pending. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -415,6 +447,8 @@
     "provisional_revision_evidence": "platform/future_model/reports/CG02_PROVISIONAL_REVISIONS.md",
     "provisional_revision_receipt_sha256": "52a85709daba4807212467b1ca663afdc635db2b6a632eb2c603d12aefc630c2",
     "dimensional_composition_evidence": "platform/future_model/reports/CG02_DIMENSIONAL_COMPOSITION.md",
-    "dimensional_composition_receipt_sha256": "5526db5a02cd5cac8efd8f337ebcfab1a21838eeb0904b607a6dd37372fd0168"
+    "dimensional_composition_receipt_sha256": "5526db5a02cd5cac8efd8f337ebcfab1a21838eeb0904b607a6dd37372fd0168",
+    "temporal_scopes_evidence": "platform/future_model/reports/CG02_TEMPORAL_SCOPES.md",
+    "temporal_scopes_receipt_sha256": "a150d44fdda518e88fa917c2759f4f16f3836a839afae20f9c8284ca8be5961b"
   }
 }
