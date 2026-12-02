@@ -26,7 +26,7 @@ from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, de
 from .decision_counted_windows import bind_counted_windows, weekly_followup_candidate
 from .decision_currency_clarification import joint_currency_candidate
 from .decision_evidence import MAX_CLAIMS, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims
-from .decision_history import CalendarReference, draft_historical, historical_rules, resolve_historical
+from .decision_history import CalendarMonthSource, CalendarReference, draft_historical, historical_rules, resolve_historical
 from .decision_hub import capture_method_contexts
 from .decision_cognition import METRICS, VERSION as COGNITION_VERSION, link_edits
 from .decision_knowledge import discover_knowledge, local_knowledge
@@ -61,7 +61,8 @@ from .decision_route_scope import (
     route_source_allows_confirmation, standalone_route_edit, walk_report_reference_spans,
 )
 from .decision_tardiness import (
-    TARDINESS_FIELD, complete_tardiness_source, tardiness_confirmation_candidates, tardiness_semantics, tardiness_subject,
+    RELATIVE_TARDINESS_MONTHS, TARDINESS_FIELD, complete_tardiness_source, tardiness_confirmation_candidates,
+    tardiness_semantics, tardiness_subject,
 )
 from .decision_vendor_quotes import vendor_quote_semantics
 from .decision_walk_conditions import apply_walk_revision_conditions
@@ -1711,7 +1712,7 @@ class ConversationHub:
             if 0 < end - start <= 400 and complete_tardiness_source(
                 text, start, end, turn, original=observation if notice is None else None,
             ):
-                return text[start:end], digest, turn.get("calendar_reference")
+                return text[start:end], digest, turn.get("calendar_reference"), start
             break
         raise ValueError("无法核对这条迟到记录的原文来源。")
 
@@ -1746,7 +1747,7 @@ class ConversationHub:
         return original
 
     def _draft_tardiness(self, row, observation, scope, notice, basis, prior_claim_id=None):
-        source, digest, calendar = self._tardiness_source(row, observation, notice)
+        source, digest, calendar, source_start = self._tardiness_source(row, observation, notice)
         metadata = {"channel": "user_self_report", "source_identity": "current_user",
                     "version": row.semantic_turns[-1]["version"],
                     "tardiness": {"candidate_id": observation["observation"]["id"], "source_sha256": digest,
@@ -1755,6 +1756,12 @@ class ConversationHub:
                                   "month": scope["month"], "mode": scope["mode"]}}
         if calendar is not None:
             metadata["calendar_reference"] = calendar
+            period = observation.get("period")
+            if period and period["source"] in RELATIVE_TARDINESS_MONTHS:
+                metadata["tardiness"]["month_source"] = CalendarMonthSource(
+                    source=period["source"], start=period["span"]["start"] - source_start,
+                    end=period["span"]["end"] - source_start,
+                )
         if prior_claim_id:
             metadata["revision_binding"] = {"prior_claim_id": prior_claim_id}
         old_count = len(row.ledger.entries)
@@ -1778,11 +1785,11 @@ class ConversationHub:
             try:
                 original = self._tardiness_original(claims, tardiness_subject(scope["month"], scope["mode"]),
                                                     candidate_id, source_revision, prior, allow_preliminary=True)
-                source, _, _ = self._tardiness_source(row, observation, notice)
+                source, _, _, _ = self._tardiness_source(row, observation, notice)
                 if prior and original is None:
                     if len(row.ledger.entries) > MAX_CLAIMS - 2:
                         continue
-                    earlier_source, _, _ = self._tardiness_source(row, prior, None)
+                    earlier_source, _, _, _ = self._tardiness_source(row, prior, None)
                     preliminary["prior_source"] = {"candidate_id": prior["observation"]["id"],
                                                    "source_revision": prior["source_revision"],
                                                    "value": prior["value"], "source": earlier_source}

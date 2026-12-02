@@ -6,7 +6,7 @@ receipt supplied by itself establishes authority.
 """
 
 from collections.abc import Callable, Iterable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from hashlib import sha256
 from typing import Annotated, Literal
 import unicodedata
@@ -15,10 +15,10 @@ from pydantic import ConfigDict, Field, StringConstraints, field_validator, mode
 
 from .contracts import canonical
 from .decision_cognition import same_metric_unit
-from .decision_history import CalendarReference, HistoricalBinding, HistoricalUse
+from .decision_history import CalendarMonthSource, CalendarReference, HistoricalBinding, HistoricalUse, budget_month
 from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound, source_anchor
 from .decision_state import Identity, InputModel, Kind, Text, TextLine
-from .decision_tardiness import TARDINESS_FIELD, calendar_tardiness_days, tardiness_subject
+from .decision_tardiness import RELATIVE_TARDINESS_MONTHS, TARDINESS_FIELD, calendar_tardiness_days, tardiness_month, tardiness_subject
 
 ClaimOrigin = Literal['USER', 'LOCAL_MODEL', 'RULES']
 Purpose = Literal['save', 'personalization', 'research', 'training']
@@ -76,6 +76,7 @@ class TardinessBinding(_Frozen):
     basis_source_revision: int = Field(ge=1, strict=True)
     month: str = Field(pattern=r'^[0-9]{4}-(?:0[1-9]|1[0-2])$')
     mode: Literal['BICYCLE', 'BUS', 'SUBWAY', 'WALK', 'CAR']
+    month_source: CalendarMonthSource | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class SourceSpan(_Frozen):
@@ -143,6 +144,21 @@ class SourceMetadata(_Frozen):
     calendar_reference: CalendarReference | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
+def check_calendar_months(source, binding, reference):
+    if isinstance(binding, HistoricalBinding) and binding.month_sources:
+        if reference is None or any(
+            not anchor.matches(source) or budget_month(anchor.source, date.fromisoformat(reference.day)) != key.period
+            for anchor, key in zip(binding.month_sources, binding.keys, strict=True)
+        ):
+            raise ValueError("A historical budget month must match its original date and exact period source")
+    if isinstance(binding, TardinessBinding) and (anchor := binding.month_source):
+        if reference is None or not anchor.matches(source) or anchor.source not in RELATIVE_TARDINESS_MONTHS:
+            raise ValueError("A late arrival month must retain its original date and exact period source")
+        month = tardiness_month(anchor.source, date.fromisoformat(reference.day))
+        if month is None or month.isoformat()[:7] != binding.month:
+            raise ValueError("A late arrival month must match its original calendar date")
+
+
 class ClaimInput(_Frozen):
     kind: Kind
     field: Text
@@ -165,6 +181,9 @@ class ClaimInput(_Frozen):
             raise ValueError('The typed comparison does not match the claim')
         if self.metadata and self.metadata.calendar_reference and not (self.metadata.history or self.metadata.tardiness):
             raise ValueError('A calendar reference must accompany the scoped evidence interpreted from that date')
+        if self.metadata and self.metadata.calendar_reference:
+            check_calendar_months(self.source, self.metadata.history or self.metadata.tardiness,
+                                  self.metadata.calendar_reference)
         if self.metadata and (binding := self.metadata.tardiness):
             if (self.kind != 'fact' or self.field != TARDINESS_FIELD
                     or self.subject != tardiness_subject(binding.month, binding.mode)
@@ -326,12 +345,15 @@ class EvidenceLedger(_Frozen):
                 raise ValueError('Evidence withdrawal must advance its conversation revision')
             binding = entry.claim.metadata.revision_binding if entry.claim.metadata else None
             tardiness = entry.claim.metadata.tardiness if entry.claim.metadata else None
+            history = entry.claim.metadata.history if entry.claim.metadata else None
             source = entry.claim.metadata.observation_source if entry.claim.metadata else None
             calendar = entry.claim.metadata.calendar_reference if entry.claim.metadata else None
             if source and source.revision != entry.source_revision:
                 raise ValueError('An observation must retain its original source revision')
             if calendar and calendar.source_revision != entry.source_revision:
                 raise ValueError('A calendar reference must retain its original source revision')
+            if calendar is None and ((tardiness and tardiness.month_source) or (history and history.month_sources)):
+                raise ValueError('Relative evidence requires its original calendar reference')
             if tardiness and (not entry.source_revision or
                     (binding is None and (entry.claim.role != 'open_quantity' or
                         tardiness.basis_source_revision != entry.source_revision or

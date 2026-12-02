@@ -12,7 +12,7 @@ from .contracts import canonical
 from .decision_cognition import confirmation_question, dependent_source_qualifier, leading_source_qualifier
 from .decision_language import _BRANCH_MARKER, _GUARD_OPENERS, _SENTENCE_ENDS, _parts
 from .decision_resources import NonnegativeMoney
-from .decision_state import Identity, InputModel, Key
+from .decision_state import Identity, InputModel, Key, Text
 
 
 class CalendarReference(InputModel):
@@ -27,6 +27,16 @@ class CalendarReference(InputModel):
     def validate_day(self):
         date.fromisoformat(self.day)
         return self
+
+
+class CalendarMonthSource(InputModel):
+    model_config = ConfigDict(frozen=True)
+    source: Text
+    start: int = Field(strict=True, ge=0)
+    end: int = Field(strict=True, gt=0)
+
+    def matches(self, text):
+        return self.end - self.start == len(self.source) and text[self.start:self.end] == self.source
 
 
 class BudgetKey(InputModel):
@@ -46,10 +56,12 @@ class HistoricalBinding(InputModel):
     end: int = Field(strict=True, gt=0)
     keys: tuple[BudgetKey, ...] = Field(min_length=1, max_length=2)
     thresholds: tuple[NonnegativeMoney, NonnegativeMoney] | None = None
+    month_sources: tuple[CalendarMonthSource, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def check_scope(self):
-        if self.start >= self.end or (len(self.keys) == 2) != (self.thresholds is not None):
+        if (self.start >= self.end or (len(self.keys) == 2) != (self.thresholds is not None)
+                or self.month_sources is not None and len(self.month_sources) != len(self.keys)):
             raise ValueError("历史引用需要完整的原文区间和数量作用域。")
         return self
 
@@ -61,11 +73,14 @@ class HistoricalUse(InputModel):
 
 
 _PERIOD = r"本月|下月|[0-9]{4}年(?:1[0-2]|0?[1-9])月"
+RELATIVE_BUDGET_MONTHS = {"本月", "下月"}
 _AMOUNT = r"[0-9]{1,12}(?:\.[0-9]{1,8})?|1000000000000(?:\.0{1,8})?"
 _BUDGET_REFERENT = re.compile(r"^(?:这|那|此|该)(?:笔|个|项)?预算(?:金额|数额|数字|记录)?\s*")
 
 
-def _period(text, today):
+def budget_month(text, today):
+    if not re.fullmatch(_PERIOD, text):
+        return None
     if text == "本月":
         return today.isoformat()[:7]
     if text == "下月":
@@ -115,7 +130,7 @@ def draft_historical(text, options, today, raw_revision, *, instance, generation
                 return None
             pair = order if resolve_pair is None else [labels.get(name) for name in (resolve_pair(offset) or ())]
             option = pair[int(reference_text == "后者")] if len(pair) == 2 else None
-        period = _period(period_text, today)
+        period = budget_month(period_text, today)
         return BudgetKey(option_id=option, period=period) if option and period else None
 
     drafts = []
@@ -138,9 +153,13 @@ def draft_historical(text, options, today, raw_revision, *, instance, generation
         value = _amount(matched["value"])
         keys = (first, second) if found_rule else (first,)
         thresholds = (value, _amount(matched["limit"])) if found_rule else None
+        period_groups = ("period", "other_period") if found_rule else ("period",)
+        month_sources = (tuple(CalendarMonthSource(source=matched[group], start=matched.start(group), end=matched.end(group))
+                               for group in period_groups)
+                         if any(matched[group] in RELATIVE_BUDGET_MONTHS for group in period_groups) else None)
         binding = HistoricalBinding(session_instance=instance, authority_generation=generation,
                                     grant_sha256=grant_sha256, start=start, end=start + len(source),
-                                    keys=keys, thresholds=thresholds)
+                                    keys=keys, thresholds=thresholds, month_sources=month_sources)
         scope = f"budget:{first.option_id}:{first.period}:{grant_sha256 or 'local'}"
         if found_rule:
             scope = f"budget-rule:{raw_revision}:{start}:{start + len(source)}"

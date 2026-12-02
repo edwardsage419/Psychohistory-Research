@@ -14,6 +14,7 @@ import stat
 from uuid import uuid4
 
 from .contracts import canonical
+from .decision_calendar_audit import calendar_sources, check_calendar_sources
 from .decision_evidence import ClaimInput, EvidenceSource, MAX_CLAIMS
 from .decision_preferences import AdoptedPreference, Hindsight
 from .decision_resources import ResourceState, evaluate_resources
@@ -36,6 +37,7 @@ _ROUTE_SOURCE_BACKUP_VERSION = '1.6.0'
 _NUMERIC_QUALIFICATION_BACKUP_VERSION = '1.7.0'
 _SCOPED_REPLACEMENT_BACKUP_VERSION = '1.8.0'
 _OBSERVATION_REPLACEMENT_BACKUP_VERSION = '1.9.0'
+_CALENDAR_SOURCE_BACKUP_VERSION = '1.10.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
@@ -45,7 +47,7 @@ _WITHDRAWAL_FIELDS = {'withdrawn_at', 'withdrawn_revision'}
 _OBSERVATION_ENDPOINT_FIELDS = {'id', 'value', 'confirmed_at', 'status', 'proof'}
 _OBSERVATION_LINK_FIELDS = {'replaces_proposal', 'proposal_replacement_revision'}
 _SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources', 'numeric_qualifications',
-                   'observation_replacements'}
+                   'observation_replacements', 'calendar_sources'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -176,6 +178,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('calendar_sources' in snapshot for record in records for snapshot in record['snapshots']):
+        return _CALENDAR_SOURCE_BACKUP_VERSION
     if any('observation_replacements' in snapshot for record in records for snapshot in record['snapshots']):
         return _OBSERVATION_REPLACEMENT_BACKUP_VERSION
     if any(item.get('replaces_proposal') for record in records for snapshot in record['snapshots']
@@ -528,6 +532,7 @@ def _validate_exported_record(record):
             _check_numeric_qualifications(snapshot['numeric_qualifications'])
         if 'observation_replacements' in snapshot:
             _check_observation_replacements(snapshot['observation_replacements'], snapshot.get('open_quantity_sources', ()))
+        check_calendar_sources(snapshot.get('calendar_sources'), snapshot.get('tardiness_history', ()))
         if 'resource_state' in snapshot:
             _check_resource(snapshot['resource_state'], snapshot['state'])
             if not isinstance(snapshot['resource_prediction'], dict):
@@ -843,6 +848,8 @@ class DecisionRecords:
             tardiness_history = _tardiness_history(analysis)
             if tardiness_history:
                 _check_tardiness_history(tardiness_history, open_quantity_sources or ())
+            calendar = calendar_sources(analysis)
+            check_calendar_sources(calendar, tardiness_history)
             route_sources = _route_source_receipts(analysis)
             if route_sources:
                 _check_route_source_receipts(route_sources)
@@ -874,6 +881,7 @@ class DecisionRecords:
                     if (state == existing['state'] and existing.get('resource_state') == resource_data
                             and existing.get('phase_audit') == phase_audit
                             and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
+                            and ('calendar_sources' not in existing or existing['calendar_sources'] == calendar)
                             and ('route_sources' not in existing or existing['route_sources'] == route_sources)
                             and existing.get('numeric_qualifications', []) == numeric_qualifications
                             and existing.get('observation_replacements', []) == observation_replacements
@@ -902,6 +910,8 @@ class DecisionRecords:
                 snapshot['open_quantity_sources'] = open_quantity_sources
             if tardiness_history:
                 snapshot['tardiness_history'] = tardiness_history
+            if calendar:
+                snapshot['calendar_sources'] = calendar
             if route_sources or (record['snapshots'] and 'route_sources' in record['snapshots'][-1]):
                 snapshot['route_sources'] = route_sources
             if numeric_qualifications:
@@ -1240,8 +1250,10 @@ class DecisionRecords:
                 coverage['route_sources'] = True
             if any('numeric_qualifications' in item for record in records for item in record['snapshots']):
                 coverage['numeric_qualifications'] = True
-            if version == _OBSERVATION_REPLACEMENT_BACKUP_VERSION:
+            if any('observation_replacements' in item for record in records for item in record['snapshots']):
                 coverage['observation_replacements'] = True
+            if version == _CALENDAR_SOURCE_BACKUP_VERSION:
+                coverage['calendar_sources'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1258,6 +1270,7 @@ class DecisionRecords:
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
             _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
             _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION, _OBSERVATION_REPLACEMENT_BACKUP_VERSION,
+            _CALENDAR_SOURCE_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

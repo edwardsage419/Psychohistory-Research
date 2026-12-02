@@ -44,7 +44,7 @@ def source_summary(claim):
     }
 
 
-async def replay(client):
+async def replay(client, *, save_epoch=None):
     view = await client.request("start", {"question": CURRENT})
     view = await client.request("turn", {**bind(view), "text": MIXED})
     turn = view["semantic"]["turns"][-1]
@@ -77,11 +77,15 @@ async def replay(client):
     assert result["dependency_ids"] == [item["id"] for item in references]
     gate = [item["status"] for item in view["analysis"]["feasibility"]]
     assert gate == ["ACCEPT", "REJECT"]
+    saved = {}
+    if save_epoch is not None:
+        snapshot = await client.request("save", {**bind(view), "epoch": save_epoch, "save_confirmed": True})
+        saved["decision_id"] = snapshot["decision_id"]
     await client.request("end", bind(view))
     return {"original_and_revision": [source_summary(item) for item in (original, changed)],
             "historical_budget": [source_summary(item) for item in references],
             "historical_calculation": {key: result[key] for key in ("status", "applicability", "thresholds", "authority")},
-            "current_gate": gate}
+            "current_gate": gate, **saved}
 
 
 async def native(model, digest):

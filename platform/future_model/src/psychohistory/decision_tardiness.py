@@ -16,6 +16,7 @@ _MODES = {
     "坐地铁上班": "SUBWAY", "步行上班": "WALK", "开车上班": "CAR",
 }
 _MODE = rf"(?P<mode>{'|'.join(_MODES)})"
+RELATIVE_TARDINESS_MONTHS = {"上个月", "上月", "本月", "这个月"}
 _MONTH = rf"(?P<period>上个月|上月|本月|这个月|[0-9０-９]{{4}}年{_COUNT}月)"
 _SELECTED = re.compile(rf"{_MONTH}(?:我)?(?:实际)?(?:选择了|采用了|一直)?{_MODE}")
 _NEW_MODE = re.compile(rf"(?:(?:我)?(?:选择了|采用了|改成|改为))?{_MODE}")
@@ -145,7 +146,7 @@ def _clauses(text):
         carried = inherited and delimiter in _WEAK_BOUNDARY
 
 
-def _month(token, today):
+def tardiness_month(token, today):
     if token in {"本月", "这个月"}:
         return today.replace(day=1)
     if token in {"上个月", "上月"}:
@@ -168,7 +169,7 @@ def _anchor(match, name, clause, raw):
 def _identity(match, clause, raw, today):
     if not match["period"]:
         return {"month": None, "mode": None, "period": None, "selected_mode": None}
-    period = _month(match["period"], today)
+    period = tardiness_month(match["period"], today)
     return {"month": period.isoformat()[:7] if period else None, "mode": _MODES[match["mode"]],
             "period": _anchor(match, "period", clause, raw), "selected_mode": _anchor(match, "mode", clause, raw)}
 
@@ -236,7 +237,7 @@ def _stated_commute_scopes(sources, today):
         if clause.scope != "ASSERTED":
             continue
         if match := _SELECTED.fullmatch(clause.text):
-            month = _month(match["period"], today)
+            month = tardiness_month(match["period"], today)
             scopes.add((_MODES[match["mode"]], month.isoformat()[:7] if month else None))
         elif match := _NEW_MODE.fullmatch(clause.text):
             scopes.add((_MODES[match["mode"]], None))

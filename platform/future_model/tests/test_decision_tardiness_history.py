@@ -1,5 +1,8 @@
+from copy import deepcopy
 from datetime import UTC, datetime
+from decimal import Decimal
 from hashlib import sha256
+import json
 
 import pytest
 
@@ -30,6 +33,7 @@ def check_anchor(anchor, text, expected):
 
 
 def test_one_source_turn_has_one_calendar_reference_across_temporal_metrics(tmp_path):
+    from psychohistory.decision_calendar_audit import check_calendar_sources
     from psychohistory.decision_records import DecisionRecords
 
     midnight = datetime(2026, 12, 1, tzinfo=UTC)
@@ -80,6 +84,66 @@ def test_one_source_turn_has_one_calendar_reference_across_temporal_metrics(tmp_
     assert audit[old["id"]]["metadata"]["calendar_reference"] == expected
     assert audit[new["id"]]["metadata"]["calendar_reference"] == newer
 
+    backup = records.export(epoch)
+    assert backup["backup_version"] == "1.10.0"
+    exported = json.loads(backup["payload"])
+    [exported_record] = exported["decisions"]
+    [exported_snapshot] = exported_record["snapshots"]
+    assert exported["coverage"]["calendar_sources"] is True
+    archived = exported_snapshot["calendar_sources"]
+    assert archived["authority"] == "NONE"
+    assert len(archived["entries"]) == 5
+    contradictory = deepcopy(archived)
+    for entry in contradictory["entries"]:
+        if entry["source_revision"] == first["revision"]:
+            entry["calendar_reference"]["day"] = "2026-12-01"
+    with pytest.raises(ValueError, match="original (date|calendar date)"):
+        check_calendar_sources(contradictory, exported_snapshot["tardiness_history"])
+    missing = {**archived, "entries": [item for item in archived["entries"] if item["id"] != old["id"]]}
+    with pytest.raises(ValueError, match="retained relative observation"):
+        check_calendar_sources(missing, exported_snapshot["tardiness_history"])
+    broken = {**backup, "payload": backup["payload"].replace("2026-11-30", "2026-11-29")}
+    assert not records.restore(epoch, broken)["eligible"]
+    withdrawn = request(hub, "withdraw_evidence", checked, claim_ids=[new["id"]], confirmed=True)
+    assert [item["status"] for item in withdrawn["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+    again = request(hub, "save", withdrawn, epoch=epoch, save_confirmed=True)
+    assert again["revision"] == 2
+    assert not records.restore(epoch, backup)["eligible"]
+    current_backup = records.export(epoch)
+    db = records.root / "records.sqlite3"
+    db.rename(tmp_path / "saved-before-calendar-restore.sqlite3")
+    cold = DecisionRecords(records.root)
+    assert cold.restore(epoch, current_backup)["eligible"] and not db.exists()
+    assert cold.restore(epoch, current_backup, confirm=True)["decision_count"] == 1
+    assert cold.restore(epoch, current_backup, confirm=True)["decision_count"] == 0
+    restored, last = cold.get(epoch, saved["decision_id"])["snapshots"]
+    assert all(item["analysis_status"] == "RECOMPUTE_REQUIRED" and item["analysis"] is None for item in (restored, last))
+    assert restored["calendar_sources"] == archived
+    final_entry = next(item for item in last["calendar_sources"]["entries"] if item["id"] == new["id"])
+    assert (final_entry["status"], final_entry["calendar_reference"]) == ("WITHDRAWN", newer)
+    assert cold.saved_open_quantity(epoch, saved["decision_id"], "2026-10骑车上班", "open_quantity:迟到天数")["values"] == []
+    rows = {item["id"]: item for item in archived["entries"]}
+    assert rows[old["id"]]["calendar_reference"] == expected and rows[new["id"]]["calendar_reference"] == newer
+    [rule] = [item for item in rows.values() if item["field"] == "historical_condition"]
+    budget_values = {(item["binding"]["keys"][0]["option_id"], item["binding"]["keys"][0]["period"]): Decimal(item["value"])
+                     for item in rows.values() if item["field"] == "historical_budget"}
+    antecedent, consequence = (budget_values[key["option_id"], key["period"]] for key in rule["binding"]["keys"])
+    lower, upper = map(Decimal, rule["binding"]["thresholds"])
+    assert antecedent > lower and consequence <= upper
+
+
+def test_calendar_archive_does_not_treat_an_option_name_as_a_relative_month():
+    from psychohistory.decision_calendar_audit import calendar_sources
+
+    hub = ConversationHub(clock=lambda: NOW)
+    label = "看本月预算的方案"
+    start = request(hub, "start", question=f"我想在「{label}」和「方案乙」之间选一个。")
+    view = request(hub, "turn", start, text=f"{label}2026年11月预算是300元。")
+    [budget] = [entry for entry in view["claims"] if entry["field"] == "historical_budget"]
+    assert budget["metadata"]["history"]["keys"][0]["period"] == "2026-11"
+    assert "month_sources" not in budget["metadata"]["history"]
+    assert calendar_sources({"conversation": {"evidence_history": [budget]}}) is None
+
 
 @pytest.mark.parametrize("qualification", ["不要把它用于全月。", "这个数字不能确认。", "这条记录不准。"])
 def test_calendar_budget_mixed_with_caveated_late_arrival_does_not_confirm_it(qualification):
@@ -96,6 +160,7 @@ def test_calendar_budget_mixed_with_caveated_late_arrival_does_not_confirm_it(qu
     "如果下雨；方案甲本月预算是300元。", "方案甲本月预算是300元。对吗？",
     "方案甲本月预算是300元。这只是示例，后面再决定。",
     "方案甲本月预算是300元。这笔预算不准。", "方案甲本月预算是300元。这个预算暂时作废。",
+    "方案甲本月预算是300元。这个数字不能确认。", "方案甲本月预算是300元。这笔预算无法核实。",
 ])
 def test_calendar_budget_requires_an_asserted_complete_source(text):
     hub = ConversationHub(clock=lambda: NOW)
