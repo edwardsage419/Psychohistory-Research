@@ -18,7 +18,12 @@ from .decision_state import Constraint, Quantity
 _CONDITION = r"(?:如果|若是|要是|一旦|若)?\s*(?:我|我们|本人)?\s*"
 _RESULT = r"(?:那么|就会|就|则|会|将)?\s*"
 _DEADLINE = r"(?:(?:报名|提交|参赛|投标|申请|交付)?截止(?:时间|日期|时点)?|提交期限|期限)"
-_TASK = r"(?P<task_open>[「『《])(?P<task>\w(?:[\w· -]{0,46}\w)?)(?P<task_close>[」』》])"
+def _name_pattern(role):
+    return rf"(?P<{role}_open>[「『《])(?P<{role}>\w(?:[\w· -]{{0,46}}\w)?)(?P<{role}_close>[」』》])"
+
+
+_TASK = _name_pattern("task")
+_PAYMENT_NAME = _name_pattern("payment_name")
 _TITLE_END = {"「": "」", "『": "』", "《": "》"}
 _LATE = (rf"(?:(?:逾期|延期)(?:提交|递交|交付|报名)?|晚交|迟交|"
          rf"(?:超过|错过)(?:(?:{_TASK}的)(?:原定)?(?P<deadline_term>{_DEADLINE})|(?:原定)?{_DEADLINE}))")
@@ -31,9 +36,11 @@ _DISQUALIFICATION = re.compile(
 )
 
 _FUND = r"(?:奖金|补助|补贴|尾款|回款|津贴|报销款)"
+_PAYMENT = r"预算|预付款|房租|租金|首期款|押金|学费"
+_PAYMENT_ROLE = rf"(?P<payment>(?:{_PAYMENT_NAME}的)?(?P<payment_kind>{_PAYMENT}))"
 _FUNDING_BASIS = re.compile(
-    rf"(?:我的|我们的|本人的)?(?P<payment>预算|预付款|房租|租金|首期款|押金|学费)\s*"
-    rf"(?:要靠|全靠|必须靠|取决于|依赖)\s*(?P<funding>(?:这|那)笔{_FUND})"
+    rf"(?:我的|我们的|本人的)?{_PAYMENT_ROLE}\s*"
+    rf"(?:要靠|全靠|必须靠|取决于|依赖)\s*(?P<funding>(?:{_TASK})?(?:这|那)笔{_FUND})"
 )
 _NOT_RECEIVED = r"(?:不发(?:放)?|没有到账|没到账|不到账|未到账|收不到)"
 _INSUFFICIENT = r"(?:撑不住|付不起|交不起|无法(?:支付|付款|交款)|无法按时付款)"
@@ -76,12 +83,20 @@ _ATTRIBUTION_COMMAND = re.compile(
     rf"{_DETACHMENT.pattern})\s*[。.!！]?"
 )
 _CIVIL_DATE = rf"(?P<date>\d{{4}}-\d{{2}}-\d{{2}}|{_NUMERAL}{{4}}年{_POSITIONAL_DIGIT}{{1,3}}月{_POSITIONAL_DIGIT}{{1,3}}日)"
+_CUTOFF = (rf"(?:是|为)\s*{_CIVIL_DATE}\s*(?P<open>[（(])"
+           r"(?P<boundary>(?:不)?(?:含|包含)当天)(?P<close>[）)])")
 _DUE_DATE = re.compile(
-    rf"{_TASK}的(?P<deadline_term>(?:提交)?截止日期)(?:是|为)\s*{_CIVIL_DATE}\s*(?P<open>[（(])"
-    r"(?P<boundary>(?:不)?(?:含|包含)当天)(?P<close>[）)])"
+    rf"{_TASK}的(?P<deadline_term>(?:提交)?截止日期){_CUTOFF}"
 )
 _SUBMISSION_DATE = re.compile(rf"我(?:在|于)\s*{_CIVIL_DATE}\s*(?:实际)?(?:提交了|已提交){_TASK}")
+_PAYMENT_DATE = re.compile(rf"{_PAYMENT_ROLE}的(?P<deadline_term>付款截止日期){_CUTOFF}")
+_PAYMENT_DEADLINE_HEAD = re.compile(rf"{_PAYMENT_ROLE}的付款截止日期")
+_RECEIPT_DATE = re.compile(rf"我(?:在|于)\s*{_CIVIL_DATE}\s*(?:实际)?(?:收到了|已收到|收到){_TASK}")
 _SUBMISSION_DEADLINES = {"截止日期", "提交截止日期"}
+
+
+def scoped_payment_deadline(source):
+    return _PAYMENT_DEADLINE_HEAD.match(source) is not None
 
 
 def _perspectives(segments):
@@ -102,24 +117,24 @@ def _restricting_context(source):
             or perspective and perspective["owner"] not in _SELF)
 
 
-def _frame_restricts(frame, start, task_label):
+def _frame_restricts(frame, start, labels):
     actor = frame["actor"]
-    label_in_frame = bool(task_label and frame["span"]["start"] <= task_label[0] < task_label[1] <= frame["span"]["end"])
-    actor_in_label = bool(task_label and actor and task_label[0] <= actor["span"]["start"]
-                          < actor["span"]["end"] <= task_label[1])
+    label_in_frame = any(frame["span"]["start"] <= left < right <= frame["span"]["end"] for left, right in labels)
+    actor_in_label = bool(actor and any(left <= actor["span"]["start"] < actor["span"]["end"] <= right
+                                       for left, right in labels))
     guard = frame["guard"]
     return (actor and not actor_in_label or frame["epistemic"] == "COUNTERFACTUAL"
             or frame["epistemic"] == "REPORTED" and not (label_in_frame or actor_in_label)
             or guard and guard["span"]["start"] < start)
 
 
-def _qualifies(text, segments, perspectives, frames, first, last, *, task_label=None):
+def _qualifies(text, segments, perspectives, frames, first, last, *, labels=()):
     _, start, sentence = segments[first]
     ending, offset, _ = segments[last]
     end = offset + len(ending)
     if perspectives[first] or question_boundary(text, end):
         return False
-    if any(start <= frame["span"]["start"] < end and _frame_restricts(frame, start, task_label) for frame in frames):
+    if any(start <= frame["span"]["start"] < end and _frame_restricts(frame, start, labels) for frame in frames):
         return False
     preceding = [part for part, _, number in segments[:first] if number == sentence]
     if first and not preceding:
@@ -173,9 +188,10 @@ def _segments(text):
             for part, offset in _parts(sentence, ",，", protect_groups=True)]
 
 
-def _task_label(match, start):
-    if _TITLE_END.get(match["task_open"]) == match["task_close"]:
-        return start + match.start("task"), start + match.end("task")
+def _task_label(match, start, role="task"):
+    opening = match[f"{role}_open"]
+    if opening and _TITLE_END.get(opening) == match[f"{role}_close"]:
+        return start + match.start(role), start + match.end(role)
     return None
 
 
@@ -190,22 +206,29 @@ def hard_consequences(text, frames, digest):
             consequence, end, last = joined
             label = _task_label(consequence, start) if consequence["task"] else None
             if ((not consequence["task"] or label)
-                    and _qualifies(text, segments, perspectives, frames, index, last, task_label=label)):
+                    and _qualifies(text, segments, perspectives, frames, index, last, labels=(label,) if label else ())):
                 readings.append(_consequence(text, consequence, start, end, digest, "eligibility_loss"))
 
         if not index or (joined := _joined_roles(_SHORTFALL, text, segments, index)) is None:
             continue
         shortfall, end, last = joined
         prior, prior_start, prior_number = segments[index - 1]
-        if (number - prior_number <= 1 and (basis := _FUNDING_BASIS.fullmatch(prior))
-                and not question_boundary(text, prior_start + len(prior))
-                and _qualifies(text, segments, perspectives, frames, index - 1, last)):
-            readings.append(_consequence(
-                text, shortfall, start, end, digest, "funding_shortfall",
-                basis=source_anchor(prior, prior_start, digest),
-                resource=source_anchor(basis["funding"], prior_start + basis.start("funding"), digest),
-                payment=source_anchor(basis["payment"], prior_start + basis.start("payment"), digest),
-            ))
+        if number - prior_number > 1 or not (basis := _FUNDING_BASIS.fullmatch(prior)):
+            continue
+        labels = {role: _task_label(basis, prior_start, role) for role in ("task", "payment_name") if basis[role]}
+        if (None in labels.values() or question_boundary(text, prior_start + len(prior))
+                or not _qualifies(text, segments, perspectives, frames, index - 1, last, labels=labels.values())):
+            continue
+        context = {("funding_name" if role == "task" else role): source_anchor(basis[role], span[0], digest)
+                   for role, span in labels.items()}
+        if "payment_name" in labels:
+            context["payment_kind"] = source_anchor(basis["payment_kind"], prior_start + basis.start("payment_kind"), digest)
+        readings.append(_consequence(
+            text, shortfall, start, end, digest, "funding_shortfall",
+            basis=source_anchor(prior, prior_start, digest),
+            resource=source_anchor(basis["funding"], prior_start + basis.start("funding"), digest),
+            payment=source_anchor(basis["payment"], prior_start + basis.start("payment"), digest), **context,
+        ))
     return readings
 
 
@@ -241,19 +264,20 @@ def later_consequence_attribution(text, current, prior_text, prior):
             "attribution": source_anchor(text.strip(), leading, present["raw_sha256"]), "authority": "NONE"}
 
 
-def dated_eligibility_sources(text, frames, digest):
-    if "截止日期" not in text and "提交" not in text:
+def dated_consequence_sources(text, frames, digest, *, funding=False):
+    if "截止日期" not in text and ("收到" if funding else "提交") not in text:
         return []
+    cutoff, observed = (_PAYMENT_DATE, _RECEIPT_DATE) if funding else (_DUE_DATE, _SUBMISSION_DATE)
     segments = _segments(text)
     perspectives = list(_perspectives(segments))
     observations = []
     for index, (source, start, _) in enumerate(segments):
-        due = _DUE_DATE.fullmatch(source)
-        submitted = None if due else _SUBMISSION_DATE.fullmatch(source)
-        match = due or submitted
-        if not match or not (label := _task_label(match, start)):
+        due = cutoff.fullmatch(source)
+        match = due or observed.fullmatch(source)
+        if not match:
             continue
-        if not _qualifies(text, segments, perspectives, frames, index, index, task_label=label):
+        label = _task_label(match, start, "payment_name" if funding and due else "task")
+        if not label or not _qualifies(text, segments, perspectives, frames, index, index, labels=(label,)):
             continue
         if due and (due["open"], due["close"]) not in {("(", ")"), ("（", "）")}:
             continue
@@ -262,86 +286,132 @@ def dated_eligibility_sources(text, frames, digest):
             day = date(int(_number(year)), int(_qualified_number(month)), int(_qualified_number(day_token)))
         except (TypeError, ValueError):
             continue
-        reading = {"type": "deadline" if due else "submission", "day": day.isoformat(),
-                   "source": source_anchor(source, start, digest),
-                   **{part: source_anchor(match[part], start + match.start(part), digest) for part in ("task", "date")}}
+        role = "deadline" if due else "receipt" if funding else "submission"
+        identity = ("payment" if due else "funding_name") if funding else "task"
+        identity_group = "payment" if funding and due else "task"
+        reading = {"type": role, "day": day.isoformat(), "source": source_anchor(source, start, digest),
+                   identity: source_anchor(match[identity_group], start + match.start(identity_group), digest),
+                   "date": source_anchor(match["date"], start + match.start("date"), digest)}
         if due:
             reading.update(boundary=source_anchor(due["boundary"], start + due.start("boundary"), digest),
                            deadline_term=source_anchor(due["deadline_term"], start + due.start("deadline_term"), digest),
                            operator="<" if due["boundary"].startswith("不") else "<=")
+        if funding and due:
+            reading["payment_name"] = source_anchor(due["payment_name"], label[0], digest)
+            reading["payment_kind"] = source_anchor(due["payment_kind"], start + due.start("payment_kind"), digest)
         observations.append(reading)
     return observations
 
 
-def _complete_eligibility_sources(turn, text):
-    remembered_rules = [reading for reading in turn.get("hard_consequences", ()) if "task" in reading]
-    remembered_dates = turn.get("dated_eligibility_sources", [])
+def _stated_dated_sources(turn, text, funding):
+    entity = "funding_name" if funding else "task"
+    key = "dated_funding_sources" if funding else "dated_eligibility_sources"
+    remembered_rules = [reading for reading in turn.get("hard_consequences", ()) if entity in reading]
+    remembered_dates = turn.get(key, [])
     if not remembered_rules and not remembered_dates:
         return None
     raw = turn["raw_turn"]
     if sha256(text.encode()).hexdigest() != raw["raw_sha256"]:
         return None
     digest, frames = raw["raw_sha256"], turn["frames"]
-    stated_rules = [reading for reading in hard_consequences(text, frames, digest) if "task" in reading]
-    dates = dated_eligibility_sources(text, frames, digest)
+    stated_rules = [reading for reading in hard_consequences(text, frames, digest) if entity in reading]
+    dates = dated_consequence_sources(text, frames, digest, funding=funding)
     if stated_rules != remembered_rules or dates != remembered_dates:
         return None
-    rules = [{"type": "rule", **{part: reading[part] for part in ("source", "task", "trigger", "effect", "deadline_term")}}
-             for reading in stated_rules if reading["deadline_term"]["source"] in _SUBMISSION_DEADLINES]
-    readings = [*rules, *dates]
-    spans = [reading["source"]["span"] for reading in readings]
+    roles = (("basis", "source", "payment", "payment_name", "payment_kind", "funding_name", "resource", "trigger", "effect") if funding else
+             ("source", "task", "trigger", "effect", "deadline_term"))
+    rules = [{"type": "rule", **{part: reading[part] for part in roles}}
+             for reading in stated_rules if
+             ("payment_name" in reading if funding else reading["deadline_term"]["source"] in _SUBMISSION_DEADLINES)]
+    return [*rules, *dates]
+
+
+def _scope_names(readings, funding):
+    fields = ("payment_name", "payment_kind", "funding_name") if funding else ("task",)
+    names = {}
+    for field in fields:
+        declared = {reading[field]["source"] for reading in readings if field in reading}
+        if len(declared) > 1:
+            return None
+        if declared:
+            (names[field],) = declared
+    return names
+
+
+def _complete_kind(readings, funding):
+    return len(readings) == 3 and {reading["type"] for reading in readings} == {
+        "rule", "deadline", "receipt" if funding else "submission",
+    }
+
+
+def _complete_dated_sources(turn, text, funding):
+    readings = _stated_dated_sources(turn, text, funding)
+    if not readings:
+        return None
+    foreign = _stated_dated_sources(turn, text, not funding)
+    if not foreign or not _complete_kind(foreign, not funding) or _scope_names(foreign, not funding) is None:
+        foreign = []
+    spans = [reading[key]["span"] for reading in (*readings, *foreign) for key in ("source", "basis") if key in reading]
     if any(not any(span["start"] <= start and start + len(source) <= span["end"] for span in spans)
            for source, start, _ in _segments(text)):
         return None
+    raw = turn["raw_turn"]
     return [{**reading, "revision": raw["revision"], "raw_sha256": raw["raw_sha256"]} for reading in readings]
 
 
-def deadline_eligibility(semantic_turns, messages, *, session_instance, authority_generation):
+def dated_consequence(semantic_turns, messages, *, session_instance, authority_generation, funding=False):
     roles = {}
-    task = None
+    identity = {}
     oldest = len(messages)
     for index in range(len(messages) - 1, max(-1, len(messages) - 4), -1):
         turn, text = semantic_turns[index], messages[index]
-        readings = _complete_eligibility_sources(turn, text)
+        readings = _complete_dated_sources(turn, text, funding)
         if readings is None:
             break
         raw = turn["raw_turn"]
         if (raw["session_instance"], raw["authority_generation"]) != (session_instance, authority_generation):
             break
-        names = {reading["task"]["source"] for reading in readings}
-        if len(names) != 1:
+        names = _scope_names(readings, funding)
+        if names is None:
             return None
-        [name] = names
-        if task is not None and name != task:
+        if any(field in identity and identity[field] != value for field, value in names.items()):
             break
-        task = name
+        identity.update(names)
         for reading in readings:
             role = reading["type"]
             if role in roles:
                 return None
             roles[role] = reading
         oldest = index
-    if set(roles) != {"rule", "deadline", "submission"}:
+    if not _complete_kind(roles.values(), funding):
         return None
-    if oldest and any(_restricting_context(source) for source, _, _ in _segments(messages[oldest - 1])):
-        return None
+    if oldest:
+        earlier_turn = semantic_turns[oldest - 1]
+        closed = [reading["source"]["span"] for reading in earlier_turn.get("hard_consequences", ())]
+        if any(_restricting_context(source) and not any(
+            span["start"] <= start and start + len(source) <= span["end"] for span in closed
+        ) for source, start, _ in _segments(messages[oldest - 1])):
+            return None
     return roles
 
 
-def evaluate_dated_eligibility(sources, as_of, *, confirmed):
-    due, submission = sources["deadline"], sources["submission"]
-    deadline_day, submitted_day = (date.fromisoformat(item["day"]) for item in (due, submission))
+def evaluate_dated_consequence(sources, as_of, *, confirmed, funding=False):
+    due, observed = sources["deadline"], sources["receipt" if funding else "submission"]
+    deadline_day, observed_day = (date.fromisoformat(item["day"]) for item in (due, observed))
     operator = due["operator"]
+    identity = {"payment": due["payment"]["source"], "funding": observed["funding_name"]["source"]} if funding else {
+        "task": due["task"]["source"],
+    }
     result = {"authority": "NONE", "basis": "USER_CONFIRMED_INPUTS" if confirmed else "RAW_SOURCE_CONDITIONAL",
               "operator": operator, "as_of": as_of.isoformat(),
-              "task": due["task"]["source"], "sources": sources,
+              **identity, "sources": sources,
               "method": f"{FEASIBILITY_METHOD.model_id}@{FEASIBILITY_METHOD.version}"}
-    if submitted_day > as_of:
-        return {**result, "status": "UNKNOWN", "reason": "SUBMISSION_IN_FUTURE"}
+    if observed_day > as_of:
+        return {**result, "status": "UNKNOWN", "reason": "RECEIPT_IN_FUTURE" if funding else "SUBMISSION_IN_FUTURE"}
     cutoff = Constraint(id="eligibility-deadline", label="截止日期", threshold=deadline_day.toordinal(), unit="day",
                         operator=operator, source=due["source"]["source"])
-    observed = Quantity(lower=submitted_day.toordinal(), upper=submitted_day.toordinal(), unit="day", kind="fact",
-                        source=submission["source"]["source"])
-    checked, _ = check_constraint(cutoff, observed, None)
+    measurement = Quantity(lower=observed_day.toordinal(), upper=observed_day.toordinal(), unit="day", kind="fact",
+                           source=observed["source"]["source"])
+    checked, _ = check_constraint(cutoff, measurement, None)
     applicability = {"CERTAIN_PASS": "DOES_NOT_APPLY", "CERTAIN_FAIL": "APPLIES"}
     return {**result, "status": applicability[checked], "reason": checked}

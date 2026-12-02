@@ -36,8 +36,9 @@ def source_roles(receipt, raws):
     for (role, item), (raw, revision) in zip(receipt.items(), raws, strict=True):
         digest = sha256(raw.encode()).hexdigest()
         assert (item["raw_sha256"], item["revision"]) == (digest, revision)
-        for key in {"source", "task", "trigger", "effect", "date", "boundary", "deadline_term"} & item.keys():
-            anchor = item[key]
+        for anchor in item.values():
+            if not isinstance(anchor, dict) or "span" not in anchor:
+                continue
             start, end = (anchor["span"][key] for key in ("start", "end"))
             assert anchor["source"] == raw[start:end]
             assert anchor["id"] == sha256(f"{digest}:{start}:{end}".encode()).hexdigest()[:24]
@@ -76,7 +77,7 @@ async def replay(client):
     return results
 
 
-async def native(model, digest):
+async def native(model, digest, *, replay=replay):
     with patch.object(ConversationHub, "__init__", fixed_clock(ConversationHub.__init__)):
         async with transports.authenticated_api(model, digest) as client:
             api = await replay(client)

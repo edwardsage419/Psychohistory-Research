@@ -36,7 +36,7 @@ from .decision_knowledge_planning import calculation_evidence
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import _specific_option_aliases, interpret
 from .decision_collective_allocation import challenged_collective_demands
-from .decision_consequences import deadline_eligibility, evaluate_dated_eligibility, later_consequence_attribution
+from .decision_consequences import dated_consequence, evaluate_dated_consequence, later_consequence_attribution
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
 from .decision_obligation_revision import (
@@ -2372,15 +2372,16 @@ class ConversationHub:
             })}
 
     @staticmethod
-    def _deadline_eligibility(row):
+    def _dated_consequence_preview(row, *, funding=False):
         if not row.release or not row.semantic_turns:
             return None
         latest = row.semantic_turns[-1]
-        if not latest.get("hard_consequences") and not latest.get("dated_eligibility_sources"):
+        evidence_key = "dated_funding_sources" if funding else "dated_eligibility_sources"
+        if not latest.get("hard_consequences") and not latest.get(evidence_key):
             return None
         messages = [item["text"] for item in row.dialogue if item["role"] == "user"]
-        sources = deadline_eligibility(row.semantic_turns, messages, session_instance=row.instance,
-                                       authority_generation=row.authority_generation)
+        sources = dated_consequence(row.semantic_turns, messages, session_instance=row.instance,
+                                    authority_generation=row.authority_generation, funding=funding)
         if sources is None:
             return None
         source_revision = latest["raw_turn"]["revision"]
@@ -2390,20 +2391,49 @@ class ConversationHub:
 
     def evaluate_eligibility_consequence(self, session_id, revision, candidate_id, source_revision, *,
                                          confirmed, session_instance):
+        return self._evaluate_consequence(session_id, revision, candidate_id, source_revision,
+                                          confirmed=confirmed, session_instance=session_instance)
+
+    def evaluate_funding_consequence(self, session_id, revision, candidate_id, source_revision, *,
+                                     confirmed, session_instance, cash_event_id=None):
+        return self._evaluate_consequence(session_id, revision, candidate_id, source_revision, funding=True,
+                                          confirmed=confirmed, session_instance=session_instance, cash_event_id=cash_event_id)
+
+    def _evaluate_consequence(self, session_id, revision, candidate_id, source_revision, *,
+                              confirmed, session_instance, funding=False, cash_event_id=None):
         if confirmed is not True:
-            raise PermissionError("请明确核对同一任务的截止日期、是否包含当天及实际提交日期。")
+            raise PermissionError("请明确核对一并使用的规则、截止日期及实际日期。")
         with self._lock:
             row = self._read(session_id, revision, session_instance)
-            preview = self._deadline_eligibility(row)
+            preview = self._dated_consequence_preview(row, funding=funding)
             if not preview or (preview["candidate_id"], preview["source_revision"]) != (candidate_id, source_revision):
-                raise ValueError("请选择当前任务的资格规则、截止日期和实际提交日期。")
-            sources = {role: preview[role] for role in ("rule", "deadline", "submission")}
-            result = evaluate_dated_eligibility(sources, self._clock().astimezone(UTC).date(), confirmed=True)
+                raise ValueError("请选择当前规则、截止日期及其对应的实际日期。")
+            today = self._clock().astimezone(UTC).date()
+            sources = {role: preview[role] for role in ("rule", "deadline", "receipt" if funding else "submission")}
+            result = evaluate_dated_consequence(sources, today, confirmed=True, funding=funding)
+            if cash_event_id is not None:
+                result.update(self._funding_ledger_evidence(row.resources, today, cash_event_id, sources["receipt"]))
             result.update(session_id=row.session_id, session_instance=row.instance,
                           revision=row.revision, candidate_id=candidate_id)
             return {**result, "dependency_sha256": _sha({
                 "result": result, "authority_generation": row.authority_generation,
             })}
+
+    @staticmethod
+    def _funding_ledger_evidence(resources, today, event_id, receipt):
+        if not resources or not resources.cash or resources.as_of != today:
+            return {"status": "UNKNOWN", "reason": "CURRENT_CASH_LEDGER_REQUIRED"}
+        event = next((entry for entry in resources.cash.events if entry.id == event_id), None)
+        if event is None or event.kind != "actual_income" or event.amount <= 0:
+            return {"status": "UNKNOWN", "reason": "ACTUAL_RECEIPT_REQUIRED"}
+        source = receipt["source"]["source"]
+        if event.date.isoformat() != receipt["day"] or event.source.rstrip("。.!！").strip() != source:
+            return {"status": "UNKNOWN", "reason": "RECEIPT_SOURCE_MISMATCH"}
+        if any(other.id != event_id and other.kind == "actual_income" and other.amount > 0
+               and other.source.rstrip("。.!！").strip() == source for other in resources.cash.events):
+            return {"status": "UNKNOWN", "reason": "AMBIGUOUS_RECEIPT_SOURCE"}
+        return {"ledger_receipt": {"event_id": event.id, "currency": resources.cash.currency, "date": event.date.isoformat(),
+                                    "event_sha256": _sha(event.model_dump(mode="json"))}}
 
     def evaluate_destination_bound(self, session_id, revision, bound_claim_id, option_id, observation, *,
                                    confirmed, session_instance, observation_claim_id=None):
@@ -3307,12 +3337,14 @@ class ConversationHub:
             else:
                 derived["condition_evaluations"] = []
             derived["reviewed_edits"] = reviewed_edits(claims)
-            if deadline := self._deadline_eligibility(row):
-                inputs = {role: deadline[role] for role in ("rule", "deadline", "submission")}
-                preliminary = evaluate_dated_eligibility(inputs, self._clock().astimezone(UTC).date(), confirmed=False)
-                derived["deadline_eligibility"] = {**deadline, "preliminary": {
-                    key: value for key, value in preliminary.items() if key != "sources"
-                }}
+            for key, funding in (("deadline_eligibility", False), ("funding_timing", True)):
+                if deadline := self._dated_consequence_preview(row, funding=funding):
+                    inputs = {role: deadline[role] for role in ("rule", "deadline", "receipt" if funding else "submission")}
+                    preliminary = evaluate_dated_consequence(inputs, self._clock().astimezone(UTC).date(),
+                                                            confirmed=False, funding=funding)
+                    derived[key] = {**deadline, "preliminary": {
+                        key: value for key, value in preliminary.items() if key != "sources"
+                    }}
             derived["shared_time"] = evaluate_resource_language(
                 [claim for claim in claims if claim["status"] != "OBSOLETE"],
                 as_of=self._clock().astimezone(UTC).date(), context_confirmed=row.context_confirmed)
@@ -3323,6 +3355,14 @@ class ConversationHub:
             conclusion = {"APPLIES": "逾期后果触发", "DOES_NOT_APPLY": "逾期后果未触发",
                           "UNKNOWN": "实际提交日期仍待核对"}[status]
             summary["conclusion"] = f"按原文暂算，「{task}」的{conclusion}。"
+        if funding := derived.get("funding_timing"):
+            preliminary = funding["preliminary"]
+            payment, source = preliminary["payment"], preliminary["funding"]
+            status = preliminary["status"]
+            conclusion = {"APPLIES": "到账日期超出原文的付款期限", "DOES_NOT_APPLY": "在原文的付款期限内到账",
+                          "UNKNOWN": "实际到账日期待核对"}[status]
+            funding_summary = f"按{payment}的原文暂算，资金「{source}」{conclusion}。"
+            summary["conclusion"] = summary["conclusion"] + funding_summary if deadline else funding_summary
         pending_pairs = _provisional_revision_pairs(claims) if row.release else []
         verified_replacements = _verified_proposal_replacements(row, claims)
         pending_replacements = [{"replacement_claim_id": draft["id"], "prior_claim_id": prior["id"],

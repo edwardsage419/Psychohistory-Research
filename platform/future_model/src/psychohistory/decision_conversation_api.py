@@ -552,6 +552,10 @@ class EligibilityConsequenceEvaluation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class FundingConsequenceEvaluation(EligibilityConsequenceEvaluation):
+    cash_event_id: Key | None = None
+
+
 class DestinationBoundEvaluation(CloseCurrentInput):
     bound_claim_id: Identity
     option_id: Key
@@ -579,6 +583,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "evaluate_conditional_cancellation": ConditionalCancellationEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
                       "evaluate_eligibility_consequence": EligibilityConsequenceEvaluation,
+                      "evaluate_funding_consequence": FundingConsequenceEvaluation,
                       "confirm_scope_narrowing": PhaseScopeNarrowingConfirmation,
                       "dismiss_scope_narrowing": ScopeNarrowingDismissal,
                       "confirm_scope_phase": ScopePhaseConfirmation,

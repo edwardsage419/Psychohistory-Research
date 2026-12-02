@@ -1990,10 +1990,13 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     allocation = None
     consequences = []
     dated_eligibility = []
+    dated_funding = []
     if compose:
         from .decision_availability import bind_resource_availability
         from .decision_collective_allocation import allocation_obligation, collective_allocation
-        from .decision_consequences import consequence_obligation, dated_eligibility_sources, hard_consequences
+        from .decision_consequences import (
+            consequence_obligation, dated_consequence_sources, hard_consequences, scoped_payment_deadline,
+        )
 
         bind_resource_availability(frames, sentence_spans, raw_sha256)
         allocation = collective_allocation(text, frames, sentence_spans, raw_sha256)
@@ -2001,7 +2004,11 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
             obligations.append(allocation_obligation(allocation))
         consequences = hard_consequences(text, frames, raw_sha256)
         obligations.extend(map(consequence_obligation, consequences))
-        dated_eligibility = dated_eligibility_sources(text, frames, raw_sha256)
+        dated_eligibility = dated_consequence_sources(text, frames, raw_sha256)
+        dated_funding = dated_consequence_sources(text, frames, raw_sha256, funding=True)
+        claims = [item for item in claims if item["field"] != "deadline" or not scoped_payment_deadline(item["source"])]
+        claim_candidates = [item for item in claim_candidates
+                            if item["field"] != "deadline" or not scoped_payment_deadline(item["source"])]
     deduplicated = list({tuple(item.values()): item for item in claims}.values())[:48]
     unknowns = [item for item in obligations if item["status"] == "UNKNOWN"]
     first_critical = next((item for item in unknowns if item["hard"]), None)
@@ -2011,6 +2018,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 **({"frames": frames[:96]} if compose else {}),
                 **({"hard_consequences": consequences} if consequences else {}),
                 **({"dated_eligibility_sources": dated_eligibility} if dated_eligibility else {}),
+                **({"dated_funding_sources": dated_funding} if dated_funding else {}),
                 **({"collective_plans": allocation} if allocation and "alternatives" in allocation else
                    {"collective_allocations": [allocation]} if allocation else {}),
                 **({"nested_guard_candidates": nested_guard_candidates[:96]} if nested_guard_candidates else {}),
