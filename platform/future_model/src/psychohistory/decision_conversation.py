@@ -33,6 +33,7 @@ from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_knowledge_planning import calculation_evidence
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import _specific_option_aliases, interpret
+from .decision_collective_allocation import challenged_collective_demands
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
 from .decision_obligation_revision import (
@@ -577,7 +578,7 @@ def active_claims(claims):
 
 
 def _independent_allocation_previews(row, active):
-    if not row.previous_gate or not any(turn.get("collective_allocations") for turn in row.semantic_turns):
+    if not row.previous_gate:
         return []
     bound_revisions = [item.get("source_revision") or 0 for item in active
                        if (item["field"] in BOUNDS and evidence_number(item) is not None)
@@ -585,7 +586,8 @@ def _independent_allocation_previews(row, active):
     spans = []
     for turn in row.semantic_turns:
         revision = turn.get("raw_turn", {}).get("revision")
-        for reading in turn.get("collective_allocations", ()):
+        plan = turn.get("collective_plans")
+        for reading in (*turn.get("collective_allocations", ()), *((plan,) if plan else ())):
             if "separate_request" in reading["sources"] and any(prior < revision for prior in bound_revisions):
                 spans.append((revision, reading["sources"]["supply"]["span"]))
     return spans
@@ -1000,6 +1002,8 @@ class ConversationHub:
             earlier_pool, current_pool = resource_pool_drafts(
                 raw_text, turn, row.options.values(), prior_claims, source_day, source_metadata, previous_resource,
             )
+            capacity = next((item["field"] for item in current_pool if item["role"] == "resource_capacity"), None)
+            challenge_keys.update(challenged_collective_demands(raw_text, turn, prior_claims, capacity))
             if earlier_pool:
                 row.ledger = draft_claims(row.ledger, earlier_pool, dismissed=row.dismissed,
                                           source_revision=row.semantic_turns[-1]["raw_turn"]["revision"])

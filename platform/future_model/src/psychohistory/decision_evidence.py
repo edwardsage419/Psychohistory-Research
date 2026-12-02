@@ -7,6 +7,7 @@ receipt supplied by itself establishes authority.
 
 from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from hashlib import sha256
 from typing import Annotated, Literal
 import unicodedata
@@ -18,7 +19,7 @@ from .decision_availability import calendar_window, resource_field, resource_uni
 from .decision_cognition import same_metric_unit
 from .decision_history import CalendarMonthSource, CalendarReference, HistoricalBinding, HistoricalUse, budget_month
 from .decision_semantics import bound_operator, comparison, income_basis, native_numeric_bound, source_anchor
-from .decision_state import Identity, InputModel, Kind, Quantity, Text, TextLine
+from .decision_state import Identity, InputModel, Kind, Number, Quantity, Text, TextLine
 from .decision_tardiness import RELATIVE_TARDINESS_MONTHS, TARDINESS_FIELD, calendar_tardiness_days, tardiness_month, tardiness_subject
 
 ClaimOrigin = Literal['USER', 'LOCAL_MODEL', 'RULES']
@@ -125,6 +126,21 @@ class ResourceWindow(_Frozen):
         return f'{start.isoformat()}/{end.isoformat()}'
 
 
+class ResourceDistribution(_Frozen):
+    count: int = Field(ge=2, le=96, strict=True)
+    count_anchor: EvidenceAnchor
+    group: EvidenceSource
+    quantity: EvidenceAnchor
+    per_recipient: Number
+
+
+def _contains_anchor(proof, child):
+    start = child.span.start - proof.anchor.span.start
+    end = child.span.end - proof.anchor.span.start
+    return (0 <= start < end <= len(proof.anchor.source) and proof.anchor.source[start:end] == child.source
+            and child.matches_digest(proof.raw_sha256))
+
+
 class NumericQualification(_Frozen):
     prior_obligation_id: str = Field(pattern=r'^[a-f0-9]{24}$')
     original: EvidenceSource
@@ -163,6 +179,7 @@ class SourceMetadata(_Frozen):
     observation_source: EvidenceSource | None = Field(default=None, exclude_if=lambda value: value is None)
     source_proof: EvidenceSource | None = Field(default=None, exclude_if=lambda value: value is None)
     resource_window: ResourceWindow | None = Field(default=None, exclude_if=lambda value: value is None)
+    distribution: ResourceDistribution | None = Field(default=None, exclude_if=lambda value: value is None)
     calendar_reference: CalendarReference | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
@@ -228,19 +245,41 @@ class ClaimInput(_Frozen):
                 raise ValueError('A source proof must belong to its original user statement')
         if self.metadata and (window := self.metadata.resource_window):
             proof = self.metadata.source_proof
-            start = window.period.span.start - proof.anchor.span.start if proof else -1
-            end = window.period.span.end - proof.anchor.span.start if proof else -1
             if (not proof or self.role not in ('resource_capacity', 'resource_demand')
                     or bool(self.subject) != (self.role == 'resource_demand')
                     or not resource_unit_matches(window.resource, self.unit)
                     or self.field != resource_field(window.resource, self.unit, window.horizon())
-                    or not 0 <= start < end <= len(self.source) or self.source[start:end] != window.period.source
-                    or not window.period.matches_digest(proof.raw_sha256)):
+                    or not _contains_anchor(proof, window.period)):
                 raise ValueError('Resource evidence must retain its exact subject, resource and current period')
             lower, separator, upper = self.value.partition('..')
             qty = Quantity(lower=lower, upper=upper or lower, unit=self.unit, kind='fact', source=self.source)
             if qty.lower < 0 or separator and (not upper or self.role == 'resource_capacity'):
                 raise ValueError('Resource capacity requires an exact nonnegative quantity')
+        if self.metadata and (distribution := self.metadata.distribution):
+            from .decision_collective_allocation import _distribution_predicate, _recipient_group
+            from .decision_language import _qualified_number, interpret
+
+            proof = self.metadata.source_proof
+            group = distribution.group
+            count, amount = distribution.count_anchor, distribution.quantity
+            recipient = _recipient_group(group.anchor.source)
+            if (self.role != 'resource_demand' or (window := self.metadata.resource_window) is None or proof is None
+                    or (proof.revision, proof.raw_sha256) != (group.revision, group.raw_sha256)
+                    or group.anchor.span.end > proof.anchor.span.start
+                    or not _contains_anchor(group, count) or not _contains_anchor(proof, amount)
+                    or recipient is None or count.span.start != group.anchor.span.start + recipient.start('count')
+                    or count.source != recipient['count'] or _qualified_number(count.source) != str(distribution.count)
+                    or not _distribution_predicate(self.source, amount.span.start - proof.anchor.span.start,
+                                                   amount.span.end - proof.anchor.span.start, self.subject,
+                                                   window.period.source, recipient['classifier'], window.resource)):
+                raise ValueError('Resource distribution needs separate exact recipient and per-recipient sources')
+            frames = interpret(amount.source, compose=True)['semantic']['frames']
+            quantities = [frame['quantity_expression'] for frame in frames if frame.get('quantity_expression')]
+            if (len(quantities) != 1 or quantities[0]['kind'] != 'scalar' or quantities[0]['unit'] != self.unit
+                    or Decimal(quantities[0]['lower']) != distribution.per_recipient
+                    or '..' in self.value
+                    or distribution.per_recipient * distribution.count != Decimal(self.value)):
+                raise ValueError('Resource demand must equal its exact source count times the per-recipient quantity')
         return self
 
     def content_sha256(self):

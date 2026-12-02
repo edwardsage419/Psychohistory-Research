@@ -2003,7 +2003,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     semantic = {"version": VERSION if compose else SEMANTIC_VERSION,
                 "coverage": "COMPOSITIONAL_FRAMES" if compose else "BOUNDED_RULES", "outside": True,
                 **({"frames": frames[:96]} if compose else {}),
-                **({"collective_allocations": [allocation]} if allocation else {}),
+                **({"collective_plans": allocation} if allocation and "alternatives" in allocation else
+                   {"collective_allocations": [allocation]} if allocation else {}),
                 **({"nested_guard_candidates": nested_guard_candidates[:96]} if nested_guard_candidates else {}),
                 "span_encoding": "unicode_code_points", "raw_sha256": raw_sha256,
                 "candidates": quantities,

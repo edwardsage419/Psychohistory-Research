@@ -38,11 +38,18 @@ def _window_claim(frame, reading, role, text, raw, day, metadata):
     amount = reading["amount"]
     unit = amount["unit"]
     value = amount["lower"] if amount["kind"] == "scalar" else f'{amount["lower"]}..{amount["upper"]}'
+    proof = {"anchor": source_anchor(source, start, digest), "revision": raw["revision"], "raw_sha256": digest}
+    details = {**metadata, "resource_window": window.model_dump(mode="json"), "source_proof": proof}
+    if distribution := reading.get("distribution"):
+        for key in ("group", "count_anchor", "quantity"):
+            anchor = distribution[key]
+            lower, upper = anchor["span"]["start"], anchor["span"]["end"]
+            if not 0 <= lower < upper <= len(text) or text[lower:upper] != anchor["source"]:
+                return None
+        details["distribution"] = {**distribution, "group": {**proof, "anchor": distribution["group"]}}
     return {"field": resource_field(window.resource, unit, window.horizon()), "value": value, "unit": unit,
             "kind": "fact", "role": role, "subject": frame["subject"], "source": source,
-            "metadata": {**metadata, "resource_window": window.model_dump(mode="json"),
-                         "source_proof": {"anchor": source_anchor(source, start, digest), "revision": raw["revision"],
-                                          "raw_sha256": digest}}}
+            "metadata": details}
 
 
 def _collect_window_claims(text, turn, labels, source_day, metadata):
@@ -117,6 +124,9 @@ def _qualify_pool_drafts(found, paired, turn):
             continue
         if claim["role"] == "resource_capacity":
             span = claim["metadata"]["source_proof"]["anchor"]["span"]
+            for key in ("obligations", "unknowns"):
+                turn[key] = [row for row in turn[key] if (row["field"], row["span"]) !=
+                             ("collective_resource_capacity", span)]
             fingerprint = {**claim, "kind": claim["role"]}
             turn["obligations"].append(occurrence(claim["source"], span["start"], field=claim["field"], subject="",
                                                   hard=True, operator="<=", matches=[fingerprint]))
