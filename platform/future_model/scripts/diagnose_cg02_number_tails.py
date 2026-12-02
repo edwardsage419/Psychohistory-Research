@@ -16,10 +16,10 @@ from psychohistory.decision_structured_language import load_candidate
 FIXTURE = Path(__file__).resolve().parents[1] / "data" / "cg02_quantity_end_composition.tsv"
 
 
-def diagnose(model):
+def diagnose(model, fixture):
     details = []
     totals = {}
-    for line in FIXTURE.read_text().splitlines():
+    for line in fixture.read_text().splitlines():
         if line.startswith("#"):
             continue
         family, source, low, high, unit, text = line.split("\t", 5)
@@ -45,7 +45,7 @@ def diagnose(model):
                                                     "model_exact_scope": model_match})
         details.append({"family": family, "text": text, "expected": [source, low, high, unit],
                         "host": known, "unknown_tail": unqualified, "model": model_readings})
-    return {"fixture_sha256": sha256(FIXTURE.read_bytes()).hexdigest(), "counts": totals, "details": details}
+    return {"fixture_sha256": sha256(fixture.read_bytes()).hexdigest(), "counts": totals, "details": details}
 
 
 CASES = (
@@ -121,8 +121,9 @@ if __name__ == "__main__":
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
     parser.add_argument("--native", action="store_true")
+    parser.add_argument("--fixture", type=Path, default=FIXTURE)
     args = parser.parse_args()
-    result = diagnose(load_candidate(args.model.resolve(), args.sha256))
+    result = diagnose(load_candidate(args.model.resolve(), args.sha256), args.fixture)
     if args.native:
         result["native"] = asyncio.run(native_replay(args.model.resolve(), args.sha256))
     print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))

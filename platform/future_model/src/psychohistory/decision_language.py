@@ -905,10 +905,14 @@ _COMPOSED_UNIT = re.compile(
 _UNIT_WITH_SUBUNITS = re.compile(
     r"(?P<decimeter>分米)|(?P<centimeter>厘米)|(?P<millimeter>毫米)|" + _COMPOSED_UNIT.pattern, re.IGNORECASE,
 )
+_EXTENDED_UNITS = re.compile(r"(?P<milliliter>毫升)|(?P<liter>升)|" + _UNIT_WITH_SUBUNITS.pattern, re.IGNORECASE)
+_VOLUME_MEASURE = re.compile(r"容量|容积|体积|[水油液]量")
 _UNIT_TAIL = re.compile(_COUNT)
 _UNIT_TAIL_DIGITS = re.compile(rf"{_NUMERAL}{{1,3}}")
 _UNIT_TAIL_BOUNDARY = re.compile(r"\s*(?:$|[。！？!?，,；;：:.“”‘’「」『』\"'\n～~－—-]|到|至|才|以内|以下|以上|为准)")
 _DECIMAL_TAIL_UNITS = {"meter", "centimeter", "kilogram"}
+_HALF_TAIL_UNITS = {"kilometer", "meter", "decimeter", "centimeter", "millimeter", "kilogram", "gram",
+                    "liter", "milliliter"}
 _CURRENCY_PREFIX = re.compile(rf"(?:{NON_CNY}|人民币|(?<![A-Za-z])(?:CNY|RMB)|[¥￥])\s*$", re.IGNORECASE)
 _PERIODS = re.compile(
     rf"(?P<month>{MONTH}|月薪)|(?P<week>{_WEEK})|(?P<year>每年|按年|[/／]\s*年|年薪)"
@@ -1206,7 +1210,7 @@ def _malformed_decimal_spans(text):
             yield match
 
 
-def _resolve_unit_tail(text, candidate, start, digest):
+def _resolve_unit_tail(text, candidate, start, digest, *, extended_dimensions=False):
     unit = candidate["unit"]
     unit_anchor = candidate["unit_anchor"]
     if (not unit or candidate["reading"] != "LITERAL" or candidate["period"] or not unit_anchor
@@ -1214,26 +1218,43 @@ def _resolve_unit_tail(text, candidate, start, digest):
         return
     end = unit_anchor["span"]["end"]
     tail = _UNIT_TAIL.match(text, end)
-    if (tail is None or tail[0] in {"半", "个半", "一个半"}
-            or not _UNIT_TAIL_BOUNDARY.match(text, tail.end())
-            or _UNIT_WITH_SUBUNITS.match(text, tail.end())):
+    unit_pattern = _EXTENDED_UNITS if extended_dimensions else _UNIT_WITH_SUBUNITS
+    if tail is None or not _UNIT_TAIL_BOUNDARY.match(text, tail.end()) or unit_pattern.match(text, tail.end()):
+        return
+    half = extended_dimensions and tail[0] == "半" and unit in _HALF_TAIL_UNITS
+    if not half and tail[0] in {"半", "个半", "一个半"}:
         return
     digits = unicodedata.normalize("NFKC", tail[0]).translate(_CHINESE_DIGITS)
     value = Decimal(candidate["value"])
-    qualified = (unit in _DECIMAL_TAIL_UNITS and re.fullmatch(_HALF_INTEGER, candidate["source"])
-                 and _UNIT_TAIL_DIGITS.fullmatch(tail[0])
-                 and digits.isascii() and digits.isdigit() and not re.search(r"[两俩]", tail[0])
-                 and value == value.to_integral_value() and value < 10**12)
-    combined = value + Decimal(digits).scaleb(-len(digits)) if qualified else None
+    whole = (re.fullmatch(_HALF_INTEGER, candidate["source"]) and value == value.to_integral_value() and value < 10**12)
+    combined = None
+    if whole and half:
+        combined = value + Decimal("0.5")
+    elif (whole and unit in _DECIMAL_TAIL_UNITS and _UNIT_TAIL_DIGITS.fullmatch(tail[0])
+          and digits.isascii() and digits.isdigit() and not re.search(r"[两俩]", tail[0])):
+        combined = value + Decimal(digits).scaleb(-len(digits))
     raw = text[start:tail.end()]
     candidate.update(source=raw, span=_span(raw, start), tail_anchor=source_anchor(tail[0], end, digest),
-                     reading="LITERAL" if qualified else "UNQUALIFIED_UNIT_TAIL",
+                     reading="LITERAL" if combined is not None else "UNQUALIFIED_UNIT_TAIL",
                      value=format(combined.normalize(), "f") if combined is not None else None)
 
 
-def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=False):
+def _literal_liter(text, start, end, segments):
+    if _UNIT_TAIL_BOUNDARY.match(text, end):
+        return True
+    tail = _UNIT_TAIL.match(text, end)
+    if tail and (_EXTENDED_UNITS.match(text, tail.end())
+                 or tail[0] == "半" and _UNIT_TAIL_BOUNDARY.match(text, tail.end())):
+        return True
+    clause_start = next((left for left, right, _ in segments if left <= start < right), start)
+    return bool(_VOLUME_MEASURE.search(text, clause_start, start))
+
+
+def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=False, extended_dimensions=False):
     numeral_pattern = _COMPOSED_NUMERAL if compose else _LEXICAL_NUMERAL
     unit_pattern = (_UNIT_WITH_SUBUNITS if qualify_unit_tails else _COMPOSED_UNIT) if compose else _LEXICAL_UNIT
+    if compose and extended_dimensions:
+        unit_pattern = _EXTENDED_UNITS
     calendars = list(_LEXICAL_DATE.finditer(text))
     durations = [match for match in calendars if _DURATION_BOUNDARY.fullmatch(match[0])]
     dates = [match for match in calendars if match not in durations]
@@ -1287,10 +1308,16 @@ def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=F
         while unit_start < len(text) and text[unit_start] in " \t\u3000":
             unit_start += 1
         unit_match = unit_pattern.match(text, unit_start)
+        if (unit_match and unit_match.lastgroup == "liter"
+                and not _literal_liter(text, match.start(), unit_match.end(), segments)):
+            unit_match = None
         prefix = _CURRENCY_PREFIX.search(text, max(0, match.start() - 16), match.start()) if compose else None
         previous = candidates[-1] if candidates else {}
         attached_half = (compose and not unit_match and match["count"] == "半" and previous.get("unit") == "hour"
                          and previous["unit_anchor"]["span"]["end"] == match.start())
+        if (compose and extended_dimensions and match["count"] == "半" and not unit_match
+                and not _UNIT_TAIL_BOUNDARY.match(text, end)):
+            continue
         if not (unit_match or match["suffix"] or match["percent"] or prefix or attached_half
                 or compose and re.match(rf"{RANGE_CONNECTOR}{_COUNT}", text[end:])):
             if re.search(rf"(?:{_LABEL_ROLE})\s*$", text[:match.start()]) or (
@@ -1379,7 +1406,7 @@ def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=F
         if attached_half:
             candidate["attached_half"] = True
         if compose and qualify_unit_tails:
-            _resolve_unit_tail(text, candidate, match.start(), raw_sha256)
+            _resolve_unit_tail(text, candidate, match.start(), raw_sha256, extended_dimensions=extended_dimensions)
         if value is not None and unit in {"tenth", "percent"}:
             tenth_tail = match.groupdict().get("tenth_tail")
             if tenth_tail:
@@ -1625,7 +1652,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
 
     # The host may mask a span in place while keeping the original message's identity.
     raw_sha256 = raw_sha256 or sha256(text.encode("utf-8")).hexdigest()
-    quantities = _lexical_candidates(text, raw_sha256, compose=compose, qualify_unit_tails=compose)
+    quantities = _lexical_candidates(text, raw_sha256, compose=compose, qualify_unit_tails=compose,
+                                     extended_dimensions=compose)
     report_sources = _reported_complements(text) if compose else {}
     clock_separators = _clock_separators(quantities)
     frames = []

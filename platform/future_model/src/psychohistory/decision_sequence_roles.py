@@ -63,6 +63,32 @@ def rank_role_parts(text, row, structured_parts, weights):
     return {**row, "parts": parts}
 
 
+def complete_nominal_parts(text, row, structured_parts):
+    """Use structural owners and attributes at unambiguous source boundaries."""
+    if row["reading"] != "direct":
+        return row
+    parts = dict(row["parts"])
+    for role in ("subject", "metric"):
+        options = span_options(role, row, structured_parts)
+        if len(options) != 2:
+            continue
+        current, complete = (item[1] for item in options)
+        if role == "subject":
+            final = complete["end"]
+            exact = (complete["start"] == row["start"] == current["start"] - 1
+                     and text[complete["start"]] not in "请把将在据从向对因若望拟该本其我你他她"
+                     and final == current["end"] and text[final:final + 1] == "的")
+        else:
+            operator = parts.get("operator")
+            exact = (operator and complete["start"] == current["start"]
+                     and complete["end"] == current["end"] + 1 and text[current["end"]] in "量率数度值价费时长重"
+                     and complete["end"] == operator["start"])
+        if exact and not any(overlaps(anchor, complete) for other, anchor in parts.items()
+                             if other != role and other in {"operator", "subject", "metric", "reference"}):
+            parts[role] = complete
+    return {**row, "parts": parts}
+
+
 def load_role_weights(data):
     payload = json.loads(data)
     if (not isinstance(payload, dict) or set(payload) != {"schema", "training_receipt_sha256", "weights"}

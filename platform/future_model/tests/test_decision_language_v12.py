@@ -142,6 +142,73 @@ def test_unit_tail_before_ascii_period_retains_the_exact_threshold():
     assert (bound["operator"], bound["value"], bound["unit"]) == ("<=", "1.2", "meter")
 
 
+@pytest.mark.parametrize(("metric", "unit", "required", "threshold", "observations"), [
+    ("运输距离", "meter", "三米半", "3.5", ("三米半", "3.6米")),
+    ("包裹重量", "gram", "二公斤半", "2500", ("二公斤半", "2600克")),
+])
+def test_written_half_measures_at_the_exact_hard_boundary(metric, unit, required, threshold, observations):
+    hub = ConversationHub()
+    view = hub.start("我想在「方案甲」和「方案乙」之间选一个。"
+                     f"方案甲：{metric}{observations[0]}。方案乙：{metric}{observations[1]}。{metric}不能超过{required}。",
+                     release=True)
+    [bound] = [item for item in view["claims"] if item["kind"] == "constraint"]
+    assert (bound["value"], bound["unit"], bound["operator"]) == (threshold, unit, "<=")
+    assert view["analysis"] is None
+    checked = hub.confirm(view["session_id"], view["revision"], claim_ids=[item["id"] for item in view["claims"]],
+                          option_ids=[item["id"] for item in view["options"]], accept_context=True,
+                          session_instance=view["session_instance"])
+    assert [item["status"] for item in checked["analysis"]["feasibility"]] == ["ACCEPT", "REJECT"]
+
+
+def test_named_volume_measurement_reuses_exact_subunit_conversion():
+    from psychohistory.decision_conversation_api import invoke
+
+    hub = ConversationHub()
+    origin = "记录「储液罐」的「容量」为一升五百毫升。"
+    view = invoke(hub, "start", {"question": origin}, release=True)
+    [first] = [item for item in view["claims"] if item["field"] == "open_quantity:容量"]
+    assert (first["value"], first["unit"], first["status"]) == ("1.5", "liter", "PROVISIONAL")
+    def bind(row):
+        return {key: row[key] for key in ("session_id", "session_instance", "revision")}
+    view = invoke(hub, "confirm", {**bind(view), "claim_ids": [first["id"]]}, release=True)
+    view = invoke(hub, "turn", {**bind(view), "text": "把「储液罐」的「容量」改为二升半。"}, release=True)
+    [draft] = [item for item in view["claims"] if item["kind"] == "revision"]
+    assert (draft["value"], draft["unit"], draft["prior_ids"]) == ("2.5", "liter", [first["id"]])
+    view = invoke(hub, "confirm", {**bind(view), "corrections": [{"claim_id": draft["id"], "supersedes": first["id"]}]},
+                  release=True)
+    assert [item["status"] for item in view["claims"]] == ["SUPERSEDED", "USER_CONFIRMED"]
+
+
+@pytest.mark.parametrize("text", ["一升职就离职。", "方案一升级时审批。", "一升温就启动。", "最多三升入决赛。"])
+def test_liter_requires_an_actual_measurement_boundary(text):
+    from psychohistory.decision_language import interpret
+
+    reading = interpret(text, compose=True)
+    assert not any(item.get("unit") == "liter" for item in reading["semantic"]["candidates"])
+
+
+def test_half_noun_does_not_extend_an_hour_measure():
+    from psychohistory.decision_language import interpret
+
+    reading = interpret("活动时长最多九小时半数另计。", compose=True)
+    [expression] = [frame["quantity_expression"] for frame in reading["semantic"]["frames"] if frame.get("quantity_expression")]
+    assert expression["lower"] == "540" and expression["anchor"]["source"] == "九小时"
+
+
+def test_dimensional_nominal_completion_preserves_local_subject_and_question():
+    from pathlib import Path
+    from psychohistory.decision_structured_language import load_candidate
+
+    path = Path(__file__).resolve().parents[1] / "models/v15_dimension_fusion_zh.json"
+    digest = "6bf307ab3df3d98f9b14fa52f9cdacf339fef63ba1e45eb58613358ab35ac614"
+    model = load_candidate(path, digest)
+    for text in ("请核对备用罐的容量最多一升半。", "排程表注明备用罐的容量最多一升半。",
+                 "在仓库里备用罐的容量最多一升半。", "我想知道备用罐的容量是不是最多一升半？"):
+        [candidate] = model.parse(RawTurn(text, "dimension", 1, 0, 1))
+        assert candidate["parts"]["subject"]["source"] == "备用罐"
+        assert candidate["parts"]["metric"]["source"] == "容量"
+
+
 @pytest.mark.parametrize(("field", "facts", "old_value", "correction", "new_value", "verdicts"), [
     ("cost_max", "方案甲费用480元。方案乙费用440元。预算不能超过500元。", "500", "预算上限改为450元。",
      "450", ["REJECT", "ACCEPT"]),

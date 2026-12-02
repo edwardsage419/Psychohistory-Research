@@ -8,7 +8,7 @@ import re
 from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
 from .decision_sequence_language import MAX_INPUT_BYTES, SequenceModel, _NUMERALS, _quantity_span, load_sequence
-from .decision_sequence_roles import load_role_weights, rank_role_parts
+from .decision_sequence_roles import complete_nominal_parts, load_role_weights, rank_role_parts
 from .decision_structured_language import (
     MAX_MODEL_BYTES, StructuredModel, _ESTIMATE, _load_structured, _verified_model_bytes, hypotheses,
 )
@@ -19,7 +19,8 @@ SCOPE_SCHEMA = "decision-sequence-fusion-zh-v2"
 ROLE_SCHEMA = "decision-sequence-fusion-zh-v3"
 REPORT_SCOPE_SCHEMA = "decision-sequence-fusion-zh-v4"
 UNIT_TAIL_SCHEMA = "decision-sequence-fusion-zh-v5"
-SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA)
+DIMENSION_SCHEMA = "decision-sequence-fusion-zh-v6"
+SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -78,9 +79,12 @@ class SequenceFusionModel:
     role_weights: dict | None = None
     reported_complements: bool = False
     qualify_unit_tails: bool = False
+    extended_dimensions: bool = False
 
     @property
     def version(self):
+        if self.extended_dimensions:
+            return "0.15.6"
         if self.qualify_unit_tails:
             return "0.15.5"
         if self.reported_complements:
@@ -90,11 +94,12 @@ class SequenceFusionModel:
         return "0.15.2" if self.aligned_scopes else "0.15.1"
 
     def parse(self, raw):
-        readings = self.sequence.hybrid_readings(raw.text, qualify_unit_tails=self.qualify_unit_tails)
+        dimensions = {"qualify_unit_tails": self.qualify_unit_tails, "extended_dimensions": self.extended_dimensions}
+        readings = self.sequence.hybrid_readings(raw.text, **dimensions)
         if not readings:
             return []
         frames = {(frame.parts["quantity"]["start"], frame.parts["quantity"]["end"]): frame
-                  for frame in hypotheses(raw.text, qualify_unit_tails=self.qualify_unit_tails)}
+                  for frame in hypotheses(raw.text, **dimensions)}
         reports = _reported_complements(raw.text) if self.reported_complements else {}
         output = []
         for reading in readings:
@@ -111,6 +116,10 @@ class SequenceFusionModel:
                 reading = align_scopes(raw.text, reading)
             if frame and self.role_weights is not None:
                 reading = rank_role_parts(raw.text, reading, frame.parts, self.role_weights)
+            if self.extended_dimensions and frame:
+                unit = frame.quantity["unit"]
+                if unit == "liter" or unit in {"meter", "gram"} and "半" in frame.quantity["anchor"]["source"]:
+                    reading = complete_nominal_parts(raw.text, reading, frame.parts)
             if reports:
                 reading = _attach_speaker(reading, reports)
             output.append(reading)
@@ -130,7 +139,8 @@ def _weight_bytes(directory, reference):
 
 
 def load_fusion(path, payload, digest):
-    ranked_roles = payload["schema"] in {ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA}
+    schema = payload["schema"]
+    ranked_roles = schema in {ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA}
     fields = {"schema", "sequence", "structured"}
     if ranked_roles:
         fields.add("role_ranker")
@@ -144,10 +154,11 @@ def load_fusion(path, payload, digest):
         raise ValueError("Fusion model exceeds the combined size limit")
     return SequenceFusionModel(load_sequence(sequence_data, sequence_digest),
                                _load_structured(json.loads(structured_data), structured_digest), digest,
-                               aligned_scopes=payload["schema"] != SCHEMA,
+                               aligned_scopes=schema != SCHEMA,
                                role_weights=load_role_weights(ranker_data) if ranked_roles else None,
-                               reported_complements=payload["schema"] in {REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA},
-                               qualify_unit_tails=payload["schema"] == UNIT_TAIL_SCHEMA)
+                               reported_complements=schema in {REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA},
+                               qualify_unit_tails=schema in {UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA},
+                               extended_dimensions=schema == DIMENSION_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -158,6 +169,8 @@ def register_fusion(registry, model):
         capabilities += ("reported_complement_scopes",)
     if model.qualify_unit_tails:
         capabilities += ("complete_quantity_anchors",)
+    if model.extended_dimensions:
+        capabilities += ("explicit_subunits_and_nominal_boundaries",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

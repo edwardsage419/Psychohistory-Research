@@ -22,10 +22,12 @@ _SCALES = {
     "millimeter": ("meter", Fraction(1, 1000)),
     "kilogram": ("gram", Fraction(1000)),
     "gram": ("gram", Fraction(1)),
+    "liter": ("liter", Fraction(1)),
+    "milliliter": ("liter", Fraction(1, 1000)),
     "percent": ("ratio", Fraction(1, 100)),
     "tenth": ("ratio", Fraction(1, 10)),
 }
-_COMPOUND_UNITS = {"minute", "meter", "gram"}
+_COMPOUND_UNITS = {"minute", "meter", "gram", "liter"}
 _COUNT_UNITS = {"次": "count", "个": "item", "人": "person", "套": "set"}
 _SIGN_PREFIX = re.compile(r"[-−﹣－+＋负正]\s*$")
 _CURRENCY_NAMES = {

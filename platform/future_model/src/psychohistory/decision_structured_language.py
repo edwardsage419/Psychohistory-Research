@@ -224,8 +224,9 @@ def _frame(text, start, end, quantity, guard, following, speaker=None, uncertain
     return Frame(source, start, parts, quantity, scope, cue, following)
 
 
-def _number_groups(source, digest, *, qualify_unit_tails=False):
-    numbers = [n for n in _lexical_candidates(source, digest, compose=True, qualify_unit_tails=qualify_unit_tails)
+def _number_groups(source, digest, *, qualify_unit_tails=False, extended_dimensions=False):
+    numbers = [n for n in _lexical_candidates(source, digest, compose=True, qualify_unit_tails=qualify_unit_tails,
+                                            extended_dimensions=extended_dimensions)
                if n["kind"] == "quantity"]
     groups = []
     for number in numbers:
@@ -240,7 +241,7 @@ def _number_groups(source, digest, *, qualify_unit_tails=False):
     return groups
 
 
-def hypotheses(text: str, *, qualify_unit_tails=False) -> list[Frame]:
+def hypotheses(text: str, *, qualify_unit_tails=False, extended_dimensions=False) -> list[Frame]:
     """Generate open anchored readings using lexical quantities and clause structure."""
     if len(text.encode("utf-8")) > MAX_INPUT_BYTES:
         return []
@@ -270,7 +271,8 @@ def hypotheses(text: str, *, qualify_unit_tails=False) -> list[Frame]:
             base = offset + relative
             if guard and (clause.startswith(("否则", "不然", "只有")) or _CONDITION.match(clause)):
                 guard, uncertain = None, True
-            groups = _number_groups(clause, digest, qualify_unit_tails=qualify_unit_tails)
+            groups = _number_groups(clause, digest, qualify_unit_tails=qualify_unit_tails,
+                                    extended_dimensions=extended_dimensions)
             cuts = [0]
             for left, right in zip(groups, groups[1:]):
                 end, start = quantity_edges(left[-1])[1], quantity_edges(right[0])[0]

@@ -36,7 +36,8 @@ def _valid_subject(subject):
 
 
 def _standalone_quantity(raw, digest):
-    return quantity_expression(raw, 0, _lexical_candidates(raw, digest, compose=True, qualify_unit_tails=True), digest)
+    quantities = _lexical_candidates(raw, digest, compose=True, qualify_unit_tails=True, extended_dimensions=True)
+    return quantity_expression(raw, 0, quantities, digest)
 
 
 def _named_command(source):

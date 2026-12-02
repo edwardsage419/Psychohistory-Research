@@ -26,7 +26,7 @@ const sharedTimeLabels: Record<string, string> = {
   INFEASIBLE: '合计时间冲突', POSSIBLE: '部分情况下可行', UNKNOWN: '安排待核对',
 };
 const displayUnits: Record<string, string> = {
-  minute: '分钟', meter: '米', gram: '克', ratio: '比例', yuan: '元',
+  minute: '分钟', meter: '米', gram: '克', liter: '升', ratio: '比例', yuan: '元',
   'yuan/month': '元/月', 'hours/week': '小时/周', 'days/week': '天/周',
 };
 const commuteModes = { BICYCLE: '骑车上班', BUS: '坐公交上班', SUBWAY: '坐地铁上班', WALK: '步行上班', CAR: '开车上班' };
