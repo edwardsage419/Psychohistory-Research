@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR04: evaluate complete quantity boundaries and assertion scope",
-    "next_task": "CR02/CR07: evaluate provenance-bound graph links and authorization across revisions",
+    "active_task": "CR02/CR07: evaluate provenance-bound graph links and authorization across revisions",
+    "next_task": "CR02/CR09: carry validated scope and evidence to compatible mathematical parameters",
     "next_actions": [
-      "Compare clause-bounded quantity candidates and controls for numeral-prefixed non-quantity references.",
-      "Compare compositional assertion scope on separate speech-act families under the fixed scores.",
-      "Replay minimum-case native revision chains and use qualified evidence to test invalidation and recomputation."
+      "Verify symmetric guard and explicit horizon identity on native revision proposals.",
+      "Replay the frozen revision chains and separately check confirmation and recomputation.",
+      "Continue evaluating open relation coverage, evidence dependencies and method parameter applicability."
     ],
     "stop_reason": null
   },
@@ -101,6 +101,15 @@
       "status": "DEVELOPMENT_ONLY_NOT_ADMITTED",
       "remaining": "Out-of-lexicon numeric units, speech-act scope and two hard proposal errors on the new author families."
     },
+    "cg02_scope_alignment": {
+      "fixed_synthetic_exact": [1080, 1152],
+      "fixed_complex_frames": [20, 43],
+      "fixed_composed_frames": [10, 16],
+      "fixed_multi_scope": [6, 10],
+      "new_authored_frames": [10, 28],
+      "status": "DEVELOPMENT_ONLY_NOT_ADMITTED",
+      "remaining": "No gain on the new expression families. Boundaries and reported speech still require conservative projection."
+    },
     "syntax_semantic_span_compatibility": [
       70,
       93
@@ -124,14 +133,14 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "46a674be65efac830d000699c6a0af1f27bc3514",
+    "actual_head": "b54c358755974b4df25af4a31032173ac2737142",
     "task_id": "CG02/CR02/CR04",
-    "evidence": "platform/future_model/reports/CG02_FUSION_RUNTIME.md",
-    "result": "Opt-in fusion matches 1242 source-grounded scoring outputs and authenticated API agrees with offline CLI. 1615 Python tests and 11 subtests passed. The earlier two-source exact confirmation also passed native gate, revision, withdrawal and signed cold recovery.",
-    "runtime_receipt_sha256": "bc9b28ea3acf72745b840c2a3273383757b561f1752a66f62b09b82c9eac4e61",
+    "evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
+    "result": "Time and uncertainty evidence jointly improve composition to 10/16 and multi-scope to 6/10. Authenticated API agrees with offline CLI and 1242 scored turns match the candidate. 1616 Python tests and 11 subtests passed.",
+    "runtime_receipt_sha256": "ad35244f4566f7b1f9c9273f8f0c03338c0e9071183c2863301f819529f4bcd5",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Fixed revision score remains 0/10. The registered fusion reaches 1080/1152 with unchanged complex and composed scores. Preliminary quantity-tail widening reduced one false hard proposal but captured a numeral from an adjacent reference. The current candidate retains the verified baseline."
+    "remaining_defects": "Fixed revision score remains 0/10. Clause-end quantity-tail widening reduced one false hard proposal on new authors' diagnostic while preserving the reference controls, but another unsupported implicit scale remains. Cross-turn readback can still propose a prior unconditional cap when a new unmet condition or horizon is added."
   }
 }
