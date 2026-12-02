@@ -10,6 +10,7 @@ from .decision_comparison_composition import compose_comparisons
 from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
 from .decision_quantity_roles import complete_quantity_roles, qualify_exact_quantity_frames
+from .decision_relational_predicates import compose_relational_predicates
 from .decision_scope_boundaries import compose_scope_boundaries
 from .decision_sequence_language import MAX_INPUT_BYTES, SequenceModel, _NUMERALS, _quantity_span, load_sequence
 from .decision_sequence_roles import complete_nominal_parts, load_role_weights, rank_role_parts
@@ -28,8 +29,9 @@ TEMPORAL_SCHEMA = "decision-sequence-fusion-zh-v7"
 COMPARISON_SCHEMA = "decision-sequence-fusion-zh-v8"
 QUANTITY_FRAME_SCHEMA = "decision-sequence-fusion-zh-v9"
 CIVIL_TIME_SCHEMA = "decision-sequence-fusion-zh-v10"
+PREDICATE_SCHEMA = "decision-sequence-fusion-zh-v11"
 SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
-           TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA, CIVIL_TIME_SCHEMA)
+           TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA, CIVIL_TIME_SCHEMA, PREDICATE_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -93,9 +95,12 @@ class SequenceFusionModel:
     compose_ordered_limits: bool = False
     complete_quantity_frames: bool = False
     describe_civil_times: bool = False
+    compose_predicate_roles: bool = False
 
     @property
     def version(self):
+        if self.compose_predicate_roles:
+            return "0.15.11"
         if self.describe_civil_times:
             return "0.15.10"
         if self.complete_quantity_frames:
@@ -163,9 +168,9 @@ class SequenceFusionModel:
                 continue
             output = [item for item, (first, end) in zip(output, spans, strict=True) if not lo <= first < end <= hi]
             output.append(_attach_speaker(clock, reports) if reports else clock)
-        if not clocks:
-            return output
-        return sorted(output, key=_quantity_span) if len(output) <= 96 else []
+        if clocks:
+            output = sorted(output, key=_quantity_span) if len(output) <= 96 else []
+        return compose_relational_predicates(raw.text, output) if self.compose_predicate_roles else output
 
 
 def _weight_bytes(directory, reference):
@@ -205,7 +210,8 @@ def load_fusion(path, payload, digest):
                                compose_temporal_scopes=level >= SCHEMAS.index(TEMPORAL_SCHEMA),
                                compose_ordered_limits=level >= SCHEMAS.index(COMPARISON_SCHEMA),
                                complete_quantity_frames=level >= SCHEMAS.index(QUANTITY_FRAME_SCHEMA),
-                               describe_civil_times=schema == CIVIL_TIME_SCHEMA)
+                               describe_civil_times=level >= SCHEMAS.index(CIVIL_TIME_SCHEMA),
+                               compose_predicate_roles=schema == PREDICATE_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -226,6 +232,8 @@ def register_fusion(registry, model):
         capabilities += ("exact_duration_and_postfix_quantities",)
     if model.describe_civil_times:
         capabilities += ("civil_event_time_frames",)
+    if model.compose_predicate_roles:
+        capabilities += ("desirability_and_postposed_revision_roles",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

@@ -491,6 +491,79 @@ def test_civil_time_does_not_narrow_a_later_clock_from_a_preceding_question(civi
     assert not any(scope["kind"] == "time" for scope in item["scopes"])
 
 
+@pytest.fixture
+def relational_predicate_model():
+    from pathlib import Path
+    from psychohistory.decision_structured_language import load_candidate
+
+    model = Path(__file__).resolve().parents[1] / "models/v15_relational_predicate_fusion_zh.json"
+    return load_candidate(model, "c538ca9de573345578902f92f2ba4836ff6c369e4f94b25af478b10b825c8756")
+
+
+@pytest.mark.parametrize(("text", "quantity", "predicate", "evaluation", "guard"), [
+    ("运输距离若能保持三米半更称心。", "三米半", "若能保持", "更称心", None),
+    ("核验人数能有四个人就更合意。", "四个人", "能有", "就更合意", None),
+    ("如果场地开放，等待时长若能有十四分钟就更称心。", "十四分钟", "若能有", "就更称心", "如果场地开放"),
+])
+def test_desirability_retains_complete_quantity_and_independent_condition(relational_predicate_model, text, quantity,
+                                                                         predicate, evaluation, guard):
+    from psychohistory.decision_parser_registry import _ground
+
+    [item] = _ground(text, relational_predicate_model.parse(RawTurn(text, "predicate", 1, 0, 1)))
+    assert item["kind"] == "preference" and item["reading"] == ("conditional" if guard else "direct")
+    assert [item["parts"][role]["source"] for role in ("quantity", "operator", "modal")] == [quantity, predicate, evaluation]
+    assert [scope["source"] for scope in item["scopes"] if scope["kind"] == "guard"] == ([guard] if guard else [])
+    assert "negation" not in item["parts"]
+
+
+def test_postposed_correction_preserves_subject_and_revision_target(relational_predicate_model):
+    from psychohistory.decision_parser_registry import _ground
+
+    text = "一百五十秒才是光谱仪的重新校正后的冷却时长。"
+    [item] = _ground(text, relational_predicate_model.parse(RawTurn(text, "predicate", 1, 0, 1)))
+    assert (item["kind"], item["reading"]) == ("revision", "direct")
+    assert {role: item["parts"][role]["source"] for role in ("quantity", "operator", "revision_marker", "revision_target",
+                                                           "subject", "metric")} == {
+        "quantity": "一百五十秒", "operator": "才是", "revision_marker": "重新校正后的", "revision_target": "冷却时长",
+        "subject": "光谱仪", "metric": "冷却时长",
+    }
+
+
+@pytest.mark.parametrize(("text", "forbidden"), [
+    ("前台说，等待时间若能有十一秒更理想。", "preference"),
+    ("等待时间不能有十分钟才更合意。", "preference"),
+    ("等待时间若能有十分钟会更好吗？", "preference"),
+    ("她回复，等待时间若能有十分钟更称心。", "preference"),
+    ("有人讲，等待时间若能有十分钟更称心。", "preference"),
+    ("等候时长也许若能有十分钟更称心。", "preference"),
+    ("如果包间不开，我不接受等候时长若能有十分钟更称心。", "preference"),
+    ("等候时长若能有十分钟更称心，小李的原话。", "preference"),
+    ("假设等待时间若能有十分钟更称心。", "preference"),
+    ("假设一下，等待时间若能有十分钟更称心。", "preference"),
+    ("仅在包间开放时，等候时长若能有十分钟更称心。", "preference"),
+    ("主持人反馈等候时长若能有十分钟更称心。", "preference"),
+    ("三米是更正前的运输距离。", "revision"),
+    ("六十秒不是修正后的等待时间。", "revision"),
+    ("你确认九十秒是校正后的排队时间吗？", "revision"),
+    ("仅作演示。六十秒是修正后的等待时间。", "revision"),
+    ("六十秒是修正后的等待时间。这只是示例。", "revision"),
+    ("原文写着九十秒是校正后的排队时间。", "revision"),
+    ("想象一下九十秒是修正后的等待时间。", "revision"),
+    ("九十秒是校正后的排队时间已经作废。", "revision"),
+    ("九十秒是校正后的排队时间但仍未核实。", "revision"),
+    ("九十秒是修订后的方案里规定的等待时间。", "revision"),
+    ("九十秒是修正后的样本的测量时间。", "revision"),
+    ("不是九十秒是修正后的等待时间。", "revision"),
+    ("我不同意九十秒是校正后的排队时间。", "revision"),
+    ("九十秒就是修正后的值。", "revision"),
+    ("九十秒是校正后的排队时间吧。", "revision"),
+    ("九十秒是修正后的版本里第一阶段。", "revision"),
+    ("九十秒是校正后的排队时间，前台这样讲。", "revision"),
+])
+def test_source_qualification_prevents_positive_role_upgrade(relational_predicate_model, text, forbidden):
+    assert all(item["kind"] != forbidden for item in relational_predicate_model.parse(RawTurn(text, "predicate", 1, 0, 1)))
+
+
 def test_raw_duration_seconds_and_minutes_recompute_the_same_exact_gate(tmp_path):
     from psychohistory.decision_conversation_api import invoke
     from psychohistory.decision_records import DecisionRecords
