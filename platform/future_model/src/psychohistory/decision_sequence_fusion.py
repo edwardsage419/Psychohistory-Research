@@ -1,0 +1,72 @@
+"""Opt-in quantity proposals that reconcile two frozen local language models."""
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import re
+
+from .decision_parser_registry import ParserSpec
+from .decision_sequence_language import MAX_INPUT_BYTES, SequenceModel, _NUMERALS, _quantity_span, load_sequence
+from .decision_structured_language import MAX_MODEL_BYTES, StructuredModel, _load_structured, _verified_model_bytes, hypotheses
+
+
+SCHEMA = "decision-sequence-fusion-zh-v1"
+
+
+@dataclass(frozen=True)
+class SequenceFusionModel:
+    sequence: SequenceModel
+    structured: StructuredModel
+    digest: str
+
+    def parse(self, raw):
+        readings = self.sequence.hybrid_readings(raw.text)
+        if not readings:
+            return []
+        frames = {(frame.parts["quantity"]["start"], frame.parts["quantity"]["end"]): frame
+                  for frame in hypotheses(raw.text)}
+        output = []
+        for reading in readings:
+            frame = frames.get(_quantity_span(reading))
+            if frame is None:
+                source = reading["parts"]["quantity"]["source"]
+                if not any(char.isdecimal() or char in _NUMERALS for char in source):
+                    continue
+            elif reading["kind"] == "none" and reading["reading"] == "direct":
+                ranked, status = self.structured.rank(frame)
+                if status == "direct" and ranked[0] == "measurement":
+                    reading = {**reading, "kind": "measurement"}
+            output.append(reading)
+        return output
+
+
+def _weight_bytes(directory, reference):
+    if (not isinstance(reference, dict) or set(reference) != {"file", "sha256"}
+            or not isinstance(reference["file"], str) or not isinstance(reference["sha256"], str)
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,119}\.json", reference["file"])
+            or not re.fullmatch(r"[a-f0-9]{64}", reference["sha256"])):
+        raise ValueError("Fusion components must identify sibling model files with SHA-256")
+    path = (directory / reference["file"]).resolve()
+    if path.parent != directory or not path.is_file():
+        raise ValueError("A fusion component must be a local sibling model file")
+    return _verified_model_bytes(path, reference["sha256"])
+
+
+def load_fusion(path, payload, digest):
+    if set(payload) != {"schema", "sequence", "structured"}:
+        raise ValueError("Invalid sequence fusion manifest")
+    directory = Path(path).absolute().parent.resolve()
+    sequence_data, sequence_digest = _weight_bytes(directory, payload["sequence"])
+    structured_data, structured_digest = _weight_bytes(directory, payload["structured"])
+    if len(sequence_data) + len(structured_data) > MAX_MODEL_BYTES:
+        raise ValueError("Fusion model exceeds the combined size limit")
+    return SequenceFusionModel(load_sequence(sequence_data, sequence_digest),
+                               _load_structured(json.loads(structured_data), structured_digest), digest)
+
+
+def register_fusion(registry, model):
+    spec = ParserSpec("sequence_fusion_zh", "0.15.1", "sha256:" + model.digest,
+                      ("raw_character_roles", "composed_scopes", "open_frame_proposals",
+                       "aligned_measurement_relations"), MAX_INPUT_BYTES)
+    registry.register(spec, model.parse)
+    registry.enable(spec.key)

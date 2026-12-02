@@ -366,20 +366,33 @@ def model_document(weights, training_sha256):
                        ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
 
 
-def load_candidate(path, expected_sha256):
+def _verified_model_bytes(path, expected_sha256):
     with Path(path).open("rb") as file:
         data = file.read(MAX_MODEL_BYTES + 1)
     digest = sha256(data).hexdigest()
     if len(data) > MAX_MODEL_BYTES or not hmac.compare_digest(digest, expected_sha256):
         raise ValueError("Candidate model size or digest mismatch")
+    return data, digest
+
+
+def load_candidate(path, expected_sha256):
+    data, digest = _verified_model_bytes(path, expected_sha256)
     payload = json.loads(data)
+    from .decision_sequence_fusion import SCHEMA as FUSION_SCHEMA, load_fusion
     from .decision_sequence_language import SCHEMA as SEQUENCE_SCHEMA, load_sequence
 
-    if isinstance(payload, dict) and payload.get("schema") == SEQUENCE_SCHEMA:
+    schema = payload.get("schema") if isinstance(payload, dict) else None
+    if schema == FUSION_SCHEMA:
+        return load_fusion(path, payload, digest)
+    if schema == SEQUENCE_SCHEMA:
         return load_sequence(data, digest)
-    if isinstance(payload, dict) and payload.get("schema") == V13_SCHEMA:
+    if schema == V13_SCHEMA:
         from .decision_learned_language import load_model
         return load_model(path, expected_sha256)
+    return _load_structured(payload, digest)
+
+
+def _load_structured(payload, digest):
     if (not isinstance(payload, dict) or set(payload) != {"schema", "weights", "train_sha256"}
             or payload["schema"] != SCHEMA or not isinstance(payload["train_sha256"], str)
             or not re.fullmatch("[a-f0-9]{64}", payload["train_sha256"])):

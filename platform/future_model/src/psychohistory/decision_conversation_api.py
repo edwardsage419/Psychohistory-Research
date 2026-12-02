@@ -622,6 +622,7 @@ def create_conversation_root(root, *, candidate_model=None, candidate_sha256=Non
         from .decision_learned_language import register_candidate
         from .decision_structured_language import StructuredModel, load_candidate, register_structured
 
+        from .decision_sequence_fusion import SequenceFusionModel, register_fusion
         from .decision_sequence_language import SequenceModel, register_sequence
 
         model = load_candidate(candidate_model, candidate_sha256)
@@ -629,6 +630,8 @@ def create_conversation_root(root, *, candidate_model=None, candidate_sha256=Non
             register_structured(registry, model)
         elif isinstance(model, SequenceModel):
             register_sequence(registry, model)
+        elif isinstance(model, SequenceFusionModel):
+            register_fusion(registry, model)
         else:
             register_candidate(registry, model)
     return ConversationHub(records=DecisionRecords(personal_data_root(root)), release_candidate_parsers=registry)
