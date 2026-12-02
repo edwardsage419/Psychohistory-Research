@@ -798,7 +798,8 @@ class ConversationHub:
             raw = detach_resource_claims(raw, turn, resource_drafts)
             raw.extend(bind_resource_edits(turn, prior_claims, resource_drafts))
             recent_target = row.semantic_turns[-1].get("open_quantity_target") if row.semantic_turns else None
-            open_claims = open_quantity_command(text, turn, prior_claims, recent_target=recent_target)
+            open_claims = open_quantity_command(text, turn, prior_claims, recent_target=recent_target,
+                                                description_source=raw_text)
             if open_claims is not None:
                 raw = [{**claim, "metadata": {**source_metadata, **claim.get("metadata", {})}}
                        for claim in open_claims]

@@ -35,15 +35,122 @@ def _valid_subject(subject):
     return bool(subject) and (not separators or separators == sum(1 for _ in _colon_clock_matches(subject)))
 
 
-def open_quantity_command(text, turn, claims, *, recent_target=None):
+def _standalone_quantity(raw, digest):
+    return quantity_expression(raw, 0, _lexical_candidates(raw, digest, compose=True), digest)
+
+
+def _named_command(source):
+    for action, bare, pattern in _PATTERNS:
+        if match := pattern.fullmatch(source):
+            return action, bare, match
+    return None
+
+
+def _known_bare_address(command, claims):
+    if not command:
+        return []
+    action, bare, match = command
+    if not bare or action == "record":
+        return []
+    subject, name = (normalize("NFC", match[key].strip()) for key in ("subject", "field"))
+    return [item for item in claims if item["subject"] == subject and item["field"] == "open_quantity:" + name
+            and (item["status"] not in _INACTIVE or item["confirmed_at"])]
+
+
+def _described_target(text, source, turn, digest):
+    """Compose an earlier amount, entity expression and named property from the edit head."""
+    if text.strip().removesuffix("。").rstrip() != source:
+        return None
+    start = text.find(source)
+    span = {"start": start, "end": start + len(source)}
+    edits = [item for item in turn.get("edits", ()) if item["target"]["span"] == span]
+    if len(edits) != 1:
+        return None
+    [edit] = edits
+    frame = next((item for item in turn.get("frames", ()) if item["span"] == span), None)
+    if (not frame or frame["epistemic"] != "ASSERTED" or frame.get("guard") or frame.get("qualifier")
+            or frame.get("actor") or frame["scope"] not in {"", "revision"} or frame["hard"]):
+        return None
+    marker = edit["marker"]["span"]
+    if edit["operation"] == "replace" and source.startswith(("把", "将")):
+        head_start = start + 1
+        head = text[head_start:marker["start"]]
+    elif edit["operation"] == "retract" and marker["start"] == start:
+        head_start = marker["end"]
+        head = text[head_start:span["end"]]
+    else:
+        return None
+    old, article, nominal = head.partition("的那")
+    noun, possessive, name = nominal.partition("的")
+    if not (article and possessive and noun.isalpha() and re.fullmatch(_NAME, name)):
+        return None
+    amount = _standalone_quantity(old, digest)
+    if (not amount or amount["kind"] == "range" or amount["period"] or not amount["unit"]
+            or amount["anchor"]["source"] != old):
+        return None
+    noun_start = head_start + len(old) + len(article)
+    name_start = noun_start + len(noun) + len(possessive)
+    return {key: edit[key] for key in ("operation", "marker", "target", "authority")}, {
+        "earlier_amount": {**amount, "anchor": source_anchor(old, head_start, digest)},
+        "entity": source_anchor(noun, noun_start, digest),
+        "property": source_anchor(name, name_start, digest),
+        "authority": "NONE",
+    }
+
+
+def _described_priors(field, description, claims):
+    amount = description["earlier_amount"]
+    noun = normalize("NFC", description["entity"]["source"])
+    names = {item["subject"] for item in claims if item["field"].startswith("open_quantity:")
+             and item["confirmed_at"]}
+    related = [item for item in _confirmed_field(field, claims) if item["unit"] == amount["unit"]
+               and item["source_revision"] is not None and item["subject"].endswith(noun)]
+    old_value = Decimal(amount["lower"])
+    matches = [item for item in related if Decimal(item["value"]) == old_value]
+    if noun in names:
+        # A contradictory exact name must not silently select a suffix match.
+        return matches if any(item["subject"] == noun for item in matches) else []
+    return matches if len({item["subject"] for item in related}) >= 2 else []
+
+
+def _confirmed_field(field, claims):
+    return [item for item in claims if item["field"] == field and item["confirmed_at"]
+            and item["status"] not in _INACTIVE and item.get("metadata", {}).get("channel") == "user_self_report"]
+
+
+def open_quantity_command(text, turn, claims, *, recent_target=None, description_source=None):
     """Resolve a named target, declared pair reference, or immediate correction.
 
     Return None for other input, [] for a recognized command with no claim,
     or a provisional claim to be reviewed by the existing evidence host.
     """
     source = text.strip().removesuffix("。").rstrip()
-    for action, bare, pattern in _PATTERNS:
-        if match := pattern.fullmatch(source):
+    original = text if description_source is None else description_source
+    command = _named_command(source)
+    described = _described_target(original, source, turn, turn["raw_sha256"]) if "的那" in source else None
+    if described:
+        edit, description = described
+        action = edit["operation"]
+        name = normalize("NFC", description["property"]["source"])
+        field = "open_quantity:" + name
+        priors = _described_priors(field, description, claims)
+        competing = _known_bare_address(command, claims)
+        if competing and not priors:
+            described = None
+    if described:
+        edit["open_quantity_description"] = description
+        turn["edits"] = [item for item in turn["edits"] if item["target"]["span"] != edit["target"]["span"]]
+        turn["edits"].append(edit)
+        if len(priors) != 1 or competing:
+            possible = priors + competing
+            edit.update(status="AMBIGUOUS_TARGET" if possible else "UNRESOLVED_TARGET",
+                        possible_claims=[item["id"] for item in possible],
+                        possible_subjects=sorted({item["subject"] for item in possible}), needs_target=True)
+            return []
+        subject, reference = priors[0]["subject"], False
+    else:
+        if command:
+            action, bare, match = command
             subject, name = (normalize("NFC", match[key].strip()) for key in ("subject", "field"))
             if not _valid_subject(subject) or not name:
                 return []
@@ -57,37 +164,36 @@ def open_quantity_command(text, turn, claims, *, recent_target=None):
                 subject = pair[_REFERENCE[subject]]
             if bare and action != "record" and not any(c["field"] == field for c in claims):
                 return None
-            break
-    else:
-        if not recent_target:
-            return None
-        if match := _ELLIPTIC_REPLACE.fullmatch(source):
-            action = "replace"
-        elif match := _ELLIPTIC_RETRACT.fullmatch(source):
-            action = "retract"
         else:
-            return None
-        field, subject = recent_target
-        name = field.removeprefix("open_quantity:")
-        reference = True
-    digest = sha256(text.encode("utf-8")).hexdigest()
-    priors = [c for c in claims if c["field"] == field and c["subject"] == subject
-              and c["status"] not in _INACTIVE and c["confirmed_at"]
-              and c.get("metadata", {}).get("channel") == "user_self_report"]
+            if not recent_target:
+                return None
+            if match := _ELLIPTIC_REPLACE.fullmatch(source):
+                action = "replace"
+            elif match := _ELLIPTIC_RETRACT.fullmatch(source):
+                action = "retract"
+            else:
+                return None
+            field, subject = recent_target
+            name = field.removeprefix("open_quantity:")
+            reference = True
+        edit = None
+        priors = [item for item in _confirmed_field(field, claims) if item["subject"] == subject]
     if action == "replace" and any(c["metadata"].get("tardiness") for c in priors):
         turn["open_quantity_question"] = "请从迟到天数的历史回执核对新值及其原记录。"
         return []
+    digest = sha256(text.encode("utf-8")).hexdigest()
     proposed = {"kind": "fact", "role": "open_quantity", "field": field, "subject": subject, "source": source}
-    edit = None
     if action != "record":
         turn["open_quantity_target"] = (field, subject)
-        start = text.index(source)
-        marker = source_anchor(match["marker"], start + match.start("marker"), digest)
-        target = source_anchor(source, start, digest)
+        if edit is None:
+            start = text.index(source)
+            marker = source_anchor(match["marker"], start + match.start("marker"), digest)
+            target = source_anchor(source, start, digest)
+            edit = {"operation": action, "marker": marker, "target": target}
+            turn["edits"] = [item for item in turn.get("edits", []) if item["target"]["span"] != target["span"]]
+            turn["edits"].append(edit)
         ids = [claim["id"] for claim in priors]
-        edit = {"operation": action, "marker": marker, "target": target, "challenged_claim_ids": ids}
-        turn["edits"] = [item for item in turn.get("edits", []) if item["target"]["span"] != target["span"]]
-        turn["edits"].append(edit)
+        edit["challenged_claim_ids"] = ids
         if len(priors) != 1:
             edit.update(status="UNRESOLVED_TARGET" if not priors else "AMBIGUOUS_TARGET",
                         possible_claims=ids, needs_target=True)
@@ -102,8 +208,9 @@ def open_quantity_command(text, turn, claims, *, recent_target=None):
         turn["open_quantity_question"] = f"「{subject}」的「{name}」已有确认记录。需要更正时请说明新值和单位。"
         return []
 
-    raw = match["value"].strip()
-    value = quantity_expression(raw, 0, _lexical_candidates(raw, digest, compose=True), digest)
+    raw = (original[edit["marker"]["span"]["end"]:edit["target"]["span"]["end"]] if described
+           else match["value"]).strip()
+    value = _standalone_quantity(raw, digest)
     if (not value and reference and edit is not None and re.fullmatch(_COUNT, raw)
             and (scalar := _qualified_number(raw)) is not None
             and (prior["unit"] != "ratio" or 0 <= Decimal(scalar) <= 1)):
