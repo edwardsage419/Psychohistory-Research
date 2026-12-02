@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR09: record actual method candidate scopes and dependency results in reproducible calculation receipts",
-    "next_task": "CR07: verify scoped observation generalization to explicit location and availability",
+    "active_task": "CR07: verify scoped observation generalization to explicit location and availability",
+    "next_task": "CR02/CR03: recover proposal coverage for remaining Chinese composite measurements and open roles",
     "next_actions": [
-      "Use one supported state where the exact feasibility gate admits three options and immediate timing excludes the best expired option from regret comparisons.",
-      "Record the actual ordered candidate set, current state digest, and prerequisite-result digests at execution, preserving direct API compatibility.",
-      "Recompute regret and timing independently across API and offline CLI, revise one cutoff, and verify saved receipt and missing catalog states."
+      "Reproduce missing or competing outlet observation scopes and check both raw source identities.",
+      "Reuse the unconfirmed replacement lifecycle only with an exact independently selected location and availability; preserve ambiguous and reported cases as descriptive.",
+      "Check the structured confirmation and local readback without inventing an appliance-to-outlet capacity rule."
     ],
     "stop_reason": null
   },
@@ -442,6 +442,46 @@
       "local_diagnostic_peak_rss_kib": 67648,
       "suite_passes": 1800,
       "suite_subtests": 11
+    },
+    "cg02_method_execution_contexts": {
+      "calculation_receipt_version": "1.1.0",
+      "replay_stages": 3,
+      "native_transports": [
+        "AUTHENTICATED_API",
+        "OFFLINE_CLI"
+      ],
+      "comparison_candidate_counts": [
+        2,
+        3,
+        3
+      ],
+      "hard_gate_candidate_count": 3,
+      "first_point_worst_regret": {
+        "b": "4",
+        "c": "2"
+      },
+      "interval_worst_regret": {
+        "a": [
+          "0",
+          "4"
+        ],
+        "b": [
+          "5",
+          "9"
+        ],
+        "c": [
+          "6",
+          "6"
+        ]
+      },
+      "sqlite_snapshot_versions_verified": 2,
+      "nested_and_concurrent_isolation": "VERIFIED",
+      "linux_analysis_median_ms": 7.76,
+      "linux_analysis_with_receipt_median_ms": 13.064,
+      "linux_analysis_with_receipt_p95_ms": 16.197,
+      "linux_process_peak_rss_kib": 46744,
+      "suite_passes": 1803,
+      "suite_subtests": 11
     }
   },
   "blockers": [
@@ -462,19 +502,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "e38c64d88f16862baa632d819fa4f0c3159408fe",
-    "task_id": "CG02/CR02",
-    "evidence": "platform/future_model/reports/CG02_COMPARISON_COMPOSITION.md",
-    "result": "Same-anchor comparison composition improves fixed complex complete frames to 23/43, with no direction or bound-type errors on the original complex set and unchanged 1080/1152 synthetic, 16/16 composition, 10/10 multi-scope. Author relationship/reading improves 10 to 17 of 20. Authenticated API and offline CLI agreed on strict 10m to 9m revision; 1800 tests and 11 subtests passed.",
+    "actual_head": "2d7cad49ff2e4aad2f21373cf8af0ee56c7e145a",
+    "task_id": "CG02/CR09",
+    "evidence": "platform/future_model/reports/CG02_METHOD_EXECUTION_CONTEXTS.md",
+    "result": "Executed methods retain the actual state, ordered candidate identities and prior-result digests. Three authenticated API/offline CLI stages reproduced exact point and interval regret by independent enumeration, preserving two saved SQLite revisions. Nested and concurrent traces are isolated. 1803 tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "4deec29cbee158a3c818ddffd5fc08c07c9e7d36d6cd558f5869c9b33adb17f1",
+    "runtime_receipt_sha256": "e0e38b94e72d993ecb7376bffbe4e067e8a7537dd4a9c04c35a0a15767064913",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Model still misses 20 original complex frames. Role substitution lowered full matching; a new authored nominal cap annotation confuses cap value and observed quantity and remains recorded as a disputed miss. Host revisions 1/10, unit 12/23, hard anchors 22/27. Explicit location observation and calculation-method parameter provenance continue. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Fixed original native revisions 1/10, quantity/unit 12/23, hard anchors 22/27; current candidate model remains 1080/1152 synthetic and 23/43 complex. Scoped outlet observation still descriptive; independent, Apple and real usage NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -504,6 +544,8 @@
     "temporal_scopes_evidence": "platform/future_model/reports/CG02_TEMPORAL_SCOPES.md",
     "temporal_scopes_receipt_sha256": "a150d44fdda518e88fa917c2759f4f16f3836a839afae20f9c8284ca8be5961b",
     "scoped_observation_sources_evidence": "platform/future_model/reports/CG02_SCOPED_OBSERVATION_SOURCES.md",
-    "scoped_observation_sources_receipt_sha256": "f54a957b465b159c52a03be9caaf22a8be1e88093b23f008efa5514dfb9ad82b"
+    "scoped_observation_sources_receipt_sha256": "f54a957b465b159c52a03be9caaf22a8be1e88093b23f008efa5514dfb9ad82b",
+    "comparison_composition_evidence": "platform/future_model/reports/CG02_COMPARISON_COMPOSITION.md",
+    "comparison_composition_receipt_sha256": "4deec29cbee158a3c818ddffd5fc08c07c9e7d36d6cd558f5869c9b33adb17f1"
   }
 }
