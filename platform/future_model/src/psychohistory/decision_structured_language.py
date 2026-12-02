@@ -378,11 +378,11 @@ def _verified_model_bytes(path, expected_sha256):
 def load_candidate(path, expected_sha256):
     data, digest = _verified_model_bytes(path, expected_sha256)
     payload = json.loads(data)
-    from .decision_sequence_fusion import SCHEMA as FUSION_SCHEMA, load_fusion
+    from .decision_sequence_fusion import SCHEMAS as FUSION_SCHEMAS, load_fusion
     from .decision_sequence_language import SCHEMA as SEQUENCE_SCHEMA, load_sequence
 
     schema = payload.get("schema") if isinstance(payload, dict) else None
-    if schema == FUSION_SCHEMA:
+    if schema in FUSION_SCHEMAS:
         return load_fusion(path, payload, digest)
     if schema == SEQUENCE_SCHEMA:
         return load_sequence(data, digest)

@@ -7,10 +7,45 @@ import re
 
 from .decision_parser_registry import ParserSpec
 from .decision_sequence_language import MAX_INPUT_BYTES, SequenceModel, _NUMERALS, _quantity_span, load_sequence
-from .decision_structured_language import MAX_MODEL_BYTES, StructuredModel, _load_structured, _verified_model_bytes, hypotheses
+from .decision_structured_language import (
+    MAX_MODEL_BYTES, StructuredModel, _ESTIMATE, _load_structured, _verified_model_bytes, hypotheses,
+)
 
 
 SCHEMA = "decision-sequence-fusion-zh-v1"
+SCOPE_SCHEMA = "decision-sequence-fusion-zh-v2"
+SCHEMAS = (SCHEMA, SCOPE_SCHEMA)
+
+
+def _separate_from_fields(anchor, parts):
+    return all(anchor["end"] <= part["start"] or part["end"] <= anchor["start"]
+               for role, part in parts.items() if role in {"subject", "metric", "quantity", "operator"})
+
+
+def align_scopes(text, reading, *, time=True, uncertainty=True):
+    """Reconcile supported roles without changing the relation or speech act."""
+    parts = dict(reading["parts"])
+    scopes = {node["kind"]: node for node in reading["scopes"]}
+    if time and (point := parts.get("time")) and (prior := scopes.get("time")):
+        if (point["start"] <= prior["start"] and prior["end"] <= point["end"]
+                and _separate_from_fields(point, parts)):
+            scopes["time"] = {"kind": "time", **point}
+    if uncertainty and reading["reading"] == "estimated" and "uncertainty" not in scopes:
+        markers = list(_ESTIMATE.finditer(text, reading["start"], parts["quantity"]["start"]))
+        if len(markers) == 1:
+            [mark] = markers
+            cue = {"source": mark[0], "start": mark.start(), "end": mark.end()}
+            revised_parts = parts
+            if (metric := parts.get("metric")) and metric["start"] < cue["start"] and metric["end"] == cue["end"]:
+                retained = text[metric["start"]:cue["start"]].rstrip()
+                if retained:
+                    revised_parts = {**parts, "metric": {
+                        **metric, "source": retained, "end": metric["start"] + len(retained),
+                    }}
+            if _separate_from_fields(cue, revised_parts):
+                parts = revised_parts
+                scopes["uncertainty"] = {"kind": "uncertainty", **cue}
+    return {**reading, "parts": parts, "scopes": sorted(scopes.values(), key=lambda node: node["start"])}
 
 
 @dataclass(frozen=True)
@@ -18,6 +53,7 @@ class SequenceFusionModel:
     sequence: SequenceModel
     structured: StructuredModel
     digest: str
+    aligned_scopes: bool = False
 
     def parse(self, raw):
         readings = self.sequence.hybrid_readings(raw.text)
@@ -36,7 +72,7 @@ class SequenceFusionModel:
                 ranked, status = self.structured.rank(frame)
                 if status == "direct" and ranked[0] == "measurement":
                     reading = {**reading, "kind": "measurement"}
-            output.append(reading)
+            output.append(align_scopes(raw.text, reading) if self.aligned_scopes else reading)
         return output
 
 
@@ -61,11 +97,13 @@ def load_fusion(path, payload, digest):
     if len(sequence_data) + len(structured_data) > MAX_MODEL_BYTES:
         raise ValueError("Fusion model exceeds the combined size limit")
     return SequenceFusionModel(load_sequence(sequence_data, sequence_digest),
-                               _load_structured(json.loads(structured_data), structured_digest), digest)
+                               _load_structured(json.loads(structured_data), structured_digest), digest,
+                               aligned_scopes=payload["schema"] == SCOPE_SCHEMA)
 
 
 def register_fusion(registry, model):
-    spec = ParserSpec("sequence_fusion_zh", "0.15.1", "sha256:" + model.digest,
+    version = "0.15.2" if model.aligned_scopes else "0.15.1"
+    spec = ParserSpec("sequence_fusion_zh", version, "sha256:" + model.digest,
                       ("raw_character_roles", "composed_scopes", "open_frame_proposals",
                        "aligned_measurement_relations"), MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
