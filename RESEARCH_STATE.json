@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_date": "2026-11-30",
-  "status": "paused",
+  "updated_date": "2026-12-02",
+  "status": "in_progress",
   "repository": "edwardsage419/Psychohistory-Research",
   "delivery_branch": "codex/continuous-research",
   "formal_main_at_preparation": "b669944e242bc1aab283058fa94781feb949ac17",
@@ -16,17 +16,20 @@
     "evidence_status": "repository_report_verified_not_independently_reproduced"
   },
   "execution": {
+    "goal_id": "CG02",
+    "checkout_at_resume": "df9b8dfbe8a31b2b02145eed0df9a4fd34d2476e",
     "mode": "continuous_goal_when_supported_or_authorized_session",
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": null,
-    "next_task": "CR05: design explicit source-bound currency confirmation if the owner resumes",
+    "active_task": "CR02/CR04: align quantity spans and assertion scope in the shared language candidate",
+    "next_task": "CR02/CR07: evaluate provenance-bound graph links and authorization across revisions",
     "next_actions": [
-      "Wait for the owner to resume the continuous research goal.",
-      "On resumption, keep the original monthly upper bound and new currency input as separate raw origins for any deliberate confirmation."
+      "Validate an opt-in aligned quantity and relation candidate through the local parser registry, API and socket-denied CLI.",
+      "Compare compositional assertion scope and complete quantity boundaries using separated expression families with the fixed scores.",
+      "Replay minimum-case native revision chains and use qualified evidence to test invalidation and recomputation."
     ],
-    "stop_reason": "owner_requested_stop_after_current_cr05_checkpoint"
+    "stop_reason": null
   },
   "authorization": {
     "continuous_work": "within_owner_approved_scope_only",
@@ -83,6 +86,21 @@
       4,
       500
     ],
+    "cg02_resume_evidence": {
+      "semantic_fusion": "Reproduced both fixed model scores and all five existing fusion arms.",
+      "authenticated_public_host": "64 turns, 167 annotations, 0/10 revision, 10/23 units, 19/27 hard obligations, 42 turns with a displayed question mark, 0 unprompted gates.",
+      "actual_entry_replay_sha256": "200887a146a5d90d978e1202ab1a798ac9ca7651beaa0f322f44a06a275ac50f"
+    },
+    "cg02_fusion_candidate": {
+      "fixed_synthetic_exact": [1080, 1152],
+      "fixed_complex_frames": [20, 43],
+      "fixed_composed_frames": [9, 16],
+      "fixed_multi_scope": [5, 10],
+      "new_authored_frames": [10, 28],
+      "deterministic_metrics_sha256": "fdbcccff7909e1b723a655ae09c80aaa71687899ed7bcec804d28f28a1e52c13",
+      "status": "DEVELOPMENT_ONLY_NOT_ADMITTED",
+      "remaining": "Out-of-lexicon numeric units, speech-act scope and two hard proposal errors on the new author families."
+    },
     "syntax_semantic_span_compatibility": [
       70,
       93
@@ -106,9 +124,12 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "821d371f6be5c1ce5d2af97a06804a77d0d1be77",
-    "task_id": "CR12",
-    "evidence": "platform/future_model/reports/CR12_CURRENCY_FOLLOWUP_FREEZE.md",
-    "result": "Detached currency-only readback reproduced authenticated API, offline CLI, Chromium, the existing full restatement, fixed public scoring and 64 loaded source hashes. 1596 Python tests, 11 subtests and five Web checks passed. The owner requested a pause after this checkpoint."
+    "actual_head": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
+    "task_id": "CG02/CR05",
+    "evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
+    "result": "Exact two-origin confirmation reproduced authenticated API, offline CLI and Chromium, strict monthly screening, revision, withdrawal and cold recovery. 1608 Python tests, 11 subtests and five Web checks passed.",
+    "runtime_receipt_sha256": "85490b2882bbd60de0ea35a63e118a3b1b2df6e9ee17f09b402acbd743b8b708",
+    "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
+    "remaining_defects": "Fixed revision score remains 0/10. The fusion probe reaches 1080/1152 with unchanged complex and composed scores and still has two hard false proposals on eight new author expression families."
   }
 }

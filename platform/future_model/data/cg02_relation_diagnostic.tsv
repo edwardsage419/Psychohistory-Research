@@ -1,0 +1,34 @@
+# Project-authored fictional development diagnostics. Families name construction, not story.
+# Frozen before candidate scoring. This file is not used for training or model selection.
+postposed_observation	measurement:direct	[Q:九十秒][O:是][M:冰芯分装的实测用时]。
+postposed_observation	measurement:direct	[Q:七十二分钟][O:为][M:水下巡检的实测总时长]。
+postposed_observation	measurement:direct	[Q:四十毫米][O:是][M:镜架实测间隙]。
+postposed_observation	measurement:direct	[Q:360元][O:是][M:装裱的实付金额]。
+postposed_question	none:question	[Q:九十秒][O:是][M:冰芯分装的实测用时][K:吗]？
+postposed_question	none:question	[Q:四十毫米][O:是][M:镜架实际间隙]？
+postposed_question	none:question	[M:档案消毒的耗时][O:得有][Q:三小时][K:吗]？
+postposed_question	none:question	[M:光闸开启时间][O:有][Q:七十二分钟]？
+attribution	none:reported	[A:巡检员]说，[M:除雾设备的启动间隔][O:是][Q:十八秒]。
+attribution	none:reported	[A:机务组]声称，[M:台架的运行时长][O:至少][Q:八十小时]。
+attribution	none:reported	[A:仓库经理]说，[Q:一百二十元][O:是][M:低温箱的处置费用]。
+attribution	none:reported	[A:售后代表]提到，[M:补测耗时][O:至多][Q:十八分钟]。
+quoted_and_hypothetical	none:hypothetical	[H:姑且假定][M:吐丝机停机时长][O:为][Q:五十分钟]。
+quoted_and_hypothetical	none:hypothetical	[H:先假设][M:门磁的响应时间][O:少于][Q:五秒]。
+quoted_and_hypothetical	none:estimated	[M:棱镜保险费][U:或许][O:会超过][Q:八百元]。
+quoted_and_hypothetical	none:estimated	[M:多点采样延时][U:估计][O:有][Q:九十秒]。
+explicit_limit	upper_inclusive:direct	[M:矿灯允许充电时间][O:至多][Q:六小时]。
+explicit_limit	upper_strict:direct	[M:中转仓储费][O:必须低于][Q:四百元]。
+explicit_limit	lower_inclusive:direct	[M:阁楼过道宽度][O:不低于][Q:一米二]。
+explicit_limit	lower_strict:direct	[M:保冷时长][O:高过][Q:七十八小时]才可出库。
+multiple_scopes	upper_inclusive:conditional	[G:要是临时封港]，[T:次日][S:鹭角驳船]的[M:锚泊费][O:最多][Q:六百元]。
+multiple_scopes	none:reported	[A:设备厂]说，[G:如果加外套]，[T:冬季][S:白沙泵站]的[M:供温费][O:少于][Q:九十元]。
+multiple_scopes	none:estimated	[G:如果路口封闭]，[A:领队]说，[T:午前][S:松脂车队]的[M:绕行时长][U:或许][O:要][Q:一百分钟]。
+multiple_scopes	upper_strict:conditional	[G:倘若只有单窗]，[T:换班前][M:通风时长][O:短于][Q:二十分钟]才允许下井。
+referential_revision	revision:direct	把[F:前者]的[M:行李寄存费][R:更正为][Q:九十元]。
+referential_revision	revision:direct	重新测完后，[F:后者]的[M:夹具厚度][R:改为][Q:六毫米]。
+referential_revision	revision:direct	[S:泉石棚]的[M:换水间隔][R:修正为][Q:十五分钟]。
+referential_revision	revision:direct	将[F:这一项]的[M:运输费][R:更新为][Q:二百元]。
+no_quantity	-	只说清楚对方是谁，金额先不定。
+no_quantity	-	屏风不见了，检查时报一下。
+no_quantity	-	有空再安排校准。
+no_quantity	-	选哪一家还不确定，先看明天路况。
