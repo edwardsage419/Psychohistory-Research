@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR04: compose desirability predicates and postposed corrections in the remaining fixed development error families",
-    "next_task": "CR07: test broader correction linkage with exact statement and source-role qualification",
+    "active_task": "CR07/CR09: bind postposed numeric corrections to exact authorized source and recalculate on confirmation",
+    "next_task": "CR07: audit remaining fixed native revision links by operation, scope and authorization",
     "next_actions": [
-      "Compare the two remaining 36-row fixed synthetic failures with preregistered expression-family contrasts.",
-      "Use the exact quantity, predicate, scope and source roles to distinguish preference from observation and postposed correction from ordinary value.",
-      "Recompute original candidate and trusted host scores and verify separate runtime behavior for ambiguity, reported speech and questions."
+      "Reproduce missing native proposals for raw '一米二才是更正后的运输距离上限' and '一分十秒才是修正后的等待时长下限'.",
+      "Reuse source-grounded predicate and verified active-ledger selection rules while retaining original comparator and scope.",
+      "Verify provisional and confirmed source lifecycles, conflicting/quoted/conditional inputs, exact C028 recomputation and persistent readback through normal entry points."
     ],
     "stop_reason": null
   },
@@ -795,6 +795,87 @@
       "api_cpu_seconds": 1.215,
       "api_peak_rss_kib": 79628,
       "cli_peak_rss_kib": 79628
+    },
+    "cg02_relational_predicates": {
+      "candidate": "v0.15.11",
+      "manifest_sha256": "c538ca9de573345578902f92f2ba4836ff6c369e4f94b25af478b10b825c8756",
+      "fixture_sha256": "d0b5ebd107ec6d8376ae70cb55ed18f518103a549fc18802aa42f4d0e6f69801",
+      "synthetic_before": [
+        1080,
+        1152
+      ],
+      "synthetic_after": [
+        1152,
+        1152
+      ],
+      "desirability_family": [
+        36,
+        36
+      ],
+      "postposed_revision_family": [
+        36,
+        36
+      ],
+      "complex": [
+        26,
+        43
+      ],
+      "complex_anchors": [
+        43,
+        43
+      ],
+      "composed": [
+        16,
+        16
+      ],
+      "multi_scope": [
+        10,
+        10
+      ],
+      "complex_false_hard": 0,
+      "complex_hard_misses": 1,
+      "authors_before": [
+        14,
+        24
+      ],
+      "authors_after": [
+        24,
+        24
+      ],
+      "author_positive_before": [
+        1,
+        11
+      ],
+      "author_positive_after": [
+        11,
+        11
+      ],
+      "old_v01510_receipts": 1306,
+      "old_v01510_sha256": "aa8f51878ece2c53f83a22c01b5a84200246342895b1a304941120734e83a965",
+      "host_revision_chain": [
+        1,
+        10
+      ],
+      "host_number_unit": [
+        12,
+        23
+      ],
+      "host_hard_obligation": [
+        22,
+        27
+      ],
+      "host_unauthorized_screening": [
+        0,
+        64
+      ],
+      "suite_passes": 1983,
+      "suite_subtests": 11,
+      "model_bytes": 1570805,
+      "linux_cpu_seconds": 2.896,
+      "linux_elapsed_seconds": 2.902,
+      "linux_peak_rss_kib": 67916,
+      "synthetic_median_ms": 1.953,
+      "synthetic_p95_ms": 3.168
     }
   },
   "blockers": [
@@ -815,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "b5287be20f931a0544086c8abc679274aff50e2a",
-    "task_id": "CG02/CR07/CR09",
-    "evidence": "platform/future_model/reports/CG02_SIGNED_CALENDAR_ARCHIVE.md",
-    "result": "Signed 1.10.0 retains five calendar evidence entries and three exact relative month anchors through API and offline CLI cold restore. Validates source month against shared service date, retains withdrawal, blocks rollback and false audit activation from an option name. 1950 tests and 11 subtests passed.",
+    "actual_head": "ca5857a53c66bf6ae2b1425db4274ffdac1c8164",
+    "task_id": "CG02/CR02/CR04",
+    "evidence": "platform/future_model/reports/CG02_RELATIONAL_PREDICATES.md",
+    "result": "v0.15.11 composes desirability and postposed corrections. Frozen synthetic 1152/1152 with 36+36 recovered, complex 26/43, composed 16/16, combined scopes 10/10. Preregistered author set 24/24, parity across API/CLI, 1306 legacy receipts identical, 1983 tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "5e7db5a32eee2d535b01cacf5af8d14a0f8b6a45e50b0c02ed86aab4f60b11b3",
+    "runtime_receipt_sha256": "eea77e8be11982e0b971d1217fa2768ad3704c0ced4a8f26927d76f64caa1eb2",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Pre-1.10 trial snapshots are readable under their original signed format; dates present only in their derived analysis are not backfilled during cold restore. Fixed native repair 1/10, unit 12/23 and hard anchors 22/27 remain. Fixed synthetic remaining errors cluster in two predicate families of 36 each. Independent evaluation, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Postposed roles remain descriptive until the trusted host proves exact scope and source. Fixed native revision link 1/10, unit 12/23, hard anchors 22/27. One fixed complex hard frame misses. Independent evaluation, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -871,6 +952,8 @@
     "civil_event_time_evidence": "platform/future_model/reports/CG02_CIVIL_EVENT_TIME.md",
     "civil_event_time_receipt_sha256": "b549ca3debd2e74ba437141d8375977c8ba366b5f63119d4085dbf7589573149",
     "calendar_provenance_evidence": "platform/future_model/reports/CG02_CALENDAR_PROVENANCE.md",
-    "calendar_provenance_receipt_sha256": "9e9e37e60be92bc9d4d101b2e801e97b1ab778d45a23f2df60a050cb2355a4e3"
+    "calendar_provenance_receipt_sha256": "9e9e37e60be92bc9d4d101b2e801e97b1ab778d45a23f2df60a050cb2355a4e3",
+    "signed_calendar_archive_evidence": "platform/future_model/reports/CG02_SIGNED_CALENDAR_ARCHIVE.md",
+    "signed_calendar_archive_receipt_sha256": "5e7db5a32eee2d535b01cacf5af8d14a0f8b6a45e50b0c02ed86aab4f60b11b3"
   }
 }
