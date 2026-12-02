@@ -5,7 +5,7 @@ import re
 
 from .decision_quantities import quantity_edges, quantity_expression
 from .decision_semantics import (
-    COMPARATORS, EXACT_COMPARATORS, comparison, comparison_modality, occurrence, source_anchor,
+    COMPARATORS, EXACT_COMPARATORS, comparison, comparison_modality, has_prohibition, occurrence, source_anchor,
 )
 
 
@@ -205,7 +205,8 @@ def _destination_bound(content, offset, numbers, digest):
 
 
 def compose_clause(clause, content, start, offset, subject, scope, reference, actor, branch, edit,
-                   quantities, prior_obligations, digest, *, ambiguous_subject=False, inquiry=False, focus=None, qualifier=None):
+                   quantities, prior_obligations, digest, *, ambiguous_subject=False, inquiry=False,
+                   question_modal=None, focus=None, qualifier=None):
     """Bind independent quantity, actor, predicate, and clause scope anchors."""
     nearby = _clause_quantities(quantities, offset, offset + len(content))
     numbers = [item for item in nearby if item["kind"] == "quantity" and not item.get("scope_component")]
@@ -238,9 +239,10 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
         elif clock["edge"]:
             clock_edge = "<" if clock["edge"].endswith("前") else ">"
         operator = clock_edge
+    duty_start = question_modal["span"]["end"] - offset if question_modal else 0
     hard = any(item["hard"] for item in prior_obligations) or (
         modality != "PREFERENCE" and (
-            (bool(_HARD_MODAL.search(content)) and
+            ((_HARD_MODAL.search(content, duty_start) or has_prohibition(content, duty_start)) and
              (not subject or actor or operator in {"==", "!="} or content.startswith(("我", "本人"))))
             or clock_edge in {">=", "<="}
             or (operator in _DIRECTION and numbers and not subject and
@@ -248,10 +250,10 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
         )
     )
     epistemic = ("REPORTED" if reference or actor else "HISTORICAL" if scope == "previous"
-                 else "UNKNOWN" if inquiry or modality == "UNKNOWN"
+                 else "UNKNOWN" if inquiry or question_modal or modality == "UNKNOWN"
                  else next((role for role, marker in _EPISTEMIC_MARKERS if marker.search(content)), "ASSERTED"))
     action = _ACTION.search(content)
-    if not (metric or hard or numbers or clock or branch or actor or action or edit):
+    if not (metric or hard or numbers or clock or branch or actor or action or edit or question_modal):
         return None, None, None
     anchor = source_anchor(clause, start, digest)
     frame = {**anchor, "concept": metric, "subject": subject, "actor": actor,
@@ -260,6 +262,8 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
              "epistemic": epistemic, "operator": operator, "modality": modality,
              "hard": hard, "quantities": numbers, "ambiguous_subject": ambiguous_subject,
              "action": action[0] if action else None, "authority": "NONE"}
+    if question_modal:
+        frame["inquiry_modal"] = question_modal
     if quantity:
         frame["quantity_expression"] = quantity
         if (epistemic == "ASSERTED" and not (scope or branch or edit or qualifier or ambiguous_subject)
@@ -291,7 +295,7 @@ def compose_clause(clause, content, start, offset, subject, scope, reference, ac
         frame["clock"] = clock
     if proposal:
         frame["native_field"] = proposal["field"]
-    elif (subject and metric in METRICS and not (reference or actor or branch or inquiry or ambiguous_subject)
+    elif (subject and metric in METRICS and not (reference or actor or branch or inquiry or question_modal or ambiguous_subject)
           and scope in {"", "revision"} and (_MEASUREMENT_CHALLENGE.search(content) or edit)):
         frame["challenges_measurement"] = True
     if proposal and frame["hard"]:

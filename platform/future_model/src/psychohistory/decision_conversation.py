@@ -124,6 +124,13 @@ _TEMPORARY_ANALYSIS_WITHDRAWAL = re.compile(
     r"(?:[，,。；;]\s*(?:之前的|本次)对话(?:不要|不得)再用于计算)?[。！!]?$"
 )
 _TEMPORARY_ANALYSIS_ENDED = "临时分析已停止。开始新决策时请重新提供需要使用的资料。"
+_DIALOGUE_CONFIRMATIONS = {"confirm_claim", "confirm_correction", "confirm_withdrawal"}
+
+
+def _inquiry_revision(turn):
+    if any(frame.get("inquiry_modal") for frame in turn.get("frames", ())):
+        return turn["raw_turn"]["revision"]
+    return turn.get("inquiry_context_revision")
 
 
 @dataclass
@@ -867,7 +874,7 @@ class ConversationHub:
             raise ValueError("会话已达到轮次上限，请开始新会话。")
         focus = snapshot.focus
         operation, _, target = (focus or "").partition(":")
-        if operation not in {"confirm_claim", "confirm_correction", "confirm_withdrawal"}:
+        if operation not in _DIALOGUE_CONFIRMATIONS:
             target = None
         previous_turn = snapshot.semantic_turns[-1]
         context_was_confirmed = snapshot.context_confirmed
@@ -894,6 +901,8 @@ class ConversationHub:
             snapshot.scope_phase = None
             self._ingest(snapshot, text, reading, use_local_model, mixed_report=mixed_report)
             current_turn = snapshot.semantic_turns[-1]
+            if snapshot.release and (inquiry_revision := _inquiry_revision(previous_turn)):
+                current_turn["inquiry_context_revision"] = inquiry_revision
             if context_was_confirmed and current_turn.get("joint_currency_review"):
                 current_turn["resume_context_after_currency_confirmation"] = True
             if was_confirmed and len(current_turn.get("edits", ())) == 1:
@@ -2738,6 +2747,12 @@ def summarize(row, claims):
     active = active_claims(claims)
     conflicts = [c for c in claims if c["status"] in {"CONFLICT", "INCOMPARABLE"}]
     pending = [c for c in claims if c["status"] == "PROVISIONAL" and c["kind"] != "previous"]
+    latest = row.semantic_turns[-1] if row.release and row.semantic_turns else {}
+    inquiry_revision = _inquiry_revision(latest)
+    review_revision = latest["raw_turn"]["revision"] if inquiry_revision else None
+    reviewable = pending if not inquiry_revision else [
+        item for item in pending if review_revision > inquiry_revision and item["source_revision"] == review_revision
+    ]
     hard = [c for c in active if c["field"] in BOUNDS and evidence_number(c) is not None and c["kind"] != "estimate"]
     if hard:
         terms = [c["source"] for c in hard[:3]]
@@ -2747,8 +2762,8 @@ def summarize(row, claims):
         warning = "有互相冲突或口径不同的说法，先保留未知。"
         question = f"关于「{subject}」的不同说法，能先核对来源和口径吗？"
         focus = None
-    elif pending:
-        item = next((c for c in pending if c["field"] in BOUNDS), pending[0])
+    elif reviewable:
+        item = next((c for c in reviewable if c["field"] in BOUNDS), reviewable[0])
         question = f"我把「{item['source']}」列为待核对，这样理解对吗？"
         if operator := item.get("operator"):
             label, unit = BOUNDS[item["field"]][1:3]
@@ -2863,8 +2878,7 @@ def summarize(row, claims):
             question = next((turn.get("clarification") for turn in reversed(row.semantic_turns)
                              if turn.get("clarification")), None) or "能补充这项底线的口径和适用条件吗？"
             focus = None
-    if row.release and row.analysis is None and row.semantic_turns:
-        latest = row.semantic_turns[-1]
+    if row.analysis is None and latest:
         edits = latest.get("edits", ())
         if edit := next((item for item in edits if item.get("needs_target")), None):
             ids = set(edit.get("possible_claims", ()))
@@ -2901,6 +2915,12 @@ def summarize(row, claims):
             status = "已将" if latest.get("softened_obligation") else "待核对将"
             initial = f"{status}「{softening['prior']['source']}」改为定性目标。"
             question, focus, differences, unknowns = None, None, [], []
+        if inquiry_revision:
+            operation, _, target = (focus or "").partition(":")
+            if (operation in _DIALOGUE_CONFIRMATIONS
+                    and (review_revision <= inquiry_revision or operation != "confirm_withdrawal"
+                         and all(item["id"] != target for item in reviewable))):
+                question, focus = None, None
     row.focus = focus
     return {"conclusion": initial, "differences": differences, "unknowns": unknowns, "question": question,
             "warning": warning, "focus": focus}

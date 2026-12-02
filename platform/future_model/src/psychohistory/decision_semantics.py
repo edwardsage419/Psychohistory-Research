@@ -53,6 +53,12 @@ _PERMISSION = re.compile(
     r"(?<![不没无])(?:可以|能够|能|允许)(?:再|还)?\s*(?=超过|高于|低于|大于|小于|多于|少于|[<>＜＞≤≥])"
 )
 _EXPLICIT_DUTY = re.compile(r"必须|务必|硬约束|严禁|底线|绝不")
+_MODAL_QUESTION = re.compile(
+    r"^(?:请问[：:\s]*)?(?:(?:我们|我|本人)\s*)?"
+    r"(?P<cue>可\s*不\s*可以|(?P<modal>可以|能够|需要|允许|应该|能|可|要|该|会|想|愿)\s*不\s*(?P=modal)|能否|是否)"
+)
+_PROHIBITION = re.compile("禁止")
+_NEGATED_PROHIBITION = re.compile(r"(?:没有|并非|不是|不|未|无)(?:再|曾|明确|明文|明令)?\s*$")
 _EARLIER_NEGATION = re.compile(rf"(?:{NEGATION}|没|无|禁止)(?:再|还|一定|需要|要)?\s*$")
 _DISPLACED_NEGATION = re.compile(_DIRECTIVE_NEGATION)
 COMPARATORS = re.compile(
@@ -111,6 +117,19 @@ def comparison_modality(text: str) -> str | None:
     if _PREFERENCE_MODAL.search(text):
         return "UNKNOWN" if _EXPLICIT_DUTY.search(text) else "PREFERENCE"
     return "UNKNOWN" if _UNCERTAIN_MODAL.search(text) or _PERMISSION.search(text) else None
+
+
+def inquiry_modal(text, offset, digest):
+    """Recognize clause-initial modal choices without assigning a negative duty."""
+    match = _MODAL_QUESTION.match(text)
+    if match:
+        return source_anchor(match["cue"], offset + match.start("cue"), digest)
+    return None
+
+
+def has_prohibition(text, start=0):
+    return any(not _NEGATED_PROHIBITION.search(text, start, hit.start())
+               for hit in _PROHIBITION.finditer(text, start))
 
 
 def native_numeric_bound(field):

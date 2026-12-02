@@ -76,6 +76,7 @@ def test_described_open_edit_uses_the_old_amount_property_dimension_and_subject(
         "据同事说，把一小时的那批的静置时间改成九小时。",
         "把七十分钟的那批的静置时间改成六十分钟。",
         "把一小时的那云榕批的静置时间改成九小时。",
+        "能不能把八十分钟的那云榕批的静置时间改成九小时？",
     ]:
         view = turn(unqualified)
         assert all(item["status"] == "USER_CONFIRMED" for item in view["claims"])
@@ -103,9 +104,6 @@ def test_described_open_edit_uses_the_old_amount_property_dimension_and_subject(
     assert next(claim for claim in view["claims"] if claim["id"] == draft["id"])["status"] == "WITHDRAWN"
     view = turn("把一小时的那青枫批的静置时间改成十小时。")
     assert not any(item["status"] == "PROVISIONAL" for item in view["claims"])
-    view = turn("能不能把八十分钟的那云榕批的静置时间改成九小时？")
-    assert not any(item["status"] == "PROVISIONAL" for item in view["claims"])
-    assert next(claim for claim in view["claims"] if claim["id"] == records["云榕批"]["id"])["status"] == "USER_CONFIRMED"
 
 
 @pytest.mark.parametrize("subjects", [("青枫批", "云榕批"), ("青枫批", "云榕批", "批")])

@@ -167,8 +167,16 @@ def draft_resource_claims(text, *, metadata, prior_claims=(), semantic=None):
     """Read grounded declarations and an explicit simultaneous request only."""
     drafts = []
     quantities = digest = None
+    inquiry_spans = {(frame["span"]["start"], frame["span"]["end"])
+                     for frame in (semantic or {}).get("frames", ()) if frame.get("inquiry_modal")}
     for sentence, sentence_start in _parts(text, "。；;!?！？\n"):
-        parts = [(source, pos, _candidate(source)) for source, pos in _parts(sentence, ",，")]
+        parts = []
+        for source, pos in _parts(sentence, ",，"):
+            candidate = _candidate(source)
+            start = sentence_start + pos
+            if (start, start + len(source)) in inquiry_spans and (not candidate or candidate[0] != JOIN):
+                continue
+            parts.append((source, pos, candidate))
         if not parts or any(candidate is None or len(source) > 400 for source, _, candidate in parts):
             continue
         query = text[sentence_start + len(sentence):].lstrip().startswith(("？", "?"))

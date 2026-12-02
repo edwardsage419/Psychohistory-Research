@@ -11,8 +11,8 @@ from .decision_quantities import RANGE_CONNECTOR, currency_unit, quantity_edges
 from .decision_semantics import (
     BOUND_FIELDS, CLARIFICATIONS, CNY, COMPARATORS, EXACT_COMPARATORS, MONTH, NIGHT, NON_CNY, NON_MONTHLY,
     NUMERIC_BOUND_FIELDS, PARKING, RENT, REPORTED, REPORTING_CUES, SEMANTIC_VERSION,
-    blocking_obligations, bound_operator, comparison, comparison_modality, external_attribution,
-    income_basis, is_joint, monetary_scope, occurrence, scope_reference, source_anchor,
+    blocking_obligations, bound_operator, comparison, comparison_modality, external_attribution, has_prohibition,
+    income_basis, inquiry_modal, is_joint, monetary_scope, occurrence, scope_reference, source_anchor,
 )
 
 
@@ -1277,7 +1277,8 @@ def _lexical_candidates(text, raw_sha256, *, compose=False):
     return sorted(candidates, key=lambda item: item["span"]["start"])[:192]
 
 
-def _clause_obligations(clause, content, start, subject, scope, reference, candidates, exception, guard, *, hours_issue=None):
+def _clause_obligations(clause, content, start, subject, scope, reference, candidates, exception, guard, *,
+                        hours_issue=None, duty_start=0):
     """Audit obligation signals in raw text before depending on candidate availability."""
     if _RETRACTION.search(content):
         item = occurrence(clause, start, field="constraint", subject=subject, hard=True,
@@ -1297,9 +1298,10 @@ def _clause_obligations(clause, content, start, subject, scope, reference, candi
     externally_scoped_deadline = reference and re.search(r"最晚|截止|到期", content) and re.search(
         _DEADLINE_CONTEXT, content)
     monetary_bound = money and bool(re.search(r"预算|上限|下限", content) or operator)
+    explicit_duty = _HARD_SIGNAL.search(content, duty_start) or has_prohibition(content, duty_start)
     hard = bool(candidate_bounds or joint and not subject or monetary_bound and not subject
-                or _HARD_SIGNAL.search(content) and (not subject or reference and not night)
-                or subject and content.startswith(("我", "本人")) and _HARD_SIGNAL.search(content)
+                or explicit_duty and (not subject or reference and not night)
+                or subject and content.startswith(("我", "本人")) and explicit_duty
                 or scope == "conditional" and _CONDITIONAL_REFUSAL.search(content)
                 or externally_scoped_deadline
                 or not subject and operator and re.search(rf"{_ONSITE}|{_HOUR}|{_BOUND_SIGNAL.pattern}", content))
@@ -1566,6 +1568,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         inferred_focus = field
         correction_pending = False
         previous_branch = None
+        question_modals = {}
         for index, (clause, pos) in enumerate(clause_spans):
             conditional = index >= conditional_start
             branch = condition_links.get(index)
@@ -1612,6 +1615,9 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 if attribution["cue"] in REPORTING_CUES or compose and attribution["cue"] == "预估":
                     carried_actor = actor
             reference = scope_reference(content) or (actor["source"] if actor else None)
+            question = inquiry_modal(content, content_start, raw_sha256) if compose else None
+            if question:
+                question_modals[index] = question
             clause_anchor = source_anchor(clause, start + pos, raw_sha256)
             if actor:
                 relations.append({"kind": "attribution", "actor": actor, "target": clause_anchor,
@@ -1642,7 +1648,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 hours_issue = _weekly_hours_issue(content, following)
                 if hours_issue:
                     hours_issues[index] = hours_issue
-            if not reference and not unresolved_reference:
+            if not (reference or unresolved_reference or question):
                 if is_joint(content):
                     if joint := _joint_claim(content, actual_subject, source, scoped):
                         local.append(joint)
@@ -1686,7 +1692,10 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         for index, raw_clause in enumerate(raw_clauses):
             actor, edit, ambiguous, content_start, _ = raw_clause[-5:]
             effective_guard = condition_links[index]["guard"]["source"] if index in condition_links else guard
-            extracted = _clause_obligations(*raw_clause[:7], exception, effective_guard, hours_issue=hours_issues.get(index))
+            question = question_modals.get(index)
+            duty_start = question["span"]["end"] - content_start if question else 0
+            extracted = _clause_obligations(*raw_clause[:7], exception, effective_guard,
+                                            hours_issue=hours_issues.get(index), duty_start=duty_start)
             if compose:
                 clause, content, clause_start, subject, scope, reference, local = raw_clause[:7]
                 if (comparison_modality(content) == "PREFERENCE" and not reference and not scope
@@ -1697,7 +1706,8 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                     clause, content, clause_start, content_start, subject, scope, reference, actor,
                     condition_links.get(index), edit,
                     quantities, extracted, raw_sha256,
-                    ambiguous_subject=ambiguous, inquiry=inquiry, focus=contextual_focus, qualifier=qualifiers.get(index),
+                    ambiguous_subject=ambiguous, inquiry=inquiry, question_modal=question,
+                    focus=contextual_focus, qualifier=qualifiers.get(index),
                 )
                 if frame:
                     frames.append(frame)

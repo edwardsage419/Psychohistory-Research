@@ -89,6 +89,81 @@ def test_candidate_respects_utf8_input_limit():
     assert result["status"] == "INPUT_LIMIT"
 
 
+@pytest.mark.parametrize(("text", "modal"), [
+    ("🧭。能不能记下两块板的厚度？", "能不能"),
+    ("可不可以把校准安排改成晚上？", "可不可以"),
+    ("我可以不可以比较两个候选价格？", "可以不可以"),
+    ("能不能先看两种选择，另外等待必须少于十五分钟。", "能不能"),
+])
+def test_modal_questions_do_not_create_a_hard_duty_from_the_interrogative(text, modal):
+    state = ConversationHub().start(text, release=True)
+    turn = state["semantic"]["turns"][-1]
+    [frame] = [item for item in turn["frames"] if item.get("inquiry_modal")]
+    cue = frame["inquiry_modal"]
+    assert text[cue["span"]["start"]:cue["span"]["end"]] == cue["source"] == modal
+    assert frame["epistemic"] == "UNKNOWN" and not frame["hard"]
+    hard = [item["source"] for item in turn["obligations"] if item["hard"]]
+    assert hard == (["另外等待必须少于十五分钟"] if "另外" in text else [])
+    assert state["analysis"] is None
+
+
+@pytest.mark.parametrize("text", [
+    "本次预算不能超过六百元。",
+    "我要求不能保存此记录。",
+    "能不能把每周工时必须低于三十六小时写入计划？",
+    "能不能把禁止保存此记录写进规则？",
+    "如果现场必须有审核，能不能改成周五？",
+])
+def test_modal_question_keeps_independent_and_embedded_duty_evidence(text):
+    state = ConversationHub().start(text, release=True)
+    hard = [item for item in state["semantic"]["turns"][-1]["obligations"] if item["hard"]]
+    assert hard and any("不能" in item["source"] or "必须" in item["source"] for item in hard)
+    assert state["analysis"] is None
+
+
+@pytest.mark.parametrize("text", [
+    "我没有禁止保存此记录。",
+    "我不禁止保存此记录。",
+    "制度并没有明确禁止保存此记录。",
+])
+def test_negated_prohibition_does_not_create_a_duty(text):
+    view = ConversationHub().start(text, release=True)
+    assert not any(item["hard"] for item in view["semantic"]["turns"][-1]["obligations"])
+
+
+@pytest.mark.parametrize("pending_correction", [False, True])
+def test_modal_question_cannot_redirect_repeated_short_answers_to_an_old_draft(pending_correction):
+    hub = ConversationHub()
+    view = hub.start("记录青枫批的静置时间为六十分钟。", release=True)
+
+    def turn(text):
+        return hub.turn(view["session_id"], view["revision"], text, session_instance=view["session_instance"])
+
+    if pending_correction:
+        [claim] = view["claims"]
+        view = hub.confirm(view["session_id"], view["revision"], claim_ids=[claim["id"]],
+                           session_instance=view["session_instance"])
+        view = turn("把青枫批的静置时间改成八十分钟。")
+    assert view["summary"]["focus"].startswith("confirm_")
+    pending = view["claims"]
+    for text in ("能不能只查看眼下的备选方案？", "对。", "嗯。", "对？", "好。", "对 。", "没错。"):
+        view = turn(text)
+        assert not (view["summary"]["focus"] or "").startswith("confirm_") and view["claims"] == pending
+
+
+@pytest.mark.parametrize("text", [
+    "能不能把预算改成六百元？",
+    "能不能每周占用两小时。",
+    "能否审核每周占用两小时。",
+])
+def test_modal_question_about_a_new_value_has_no_confirmable_fact_draft(text):
+    hub = ConversationHub()
+    view = hub.start(text, release=True)
+    assert not view["claims"] and view["analysis"] is None
+    readback = hub.turn(view["session_id"], view["revision"], "对。", session_instance=view["session_instance"])
+    assert not readback["claims"] and readback["analysis"] is None
+
+
 @pytest.mark.parametrize(("text", "marker", "operator", "legacy_operator"), [
     ("门票120元以内才考虑。", "以内", "<=", None),
     ("补贴120元以上才考虑。", "以上", ">=", None),
