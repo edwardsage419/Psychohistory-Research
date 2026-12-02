@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR09: map verified resource pools and option demand to same-window C028 inputs",
-    "next_task": "CR02/CR04: evaluate combined allocation and source attribution across clause boundaries",
+    "active_task": "CR02/CR04: evaluate combined allocation and source attribution across clause boundaries",
+    "next_task": "CR02/CR09: verify grounded distribution against the shared resource limit without mixing alternatives",
     "next_actions": [
-      "Compose exact option demand from named resource, quantity, explicit option and known current window.",
-      "Check both supply and demand source proofs and resolve the calendar window once per user message before C028.",
-      "Replay same-window pass/fail and differing-date, missing, reported or uncertain demand controls; then study the original combined allocation clause."
+      "Preregister held-out-by-expression-family author cases for collective recipient counts, distributive predicates and exact quantity windows.",
+      "Test whether a complete independent task clause can license a resource clause while attributed, conditional and alternate-option branches remain tentative.",
+      "Recompute the fixed raw hard-anchor misses and compare only source-qualified combined demand with the existing C028 gate."
     ],
     "stop_reason": null
   },
@@ -896,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "3162ef4b9da7db18f782d9b84f29d168d90c215e",
+    "actual_head": "2bbe5fc94385196bb446d71bcb2e83171dda95cb",
     "task_id": "CG02/CR02/CR09",
-    "evidence": "platform/future_model/reports/CG02_RESOURCE_AVAILABILITY.md",
-    "result": "Current owned-resource quantity and time roles generalize across leave and material phrases. Frozen author result 16/24 to 24/24, with eight recovered positives and 18 additional scope controls. Authenticated and offline readings agree, the existing budget gate remains independently reproducible, 2054 tests and 11 subtests passed.",
+    "evidence": "platform/future_model/reports/CG02_SCOPED_RESOURCE_POOLS.md",
+    "result": "Verified resource pools and option demand use the same source-grounded calendar window and existing C028 method. Both native entry points agree on exact/interval inputs, adjacent sources, hold and recomputation, and withdrawal. SQLite retains exact proof. Cached expiry, confirmations, overstated numbers and cross-turn qualification controls all passed. Shared regression 2078 plus 11 subtests.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "cccb090a45dcb97d85a3162fce01fc83a7ad125bcd5a488860e3f034c24850b0",
+    "runtime_receipt_sha256": "bb969e68e71f72f45dd54b7fb69b2d52ccfa476f05df273a857b79dedc3f761a",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Availability requires a complete asserted sentence with exact owner, quantity, resource and current-window basis. Adjacent reports, conditions, grouped examples and referential calendar frames abstain. Fixed L05 comma scope still lacks an authoritative capacity binding. Fixed native revisions 1/10, hard 22/27, quantity-unit 12/23, unauthorized screening 0/64. The v0.15.11 model remains 1152/1152 synthetic, 26/43 complex, composed 16/16 and scopes 10/10. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Resource pool admission covers explicit week/month, named options and independent source sentences; mixed-clause L05 allocation and collective recipient scope remain unresolved. Only adjacent complete inputs retroactively bind; raw attributed or withdrawn context holds. SQLite source proof is retained, and signed source-specific history outside of existing archive families needs separate validation. Fixed native revisions 1/10, hard 22/27, quantity-unit 12/23, unauthorized screening 0/64. Frozen model 1152/1152 synthetic, 26/43 complex, composed 16/16 and scopes 10/10. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -974,9 +974,14 @@
     "route_replacement_archive_linux_elapsed_seconds": 6.171,
     "route_replacement_archive_linux_cpu_seconds": 6.994,
     "route_replacement_archive_linux_max_process_rss_kib": 79696,
+    "resource_availability_evidence": "platform/future_model/reports/CG02_RESOURCE_AVAILABILITY.md",
+    "resource_availability_receipt_sha256": "cccb090a45dcb97d85a3162fce01fc83a7ad125bcd5a488860e3f034c24850b0",
     "resource_availability_author_sha256": "4dd731d1df88a4f3d45a28dc6e6b7e5ac2c5ebd79621703cb4bfb73abc55c386",
     "resource_availability_linux_elapsed_seconds": 7.892,
     "resource_availability_linux_cpu_seconds": 8.09,
-    "resource_availability_linux_max_process_rss_kib": 78172
+    "resource_availability_linux_max_process_rss_kib": 78172,
+    "resource_pools_linux_elapsed_seconds": 2.761,
+    "resource_pools_linux_cpu_seconds": 3.338,
+    "resource_pools_linux_max_process_rss_kib": 78884
   }
 }
