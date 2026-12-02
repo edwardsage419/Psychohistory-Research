@@ -47,7 +47,7 @@ type Confirmation = { claim_ids: string[]; option_ids: string[]; accept_context:
 function heldClaimIds(view: ConversationView) {
   const held = new Set(view.claims.flatMap(claim => {
     const scope = claim.metadata?.scope_narrowing;
-    return isPending(claim) && scope?.origin_status === 'PROVISIONAL' ? [claim.id, scope.prior_claim_id] : [];
+    return isPending(claim) && scope?.origin_status ? [claim.id, scope.prior_claim_id] : [];
   }));
   for (const proposal of view.semantic.pending_proposal_replacements ?? []) {
     held.add(proposal.replacement_claim_id);
@@ -250,6 +250,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const countedWindows = latestTurn?.counted_window_candidates ?? [];
   const weeklyLimit = latestTurn?.weekly_limit_disposition;
   const jointCurrency = latestTurn?.joint_currency_review;
+  const scopeWithdrawal = latestTurn?.scope_deactivation_review;
   const weeklyWithdrawal = version === 'v9' && current && [...(view?.semantic.turns ?? [])].reverse()
     .map(turn => turn.weekly_limit_withdrawal_review)
     .find(item => item?.authority === 'NONE' && view?.claims.some(claim => claim.id === item.prior.claim_id
@@ -505,7 +506,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
         })}
         {version === 'v9' && current && view.claims.map(claim => {
           const scope = claim.metadata?.scope_narrowing;
-          if (scope?.origin_status !== 'PROVISIONAL' || !['PROVISIONAL', 'USER_CONFIRMED'].includes(claim.status)) return null;
+          if (!scope?.origin_status || !['PROVISIONAL', 'USER_CONFIRMED'].includes(claim.status)) return null;
           const original = view.claims.find(item => item.id === scope.prior_claim_id);
           const newThreshold = claim.scope_rebind_claim_id
             ? view.claims.find(item => item.id === claim.scope_rebind_claim_id)
@@ -517,9 +518,9 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
               <button type="button" disabled={!!busy || dirty || !claim.scope_confirmation_available}
                 onClick={() => void perform('confirm_scope_narrowing', {
                   candidate_id: scope.candidate_id, prior_claim_id: original.id,
-                  confirmed: true, confirm_prior_value: true,
+                  confirmed: true, confirm_prior_value: scope.origin_status === 'PROVISIONAL',
                 }, view, true, 'reply')}>
-                确认原要求「{original.source}」及适用阶段
+                {scope.origin_status === 'PROVISIONAL' ? `确认原要求「${original.source}」及适用阶段` : '确认适用阶段'}
               </button>
               <button type="button" className="quiet" disabled={!!busy || dirty}
                 onClick={() => void perform('confirm', { dismiss_claim_ids: [claim.id] }, view, true, 'reply')}>
@@ -694,6 +695,14 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           确认停止使用「{weeklyWithdrawal.prior.source}」
         </button>
       </section>}
+      {scopeWithdrawal && view.claims.some(claim => claim.id === scopeWithdrawal.prior.id
+        && claim.confirmed_at && !['WITHDRAWN', 'SUPERSEDED'].includes(claim.status)) &&
+        <section className="conversation-details" aria-label="核对阶段范围撤回">
+          <button type="button" className="quiet" disabled={!!busy || dirty}
+            onClick={() => void perform('withdraw_evidence', { claim_ids: [scopeWithdrawal.prior.id], confirmed: true }, view, true, 'reply')}>
+            停止使用阶段范围「{scopeWithdrawal.prior.source}」
+          </button>
+        </section>}
       {jointCurrency?.authority === 'NONE' && !latestTurn?.joint_currency_confirmation
         && <section className="conversation-details" aria-label="合计上限的币种补充">
         <p>「{jointCurrency.currency_anchor.source}」对应原上限「{jointCurrency.prior.anchor.source}」。币种仍待核对。</p>

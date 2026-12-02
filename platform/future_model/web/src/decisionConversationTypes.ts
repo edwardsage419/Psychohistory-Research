@@ -18,7 +18,7 @@ export type Claim = {
   scope_rebind_claim_id?: string;
   metadata?: {
     revision_binding?: { prior_claim_id: string; income_basis: string | null };
-    scope_narrowing?: { candidate_id: string; prior_claim_id: string; excluded: string; origin_status?: 'PROVISIONAL' };
+    scope_narrowing?: { candidate_id: string; prior_claim_id: string; excluded: string; origin_status?: 'PROVISIONAL' | 'USER_CONFIRMED' };
   };
   supersedes: string | null;
 };
@@ -173,6 +173,7 @@ export type ConversationView = SessionRevision & {
       counted_window_candidates?: CountedWindowCandidate[];
       weekly_limit_disposition?: WeeklyLimitDisposition;
       weekly_limit_withdrawal_review?: WeeklyLimitWithdrawal;
+      scope_deactivation_review?: { authority: 'NONE'; prior: { id: string; source: string; revision: number } };
       joint_currency_review?: JointCurrencyReview;
       joint_currency_confirmation?: { claim_id: string; confirmed_revision: number };
       alternative_parses?: {

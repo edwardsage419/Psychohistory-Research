@@ -68,7 +68,7 @@ class ScopeNarrowingBinding(_Frozen):
     prior_claim_id: Identity
     prior_source_revision: int = Field(ge=1, strict=True)
     excluded: Text
-    origin_status: Literal["PROVISIONAL"] | None = Field(default=None, exclude_if=lambda value: value is None)
+    origin_status: Literal["PROVISIONAL", "USER_CONFIRMED"] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TardinessBinding(_Frozen):
@@ -243,6 +243,14 @@ class ClaimInput(_Frozen):
         if self.metadata and (proof := self.metadata.source_proof):
             if self.kind != 'fact' or self.metadata.channel != 'user_self_report' or self.source != proof.anchor.source:
                 raise ValueError('A source proof must belong to its original user statement')
+        if self.metadata and (scope := self.metadata.scope_narrowing) and scope.origin_status == 'USER_CONFIRMED':
+            from .decision_continuity import scope_narrowing_source
+
+            reading = scope_narrowing_source(self.source)
+            if (self.role != 'scope_narrowing' or self.metadata.source_proof is None or self.subject or not reading
+                    or (self.field, self.value, scope.excluded) !=
+                    (f'scope_narrowing:{reading[1]}', reading[0]['included'], reading[0]['excluded'])):
+                raise ValueError('A stage qualifier of confirmed evidence requires its exact separate source')
         if self.metadata and (window := self.metadata.resource_window):
             proof = self.metadata.source_proof
             if (not proof or self.role not in ('resource_capacity', 'resource_demand')
@@ -430,6 +438,13 @@ class EvidenceLedger(_Frozen):
             source = entry.claim.metadata.observation_source if entry.claim.metadata else None
             source_proof = entry.claim.metadata.source_proof if entry.claim.metadata else None
             calendar = entry.claim.metadata.calendar_reference if entry.claim.metadata else None
+            scope = entry.claim.metadata.scope_narrowing if entry.claim.metadata else None
+            if scope and scope.origin_status == 'USER_CONFIRMED':
+                base = seen.get(scope.prior_claim_id)
+                if (not base or not base.confirmed_at or base.claim.role not in _HARD_ROLES | {'revision'}
+                        or base.source_revision != scope.prior_source_revision or base.claim.subject
+                        or entry.claim.field != f'scope_narrowing:{base.claim.field}'):
+                    raise ValueError('A stage qualifier must retain its exact earlier confirmed threshold')
             if source and source.revision != entry.source_revision:
                 raise ValueError('An observation must retain its original source revision')
             if source_proof and source_proof.revision != entry.source_revision:

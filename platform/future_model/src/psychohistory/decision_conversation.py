@@ -20,7 +20,7 @@ from .decision_conditional_cancellation import conditional_cancellation_candidat
 from .decision_continuity import (
     bind_edits, bind_option_pairs, bind_resource_edits, budget_report, conflicting_edits, prepare_budget_edits,
     mixed_budget_report, reference_pair_at, reviewed_edits, scope_narrowing_candidate,
-    scope_narrowing_prior,
+    scope_deactivation_candidate, scope_narrowing_prior,
 )
 from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, descriptive_analysis, evidence_number
 from .decision_counted_windows import bind_counted_windows, weekly_followup_candidate
@@ -279,23 +279,28 @@ def _expire_option_replacement(row):
         latest["option_replacement_review_expired"] = True
 
 
-def _scope_evidence(candidate):
+def _scope_evidence(candidate, raw):
     binding = {
         "candidate_id": candidate["id"], "prior_claim_id": candidate["prior_claim_id"],
         "prior_source_revision": candidate["prior_source_revision"], "excluded": candidate["excluded"]["source"],
     }
-    if candidate.get("prior_status") == "PROVISIONAL":
-        binding["origin_status"] = "PROVISIONAL"
+    origin_status = candidate.get("prior_status")
+    if origin_status:
+        binding["origin_status"] = origin_status
+    metadata = {"channel": "user_self_report", "source_identity": "current_user", "scope_narrowing": binding}
+    if origin_status == "USER_CONFIRMED":
+        metadata["source_proof"] = {"anchor": candidate["target"], "raw_sha256": raw["raw_sha256"],
+                                    "revision": raw["revision"]}
     return {
         "kind": "fact", "role": "scope_narrowing", "field": f"scope_narrowing:{candidate['field']}",
         "subject": "", "value": candidate["included"]["source"], "unit": "", "source": candidate["target"]["source"],
-        "metadata": {"channel": "user_self_report", "source_identity": "current_user", "scope_narrowing": binding},
+        "metadata": metadata,
     }
 
 
 def _provisional_scope_edits(claims):
     return [item for item in claims if item["status"] == "PROVISIONAL" and item["kind"] == "scope_narrowing"
-            and (item.get("metadata") or {}).get("scope_narrowing", {}).get("origin_status") == "PROVISIONAL"]
+            and (item.get("metadata") or {}).get("scope_narrowing", {}).get("origin_status")]
 
 
 def _provisional_revision_pairs(claims):
@@ -396,7 +401,7 @@ def _verified_proposal_replacements(row, claims):
 def _phase_projectable(claim):
     return claim["kind"] == "scope_narrowing" and (
         claim["field"] == "scope_narrowing:cost_max"
-        or (claim.get("metadata") or {}).get("scope_narrowing", {}).get("origin_status") == "PROVISIONAL"
+        or (claim.get("metadata") or {}).get("scope_narrowing", {}).get("origin_status")
     )
 
 
@@ -415,12 +420,12 @@ def _scope_rebind_target(scope, claims):
     field = scope["field"].removeprefix("scope_narrowing:")
     current = scope_narrowing_prior(field, claims, allow_revision=True)
     binding = scope["metadata"]["scope_narrowing"]
-    typed_scope = binding.get("origin_status") == "PROVISIONAL"
+    typed_scope = bool(binding.get("origin_status"))
     if current is None or not current["supersedes"] or (not typed_scope and current["kind"] != "revision"):
         return None
     predecessors = {item["id"]: item for item in claims
                     if item["status"] == "SUPERSEDED" and item["field"] == field
-                    and item["kind"] in {"constraint", "revision"} and not item["subject"].strip()
+                    and item["kind"] in {"constraint", "strict_constraint", "revision"} and not item["subject"].strip()
                     and item["unit"] == current["unit"]
                     and (not typed_scope or item.get("operator") == current.get("operator"))}
     ancestor = predecessors.pop(current["supersedes"], None)
@@ -451,6 +456,11 @@ def public_claims(row, *, pending_attributions=()):
                                if entry["status"] in {"SUPERSEDED", "WITHDRAWN", "OBSOLETE"}}
     attributed = {}
     reviews = set()
+    dismissed_scope_revisions = {
+        (f"scope_narrowing:{candidate['field']}", row.dismissed_scope_candidates[candidate["id"]])
+        for turn in row.semantic_turns for candidate in turn.get("scope_narrowing_candidates", ())
+        if candidate.get("prior_status") == "USER_CONFIRMED" and candidate["id"] in row.dismissed_scope_candidates
+    }
     for attribution in (*_edit_attributions(row.semantic_turns), *pending_attributions):
         if attribution.get("disposition") == "REVIEW":
             reviews.add(attribution["draft_id"])
@@ -471,7 +481,8 @@ def public_claims(row, *, pending_attributions=()):
         state = "DISMISSED" if claim_id in row.dismissed else entry["status"]
         if state == "USER_CONFIRMED" and statuses.get(claim_id) in {"CONFLICT", "INCOMPARABLE", "UNKNOWN"}:
             state = statuses[claim_id]
-        challenges = row.measurement_challenges.get((record["field"], record["subject"]), ())
+        challenges = [revision for revision in row.measurement_challenges.get((record["field"], record["subject"]), ())
+                      if (record["field"], revision) not in dismissed_scope_revisions]
         source_revision = entry.get("source_revision") or 0
         # Attribution removes a specific challenge from the original, without reviving obsolete drafts.
         challenge = challenges[-1] if challenges else 0
@@ -482,7 +493,7 @@ def public_claims(row, *, pending_attributions=()):
         prior_ids = previous.get(claim_id, [])
         metadata = record.get("metadata") or {}
         scope_binding = metadata.get("scope_narrowing") or {}
-        if scope_binding.get("origin_status") != "PROVISIONAL":
+        if not scope_binding.get("origin_status"):
             scope_binding = None
         binding = metadata.get("revision_binding") or scope_binding
         if binding and state == "PROVISIONAL":
@@ -528,10 +539,12 @@ def public_claims(row, *, pending_attributions=()):
     for scope in claims:
         binding = (scope.get("metadata") or {}).get("scope_narrowing") or {}
         status = scope["status"]
-        if binding.get("origin_status") != "PROVISIONAL" or status not in {"PROVISIONAL", "USER_CONFIRMED"}:
+        origin_status = binding.get("origin_status")
+        if not origin_status or status not in {"PROVISIONAL", "USER_CONFIRMED"}:
             continue
-        prior = _scope_base_claim(scope, claims, allow_provisional=status == "PROVISIONAL")
-        scope["scope_confirmation_available"] = bool(prior and prior["status"] == status)
+        expected_prior = origin_status if status == "PROVISIONAL" else status
+        prior = _scope_base_claim(scope, claims, allow_provisional=expected_prior == "PROVISIONAL")
+        scope["scope_confirmation_available"] = bool(prior and prior["status"] == expected_prior)
         if status == "USER_CONFIRMED" and prior is None and (target := _scope_rebind_target(scope, claims)):
             scope["scope_rebind_claim_id"] = target["id"]
     return claims
@@ -900,6 +913,27 @@ class ConversationHub:
                 row.semantic_turns.append(turn)
                 row.dialogue.append({"role": "user", "text": raw_text})
                 return
+        if row.release and row.semantic_turns and (disposition := scope_deactivation_candidate(
+            raw_text, raw["raw_sha256"], prior_claims, row.semantic_turns[-1]["raw_turn"]["revision"],
+        )):
+            targets, review = disposition
+            turn.update(obligations=[], unknowns=[], claim_candidates=[], clarification=None)
+            for prior in targets:
+                if prior["confirmed_at"]:
+                    row.measurement_challenges.setdefault((prior["field"], prior["subject"]), []).append(raw["revision"])
+                else:
+                    binding = prior["metadata"]["scope_narrowing"]
+                    row.dismissed_scope_candidates[binding["candidate_id"]] = prior["source_revision"]
+                    row.dismissed.add(prior["id"])
+            if "prior" in review:
+                target = review["target"]
+                obligation = occurrence(target["source"], target["span"]["start"], field="scope_deactivation",
+                                        subject="", hard=True, reason="VERIFY_CONDITION")
+                turn.update(scope_deactivation_review=review, obligations=[obligation], unknowns=[obligation])
+            row.cutoff = datetime.now(UTC).isoformat()
+            row.semantic_turns.append(turn)
+            row.dialogue.append({"role": "user", "text": raw_text})
+            return
         if row.release and row.semantic_turns:
             report = mixed_report.report if mixed_report else budget_report(text, turn["raw_sha256"])
         else:
@@ -933,8 +967,15 @@ class ConversationHub:
                 "scope": scope_candidate,
             })[:24]
             turn["scope_narrowing_candidates"] = [scope_candidate]
-            if scope_candidate.get("prior_status") == "PROVISIONAL":
-                scope_draft = _scope_evidence(scope_candidate)
+            if scope_candidate.get("prior_status"):
+                target, included = scope_candidate["target"], scope_candidate["included"]
+                if row.release and _source_matches(raw_text, target, raw["raw_sha256"]):
+                    scope_draft = _scope_evidence(scope_candidate, raw)
+                    start, end = target["span"]["start"], included["span"]["end"]
+                    turn["obligations"].append(occurrence(
+                        raw_text[start:end], start, field=scope_draft["field"], subject="",
+                        hard=True, condition=included["source"], reason="VERIFY_CONDITION",
+                    ))
         route_hold = None
         route_origins = set()
         conditioned_walk_sources = set()
@@ -2111,18 +2152,29 @@ class ConversationHub:
                                       and candidate_id not in row.dismissed_scope_candidates), None)
             if candidate is None or candidate["prior_claim_id"] != prior_claim_id:
                 raise ValueError("请选择本轮阶段更正及其对应的原约束。")
-            provisional = candidate.get("prior_status") == "PROVISIONAL"
-            prior = scope_narrowing_prior(candidate["field"], claims, allow_provisional=provisional)
+            origin_status = candidate.get("prior_status")
+            provisional = origin_status == "PROVISIONAL"
+            prior = scope_narrowing_prior(candidate["field"], claims, allow_provisional=provisional,
+                                          allow_revision=origin_status == "USER_CONFIRMED")
             if (prior is None or prior["id"] != prior_claim_id
                     or prior["source_revision"] != candidate["prior_source_revision"]
                     or prior["status"] != ("PROVISIONAL" if provisional else "USER_CONFIRMED")):
                 raise ValueError("原约束已失效，请重新核对。")
             field = f"scope_narrowing:{candidate['field']}"
-            if any(item["field"] == field for item in active_claims(claims)):
+            old_scopes = [item for item in claims if item["field"] == field and item["confirmed_at"]
+                          and item["status"] not in {"DISMISSED", "WITHDRAWN", "SUPERSEDED", "OBSOLETE"}]
+            replacement = None
+            if origin_status == "USER_CONFIRMED" and len(old_scopes) == 1:
+                [old] = old_scopes
+                binding = old["metadata"]["scope_narrowing"]
+                if (binding.get("origin_status") == origin_status and binding["prior_claim_id"] == prior_claim_id
+                        and old["source_revision"] < turn["raw_turn"]["revision"]):
+                    replacement = old["id"]
+            if old_scopes and replacement is None:
                 raise ValueError("该约束已有确认的阶段更正，请先处理当前依据。")
             raw = turn["raw_turn"]
-            if provisional:
-                if confirm_prior_value is not True:
+            if origin_status:
+                if provisional and confirm_prior_value is not True:
                     raise PermissionError("请同时明确核对原数值和本次适用阶段。")
                 if source is None:
                     raise ValueError("请选择仍有效的阶段更正及其原文。")
@@ -2133,15 +2185,17 @@ class ConversationHub:
                         or {**checked, "id": candidate_id} != candidate):
                     raise ValueError("阶段更正及原数值的来源已变化，请重新核对。")
                 [draft] = drafts
-                row.ledger = confirm_claim(row.ledger, prior_claim_id)
+                if provisional:
+                    row.ledger = confirm_claim(row.ledger, prior_claim_id)
                 scope_id = draft["id"]
             else:
                 old_count = len(row.ledger.entries)
-                row.ledger = draft_claims(row.ledger, [_scope_evidence(candidate)], source_revision=raw["revision"])
+                row.ledger = draft_claims(row.ledger, [_scope_evidence(candidate, raw)], source_revision=raw["revision"])
                 if len(row.ledger.entries) != old_count + 1:
                     raise ValueError("该阶段更正已经提交。")
                 scope_id = row.ledger.entries[-1].claim_id
-            row.ledger = confirm_claim(row.ledger, scope_id)
+            row.ledger = (confirm_claim(row.ledger, scope_id, mode="correct", supersedes=replacement)
+                          if replacement else confirm_claim(row.ledger, scope_id))
             return self._revise_and_compute(row)
 
     @staticmethod
@@ -2190,6 +2244,8 @@ class ConversationHub:
                 "kind": "fact", "role": "scope_narrowing", "field": scope["field"], "subject": "",
                 "value": scope["value"], "unit": "", "source": scope["source"],
                 "metadata": {"channel": "user_self_report", "source_identity": "current_user",
+                             **({"source_proof": scope["metadata"]["source_proof"]}
+                                if scope["metadata"].get("source_proof") else {}),
                              "scope_narrowing": {**binding, "prior_claim_id": target["id"],
                                                  "prior_source_revision": target["source_revision"]}},
             }], source_revision=scope["source_revision"])
@@ -2212,7 +2268,7 @@ class ConversationHub:
                 raise ValueError("请选择当前已确认的阶段更正。")
             phase = phase.strip()
             binding = scope["metadata"]["scope_narrowing"]
-            if binding.get("origin_status") == "PROVISIONAL":
+            if binding.get("origin_status"):
                 if phase not in {scope["value"], binding["excluded"]}:
                     raise ValueError("请选择原文中明确核对的阶段。")
                 if _scope_base_claim(scope, claims) is None:
@@ -2298,7 +2354,8 @@ class ConversationHub:
             phase = phase.strip()
             status, reason = "UNKNOWN", "CURRENT_SCOPE_CANDIDATE_REQUIRED"
             if candidate:
-                prior = scope_narrowing_prior(candidate["field"], public_claims(row))
+                prior = scope_narrowing_prior(candidate["field"], public_claims(row),
+                                              allow_revision=candidate.get("prior_status") == "USER_CONFIRMED")
                 if (prior is None or prior["id"] != candidate["prior_claim_id"]
                         or prior["source_revision"] != candidate["prior_source_revision"]):
                     reason = "CURRENT_BASE_CONSTRAINT_REQUIRED"
@@ -2579,7 +2636,7 @@ class ConversationHub:
         typed_scope_states = {}
         for claim in claims:
             binding = (claim.get("metadata") or {}).get("scope_narrowing") or {}
-            if binding.get("origin_status") != "PROVISIONAL":
+            if not binding.get("origin_status"):
                 continue
             typed_scope_states[binding["candidate_id"]] = claim["status"]
             if row.scope_phase and row.scope_phase[0] == claim["id"] and not claim.get("scope_confirmation_available"):
@@ -2612,8 +2669,14 @@ class ConversationHub:
             for candidate in turn.get("scope_narrowing_candidates", ()):
                 revision = turn["raw_turn"]["revision"]
                 if (row.dismissed_scope_candidates.get(candidate["id"]) == revision
-                        or typed_scope_states.get(candidate["id"]) in {"DISMISSED", "OBSOLETE"}):
+                        or candidate.get("prior_status") == "PROVISIONAL"
+                        and typed_scope_states.get(candidate["id"]) in {"DISMISSED", "OBSOLETE"}
+                        or candidate.get("prior_status") == "USER_CONFIRMED"
+                        and typed_scope_states.get(candidate["id"]) in {"WITHDRAWN", "SUPERSEDED"}):
                     spans.setdefault(revision, []).append(candidate["target"]["span"])
+            if review := turn.get("scope_deactivation_review"):
+                if review["prior"]["id"] in withdrawn:
+                    spans.setdefault(turn["raw_turn"]["revision"], []).append(review["target"]["span"])
         source_revisions = {item["id"]: item.get("source_revision") for item in claims}
         exact_replacements = {
             item["supersedes"]: item.get("source_revision", 0) for item in claims

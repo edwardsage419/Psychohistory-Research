@@ -149,6 +149,14 @@ _SCOPE_NARROWING = re.compile(
     r"(?:仅用于|只用于|只适用于)(?P<included>[\u4e00-\u9fff]{2,8})[，,]"
     r"(?P<excluded>[\u4e00-\u9fff]{2,8}?)(?:不套用这个底线|不适用|不执行这项要求)[。.]?"
 )
+_BOTH_PHASES = re.compile(
+    r"两个阶段都(?:适用|执行)(?:这项|原来那项)?(?P<metric>准确率|预算|步行上限)(?:的)?(?:要求|底线)?[。.]?"
+)
+_SCOPE_ATTRIBUTION = re.compile(
+    r"(?:上一条|刚才那条|前面那条)(?:的)?阶段(?:限定|范围|更正)(?:只|仅)?是"
+    r"(?:同事|朋友|室友|对方|工作人员)(?:的(?:示例|例子|说法)|(?:说|转述)的)[，,]"
+    r"(?:与|和)(?:我|我们|本人)的(?:决定|计划|要求)无关[。.]?"
+)
 
 
 def scope_narrowing_prior(field, prior_claims, *, allow_revision=False, allow_provisional=False):
@@ -157,7 +165,7 @@ def scope_narrowing_prior(field, prior_claims, *, allow_revision=False, allow_pr
     if len(matching) != 1:
         return None
     [prior] = matching
-    eligible = prior["kind"] == "constraint" or (
+    eligible = prior["kind"] in {"constraint", "strict_constraint"} or (
         allow_revision and prior["kind"] == "revision" and prior["supersedes"]
     )
     if eligible and prior["status"] == "USER_CONFIRMED" and "source_revision" in prior:
@@ -169,14 +177,22 @@ def scope_narrowing_prior(field, prior_claims, *, allow_revision=False, allow_pr
     return None
 
 
+def scope_narrowing_source(text):
+    match = _SCOPE_NARROWING.fullmatch(text)
+    if match and (match["included"], match["excluded"]) in _SCOPE_PAIRS:
+        return match, _SCOPE_FIELDS[match["metric"]]
+    return None
+
+
 def scope_narrowing_candidate(text, prior_claims, raw_sha256, *, allow_provisional=False):
     """Bind an explicit stage pair to a unique, source-bearing global constraint."""
     trimmed = text.strip()
-    match = _SCOPE_NARROWING.fullmatch(trimmed)
-    if match is None or (match["included"], match["excluded"]) not in _SCOPE_PAIRS:
+    source = scope_narrowing_source(trimmed)
+    if source is None:
         return None
-    field = _SCOPE_FIELDS[match["metric"]]
-    prior = scope_narrowing_prior(field, prior_claims, allow_provisional=allow_provisional)
+    match, field = source
+    typed = allow_provisional and field != "cost_max"
+    prior = scope_narrowing_prior(field, prior_claims, allow_provisional=allow_provisional, allow_revision=typed)
     if prior is None:
         return None
     offset = len(text) - len(text.lstrip())
@@ -184,9 +200,31 @@ def scope_narrowing_candidate(text, prior_claims, raw_sha256, *, allow_provision
             "authority": "NONE", "target": source_anchor(trimmed, offset, raw_sha256),
             **{key: source_anchor(match[key], offset + match.start(key), raw_sha256)
                for key in ("metric", "included", "excluded")}}
-    if prior["status"] == "PROVISIONAL":
-        candidate["prior_status"] = "PROVISIONAL"
+    if prior["status"] == "PROVISIONAL" or typed:
+        candidate["prior_status"] = prior["status"]
     return candidate
+
+
+def scope_deactivation_candidate(text, raw_sha256, claims, previous_revision):
+    trimmed = text.strip()
+    match = _BOTH_PHASES.fullmatch(trimmed)
+    attributed = _SCOPE_ATTRIBUTION.fullmatch(trimmed)
+    if not match and not attributed:
+        return None
+    targets = [item for item in claims
+               if item["kind"] == "scope_narrowing" and item["status"] in {"PROVISIONAL", "USER_CONFIRMED", "UNKNOWN"}
+               and item["metadata"]["scope_narrowing"].get("origin_status") == "USER_CONFIRMED"
+               and (item["field"] == f'scope_narrowing:{_SCOPE_FIELDS[match["metric"]]}' if match
+                    else item["source_revision"] == previous_revision)]
+    confirmed = [item for item in targets if item["confirmed_at"]]
+    if not targets or len(confirmed) > 1 or attributed and len(targets) != 1:
+        return None
+    source = source_anchor(trimmed, len(text) - len(text.lstrip()), raw_sha256)
+    review = {"target": source, "authority": "NONE"}
+    if confirmed:
+        [prior] = confirmed
+        review["prior"] = {"id": prior["id"], "source": prior["source"], "revision": prior["source_revision"]}
+    return targets, review
 
 
 def bind_option_pairs(text, turn, prior_turns, options):

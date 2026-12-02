@@ -1853,8 +1853,9 @@ def test_phase_narrowing_candidate_keeps_confirmed_source_and_blockers():
         assert text[span["start"]:span["end"]] == candidate[key]["source"] == source
     view = hub.confirm(view["session_id"], view["revision"], accept_context=True,
                        session_instance=view["session_instance"])
-    [claim] = view["claims"]
+    claim, scope = view["claims"]
     assert claim["id"] == original["id"] and claim["status"] == "USER_CONFIRMED"
+    assert scope["status"] == "PROVISIONAL" and scope["prior_ids"] == [original["id"]]
     assert view["analysis"] is None
     assert view["semantic"]["blocking_obligations"]
 
@@ -1930,7 +1931,7 @@ def test_confirmed_phase_scope_records_lineage_without_releasing_gate():
     assert scope["source"] == correction and scope["supersedes"] is None
     assert scope["metadata"]["scope_narrowing"] == {
         "candidate_id": proposal["id"], "prior_claim_id": original["id"],
-        "prior_source_revision": original["source_revision"], "excluded": "试验阶段",
+        "prior_source_revision": original["source_revision"], "excluded": "试验阶段", "origin_status": "USER_CONFIRMED",
     }
     saved = call("confirm", saved, accept_context=True)
     assert saved["analysis"] is None and saved["semantic"]["blocking_obligations"]
@@ -1939,7 +1940,8 @@ def test_confirmed_phase_scope_records_lineage_without_releasing_gate():
     withdrawn = call("withdraw_evidence", saved, confirmed=True, claim_ids=[scope["id"]])
     assert withdrawn["claims"][-1]["status"] == "WITHDRAWN"
     assert withdrawn["claims"][-2]["status"] == "USER_CONFIRMED"
-    assert withdrawn["analysis"] is None and withdrawn["semantic"]["blocking_obligations"]
+    assert not withdrawn["semantic"]["blocking_obligations"]
+    assert [item["status"] for item in withdrawn["analysis"]["feasibility"]] == ["UNRESOLVED", "UNRESOLVED"]
 
 
 def test_provisional_phase_revision_requires_explicit_scope_and_original_exact_value():
