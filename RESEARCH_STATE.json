@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07/CR08/CR09: integrate independent receipts and task gates into one exact calendar query",
-    "next_task": "CR04/CR07/CR09: validate joint funding lifecycle, revisions and preserved signed replay",
+    "active_task": "CR04/CR07/CR09: track independent funding revisions and verify signed cold replay",
+    "next_task": "CR02/CR04: deepen generalized cross-turn revision links and remaining nominal role ambiguities",
     "next_actions": [
-      "Bind multiple current funding selectors to explicitly assigned prospective task groups without counting cash twice.",
-      "Keep late gates and unresolved gates separate when solving independent alternatives and mutually dependent tasks.",
-      "Use actual transport replay to check witness cost, scope identity, unknown evidence and stable older signed versions."
+      "Track the explicitly confirmed multi-receipt scope and replay all current source gates after an exact cash correction.",
+      "Pause on stale sources or authority changes while retaining held task identities, and retain qualified historical witnesses in signed snapshots.",
+      "Reproduce updated and previous archive versions through the normal transports and distinguish history from live qualification."
     ],
     "stop_reason": null,
     "checkpoint_sync": "Push and verify every safe material checkpoint. If quota warning is visible, prioritize current stable artifacts and recovery state.",
@@ -898,19 +898,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "504afbb8b33fb110de491771c40d0f51f788f20c",
-    "task_id": "CG02/CR04/CR07/CR09",
-    "evidence": "platform/future_model/reports/CG02_INDEPENDENT_FUNDING_SOURCES.md",
-    "result": "Fully covered current funding sources join rules and deadlines by payment name/kind and receipts by fund name. Sibling receipts cannot substitute. Adjacent prior conflicts hold the affected group, and qualifying restrictions and raw proof are checked. Authenticated API and offline CLI agree; a correction to one amount retains the other event digest. 141 targeted tests, 2746 non-holdout tests and 11 subtests passed. Fixed host and shared signed replay unchanged.",
+    "actual_head": "f247882126265628f813806c2f2401eb6761c648",
+    "task_id": "CG02/CR07/CR08/CR09",
+    "evidence": "platform/future_model/reports/CG02_JOINT_INDEPENDENT_FUNDING.md",
+    "result": "Exact read-only joint calendar schedules apply independently verified funding restrictions with one shared cash basis. A verified late gate stays unavailable under unresolved-input relaxation. The native joint witness costs 140 CNY against 145 CNY headroom; a receipt correction brings headroom to 135 CNY and gives an exact 5 CNY shortfall. Native archive, grouped source and single-receipt sensitivity controls reproduce. 149 targeted tests, 2754 non-holdout tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "542188375b7ca14b4bf20e5593b49f59369b3a2ff76d3ca45ee654ae29af7e81",
+    "runtime_receipt_sha256": "be15fcff0b341501bd540bfa664a57137b8ad734651a6779b4ec6081ba5f7324",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Replacement intent is provisional and does not resolve the option or old evidence. Nested, conditional, scoped and attributed replacements remain limited. Fixed model 1152/1152 synthetic, 40/43 complex, 16/16 composed, 10/10 scope. Fixed host revisions 4/10, hard 26/27, comparison 8/10, quantity-unit 12/23, unauthorized screening 0/64. Eleven fixed unit misses omit denomination. Named intervals require adjacent explicit declarations; short Han numerals are qualified only within closed comparisons followed by an explicit adjacent declaration. Signed funding needs present requalification for live tracking. Independent, real usage and Apple NOT_RUN. Some unclassified approximate predicates, relative windows and coordinated-looking names retain the base reading. Jointly funded tasks currently share one checked receipt per request. Cold restore retains history and requires present requalification for live tracking. Unrecognized preference polarity, attribution and incomplete event guards retain prior readings. Receipt sensitivity holds timing and the rest of the ledger fixed and requires an exactly representable applied positive receipt in the active schedule. Documentary scalar candidates require a unique record and one closed content clause. Source anchoring does not verify the actual document. Independent source groups currently require all three roles in one user turn and are a read-only date/receipt result. Joint tracking and persistence of multiple distinct receipts remain pending.",
+    "remaining_defects": "Replacement intent is provisional and does not resolve the option or old evidence. Nested, conditional, scoped and attributed replacements remain limited. Fixed model 1152/1152 synthetic, 40/43 complex, 16/16 composed, 10/10 scope. Fixed host revisions 4/10, hard 26/27, comparison 8/10, quantity-unit 12/23, unauthorized screening 0/64. Eleven fixed unit misses omit denomination. Named intervals require adjacent explicit declarations; short Han numerals are qualified only within closed comparisons followed by an explicit adjacent declaration. Signed funding needs present requalification for live tracking. Independent, real usage and Apple NOT_RUN. Some unclassified approximate predicates, relative windows and coordinated-looking names retain the base reading. Automatic tracking currently supports one checked receipt per request; the read-only joint solver accepts several independent receipts. Cold restore retains history and requires present requalification for live tracking. Unrecognized preference polarity, attribution and incomplete event guards retain prior readings. Receipt sensitivity holds timing and the rest of the ledger fixed and requires an exactly representable applied positive receipt in the active schedule. Documentary scalar candidates require a unique record and one closed content clause. Source anchoring does not verify the actual document. Independent source groups currently require all three roles in one user turn and are a read-only date/receipt result. Joint tracking and signed persistence of multiple distinct receipts remain pending.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -1214,6 +1214,14 @@
     "independent_funding_sources_archive_receipt_sha256": "1d487ca4861e835aca0145ae5d956d8009ef582692af5422194bee715713ddb2",
     "independent_funding_sources_linux_elapsed_seconds": 8.956,
     "independent_funding_sources_linux_cpu_seconds": 4.971,
-    "independent_funding_sources_linux_max_process_rss_kib": 80080
+    "independent_funding_sources_linux_max_process_rss_kib": 80080,
+    "joint_independent_funding_evidence": "platform/future_model/reports/CG02_JOINT_INDEPENDENT_FUNDING.md",
+    "joint_independent_funding_source_commit": "f247882126265628f813806c2f2401eb6761c648",
+    "joint_independent_funding_receipt_sha256": "be15fcff0b341501bd540bfa664a57137b8ad734651a6779b4ec6081ba5f7324",
+    "joint_independent_funding_host_turns_jq_sha256": "0e6ea9ffbf5ee1bacf4e1add745ce7b1ba7da6d78ff7cf8bd4ee36a0beac458f",
+    "joint_independent_funding_archive_receipt_sha256": "1d487ca4861e835aca0145ae5d956d8009ef582692af5422194bee715713ddb2",
+    "joint_independent_funding_linux_elapsed_seconds": 13.008,
+    "joint_independent_funding_linux_cpu_seconds": 5.0,
+    "joint_independent_funding_linux_max_process_rss_kib": 80636
   }
 }
