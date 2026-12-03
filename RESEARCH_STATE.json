@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR01/CR02: diagnose open Chinese structure generation and joint decoding across expression families",
+    "active_task": "CR02/CR04: preserve explicit topic identity and quantity qualifiers across clause boundaries",
     "next_task": "CR04/CR07: unify cross-turn target, scope, confirmation and replacement links against the trusted ledger",
     "next_actions": [
-      "Break down the remaining 26/43 complex and 12/23 host quantity-unit gaps into candidate coverage, structure selection and trust-boundary abstention. Use 1152/1152 only as a frozen synthetic regression.",
-      "Compare the existing structured and sequence proposals with joint role, scope and dimension decoding on author expression families isolated from fitting and on diverse domains.",
-      "Require original-text anchors and explicit authority checks in both release entries. Prioritize the seven unresolved fixed revision links where the original role can be preserved; then connect existing resource and scheduling results."
+      "Compare clause-local decoding with source-constrained attachment to a unique explicit topic. Require both original spans, and leave role or ownership unknown when another person, condition or candidate can intervene.",
+      "Distinguish monetary dimensions and exact values from unavailable denominations. All eleven fixed lexical unit misses omit currency, so add expression-family tests for explicit qualifiers across clauses without assuming a denomination or changing the fixed score.",
+      "Reuse original-text and authority checks in both release entries, then apply the same source structure to cross-turn replacement and invalidation. Keep 1152/1152 as a frozen synthetic regression."
     ],
     "stop_reason": null
   },
@@ -896,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "bef93a2c932c9ab15e15d565330642dc5ef6875c",
-    "task_id": "CG02/CR07",
-    "evidence": "platform/future_model/reports/CG02_SIGNED_PHASE_PROVENANCE.md",
-    "result": "Signed backup 1.12 retains phase selection, original and rebinding threshold anchors, comparator lineage and scoped application. Both native entries cold restore included, excluded and withdrawn snapshots with independent original-source checks and history-only authority. Legacy signed phase and route controls and all 64 public host turns are byte-identical. Full shared regression 2273 + 11.",
+    "actual_head": "2d239d9842e3c7bb6e0bd7552209efd730ddec24",
+    "task_id": "CG02/CR02",
+    "evidence": "platform/future_model/reports/CG02_OPEN_CHINESE_JOINT_ROLES.md",
+    "result": "Opt-in v0.15.12 gives 28/43 fixed complex frames versus 26/43 and 11/24 on six author expression families versus 9/24. Quantity spans, scopes and relations retain baseline behavior. The fitted ranker lost on both development sets and is retained as an ablation. Both native entries agree, all 64 public host turns are identical, and shared regression is 2283 + 11.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "fc559ff2e6ede1e2840f67d351a95a3eb3067005dce6b140ed7edeb9872ed182",
+    "runtime_receipt_sha256": "8307648f12f823b7f174792c1f22c04ecaedd8d2f363267e18eae49f06cf7d37",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Open composition and quantity-unit coverage require generalization. Fixed host revisions 3/10, hard 26/27, comparison 8/10, quantity-unit 12/23 and unauthorized screening 0/64. Two legacy cross-turn anchor warnings are exact in their source turns. Frozen model 1152/1152 synthetic regression, 26/43 complex, 16/16 composed and 10/10 scopes. Dated rules remain source-qualified readbacks; time-of-day and durable updates remain. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Remaining cross-clause topic links, scope ambiguities and revision lifecycles are unresolved. Optional joint decoding increases tail latency. Fixed host revisions 3/10, hard 26/27, comparison 8/10, quantity-unit 12/23 and unauthorized screening 0/64. Two legacy cross-turn anchor warnings are exact in their source turns. v0.15.12 fixed scores 1152/1152 synthetic regression, 28/43 complex, 16/16 composed and 10/10 scopes. Dated rules remain source-qualified readbacks. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -1026,9 +1026,21 @@
     "dated_funding_linux_elapsed_seconds": 3.496,
     "dated_funding_linux_cpu_seconds": 3.414,
     "dated_funding_linux_max_process_rss_kib": 78688,
+    "signed_phase_provenance_evidence": "platform/future_model/reports/CG02_SIGNED_PHASE_PROVENANCE.md",
+    "signed_phase_provenance_receipt_sha256": "fc559ff2e6ede1e2840f67d351a95a3eb3067005dce6b140ed7edeb9872ed182",
     "signed_phase_provenance_host_turns_sha256": "a04367de2a40b0e1f46e815643dd915d3a4bf28a5c854ba4b8b931318f25b2be",
     "signed_phase_provenance_linux_elapsed_seconds": 6.95,
     "signed_phase_provenance_linux_cpu_seconds": 6.84,
-    "signed_phase_provenance_linux_max_process_rss_kib": 83244
+    "signed_phase_provenance_linux_max_process_rss_kib": 83244,
+    "open_joint_role_manifest_sha256": "8756f02cad3bfd476e97bacf0743877693d501b667fef446e39b16119cae1ecb",
+    "open_joint_role_scores_sha256": "d24a13bd6b495d45ab02a7c30507fca60997b801785a8e3173ad2fb48ed14d0f",
+    "open_joint_role_host_turns_sha256": "a04367de2a40b0e1f46e815643dd915d3a4bf28a5c854ba4b8b931318f25b2be",
+    "open_joint_role_linux_elapsed_seconds": 4.585,
+    "open_joint_role_linux_cpu_seconds": 4.525,
+    "open_joint_role_linux_max_process_rss_kib": 92236,
+    "open_joint_role_model_bytes": 1570805,
+    "open_joint_role_linux_p95_ms": 16.556,
+    "latest_accessible_joint_scheduling_research": "research/decision_hub/2026-11-29-window-occupancy-commitment-schedule.md on main b669944e242bc1aab283058fa94781feb949ac17",
+    "unique_dec03_handoff": "NOT_VERIFIED: no matching dated handoff found in accessible repository or task/page lookup; continue with available research"
   }
 }
