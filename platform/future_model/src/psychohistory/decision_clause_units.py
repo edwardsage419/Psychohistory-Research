@@ -13,7 +13,7 @@ from .decision_language import (
 )
 from .decision_quantities import _COUNT_UNITS, _CURRENCY_NAMES, _SCALES, _SIGN_PREFIX, currency_unit
 from .decision_semantics import _EARLIER_NEGATION, _NEGATED_PROHIBITION, comparison_modality, source_anchor
-from .decision_sequence_language import _anchor
+from .decision_sequence_language import _anchor, complete_scalar_bridge
 from .decision_structured_language import _OPERATOR, _REPORT, hypotheses
 
 
@@ -95,12 +95,6 @@ def _period_source(text, originals):
     return periods[0] if periods else (None, None)
 
 
-def _complete_scalar_bridge(text, first, end, operator, quantity):
-    return (first <= operator["start"] < operator["end"] <= quantity["start"] < quantity["end"] <= end
-            and not text[operator["end"]:quantity["start"]].strip()
-            and not text[quantity["end"]:end].strip())
-
-
 def _compatible_operator(operator, comparison):
     lexeme = _OPERATOR.fullmatch(operator["source"])
     return lexeme is not None and _OPERATOR_RELATIONS.get(lexeme.lastgroup) == comparison
@@ -130,7 +124,7 @@ def _complete_clause_scalar(text, frame, original_clauses, period):
     parts = frame["parts"]
     operator, quantity = parts["operator"], parts["quantity"]
     amount, first = original_clauses[-1]
-    if not _complete_scalar_bridge(text, first, first + len(amount), operator, quantity):
+    if not complete_scalar_bridge(text, first, first + len(amount), operator, quantity):
         return False
     if frame["kind"] in _BOUND_RELATIONS and not _compatible_operator(operator, _BOUND_RELATIONS[frame["kind"]]):
         return False
@@ -267,7 +261,7 @@ def _named_scalar(text, raw, target, unit):
     comparison = _BOUND_RELATIONS[frame.cue]
     if (not _compatible_operator(operator, comparison) or not _closed_operator_prefix(text, first, operator)
             or comparison_modality(text[first:operator["end"]]) is not None
-            or not _complete_scalar_bridge(text, first, first + len(clause), operator, quantity)):
+            or not complete_scalar_bridge(text, first, first + len(clause), operator, quantity)):
         return None
     lo, hi = (quantity[key] - first for key in ("start", "end"))
     if not _complete_scalar(clause, visible, lo, hi):

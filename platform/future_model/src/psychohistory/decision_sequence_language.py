@@ -148,6 +148,12 @@ def _anchor(text, first, last):
     return {"source": text[first:last], "start": first, "end": last}
 
 
+def complete_scalar_bridge(text, first, end, operator, quantity):
+    return (first <= operator["start"] < operator["end"] <= quantity["start"] < quantity["end"] <= end
+            and not text[operator["end"]:quantity["start"]].strip()
+            and not text[quantity["end"]:end].strip())
+
+
 @dataclass(frozen=True)
 class SequenceModel:
     weights: dict

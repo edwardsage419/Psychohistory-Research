@@ -2,8 +2,13 @@
 
 import re
 
-from .decision_language import _COUNT
-from .decision_sequence_language import _anchor
+from .decision_cognition import _CONCEPT_WORD, _METRIC_WORD, dependent_source_qualifier, unresolved_source_attribution
+from .decision_comparison_composition import _ATTRIBUTIVE_PREDICATE
+from .decision_language import _COUNT, _GUARD_OPENERS, _SCOPE_ONLY, _unquoted_boundaries, single_sentence_clauses
+from .decision_relational_predicates import _DOUBT_OR_DENIAL, _INLINE_REPORT, _REPORT_HEADER, _REPORT_OWNERSHIP
+from .decision_semantics import COUNTERFACTUAL_CUE, comparison, comparison_modality
+from .decision_sequence_language import _anchor, _quantity_span, complete_scalar_bridge
+from .decision_structured_language import _CONDITION, _ESTIMATE, _HARD_MODAL, _HYPOTHESIS, _REPORT, _UNKNOWN
 
 
 _WEEKDAY = re.compile(
@@ -17,6 +22,16 @@ _FUTURE_MODAL = re.compile(r"\s*(?P<modal>将会|会|将)\s*")
 _WINDOW_DIRECTION = {"往后", "今后", "未来", "接下来", "过去", "此前", "往前"}
 _WINDOW_DURATION = re.compile(rf"{_COUNT}(?:天|日|周|星期|个月|月)")
 _WINDOW_SUFFIX = re.compile(r"\s*(?:半|前|后|内|起|整|之前|之后|以内|之内|以来|左右|以上|以下)")
+_GUARD_COMPARISONS = {"upper_inclusive": "<=", "upper_strict": "<", "lower_inclusive": ">=", "lower_strict": ">"}
+_EVENT_GUARD = re.compile(
+    r"[\w· -]{1,40}?(?:延后|延期|延误|失效|到期|逾期|取消|完成|通过|开始|结束|"
+    r"中断|中止|恢复|停止|启动|关闭|开放|停用|停机|停运|冻结|停电|断电|"
+    r"损坏|破损|开封|分流|满载|离线|到场|签收|上涨|下降|增加|减少)"
+)
+_SHARED_CONSEQUENT = re.compile(r"(?:同时|同時|并且|並且|而且|以及)\s*")
+_CONDITIONAL_ATTACHMENT = re.compile(r"(?:只|仅)(?:在|限|供)|不适用|不生效|暂作")
+_NOTICE_CONTEXT = re.compile(r"(?:按|依|据).{0,12}(?:公告|通知|告知)|(?:人|长|员|方|组|机构|公司)(?:通知|告知|提议|提議)")
+_METRIC_NOUN_TAIL = re.compile(r"(?:时长|时间|等待|等候|间隔|路程|距离|高度|宽度|金额|成本|费用|量|率|值|度|重|额|价|费)$")
 
 
 def _time_and_nominal(text, row, parts, time):
@@ -89,3 +104,90 @@ def compose_scope_boundaries(text, readings):
             {"kind": role, **anchor} for role, anchor in sorted(scopes.items(), key=lambda item: item[1]["start"])
         ]})
     return output
+
+
+def _guard_consequent(text, row, frame, guard, opener_end):
+    parts = row["parts"]
+    scopes = {node["kind"]: _anchor(text, node["start"], node["end"]) for node in row["scopes"]}
+    speaker = scopes.get("speaker")
+    if (frame is None or frame.scope != "conditional" or frame.cue not in _GUARD_COMPARISONS
+            or frame.parts.get("guard") != guard or parts.get("guard") != guard or scopes.get("guard") != guard
+            or not speaker or not guard["start"] <= speaker["start"] < speaker["end"] <= opener_end
+            or scopes.keys() & {"question", "uncertainty", "hypothesis"}
+            or (parts.get("speaker") is not None and parts["speaker"] != speaker)):
+        return row
+    if any(parts.get(role) != frame.parts.get(role) for role in ("subject", "metric", "reference", "operator")):
+        return row
+    if comparison(text[row["start"]:row["end"]]) != _GUARD_COMPARISONS[frame.cue]:
+        return row
+    return {**row, "kind": frame.cue, "reading": "conditional",
+            "parts": {role: part for role, part in parts.items() if role != "speaker"},
+            "scopes": [node for node in row["scopes"] if node["kind"] != "speaker"]}
+
+
+def _closed_consequent(text, clause, start, row, frame, guard, *, later):
+    end = start + len(clause)
+    if (frame is None or frame.scope != "conditional" or frame.cue not in _GUARD_COMPARISONS
+            or frame.quantity["kind"] != "scalar"
+            or frame.parts.get("guard") != guard or (row["start"], row["end"]) != (start, end)
+            or _unresolved_consequent(clause, frame.parts)):
+        return False
+    parts = frame.parts
+    metric = parts.get("metric")
+    operator = parts.get("operator")
+    if not metric or not operator or not complete_scalar_bridge(text, start, end, operator, parts["quantity"]):
+        return False
+    name = metric["source"]
+    if not (_METRIC_NOUN_TAIL.search(name) or any(hit.end() == len(name)
+            for lexicon in (_METRIC_WORD, _CONCEPT_WORD) for hit in lexicon.finditer(name))):
+        return False
+    if later:
+        join = _SHARED_CONSEQUENT.match(clause)
+        if join is None:
+            return False
+        start += join.end()
+    subject = parts.get("subject")
+    if subject:
+        if subject["start"] != start or text[subject["end"]:metric["start"]].strip() != "的":
+            return False
+        start = metric["start"]
+    if metric["start"] != start:
+        return False
+    remaining = text[metric["end"]:operator["start"]].strip()
+    return not remaining or bool(_HARD_MODAL.fullmatch(remaining))
+
+
+def _unresolved_consequent(clause, parts):
+    return (bool({"reference", "speaker", "revision_marker"} & parts.keys())
+            or comparison_modality(clause) is not None
+            or any(pattern.search(clause) for pattern in (_GUARD_OPENERS, _SCOPE_ONLY, _CONDITIONAL_ATTACHMENT,
+                                                          _DOUBT_OR_DENIAL, _NOTICE_CONTEXT)))
+
+
+def reconcile_guard_speakers(text, readings, frames):
+    """Resolve a learned speaker span fully occupied by a verified guard opener."""
+    if not any(row["kind"] == "none" and row["reading"] == "reported" for row in readings):
+        return readings
+    clauses = single_sentence_clauses(text)
+    if len(clauses) < 2 or len(readings) != len(clauses) - 1 or _unquoted_boundaries(text) != text:
+        return readings
+    clause, start = clauses[0]
+    opener = _CONDITION.match(clause)
+    if opener is None or not 2 <= opener.end() < len(clause):
+        return readings
+    event = clause[opener.end():].strip()
+    if COUNTERFACTUAL_CUE.search(clause) or _GUARD_OPENERS.search(event) or not _EVENT_GUARD.fullmatch(event):
+        return readings
+    if (unresolved_source_attribution(text)
+            or any(pattern.search(text) for pattern in (_REPORT, _ATTRIBUTIVE_PREDICATE, _HYPOTHESIS, _ESTIMATE, _UNKNOWN))
+            or any(dependent_source_qualifier(body) or _INLINE_REPORT.match(body)
+                   or _REPORT_HEADER.fullmatch(body) or _REPORT_OWNERSHIP.fullmatch(body) for body, _ in clauses)):
+        return readings
+    guard = _anchor(text, start, start + len(clause))
+    if any(not _closed_consequent(text, clause, start, row, frames.get(_quantity_span(row)), guard, later=index > 0)
+           for index, ((clause, start), row) in enumerate(zip(clauses[1:], readings, strict=True))):
+        return readings
+    return [
+        _guard_consequent(text, row, frames.get(_quantity_span(row)), guard, start + opener.end())
+        if row["kind"] == "none" and row["reading"] == "reported" else row for row in readings
+    ]
