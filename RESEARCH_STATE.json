@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR04/CR07: unify raw-turn evidence verification across scoped revision and named quantity reviews",
-    "next_task": "CR02/CR03: expand short scalar candidates using closed comparative context and compare compositional boundaries",
+    "active_task": "CR02/CR03/CR07: qualify short Chinese scalar candidates within closed comparisons and explicit units",
+    "next_task": "CR04/CR07/CR09: compare explicit scoped quantity revisions against current qualified observations and recompute intervals",
     "next_actions": [
-      "Use a single current raw-turn verification contract for ordered revision sources and exact anchors in the existing host paths.",
-      "Exercise multiple source revisions, session instances, revoked authority, and changed original text without promoting descriptive proposals.",
-      "Identify a safe general use of newly recovered quantity replacements after explicit same-target verification, while preserving the fixed host scoring protocol."
+      "Trace the omission of short unitless Chinese numerals through candidate generation using matched digit controls across physical and monetary dimensions.",
+      "Allow short values solely after closed comparison syntax, and retain exact raw offsets and unknown denomination until the independently verified declaration.",
+      "Exercise ordinal, label, range, uncertain, and attributed controls through the shared host and preserve fixed model and host regression protocols."
     ],
     "stop_reason": null
   },
@@ -896,13 +896,13 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "30c1f3b99133275a4d93f026388d5984fa7c7f34",
-    "task_id": "CG02/CR02/CR03/CR04",
-    "evidence": "platform/future_model/reports/CG02_REVISION_DISCOURSE.md",
-    "result": "Opt-in v0.15.18 composes a typed scalar with a named target and explicit selection/retirement/replacement evidence. Fixed complex 32/43 to 35/43, author positives 0/12 to 12/12 and 12 author controls unchanged. Context and dimension challenge cases abstain. Native authority-free receipts agree and all 64 fixed host turns are equal. Full rerun passed 2520 tests and 11 subtests after an existing worker readiness file race.",
+    "actual_head": "ab2d0b04ad4973d53a82d18bd71e1cd92e640e9c",
+    "task_id": "CG02/CR04/CR07",
+    "evidence": "platform/future_model/reports/CG02_CURRENT_SOURCE_CONTRACT.md",
+    "result": "One current raw-turn source verifier now serves named intervals, route, outlet, tardiness, joint currency and option replacement. Staged pairs recheck proof revision, exact anchor and bytes before writing; original-alone, pair and correction paths reject stale tardiness sources. All 64 fixed host turns and six native entry replays agree. 2528 shared tests and 11 subtests passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "333df0c55d780873295fe23ad6a2b1ba9d510e8e39bc81849bdc5be7a46c863f",
+    "runtime_receipt_sha256": "fcc651cf9ba3d54c188f6bbda2b0a69d64f6611242d265fda7a94b964292a85d",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
@@ -1138,6 +1138,18 @@
     "revision_discourse_linux_elapsed_seconds": 11.226,
     "revision_discourse_linux_cpu_seconds": 8.27,
     "revision_discourse_linux_max_process_rss_kib": 87624,
-    "revision_discourse_model_bytes": 1570805
+    "revision_discourse_model_bytes": 1570805,
+    "current_source_contract_evidence": "platform/future_model/reports/CG02_CURRENT_SOURCE_CONTRACT.md",
+    "current_source_contract_source_commit": "ab2d0b04ad4973d53a82d18bd71e1cd92e640e9c",
+    "current_source_contract_receipts": {
+      "named_unit_interval": "c80cfd6970354367887e4bc814633430dc253469074d2e986304850a122473bb",
+      "route": "546b0c2b04ec9c27b3d79799144b1468175f6463264c7fc7ca04f5b4d7142725",
+      "outlet": "51408cc178dd8a9c48a0986d567a3915f5860f34260b56d9db891b25a7c667f0",
+      "tardiness": "397d9867816336780cb0db5cc2b1b04b1da2f98fdd95b7b07be876b5be77970a",
+      "currency": "b61539257d7c2613b3968218272ac4e5f6ffa34dd176882075d8b3185eabcba7",
+      "option_replacement": "f68b7b07bd34ac40cadfc1371c25668d1f4459611cc84a6c684d42abe9c9bd4e"
+    },
+    "current_source_contract_receipts_canonical_sha256": "fcc651cf9ba3d54c188f6bbda2b0a69d64f6611242d265fda7a94b964292a85d",
+    "current_source_contract_host_turns_jq_sha256": "0e6ea9ffbf5ee1bacf4e1add745ce7b1ba7da6d78ff7cf8bd4ee36a0beac458f"
   }
 }
