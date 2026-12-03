@@ -24,13 +24,14 @@ _NOMINAL = re.compile(r"[\w· -]{2,54}")
 _COMPETING = re.compile(r"或|还是|及|和|与|與|二者|各自|分别|其中|且")
 
 
-def _exact_nominal(text, first, end, unit, existing, temporal):
+def _exact_nominal(text, first, end, unit, existing, temporal, *, require_nominal_head=True):
     name = text[first:end].rstrip()
     if (not _NOMINAL.fullmatch(name) or comparison_modality(name) is not None
             or any(mark.search(name) for mark in (
                 _COMPETING, _ESTIMATE, _HYPOTHESIS, _UNKNOWN, _DOUBT_OR_DENIAL, _INLINE_REPORT,
                 _REPORT_OWNERSHIP, _SCOPE_ONLY, _CONDITIONAL_ATTACHMENT, _AVERAGED_PERIOD, QUALIFIED_TOTAL,
-            )) or not measure_nominal_head(name) or not _compatible_unit(name, unit, terminal=True)):
+            )) or (require_nominal_head and not measure_nominal_head(name))
+            or not _compatible_unit(name, unit, terminal=True)):
         return None
     end = first + len(name)
     parts = {}

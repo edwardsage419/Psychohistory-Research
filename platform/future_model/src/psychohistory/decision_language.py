@@ -12,7 +12,7 @@ from .decision_semantics import (
     ABSOLUTE_NEGATION, BOUND_FIELDS, CLARIFICATIONS, CNY, COMPARATORS, COUNTERFACTUAL_CUE,
     ELSE_MARKERS, EXACT_COMPARATORS, MONTH, NIGHT, NON_CNY, NON_MONTHLY,
     NUMERIC_BOUND_FIELDS, PARKING, RENT, REPORTED, REPORTING_CUES, SEMANTIC_VERSION,
-    blocking_obligations, bound_operator, comparison, comparison_modality, external_attribution, has_prohibition,
+    blocking_obligations, bound_operator, comparison, comparison_modality, documentary_header, external_attribution, has_prohibition,
     income_basis, inquiry_modal, is_joint, monetary_scope, occurrence, scope_reference, source_anchor,
 )
 
@@ -51,6 +51,13 @@ _REPORT_PREFIX = re.compile(rf"(?:(?:{_REPORT_ADJUNCT}|不过|但是|但|而且|
 _REPORT_SUFFIX = re.compile(rf"\s*(?:{_REPORT_ADJUNCT})+$")
 _REPORT_SELF_CONTRAST = re.compile(r"(?:但(?:是)?|而|不过)\s*(?=我|本人)")
 _REPORT_SELF_DECLARATION = re.compile(r"^(?:我们|我|本人)(?:要求|确认|决定|希望|坚持|规定|接受)")
+_DOCUMENT_SELF_ADOPTION = re.compile(
+    r"^(?:(?:但(?:是)?|而|不过)\s*)?(?:我们|我(?:本人|自己)?|本人)\s*(?:明确|正式|实际)?\s*"
+    r"(?:要求|决定|希望|坚持|规定|接受|采用|採用|采纳|採納|的实际预算)"
+)
+_DOCUMENT_ADOPTION_REF = re.compile(r"(?:这|那|该|此)(?:一)?(?:条|项)(?:要求|规定|限制|约束|底线|上限)?")
+_READBACK_ONLY = re.compile(r"^(?:先|再|重新)?\s*(?:核实|核對|核对|查明|查看|了解|验证|确认|引用|复述)|"
+                            r"(?:文件|清单|记录|报告)(?:上|里|中)?(?:载明|注明|写着|写的)|是否|能否")
 _OWN_SPEAKERS = {"我", "我们", "本人", "我方", "我自己", "我们自己", "我本人"}
 _ASCII_LABEL = r"[A-Za-zＡ-Ｚａ-ｚ][0-9０-９]{0,3}(?![A-Za-zＡ-Ｚａ-ｚ0-9０-９])"
 _HAN_LABEL = r"[甲乙丙丁戊己庚辛]"
@@ -326,18 +333,21 @@ def _clauses(sentence: str) -> list[str]:
     return [clause for clause, _ in _parts(sentence, ",，")]
 
 
-def single_sentence_clauses(text):
+def single_sentence_clauses(text, *, documentary=False):
     sentences = list(_parts(text, _SENTENCE_ENDS, protect_groups=True))
     if len(sentences) != 1:
         return []
     [(sentence, offset)] = sentences
-    return [(clause, offset + start) for clause, start in _parts(sentence, "，,", protect_groups=True)]
+    clauses = (_documentary_clauses(sentence, protect_groups=True) if documentary
+               else _parts(sentence, "，,", protect_groups=True))
+    return [(clause, offset + start) for clause, start in clauses]
 
 
-def _reported_complements(text):
+def _reported_complements(text, documentary_sources=None):
     """Track the exact speaker through clauses in a report or introduced paragraph."""
     clauses = ((clause, base + pos) for sentence, base in _parts(text, _SENTENCE_ENDS, protect_groups=True)
-               for clause, pos in _parts(sentence, ",，", protect_groups=True))
+               for clause, pos in (_documentary_clauses(sentence, protect_groups=True) if documentary_sources
+                                   else _parts(sentence, ",，", protect_groups=True)))
     speakers = {}
     speaker = None
     previous_end = 0
@@ -349,12 +359,14 @@ def _reported_complements(text):
         new_line = introduced and gap.isspace() and gap.count("\n") == 1
         continuing_colon = waiting_for_content and new_line
         waiting_for_content = False
-        if not continuing_colon and (not new_line and any(char in _SENTENCE_ENDS for char in gap)
-                or _SELF_RESET.match(clause) or _REPORT_RESET.match(clause) or _REPORT_SELF_DECLARATION.match(clause)):
+        inside_document = documentary_sources and start in documentary_sources
+        own_speech = not inside_document and (_SELF_RESET.match(clause) or _REPORT_RESET.match(clause)
+                                             or _REPORT_SELF_DECLARATION.match(clause))
+        if not continuing_colon and (not new_line and any(char in _SENTENCE_ENDS for char in gap) or own_speech):
             speaker = None
             introduced = False
         head = _REPORT_COMPLEMENT.match(clause)
-        if not head and speaker:
+        if not head and (speaker or inside_document):
             head = _REPORT_CONTINUATION.match(clause)
         if head:
             prefix = _REPORT_PREFIX.match(head["actor"]).end()
@@ -381,6 +393,46 @@ def _reported_complements(text):
 
 def _report_source_for_span(reports, start, end):
     return next((speaker for first, speaker in reports.items() if first <= start and end <= speaker[2]), None)
+
+
+def _documentary_clauses(sentence, *, protect_groups=False):
+    for clause, position in _parts(sentence, ",，", protect_groups=protect_groups):
+        separator = re.search(r"[:：]", clause)
+        header = clause[:separator.start()].rstrip() if separator else ""
+        if header and documentary_header(header):
+            yield header, position
+            content = clause[separator.end():].lstrip()
+            if content:
+                yield content, position + len(clause) - len(content)
+        else:
+            yield clause, position
+
+
+def _documentary_complements(text):
+    sources, headers = {}, set()
+    for sentence, base in _parts(text, _SENTENCE_ENDS, protect_groups=True):
+        document = None
+        nested_speech = False
+        for clause, position in _documentary_clauses(sentence, protect_groups=True):
+            start = base + position
+            if span := documentary_header(clause):
+                first, end = span
+                document = clause[first:end], start + first
+                headers.add(start)
+                nested_speech = False
+            elif not document:
+                continue
+            elif speaker := _REPORT_COMPLEMENT.fullmatch(clause) or _REPORT_CONTINUATION.fullmatch(clause):
+                nested_speech = speaker["actor"] not in _OWN_SPEAKERS
+            elif adoption := _DOCUMENT_SELF_ADOPTION.match(clause):
+                content = clause[adoption.end():].strip()
+                direct = comparison(content) in {"<", "<=", ">", ">="} and re.search(_COUNT, content)
+                if ((not nested_speech or _REPORT_SELF_CONTRAST.match(clause)) and not _READBACK_ONLY.search(content)
+                        and (direct or _DOCUMENT_ADOPTION_REF.fullmatch(content))):
+                    document = None
+            if document:
+                sources[start] = (*document, start + len(clause))
+    return sources, headers
 
 
 def _clock_separators(candidates):
@@ -1055,7 +1107,7 @@ def _personal_choice_scope(sentence, start, clock_separators):
 
 
 def _personal_choice_segments(sentence, start, clock_separators, reports):
-    clauses = list(_parts(sentence, ",，")) if reports else []
+    clauses = list(_documentary_clauses(sentence)) if reports else []
     report_positions = {pos for clause, pos in clauses
                         if _report_source_for_span(reports, start + pos, start + pos + len(clause))}
     if not report_positions:
@@ -1671,7 +1723,9 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
     raw_sha256 = raw_sha256 or sha256(text.encode("utf-8")).hexdigest()
     quantities = _lexical_candidates(text, raw_sha256, compose=compose, qualify_unit_tails=compose,
                                      extended_dimensions=compose)
-    report_sources = _reported_complements(text) if compose else {}
+    documentary_sources, documentary_headers = _documentary_complements(text) if compose else ({}, set())
+    report_sources = {**documentary_sources, **_reported_complements(text, documentary_sources)} if compose else {}
+    documentary_anchors = {source[1] for source in documentary_sources.values()}
     clock_separators = _clock_separators(quantities)
     frames = []
     nested_guard_candidates = []
@@ -1703,11 +1757,12 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                 actor = source_anchor(reporter[0], reporter[1], raw_sha256)
             target = source_anchor(sentence, start, raw_sha256)
             reason = "VERIFY_EXPRESSION"
-            if actor:
+            if actor and start not in documentary_headers:
                 reason = "VERIFY_SUBJECT"
+                scope = "DOCUMENTARY_BASIS" if reporter and reporter[1] in documentary_anchors else "REPORTED_COMPLEMENT"
                 relations.append({
                     "kind": "attribution", "authority": "NONE", "applicability": "UNKNOWN",
-                    "actor": actor, "target": target, **({"scope": "REPORTED_COMPLEMENT"} if reporter else {}),
+                    "actor": actor, "target": target, **({"scope": scope} if reporter else {}),
                 })
             elif guard:
                 reason = "VERIFY_CONDITION"
@@ -1722,7 +1777,7 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
         sentence_claims = []
         raw_clauses = []
         hours_issues = {}
-        clause_spans = list(_parts(sentence, ",，"))
+        clause_spans = list(_documentary_clauses(sentence) if documentary_sources else _parts(sentence, ",，"))
         clauses = [clause for clause, _ in clause_spans]
         preceding_duration_qualifier = None
         following_duration_qualifier = None
@@ -1849,10 +1904,16 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
             if question:
                 question_modals[index] = question
             clause_anchor = source_anchor(clause, start + pos, raw_sha256)
-            if actor:
+            if actor and start + pos not in documentary_headers:
+                scope = "DOCUMENTARY_BASIS" if reporter and reporter[1] in documentary_anchors else "REPORTED_COMPLEMENT"
+                document = documentary_sources.get(start + pos)
+                if document and scope != "DOCUMENTARY_BASIS":
+                    relations.append({"kind": "attribution", "actor": source_anchor(*document[:2], raw_sha256),
+                                      "target": clause_anchor, "authority": "NONE", "applicability": "UNKNOWN",
+                                      "scope": "DOCUMENTARY_BASIS"})
                 relations.append({"kind": "attribution", "actor": actor, "target": clause_anchor,
                                   "authority": "NONE", "applicability": "UNKNOWN",
-                                  **({"scope": "REPORTED_COMPLEMENT"} if reporter else {})})
+                                  **({"scope": scope} if reporter else {})})
             edit = None
             if marker := _EDIT_MARKER.search(content):
                 marker_pos = content_start + marker.start()

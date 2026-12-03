@@ -46,6 +46,16 @@ ABSOLUTE_NEGATION = r"(?<!拒)绝不"
 COUNTERFACTUAL_CUE = re.compile(r"本来会|(?:假如|如果|要是|倘若)(?:当初|当时)")
 REPORTED = r"听说|转述|据称|据说|口头(?:说|表示|承诺)|承诺|保证|宣称|计划|预计|如果|假如|假设|除非|尚未|未确认|不确定|不知道|能否|是否"
 QUOTE_OR_REPORT = r"[“”‘’「」『』\"`]|据|传闻|有人说|别人说|对方称"
+_DOCUMENT = r"[\w· -]{0,26}?(?:日誌|日志|記錄|记录|報告|报告|台賬|台账|清單|清单|回執|回执|憑證|凭证)"
+_DOCUMENT_BASIS = re.compile(rf"(?:另外|另)?(?:按照|根据|根據|依据|依據|依照|参照|參照|按|据|據)\s*(?P<document>{_DOCUMENT})")
+_DOCUMENT_INSPECTION = re.compile(rf"(?:(?:从|從)\s*(?P<view>{_DOCUMENT})\s*(?:来看|來看|看)|"
+                                  rf"(?:查阅|查閱|查验|查驗)\s*(?P<inspection>{_DOCUMENT})\s*(?:可见|可見))")
+_AMBIGUOUS_DOCUMENT = re.compile(r"听说|聽說|转述|轉述|传闻|傳聞|或者|还是|還是|与|與|和|及|并|並|又|不|若|如果|的|说明|說明")
+_NONOBSERVATIONAL_DOCUMENT = re.compile(
+    r"假设|假設|假想|模拟|模擬|仿真|虚构|虛構|虚拟|虛擬|演示|举例|舉例|示例|样例|樣例|脚本|腳本|模板|草[案稿]|"
+    r"拟定|擬定|待审|待審|未经|未經|未核[实實对對]|计划|計劃|规划|規劃|预案|預案|预[测计估]|預[測計估]|"
+    r"目标|目標|要求|规范|規範|预算|預算"
+)
 _DIRECTIVE_NEGATION = r"不可以|不允许|不应该|不要|不能|不得|不应|不可|不准|不该|切勿|请勿|严禁|禁止|别(?!的)|勿"
 NEGATION = rf"{_DIRECTIVE_NEGATION}|没有|未|不"
 _PREFERENCE_MODAL = re.compile(r"最好|尽量|尽可能|希望|但愿|宁可|宁愿|优先|建议|理想(?:是|为)")
@@ -202,6 +212,18 @@ def external_attribution(text: str) -> re.Match | None:
     return _EXTERNAL_PARTY.search(text)
 
 
+def documentary_header(text, *, observational=False):
+    """Locate the record noun inside a closed attribution header."""
+    match = _DOCUMENT_BASIS.fullmatch(text) or _DOCUMENT_INSPECTION.fullmatch(text)
+    if match is None:
+        return None
+    group = match.lastgroup
+    document = match[group]
+    if observational and (_AMBIGUOUS_DOCUMENT.search(document) or _NONOBSERVATIONAL_DOCUMENT.search(document)):
+        return None
+    return match.span(group)
+
+
 def source_anchor(source, start, raw_sha256):
     """Bind a displayed span to exact UTF-8 source and Unicode scalar coordinates."""
     end = start + len(source)
@@ -215,7 +237,7 @@ def question_boundary(text, end):
 
 def reported_complement_spans(turn):
     return tuple((edge["target"]["span"]["start"], edge["target"]["span"]["end"])
-                 for edge in turn.get("relations", ()) if edge.get("scope") == "REPORTED_COMPLEMENT")
+                 for edge in turn.get("relations", ()) if edge.get("scope") in {"REPORTED_COMPLEMENT", "DOCUMENTARY_BASIS"})
 
 
 def fingerprint(item):
