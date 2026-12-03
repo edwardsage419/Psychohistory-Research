@@ -13,6 +13,7 @@ from .decision_equality_predicates import compose_equality_constituents
 from .decision_estimate_roles import reconcile_estimate_roles
 from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
+from .decision_preference_constituents import compose_preference_constituents
 from .decision_quantity_roles import complete_quantity_roles, qualify_exact_quantity_frames
 from .decision_relational_predicates import compose_relational_predicates
 from .decision_revision_discourse import compose_revision_discourse
@@ -43,10 +44,11 @@ CLOSED_UNIT_SCHEMA = "decision-sequence-fusion-zh-v16"
 GUARD_SOURCE_SCHEMA = "decision-sequence-fusion-zh-v17"
 REVISION_DISCOURSE_SCHEMA = "decision-sequence-fusion-zh-v18"
 EQUALITY_CONSTITUENT_SCHEMA = "decision-sequence-fusion-zh-v19"
+PREFERENCE_CONSTITUENT_SCHEMA = "decision-sequence-fusion-zh-v20"
 SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
            TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA, CIVIL_TIME_SCHEMA, PREDICATE_SCHEMA,
            JOINT_ROLE_SCHEMA, CLAUSE_TOPIC_SCHEMA, DECLARED_UNIT_SCHEMA, ESTIMATE_ROLE_SCHEMA, CLOSED_UNIT_SCHEMA,
-           GUARD_SOURCE_SCHEMA, REVISION_DISCOURSE_SCHEMA, EQUALITY_CONSTITUENT_SCHEMA)
+           GUARD_SOURCE_SCHEMA, REVISION_DISCOURSE_SCHEMA, EQUALITY_CONSTITUENT_SCHEMA, PREFERENCE_CONSTITUENT_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -119,9 +121,12 @@ class SequenceFusionModel:
     guard_source_boundaries: bool = False
     revision_discourse: bool = False
     equality_constituents: bool = False
+    preference_constituents: bool = False
 
     @property
     def version(self):
+        if self.preference_constituents:
+            return "0.15.20"
         if self.equality_constituents:
             return "0.15.19"
         if self.revision_discourse:
@@ -223,6 +228,8 @@ class SequenceFusionModel:
             output = compose_revision_discourse(raw.text, output, frames)
         if self.equality_constituents:
             output = compose_equality_constituents(raw.text, output, frames)
+        if self.preference_constituents:
+            output = compose_preference_constituents(raw.text, output, frames)
         return attach_clause_units(raw.text, output, closed_scalar=self.closed_unit_sources) if self.declared_units else output
 
 
@@ -272,7 +279,8 @@ def load_fusion(path, payload, digest):
                                closed_unit_sources=level >= SCHEMAS.index(CLOSED_UNIT_SCHEMA),
                                guard_source_boundaries=level >= SCHEMAS.index(GUARD_SOURCE_SCHEMA),
                                revision_discourse=level >= SCHEMAS.index(REVISION_DISCOURSE_SCHEMA),
-                               equality_constituents=schema == EQUALITY_CONSTITUENT_SCHEMA)
+                               equality_constituents=level >= SCHEMAS.index(EQUALITY_CONSTITUENT_SCHEMA),
+                               preference_constituents=schema == PREFERENCE_CONSTITUENT_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -311,6 +319,8 @@ def register_fusion(registry, model):
         capabilities += ("anchored_quantity_replacement_intent",)
     if model.equality_constituents:
         capabilities += ("anchored_exact_and_approximate_predicates",)
+    if model.preference_constituents:
+        capabilities += ("anchored_positive_preference_constituents",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

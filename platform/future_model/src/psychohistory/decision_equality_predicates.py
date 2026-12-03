@@ -5,7 +5,7 @@ import re
 from .decision_clause_units import _AVERAGED_PERIOD, _compatible_unit, _unresolved_named_source
 from .decision_language import _COUNT, _GUARD_OPENERS, _SCOPE_ONLY, _qualified_number, single_sentence_clauses
 from .decision_relational_predicates import _DOUBT_OR_DENIAL, _INLINE_REPORT, _REPORT_OWNERSHIP
-from .decision_scope_boundaries import _CONDITIONAL_ATTACHMENT, _EVENT_SUFFIX, _WINDOW_DIRECTION, measure_nominal_head
+from .decision_scope_boundaries import QUALIFIED_TOTAL, _CONDITIONAL_ATTACHMENT, _EVENT_SUFFIX, _WINDOW_DIRECTION, measure_nominal_head
 from .decision_semantics import comparison_modality
 from .decision_sequence_language import _anchor, _quantity_span, complete_scalar_bridge
 from .decision_structured_language import _ESTIMATE, _HYPOTHESIS, _POSSESSIVE, _REF, _UNKNOWN
@@ -22,7 +22,6 @@ _EFFECTIVE_PERIOD = re.compile(
 )
 _NOMINAL = re.compile(r"[\w· -]{2,54}")
 _COMPETING = re.compile(r"或|还是|及|和|与|與|二者|各自|分别|其中|且")
-_QUALIFIED_TOTAL = re.compile(r"不(?:计|含|包括|包含)|除外|另计|另算|(?:参考|参照|沿用)(?=上|前|去|历|既|原|当|本)")
 
 
 def _exact_nominal(text, first, end, unit, existing, temporal):
@@ -30,7 +29,7 @@ def _exact_nominal(text, first, end, unit, existing, temporal):
     if (not _NOMINAL.fullmatch(name) or comparison_modality(name) is not None
             or any(mark.search(name) for mark in (
                 _COMPETING, _ESTIMATE, _HYPOTHESIS, _UNKNOWN, _DOUBT_OR_DENIAL, _INLINE_REPORT,
-                _REPORT_OWNERSHIP, _SCOPE_ONLY, _CONDITIONAL_ATTACHMENT, _AVERAGED_PERIOD, _QUALIFIED_TOTAL,
+                _REPORT_OWNERSHIP, _SCOPE_ONLY, _CONDITIONAL_ATTACHMENT, _AVERAGED_PERIOD, QUALIFIED_TOTAL,
             )) or not measure_nominal_head(name) or not _compatible_unit(name, unit, terminal=True)):
         return None
     end = first + len(name)

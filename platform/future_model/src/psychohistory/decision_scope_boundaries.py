@@ -30,6 +30,7 @@ _EVENT_GUARD = re.compile(
 )
 _SHARED_CONSEQUENT = re.compile(r"(?:同时|同時|并且|並且|而且|以及)\s*")
 _CONDITIONAL_ATTACHMENT = re.compile(r"(?:只|仅)(?:在|限|供)|不适用|不生效|暂作")
+QUALIFIED_TOTAL = re.compile(r"不(?:计|含|包括|包含)|除外|另计|另算|(?:参考|参照|沿用)(?=上|前|去|历|既|原|当|本)")
 _METRIC_NOUN_TAIL = re.compile(r"(?:时长|时间|等待|等候|间隔|路程|距离|高度|宽度|金额|成本|费用|量|率|值|度|重|额|价|费)$")
 
 
