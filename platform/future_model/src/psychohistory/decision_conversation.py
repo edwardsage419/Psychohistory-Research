@@ -46,6 +46,7 @@ from .decision_obligation_revision import (
 from .decision_state import MAX_CONSTRAINTS, Constraint, Quantity
 from .decision_open_quantity import open_quantity_command, recall_target, route_recall_target
 from .decision_option_revision import option_replacement_candidate, proposed_option_origin
+from .decision_phase_audit import phase_provenance
 from .decision_policy import current_policy_scope, evaluate_conditional_policy
 from .decision_resource_language import detach_resource_claims, draft_resource_claims, evaluate_resource_language
 from .decision_resource_pools import (
@@ -2303,10 +2304,7 @@ class ConversationHub:
                           if candidate["id"] == binding["candidate_id"] and candidate["field"] == field]
             if len(candidates) == 1:
                 [candidate] = candidates
-                projections[scope["id"]] = (
-                    scope["source_revision"], candidate["target"]["span"],
-                    prior["id"] if phase == binding["excluded"] else None,
-                )
+                projections[scope["id"]] = scope, prior, candidate
         return list(projections.values()) if scope_id in projections else []
 
     def evaluate_conditional_cancellation(self, session_id, revision, source_revision, prior_source_revision,
@@ -2779,10 +2777,13 @@ class ConversationHub:
                 spans.setdefault(revision, []).append(span)
         scopes = self._scope_projections(row, claims, active)
         excluded = set()
-        for revision, span, excluded_id in scopes:
-            spans.setdefault(revision, []).append(span)
-            if excluded_id:
-                excluded.add(excluded_id)
+        projected_scope_sources = set()
+        for scope, prior, candidate in scopes:
+            revision, target = scope["source_revision"], candidate["target"]
+            projected_scope_sources.add((revision, target["id"]))
+            spans.setdefault(revision, []).append(target["span"])
+            if row.scope_phase[1] == candidate["excluded"]["source"]:
+                excluded.add(prior["id"])
         if excluded:
             active = [claim for claim in active if claim["id"] not in excluded]
         routes = self._confirmed_route_constraints(row, claims, active)
@@ -2815,7 +2816,7 @@ class ConversationHub:
                 if not eligible or candidate["id"] in row.dismissed_scope_candidates:
                     continue
                 target = candidate["target"]
-                if any((turn["raw_turn"]["revision"], target["span"]) == scope[:2] for scope in scopes):
+                if (turn["raw_turn"]["revision"], target["id"]) in projected_scope_sources:
                     continue
                 if any(id(item) in unresolved and target["span"]["start"] <= item["span"]["start"]
                        and item["span"]["end"] <= target["span"]["end"] for item in turn["obligations"]):
@@ -3237,14 +3238,24 @@ class ConversationHub:
                 )
             if row.dismissed_scope_candidates:
                 analysis["conversation"]["dismissed_scope_candidates"] = row.dismissed_scope_candidates
+            state = row.state.model_dump(mode="json")
+            archived_phases = None
             if row.scope_phase is not None:
                 scope_id, phase = row.scope_phase
                 analysis["conversation"]["scope_phase"] = {"scope_claim_id": scope_id, "phase": phase}
+                if row.release:
+                    active = analysis["conversation"]["confirmed_sources"]
+                    messages = (item["text"] for item in row.dialogue if item["role"] == "user")
+                    texts = {raw["revision"]: (message, raw["raw_sha256"])
+                             for message, turn in zip(messages, row.semantic_turns, strict=True)
+                             for raw in (turn["raw_turn"],)}
+                    archived_phases = phase_provenance(self._scope_projections(row, claims, active),
+                                                       row.scope_phase, claims, texts, state["constraints"])
             phase_audit = {key: analysis["conversation"][key] for key in ("scope_phase", "dismissed_scope_candidates")
                            if key in analysis["conversation"]}
             resource_arguments = {"resource_state": row.resources} if row.resources is not None else {}
             open_sources = open_quantity_receipts(analysis) if row.release else []
-            saved = self.records.save(epoch, row.state.model_dump(mode="json"), analysis,
+            saved = self.records.save(epoch, state, analysis, phase_provenance=archived_phases,
                                       open_quantity_sources=open_sources or None,
                                       **({"phase_audit": phase_audit} if phase_audit else {}), **resource_arguments)
             row.saved_revision = row.state.revision

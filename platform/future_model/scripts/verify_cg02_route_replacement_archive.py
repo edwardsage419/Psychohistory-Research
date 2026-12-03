@@ -38,22 +38,21 @@ def inspect_snapshot(snapshot):
             "current": new.model_dump(mode="json"), "active_threshold": limits[0]["threshold"]}
 
 
-async def cold_restore(post, root, epoch, result):
+async def cold_restore(post, root, epoch, result, *, version, coverage, inspect):
     backup = await post("export", {"epoch": epoch})
-    assert backup["backup_version"] == "1.11.0"
-    assert json.loads(backup["payload"])["coverage"]["route_replacements"] is True
+    assert backup["backup_version"] == version
+    assert json.loads(backup["payload"])["coverage"][coverage] is True
     db = root / "records.sqlite3"
-    db.rename(root / "before-route-cold-restore.sqlite3")
+    db.rename(root / "before-cold-restore.sqlite3")
     args = {"epoch": epoch, "backup": backup}
     assert (await post("restore", args))["eligible"] and not db.exists()
     assert (await post("restore", {**args, "confirm": True}))["decision_count"] == 1
     assert (await post("restore", {**args, "confirm": True}))["decision_count"] == 0
     record = await post("record", {"epoch": epoch, "decision_id": result["decision_id"]})
-    [snapshot] = record["snapshots"]
-    return inspect_snapshot(snapshot)
+    return inspect(record["snapshots"])
 
 
-async def api_archive(model, digest):
+async def api_archive(model, digest, run_replay, restore):
     factory = api.create_conversation_root
     roots = []
 
@@ -69,13 +68,13 @@ async def api_archive(model, digest):
                 return response.json()
 
             epoch = (await post("consent", {}))["epoch"]
-            result = await replay(client, save_epoch=epoch)
+            result = await run_replay(client, save_epoch=epoch)
             [root] = roots
-            return await cold_restore(post, root, epoch, result)
+            return await restore(post, root, epoch, result)
 
 
-async def offline_archive(model, digest):
-    with TemporaryDirectory(prefix="cg02-route-replacement-archive-") as directory:
+async def offline_archive(model, digest, run_replay, restore):
+    with TemporaryDirectory(prefix="cg02-archive-") as directory:
         async def records(operation, payload=None):
             result = run([sys.executable, "-c", transports.OFFLINE_BOOTSTRAP, "--data", directory,
                           "decision-v05", operation], input=json.dumps(payload), text=True, encoding="utf-8",
@@ -85,17 +84,29 @@ async def offline_archive(model, digest):
         epoch = (await records("grant"))["epoch"]
         with patch.object(transports, "TemporaryDirectory", lambda **kwargs: nullcontext(directory)):
             async with transports.offline_cli(model, digest) as client:
-                result = await replay(client, save_epoch=epoch)
-        return await cold_restore(records, personal_data_root(Path(directory)), epoch, result)
+                result = await run_replay(client, save_epoch=epoch)
+        return await restore(records, personal_data_root(Path(directory)), epoch, result)
+
+
+async def archive_native(model, digest, *, run_replay, version, coverage, inspect):
+    async def restore(post, root, epoch, result):
+        return await cold_restore(post, root, epoch, result, version=version, coverage=coverage, inspect=inspect)
+
+    api_result = await api_archive(model, digest, run_replay, restore)
+    cli_result = await offline_archive(model, digest, run_replay, restore)
+    assert api_result == cli_result
+    result = {"backup_version": version, "authenticated_api": api_result, "offline_cli": cli_result}
+    encoded = json.dumps(result, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    return {**result, "sha256": sha256(encoded).hexdigest()}
 
 
 async def native(model, digest):
-    api_result = await api_archive(model, digest)
-    cli_result = await offline_archive(model, digest)
-    assert api_result == cli_result
-    result = {"backup_version": "1.11.0", "authenticated_api": api_result, "offline_cli": cli_result}
-    encoded = json.dumps(result, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
-    return {**result, "sha256": sha256(encoded).hexdigest()}
+    def inspect(snapshots):
+        [snapshot] = snapshots
+        return inspect_snapshot(snapshot)
+
+    return await archive_native(model, digest, run_replay=replay, version="1.11.0", coverage="route_replacements",
+                                inspect=inspect)
 
 
 if __name__ == "__main__":

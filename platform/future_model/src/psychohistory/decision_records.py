@@ -16,6 +16,7 @@ from uuid import uuid4
 from .contracts import canonical
 from .decision_calendar_audit import calendar_sources, check_calendar_sources
 from .decision_evidence import ClaimInput, EvidenceSource, MAX_CLAIMS
+from .decision_phase_audit import check_phase_provenance
 from .decision_preferences import AdoptedPreference, Hindsight
 from .decision_resources import ResourceState, evaluate_resources
 from .decision_route_scope import route_replacement_matches_sources
@@ -40,6 +41,7 @@ _SCOPED_REPLACEMENT_BACKUP_VERSION = '1.8.0'
 _OBSERVATION_REPLACEMENT_BACKUP_VERSION = '1.9.0'
 _CALENDAR_SOURCE_BACKUP_VERSION = '1.10.0'
 _ROUTE_REPLACEMENT_BACKUP_VERSION = '1.11.0'
+_PHASE_PROVENANCE_BACKUP_VERSION = '1.12.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
@@ -49,7 +51,7 @@ _WITHDRAWAL_FIELDS = {'withdrawn_at', 'withdrawn_revision'}
 _OBSERVATION_ENDPOINT_FIELDS = {'id', 'value', 'confirmed_at', 'status', 'proof'}
 _OBSERVATION_LINK_FIELDS = {'replaces_proposal', 'proposal_replacement_revision'}
 _SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources', 'numeric_qualifications',
-                   'observation_replacements', 'calendar_sources', 'route_replacements'}
+                   'observation_replacements', 'calendar_sources', 'route_replacements', 'phase_provenance'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -180,6 +182,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('phase_provenance' in snapshot for record in records for snapshot in record['snapshots']):
+        return _PHASE_PROVENANCE_BACKUP_VERSION
     if any('route_replacements' in snapshot for record in records for snapshot in record['snapshots']):
         return _ROUTE_REPLACEMENT_BACKUP_VERSION
     if any('calendar_sources' in snapshot for record in records for snapshot in record['snapshots']):
@@ -601,6 +605,8 @@ def _validate_exported_record(record):
         _time(snapshot['confirmed_at'])
         if 'phase_audit' in snapshot:
             _check_phase_audit(snapshot['phase_audit'])
+        if 'phase_provenance' in snapshot:
+            check_phase_provenance(snapshot['phase_provenance'], snapshot.get('phase_audit'), snapshot['state'])
         if 'open_quantity_sources' in snapshot:
             _check_open_quantity_receipts(snapshot['open_quantity_sources'])
         if 'tardiness_history' in snapshot:
@@ -911,7 +917,8 @@ class DecisionRecords:
             db.execute('UPDATE main.consent SET epoch=NULL, signing_key=NULL')
         return {'authorized': False, 'epoch': None, 'scope': 'local_store', 'external_backups': _EXTERNAL_BACKUPS}
 
-    def save(self, epoch, state, analysis, *, resource_state=None, phase_audit=None, open_quantity_sources=None):
+    def save(self, epoch, state, analysis, *, resource_state=None, phase_audit=None, open_quantity_sources=None,
+             phase_provenance=None):
         with self._authorized(epoch, write=True) as (db, _):
             state = json.loads(canonical(state))
             analysis = json.loads(canonical(analysis))
@@ -921,6 +928,9 @@ class DecisionRecords:
             if phase_audit is not None:
                 _check_phase_audit(phase_audit)
                 phase_audit = json.loads(canonical(phase_audit))
+            if phase_provenance is not None:
+                check_phase_provenance(phase_provenance, phase_audit, state)
+                phase_provenance = json.loads(canonical(phase_provenance))
             if open_quantity_sources is not None:
                 _check_open_quantity_receipts(open_quantity_sources)
                 if open_quantity_sources != open_quantity_receipts(analysis):
@@ -964,6 +974,7 @@ class DecisionRecords:
                     existing = record['snapshots'][revision - 1]
                     if (state == existing['state'] and existing.get('resource_state') == resource_data
                             and existing.get('phase_audit') == phase_audit
+                            and ('phase_provenance' not in existing or existing['phase_provenance'] == phase_provenance)
                             and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
                             and ('calendar_sources' not in existing or existing['calendar_sources'] == calendar)
                             and ('route_sources' not in existing or existing['route_sources'] == route_sources)
@@ -991,6 +1002,8 @@ class DecisionRecords:
                 snapshot['resource_prediction'] = evaluate_resources(resource)
             if phase_audit is not None:
                 snapshot['phase_audit'] = phase_audit
+            if phase_provenance is not None:
+                snapshot['phase_provenance'] = phase_provenance
             if open_quantity_sources:
                 snapshot['open_quantity_sources'] = open_quantity_sources
             if tardiness_history:
@@ -1341,8 +1354,10 @@ class DecisionRecords:
                 coverage['observation_replacements'] = True
             if any('calendar_sources' in item for record in records for item in record['snapshots']):
                 coverage['calendar_sources'] = True
-            if version == _ROUTE_REPLACEMENT_BACKUP_VERSION:
+            if any('route_replacements' in item for record in records for item in record['snapshots']):
                 coverage['route_replacements'] = True
+            if version == _PHASE_PROVENANCE_BACKUP_VERSION:
+                coverage['phase_provenance'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1359,7 +1374,7 @@ class DecisionRecords:
             _BACKUP_VERSION, _V05_BACKUP_VERSION, _RESOURCE_BACKUP_VERSION, _PHASE_AUDIT_BACKUP_VERSION,
             _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
             _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION, _OBSERVATION_REPLACEMENT_BACKUP_VERSION,
-            _CALENDAR_SOURCE_BACKUP_VERSION, _ROUTE_REPLACEMENT_BACKUP_VERSION,
+            _CALENDAR_SOURCE_BACKUP_VERSION, _ROUTE_REPLACEMENT_BACKUP_VERSION, _PHASE_PROVENANCE_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

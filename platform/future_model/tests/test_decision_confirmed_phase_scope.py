@@ -1,5 +1,9 @@
 from datetime import UTC, datetime
 from copy import deepcopy
+from hashlib import sha256
+import hmac
+import json
+import sqlite3
 
 import pytest
 
@@ -88,7 +92,18 @@ def test_confirmed_threshold_stays_bound_to_the_exact_phase_and_revision(tmp_pat
     history = snapshot["analysis"]["conversation"]["evidence_history"]
     archived_scope = next(item for item in history if item["id"] == new_scope["id"])
     assert archived_scope["metadata"]["source_proof"] == scope["metadata"]["source_proof"]
+    [provenance] = snapshot["phase_provenance"]["bounds"]
+    assert provenance["qualifier"] == archived_scope["metadata"]["source_proof"]
+    assert snapshot["phase_provenance"]["selection_source"] == provenance["qualifier"]
+    assert provenance["qualifier_basis_claim_id"] == original["id"]
+    assert provenance["bound_claim_id"] == change["id"] and provenance["applied"]
+    assert provenance["authority"] == "NONE"
+    assert [(row["claim_id"], row["operator"], row["value"]) for row in provenance["thresholds"]] == [
+        (original["id"], ">=", "0.9"), (change["id"], ">=", "0.95"),
+    ]
     backup = records.export(epoch)
+    assert backup["backup_version"] == "1.12.0"
+    assert json.loads(backup["payload"])["coverage"]["phase_provenance"] is True
     database = tmp_path / "records.sqlite3"
     database.rename(tmp_path / "before-phase-restore.sqlite3")
     resumed = DecisionRecords(tmp_path)
@@ -96,6 +111,7 @@ def test_confirmed_threshold_stays_bound_to_the_exact_phase_and_revision(tmp_pat
     assert resumed.restore(epoch, backup, confirm=True)["decision_count"] == 1
     [restored] = resumed.get(epoch, saved["decision_id"])["snapshots"]
     assert restored["analysis"] is None and restored["phase_audit"] == snapshot["phase_audit"]
+    assert restored["phase_provenance"] == snapshot["phase_provenance"]
 
 
 def test_qualified_included_phase_is_an_obligation_while_excluded_phase_is_separate():
@@ -124,6 +140,84 @@ def test_a_strict_duration_bound_keeps_its_operator_when_the_stage_applies():
     assert gate(included) == ["ACCEPT", "REJECT"]
     [walk] = [item for item in included["state"]["constraints"] if item["unit"] == "分钟"]
     assert (walk["operator"], walk["threshold"]) == ("<", "14")
+
+
+def test_signed_phase_qualification_keeps_a_strict_antecedent_when_temporarily_excluded(tmp_path):
+    question = OPTIONS + "方案甲步行时长十分钟。方案乙步行时长十四分钟。步行时长必须少于十四分钟。"
+    update = "步行上限仅用于正式验收，预演阶段不套用这个底线。"
+    replacement = "步行上限改为十二分钟"
+    records = DecisionRecords(tmp_path)
+    hub = ConversationHub(records=records)
+    original = checked_hub(hub, question)
+    [old] = [row for row in original["claims"] if row["field"] == "duration_walk_max"]
+    pending = request(hub, "turn", original, text=replacement + "。")
+    [new] = [row for row in pending["claims"] if row["kind"] == "revision"]
+    revised = request(hub, "confirm", pending, accept_context=True,
+                      corrections=[{"claim_id": new["id"], "supersedes": old["id"]}])
+    confirmed = confirm_scope(hub, request(hub, "turn", revised, text=update))
+    [scope] = [row for row in confirmed["claims"] if row["kind"] == "scope_narrowing"]
+    selected = choose_phase(hub, request(hub, "confirm", confirmed, accept_context=True), scope, "预演阶段")
+    assert gate(selected) == ["ACCEPT", "ACCEPT"]
+    epoch = records.grant()["epoch"]
+    saved = request(hub, "save", selected, epoch=epoch, save_confirmed=True)
+    [audit] = saved["phase_provenance"]["bounds"]
+    assert audit["applied"] is False and audit["authority"] == "NONE"
+    assert audit["qualifier"]["anchor"]["source"] == update
+    assert audit["qualifier_basis_claim_id"] == new["id"]
+    [first, current] = audit["thresholds"]
+    assert (first["claim_id"], current["supersedes"], current["claim_id"]) == (old["id"], old["id"], new["id"])
+    assert first["operator"] == current["operator"] == "<"
+    assert current["value"] == "12" and current["source"]["anchor"]["source"] == replacement
+    assert all(row["id"] != "talk-duration_walk_max" for row in saved["state"]["constraints"])
+
+    backup = records.export(epoch)
+    database = tmp_path / "records.sqlite3"
+    database.unlink()
+    with sqlite3.connect(tmp_path / "consent.sqlite3") as db:
+        key = db.execute("SELECT signing_key FROM consent").fetchone()[0]
+    for name, value, reason in (("operator", "<=", "comparison"), ("value", "13", "source"),
+                                ("phase", "准备阶段", "named phases")):
+        data = json.loads(backup["payload"])
+        snapshot = data["decisions"][0]["snapshots"][0]
+        if name == "phase":
+            snapshot["phase_audit"]["scope_phase"][name] = value
+        else:
+            snapshot["phase_provenance"]["bounds"][0]["thresholds"][-1][name] = value
+        payload = json.dumps(data, ensure_ascii=False)
+        forged = {**backup, "payload": payload, "signature": hmac.new(key, payload.encode(), sha256).hexdigest()}
+        preview = records.restore(epoch, forged)
+        assert not preview["eligible"] and reason in preview["reason"] and not database.exists()
+
+    for _ in range(2):
+        assert records.restore(epoch, backup)["eligible"] and not database.exists()
+        assert records.restore(epoch, backup, confirm=True)["decision_count"] == 1
+        assert records.restore(epoch, backup, confirm=True)["decision_count"] == 0
+        [restored] = records.get(epoch, saved["decision_id"])["snapshots"]
+        assert restored["analysis_status"] == "RECOMPUTE_REQUIRED" and restored["analysis"] is None
+        assert restored["phase_provenance"] == saved["phase_provenance"]
+        backup = records.export(epoch)
+        database.unlink()
+
+
+@pytest.mark.parametrize("selector", ["duration_walk_max", "cost_max"])
+def test_shared_phase_pair_archives_each_independent_bound(tmp_path, selector):
+    records = DecisionRecords(tmp_path)
+    hub = ConversationHub(records=records)
+    base = checked_hub(hub, ACCURACY + "方案甲步行时长十分钟。方案乙步行时长十四分钟。步行时长必须少于十四分钟。")
+    accuracy = confirm_scope(hub, request(hub, "turn", base, text=SCOPE))
+    walk = confirm_scope(hub, request(hub, "turn", accuracy, text=SCOPE.replace("准确率的要求", "步行上限")))
+    budget_source = SCOPE.replace("准确率的要求", "预算")
+    budget = confirm_scope(hub, request(hub, "turn", walk, text=budget_source))
+    context = request(hub, "confirm", budget, accept_context=True)
+    [scope] = [row for row in context["claims"] if row["field"] == f"scope_narrowing:{selector}"]
+    chosen = choose_phase(hub, context, scope, "试验阶段")
+    assert gate(chosen) == ["ACCEPT", "ACCEPT"]
+    saved = request(hub, "save", chosen, epoch=records.grant()["epoch"], save_confirmed=True)
+    archive = saved["phase_provenance"]
+    assert archive["selection_source"]["anchor"]["source"] == scope["source"]
+    assert {(row["field"], row["applied"]) for row in archive["bounds"]} == {
+        ("accuracy_min", False), ("duration_walk_max", False),
+    }
 
 
 def test_phase_qualifier_can_start_from_an_existing_confirmed_correction():
