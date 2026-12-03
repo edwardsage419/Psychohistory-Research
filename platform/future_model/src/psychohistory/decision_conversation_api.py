@@ -416,6 +416,8 @@ class TrackLedgerScheduleRequest(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
     proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     funding_dependency: ScheduleFundingDependency | None = Field(default=None, exclude_if=lambda value: value is None)
+    funding_dependencies: tuple[ScheduleFundingDependency, ...] = Field(default=(), min_length=2, max_length=MAX_TASKS,
+                                                                          exclude_if=lambda value: not value)
 
 
 class ResumeLedgerScheduleRequest(CloseCurrentInput):

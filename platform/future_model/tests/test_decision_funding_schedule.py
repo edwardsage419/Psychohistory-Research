@@ -628,11 +628,17 @@ def test_schedule_receipt_does_not_replace_a_decision_or_save_unrelated_prior_no
 def independent_funding_plan():
     from test_decision_dated_funding import DUE, NOW, RECEIPT, SECOND_DUE, SECOND_RECEIPT, SECOND_RULE
 
-    def create(*, late=True, first_late=False, estimate=False, duplicate=False, already_reflected=False):
+    def create(*, late=True, first_late=False, estimate=False, duplicate=False, already_reflected=False,
+               records=None, note=None):
         due = SECOND_DUE if late else SECOND_DUE.replace("不含当天", "含当天")
         first_due = DUE.replace("含当天", "不含当天") if first_late else DUE
-        hub = ConversationHub(clock=lambda: NOW)
-        view = call(hub, "start", question=RULE + first_due + RECEIPT + SECOND_RULE + due + SECOND_RECEIPT)
+        hub = ConversationHub(clock=lambda: NOW, records=records)
+        source = RULE + first_due + RECEIPT + SECOND_RULE + due + SECOND_RECEIPT
+        if note:
+            view = call(hub, "start", question=note)
+            view = call(hub, "turn", view, text=source)
+        else:
+            view = call(hub, "start", question=source)
         events = [{"id": key, "kind": kind, "date": "2026-12-10", "amount": amount, "source": source}
                   for key, kind, amount, source in (
                       ("first", "actual_income", "60", RECEIPT),
@@ -716,3 +722,101 @@ def test_parallel_gate_rejects_duplicate_cash_and_cross_gate_aliases(independent
     for repeated in ({"cash_event_id": selections[0]["cash_event_id"]}, {"task_label": "PICKUP"}):
         with pytest.raises(ValueError):
             call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=[selections[0], {**selections[1], **repeated}])
+
+
+def start_independent_tracking(hub, view, plan, selections):
+    fields = {"request": plan, "funding_dependencies": selections}
+    draft = call(hub, "track_ledger_schedule", view, **fields)["analysis"]
+    assert draft["status"] == "NEEDS_CONFIRMATION" and "witness" not in draft
+    assert [proof["selection"] for proof in draft["funding_dependencies"]] == selections
+    with pytest.raises(ValueError):
+        call(hub, "track_ledger_schedule", view, request=plan, funding_dependencies=selections[::-1],
+             confirmed=True, proposal_sha256=draft["proposal_sha256"])
+    return call(hub, "track_ledger_schedule", view, **fields, confirmed=True, proposal_sha256=draft["proposal_sha256"])
+
+
+def test_tracking_independent_receipts_recomputes_either_cash_change_and_holds_after_new_raw_source(independent_funding_plan):
+    hub, view, plan, selections = independent_funding_plan()
+    plan["tasks"].append({"id": "fallback", "modes": [mode("alternative", cost=10000, goals=2)]})
+    tracked = start_independent_tracking(hub, view, plan, selections)
+    first, second = tracked["resources"]["state"]["cash"]["events"]
+    initial = tracked["tracked_schedule"]["analysis"]
+    assert initial["witness"]["cost"] == 14000 and initial["budget_minor"] == 14500
+    assert tracked["tracked_funding_task_ids"] == ["deposit", "pickup"]
+
+    changed = call(hub, "record_cash_event", tracked, confirmed=True, corrects=first["id"], event={**first, "amount": "50"})
+    short = changed["tracked_schedule"]["analysis"]
+    assert (short["budget_minor"], short["budget_adjustment_minor"]) == (13500, 500)
+    assert short["funding_dependencies"][1]["ledger_receipt"] == initial["funding_dependencies"][1]["ledger_receipt"]
+    revived = call(hub, "record_cash_event", changed, confirmed=True, corrects=second["id"], event={**second, "amount": "85"})
+    again = revived["tracked_schedule"]["analysis"]
+    assert again["status"] == "FEASIBLE" and again["witness"] == initial["witness"]
+    assert again["funding_dependencies"][0]["ledger_receipt"] == short["funding_dependencies"][0]["ledger_receipt"]
+    assert again["funding_dependencies"][1]["status"] == "APPLIES"
+
+    paused = call(hub, "turn", revived, text="刚才两笔到账的原文需要重新核对。")
+    assert paused["tracked_schedule"]["reason"] == "CURRENT_FUNDING_SOURCE_REQUIRED"
+    with pytest.raises(ValueError):
+        call(hub, "resume_ledger_schedule", paused)
+    omitted = call(hub, "ledger_joint_schedule", paused, request=plan)["analysis"]
+    assert omitted["reason"] == "FUNDING_TRACKING_SCOPE_REQUIRED" and omitted["funding_task_ids"] == ["deposit", "pickup"]
+    expired = call(hub, "track_ledger_schedule", paused, request=plan, funding_dependencies=selections)["analysis"]
+    assert expired["reason"] == "CURRENT_FUNDING_SOURCE_REQUIRED" and "proposal_sha256" not in expired
+
+
+def test_independent_funding_cold_replay_preserves_both_cash_versions_without_unrelated_notes(tmp_path, independent_funding_plan):
+    private = tmp_path / "private"
+    records = DecisionRecords(private)
+    epoch = records.grant()["epoch"]
+    note = "非排程资料的私人便笺，代号为松叶盒。"
+    hub, view, plan, selections = independent_funding_plan(records=records, note=note)
+    plan["tasks"].append({"id": "fallback", "modes": [mode("alternative", cost=10000, goals=2)]})
+    tracked = start_independent_tracking(hub, view, plan, selections)
+    old = call(hub, "save", tracked, epoch=epoch, save_confirmed=True)
+    first = tracked["resources"]["state"]["cash"]["events"][0]
+    changed = call(hub, "record_cash_event", tracked, confirmed=True, corrects=first["id"], event={**first, "amount": "50"})
+    new = call(hub, "save", changed, epoch=epoch, save_confirmed=True)
+    assert old["decision_id"] == new["decision_id"] and new["revision"] == 2
+    audit = new["funding_schedule"]
+    assert audit["version"] == "1.2.0" and audit["result"]["budget_adjustment_minor"] == 500
+    assert [item["cash_event_id"] for item in audit["selections"]] == ["first", "second"]
+    assert all("candidate_id" not in item for item in audit["selections"])
+    bundle = records.export(epoch)
+    assert bundle["backup_version"] == "1.15.0" and note not in bundle["payload"]
+    data = json.loads(bundle["payload"])
+    assert data["coverage"]["independent_funding_schedule"]
+    data["decisions"][0]["snapshots"][-1]["funding_schedule"]["result"]["budget_minor"] += 1
+    with sqlite3.connect(records._ledger) as db:
+        key, = db.execute("SELECT signing_key FROM consent").fetchone()
+    payload = canonical(data)
+    result = records.restore(epoch, {**bundle, "payload": payload, "signature": _signature(payload, key)})
+    assert not result["eligible"] and "exact replay" in result["reason"]
+
+    records._records.unlink()
+    restarted = DecisionRecords(private)
+    assert restarted.restore(epoch, bundle, confirm=True)["decision_count"] == 1
+    snapshots = restarted.get(epoch, new["decision_id"])["snapshots"]
+    assert [item["analysis_status"] for item in snapshots] == ["RECOMPUTE_REQUIRED", "RECOMPUTE_REQUIRED"]
+    assert [item["funding_schedule"] for item in snapshots] == [old["funding_schedule"], audit]
+
+
+def test_mixed_backup_keeps_shared_and_independent_schedule_receipts(tmp_path, independent_funding_plan, scenario):
+    records = DecisionRecords(tmp_path / "private")
+    epoch = records.grant()["epoch"]
+    legacy_hub, legacy_view, legacy_plan, link, _ = scenario(records=records)
+    shared = start_tracking(legacy_hub, legacy_view, legacy_plan, {**link, "additional_tasks": [{"task_id": "submit"}]})
+    original = call(legacy_hub, "save", shared, epoch=epoch, save_confirmed=True)
+    assert records.export(epoch)["backup_version"] == "1.14.0"
+
+    hub, view, plan, selections = independent_funding_plan(records=records)
+    tracked = start_independent_tracking(hub, view, plan, selections)
+    latest = call(hub, "save", tracked, epoch=epoch, save_confirmed=True)
+    mixed = records.export(epoch)
+    assert mixed["backup_version"] == "1.15.0"
+    coverage = json.loads(mixed["payload"])["coverage"]
+    assert all(coverage[key] for key in ("funding_schedule", "shared_funding_schedule", "independent_funding_schedule"))
+    records._records.unlink()
+    assert records.restore(epoch, mixed, confirm=True)["decision_count"] == 2
+    for saved in (original, latest):
+        [history] = records.get(epoch, saved["decision_id"])["snapshots"]
+        assert history["analysis_status"] == "RECOMPUTE_REQUIRED" and history["funding_schedule"] == saved["funding_schedule"]
