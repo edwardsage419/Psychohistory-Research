@@ -66,15 +66,17 @@ def _declared_unit(clause):
     return _COUNT_UNITS.get(token, unit), heading.span("unit")
 
 
-def _compatible_unit(metric, unit, *, require_axis=False):
+def _compatible_unit(metric, unit, *, require_axis=False, terminal=False):
     nominal = _PERIODS.sub("", metric).strip()
-    monetary = (re.search(_COST, nominal) or any(hit.lastgroup in _MONEY_CONCEPTS for hit in _CONCEPT_WORD.finditer(nominal))
+    monetary = (any(not terminal or hit.end() == len(nominal) for hit in re.finditer(_COST, nominal))
+                or any(hit.lastgroup in _MONEY_CONCEPTS and (not terminal or hit.end() == len(nominal))
+                       for hit in _CONCEPT_WORD.finditer(nominal))
                 or len(nominal) > 2 and nominal.endswith("费") and not nominal.endswith("耗费"))
     if monetary or unit in _CURRENCIES:
         return bool(monetary) and unit in _CURRENCIES
-    axes = {METRICS[hit.lastgroup][1] for hit in _METRIC_WORD.finditer(metric)}
+    axes = {METRICS[hit.lastgroup][1] for hit in _METRIC_WORD.finditer(metric) if not terminal or hit.end() == len(metric)}
     canonical, _ = unit_scale(unit)
-    if require_axis and not axes:
+    if (require_axis or terminal) and not axes:
         return any(head.search(nominal) and canonical in compatible for head, compatible in _DIMENSION_HEADS)
     return not axes or axes == {canonical}
 

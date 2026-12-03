@@ -33,6 +33,12 @@ _CONDITIONAL_ATTACHMENT = re.compile(r"(?:只|仅)(?:在|限|供)|不适用|不�
 _METRIC_NOUN_TAIL = re.compile(r"(?:时长|时间|等待|等候|间隔|路程|距离|高度|宽度|金额|成本|费用|量|率|值|度|重|额|价|费)$")
 
 
+def measure_nominal_head(name):
+    return bool(_METRIC_NOUN_TAIL.search(name) or any(
+        hit.end() == len(name) for lexicon in (_METRIC_WORD, _CONCEPT_WORD) for hit in lexicon.finditer(name)
+    ))
+
+
 def _time_and_nominal(text, row, parts, time):
     start, end = time["start"], time["end"]
     if start != row["start"]:
@@ -137,8 +143,7 @@ def _closed_consequent(text, clause, start, row, frame, guard, *, later):
     if not metric or not operator or not complete_scalar_bridge(text, start, end, operator, parts["quantity"]):
         return False
     name = metric["source"]
-    if not (_METRIC_NOUN_TAIL.search(name) or any(hit.end() == len(name)
-            for lexicon in (_METRIC_WORD, _CONCEPT_WORD) for hit in lexicon.finditer(name))):
+    if not measure_nominal_head(name):
         return False
     if later:
         join = _SHARED_CONSEQUENT.match(clause)
