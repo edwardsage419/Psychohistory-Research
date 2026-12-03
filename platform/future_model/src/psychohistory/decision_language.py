@@ -326,6 +326,14 @@ def _clauses(sentence: str) -> list[str]:
     return [clause for clause, _ in _parts(sentence, ",，")]
 
 
+def single_sentence_clauses(text):
+    sentences = list(_parts(text, _SENTENCE_ENDS, protect_groups=True))
+    if len(sentences) != 1:
+        return []
+    [(sentence, offset)] = sentences
+    return [(clause, offset + start) for clause, start in _parts(sentence, "，,", protect_groups=True)]
+
+
 def _reported_complements(text):
     """Track the exact speaker through clauses in a report or introduced paragraph."""
     clauses = ((clause, base + pos) for sentence, base in _parts(text, _SENTENCE_ENDS, protect_groups=True)

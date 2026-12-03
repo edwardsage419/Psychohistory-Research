@@ -111,7 +111,8 @@ def register_compositional_candidate(registry: ParserRegistry):
 
 
 _PART_ROLES = {"subject", "owner", "metric", "modal", "operator", "quantity", "guard", "conjunction",
-               "speaker", "time", "reference", "negation", "revision_marker", "revision_target", "postfix_operator", "topic"}
+               "speaker", "time", "reference", "negation", "revision_marker", "revision_target", "postfix_operator", "topic",
+               "unit", "unit_declaration", "period"}
 _READINGS = {"direct", "conditional", "reported", "estimated", "hypothetical", "question", "unknown"}
 _ANCHOR_FIELDS = {"source", "start", "end"}
 
@@ -168,7 +169,7 @@ def _ground(text, items):
     required = _ANCHOR_FIELDS | {"kind"}
     for item in items:
         if (not isinstance(item, dict) or not required <= set(item) <= required | {
-            "parts", "reading", "scopes", "exact_quantity", "civil_time",
+            "parts", "reading", "scopes", "exact_quantity", "civil_time", "qualified_quantity",
         }):
             raise ValueError("Invalid candidate fields")
         kind = item["kind"]
@@ -223,5 +224,11 @@ def _ground(text, items):
                     or candidate["kind"] not in {"none", "measurement", "revision"}):
                 raise ValueError("A civil clock requires a raw anchor and descriptive event role")
             candidate["civil_time"] = _civil_time(item["civil_time"])
+        if "qualified_quantity" in item:
+            from .decision_clause_units import validate_clause_unit
+
+            if "quantity" not in candidate.get("parts", {}) or "civil_time" in candidate or "exact_quantity" in candidate:
+                raise ValueError("A qualified quantity must retain its distinct scalar source")
+            candidate["qualified_quantity"] = validate_clause_unit(text, item)
         checked.append(candidate)
     return checked

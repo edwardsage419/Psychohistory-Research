@@ -2,7 +2,7 @@
 
 import re
 
-from .decision_language import _SENTENCE_ENDS, _parts
+from .decision_language import single_sentence_clauses
 from .decision_sequence_language import _anchor, _quantity_span
 from .decision_structured_language import (
     _CONDITION, _ESTIMATE, _HYPOTHESIS, _POSSESSIVE, _QUOTED_POSSESSIVE, _REPORT, _UNKNOWN,
@@ -53,17 +53,12 @@ def _can_attach(frame):
 
 
 def attach_clause_topics(text, frames):
-    if not _TOPIC.search(text) or not frames:
+    if not _TOPIC.search(text) or len(frames) != 1:
         return frames
-    sentences = list(_parts(text, _SENTENCE_ENDS, protect_groups=True))
-    if len(sentences) != 1 or len(frames) != 1:
-        return frames
-    [(sentence, offset)] = sentences
-    clauses = list(_parts(sentence, "，,", protect_groups=True))
+    clauses = single_sentence_clauses(text)
     if len(clauses) != 2:
         return frames
-    (intro, intro_at), (local, local_at) = clauses
-    first, boundary = offset + intro_at, offset + local_at
+    (intro, first), (local, boundary) = clauses
     source = _declared_topic(text, intro, first)
     [frame] = frames
     if (source is None or not boundary <= frame["start"] < frame["end"] <= boundary + len(local)
