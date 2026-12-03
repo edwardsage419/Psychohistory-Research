@@ -357,6 +357,28 @@ def _competing_provisional_revisions(row, claims):
             and (item.get("source_revision"), item["source"]) in ambiguous]
 
 
+def _current_dialogue_sources(row, *revisions):
+    """Replay requested user sources against this session's raw-turn contract."""
+    messages = [item["text"] for item in row.dialogue if item["role"] == "user"]
+    if len(messages) != len(row.semantic_turns) or len(set(revisions)) != len(revisions):
+        return None
+    selected, previous = {}, 0
+    for index, (text, turn) in enumerate(zip(messages, row.semantic_turns, strict=True)):
+        raw = turn.get("raw_turn", {})
+        revision = raw.get("revision")
+        if type(revision) is not int or revision <= previous:
+            return None
+        previous = revision
+        if revision not in revisions:
+            continue
+        if (not isinstance(text, str) or type(raw.get("turn_index")) is not int
+                or type(raw.get("authority_generation")) is not int
+                or RawTurn(text, row.instance, revision, index, row.authority_generation).describe() != raw):
+            return None
+        selected[revision] = (turn, text)
+    return tuple(selected[key] for key in revisions) if len(selected) == len(revisions) else None
+
+
 def _verified_proposal_replacements(row, claims):
     pairs = _provisional_revision_pairs(claims) if row.release else []
     if not pairs:
@@ -1450,14 +1472,16 @@ class ConversationHub:
                         preview["prior"]["revision"]) != (candidate_id, source_revision, prior_obligation_id,
                                                           prior_source_revision)):
                 raise ValueError("请选择本轮币种补充及它对应的原合计上限。")
-            texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
-            if (raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
-                    or joint_currency_candidate(texts[-1], raw, texts[:-1], row.semantic_turns[:-1], row.blockers) != preview):
+            sources = _current_dialogue_sources(row, prior_source_revision, source_revision)
+            if sources is None:
+                raise ValueError("无法同时核对合计上限与币种的原文来源。")
+            (prior_turn, _), (_, text) = sources
+            previous_texts = [item["text"] for item in row.dialogue if item["role"] == "user"][:-1]
+            if joint_currency_candidate(text, raw, previous_texts, row.semantic_turns[:-1], row.blockers) != preview:
                 raise ValueError("无法同时核对合计上限与币种的原文来源。")
             if _has_joint_cap(public_claims(row)):
                 raise ValueError("已有同范围合计上限，请先核对该依据。")
-            original = next(item["raw_turn"] for item in row.semantic_turns
-                            if item["raw_turn"]["revision"] == prior_source_revision)
+            original = prior_turn["raw_turn"]
             prior = preview["prior"]
             qualification = {
                 "prior_obligation_id": prior_obligation_id,
@@ -1541,12 +1565,12 @@ class ConversationHub:
                 raise ValueError("请选择当前替换回执及其来源修订。")
             if preview["prior_id"] != prior_option_id:
                 raise ValueError("请选择回执指向的原方案。")
-            text = next(item["text"] for item in reversed(row.dialogue) if item["role"] == "user")
-            digest = sha256(text.encode()).hexdigest()
+            sources = _current_dialogue_sources(row, source_revision)
+            if sources is None:
+                raise ValueError("无法核对这次替换的原方案及原文来源。")
+            [(_, text)] = sources
             checked = _option_replacement_readback(row, text, raw)
-            if (raw["raw_sha256"] != digest or raw["session_instance"] != row.instance
-                    or raw["authority_generation"] != row.authority_generation or checked is None
-                    or {**checked, "source_revision": source_revision} != preview):
+            if checked is None or {**checked, "source_revision": source_revision} != preview:
                 raise ValueError("无法核对这次替换的原方案及原文来源。")
             label = checked["new"]["source"]
             key = option_id(label)
@@ -1637,14 +1661,11 @@ class ConversationHub:
 
     @staticmethod
     def _route_source(row, revision, anchor):
-        messages = (item["text"] for item in row.dialogue if item["role"] == "user")
-        for text, turn in zip(messages, row.semantic_turns, strict=True):
-            raw = turn["raw_turn"]
-            if raw["revision"] == revision:
-                return (raw["session_instance"] == row.instance and raw["authority_generation"] == row.authority_generation
-                        and sha256(text.encode()).hexdigest() == raw["raw_sha256"]
-                        and route_source_allows_confirmation(text, anchor, raw["raw_sha256"]))
-        return False
+        sources = _current_dialogue_sources(row, revision)
+        if sources is None:
+            return False
+        [(turn, text)] = sources
+        return route_source_allows_confirmation(text, anchor, turn["raw_turn"]["raw_sha256"])
 
     @staticmethod
     def _route_bound_scope(bound):
@@ -1752,26 +1773,23 @@ class ConversationHub:
             raise ValueError("请选择当前路线更正回执及其来源修订。")
         bound, change = review["prior"], review["current"]
         raw = turn["raw_turn"]
-        messages = [item["text"] for item in row.dialogue if item["role"] == "user"]
-        message = messages[-1]
+        sources = _current_dialogue_sources(row, review["prior_revision"], source_revision)
+        if sources is None:
+            raise ValueError("无法核对这条路线更正的原文来源。")
+        (prior_turn, prior_text), (current, message) = sources
         source = change["target"]["source"]
         if not standalone_route_edit(message, source):
             raise ValueError("请单独说明要更正的步行上限及适用范围。")
         anchors = (change["target"], change["marker"], change["duration"]["anchor"], change["time_scope"])
-        if (raw["revision"] != source_revision or bound["operator"] != change["operator"] or change["operator"] != "<="
-                or raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
-                or sha256(message.encode()).hexdigest() != raw["raw_sha256"]
+        if (current is not turn or bound["operator"] != change["operator"] or change["operator"] != "<="
                 or not all(_source_matches(message, anchor, raw["raw_sha256"]) for anchor in anchors if anchor)):
             raise ValueError("无法核对这条路线更正的原文来源。")
         if any(claim["field"] == "duration_walk_max" and claim["source_revision"] == source_revision
                and claim["source"] == change["target"]["source"] for claim in public_claims(row)):
             raise ValueError("同一表达已有通用步行依据，请明确填写要更正的路线。")
         prior_anchor = review["prior_source"]
-        if not any(previous["raw_turn"]["revision"] == review["prior_revision"]
-                   and sha256(text.encode()).hexdigest() == previous["raw_turn"]["raw_sha256"]
-                   and _source_matches(text, prior_anchor, previous["raw_turn"]["raw_sha256"])
-                   and complete_original_route_source(text, prior_anchor)
-                   for text, previous in zip(messages, row.semantic_turns, strict=True)):
+        if not (_source_matches(prior_text, prior_anchor, prior_turn["raw_turn"]["raw_sha256"])
+                and complete_original_route_source(prior_text, prior_anchor)):
             raise ValueError("请核对原始路线的完整原文及适用范围。")
         original = (review["prior_revision"], review["prior_source"]["source"], bound["duration"]["lower"], "minute")
         return bound, change["duration"], source, original
@@ -1872,7 +1890,24 @@ class ConversationHub:
         row.source_pair_reviews[operation, revision] = SourcePairReview(size, (prior, current))
 
     @staticmethod
-    def _commit_source_pair(row, pair, source_revision, *, confirmed_prior=False):
+    def _verify_staged_sources(row, entries):
+        proofs = []
+        for entry in entries:
+            metadata = entry.claim.metadata
+            proof = (metadata.source_proof or metadata.observation_source) if metadata else None
+            if (proof is None or proof.revision != entry.source_revision or proof.anchor.source != entry.claim.source
+                    or metadata.observation_source not in (None, proof)):
+                raise ValueError("无法核对待确认记录的原文来源。")
+            proofs.append(proof)
+        sources = _current_dialogue_sources(row, *(proof.revision for proof in proofs))
+        if sources is None or any(
+                proof.raw_sha256 != turn["raw_turn"]["raw_sha256"]
+                or not _source_matches(text, proof.anchor.model_dump(), proof.raw_sha256)
+                for proof, (turn, text) in zip(proofs, sources, strict=True)):
+            raise ValueError("无法核对待确认记录的原文来源。")
+
+    def _commit_source_pair(self, row, pair, source_revision, *, confirmed_prior=False):
+        self._verify_staged_sources(row, pair.entries)
         prior_id, current_id = pair.claim_ids
         pending = pair.entries[1:] if confirmed_prior else pair.entries
         row.ledger = EvidenceLedger(entries=(*row.ledger.entries, *pending))
@@ -1906,15 +1941,15 @@ class ConversationHub:
                and item["status"] not in {"SUPERSEDED", "WITHDRAWN", "OBSOLETE", "DISMISSED"}
                and outlet_field_scope(item["field"]) in {availability, "UNCLASSIFIED"} for item in others):
             return None
-        earlier_raw, current_raw = previous["raw_turn"], latest["raw_turn"]
-        if ((earlier_raw["revision"], current_raw["revision"]) != (receipt["prior_revision"], receipt["source_revision"])
-                or any(raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation
-                       for raw in (earlier_raw, current_raw))):
+        sources = _current_dialogue_sources(row, receipt["prior_revision"], receipt["source_revision"])
+        if sources is None:
             return None
-        if any(((item.get("metadata") or {}).get("observation_source") or {}).get("revision") == current_raw["revision"]
+        (prior_source, original), (current_source, update) = sources
+        if prior_source is not previous or current_source is not latest:
+            return None
+        if any(((item.get("metadata") or {}).get("observation_source") or {}).get("revision") == receipt["source_revision"]
                for item in others):
             return None
-        original, update = [message["text"] for message in row.dialogue if message["role"] == "user"][-2:]
         labels = {item["label"] for item in row.options.values()}
         old_source = outlet_source(original, previous, prior, option_labels=labels)
         new_source = outlet_source(update, latest, current, correction=True, notice=receipt["revision_notice"])
@@ -1969,26 +2004,21 @@ class ConversationHub:
 
     @staticmethod
     def _tardiness_source(row, observation, notice):
-        messages = (item["text"] for item in row.dialogue if item["role"] == "user")
-        for text, turn in zip(messages, row.semantic_turns, strict=True):
-            raw = turn["raw_turn"]
-            if raw["revision"] != observation["source_revision"]:
-                continue
-            if raw["session_instance"] != row.instance or raw["authority_generation"] != row.authority_generation:
-                break
-            digest = raw["raw_sha256"]
-            anchors = (notice, observation["period"], observation["selected_mode"], observation["amount"], observation["observation"])
-            if sha256(text.encode()).hexdigest() != digest or any(
-                not _source_matches(text, anchor, digest) for anchor in anchors if anchor
-            ):
-                break
-            start = min(anchor["span"]["start"] for anchor in anchors if anchor)
+        sources = _current_dialogue_sources(row, observation["source_revision"])
+        if sources is not None:
+            [(turn, text)] = sources
+            digest = turn["raw_turn"]["raw_sha256"]
+            anchors = tuple(anchor for anchor in (
+                notice, observation["period"], observation["selected_mode"], observation["amount"], observation["observation"],
+            ) if anchor)
+            if not all(_source_matches(text, anchor, digest) for anchor in anchors):
+                raise ValueError("无法核对这条迟到记录的原文来源。")
+            start = min(anchor["span"]["start"] for anchor in anchors)
             end = observation["observation"]["span"]["end"]
             if 0 < end - start <= 400 and complete_tardiness_source(
                 text, start, end, turn, original=observation if notice is None else None,
             ):
                 return text[start:end], digest, turn.get("calendar_reference"), start
-            break
         raise ValueError("无法核对这条迟到记录的原文来源。")
 
     @staticmethod
@@ -2150,6 +2180,7 @@ class ConversationHub:
             elif pair and prior is None and (pair.entries[0].claim.metadata.tardiness.candidate_id,
                                               pair.entries[0].source_revision) == (candidate_id, source_revision):
                 entry = pair.entries[0]
+                self._verify_staged_sources(row, (entry,))
                 row.ledger = EvidenceLedger(entries=(*row.ledger.entries, entry))
                 claim_id = entry.claim_id
                 row.ledger = confirm_claim(row.ledger, claim_id)
@@ -2574,10 +2605,12 @@ class ConversationHub:
             if (original["anchor"]["id"], original["revision"], declaration["anchor"]["id"], declaration["revision"]) != (
                     original_anchor_id, original_revision, declaration_anchor_id, declaration_revision):
                 raise ValueError("请核对原数值和单位声明的准确来源。")
-            previous_raw, current_raw = (turn["raw_turn"] for turn in row.semantic_turns[-2:])
-            texts = [item["text"] for item in row.dialogue if item["role"] == "user"]
-            if (current_raw["session_instance"] != row.instance or current_raw["authority_generation"] != row.authority_generation
-                    or len(texts) < 2 or named_unit_followup(texts[-1], current_raw, texts[-2], previous_raw) != preview):
+            sources = _current_dialogue_sources(row, original_revision, declaration_revision)
+            if sources is None:
+                raise ValueError("具名单位的原文已变化，请重新核对。")
+            (previous, original_text), (current, declaration_text) = sources
+            if (previous is not row.semantic_turns[-2] or current is not row.semantic_turns[-1]
+                    or named_unit_followup(declaration_text, current["raw_turn"], original_text, previous["raw_turn"]) != preview):
                 raise ValueError("具名单位的原文已变化，请重新核对。")
             result = evaluate_named_interval(preview, observation)
             result.update(session_id=row.session_id, session_instance=row.instance, revision=row.revision)

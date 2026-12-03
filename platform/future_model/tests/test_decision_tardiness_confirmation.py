@@ -148,6 +148,28 @@ def test_explicit_source_pair_replaces_a_preliminary_observation_without_confirm
     assert facts(final)[-1]["metadata"]["tardiness"]["basis_source_revision"] == prior["source_revision"]
 
 
+@pytest.mark.parametrize("selection", ["pair", "original_alone", "replace_confirmed"])
+def test_staged_tardiness_confirmation_rechecks_the_current_source_proofs(selection):
+    hub = ConversationHub()
+    first = request(hub, "start", question=PRIOR)
+    view = request(hub, "turn", first, text=CHANGE)
+    pair = turn(view)["historical_tardiness_revision"]
+    if selection == "replace_confirmed":
+        view = approve(hub, view, pair["prior"])
+    row = hub._sessions[view["session_id"]]
+    row.semantic_turns[-2]["raw_turn"]["raw_sha256"] = "0" * 64
+    prior_state = row.ledger
+    with pytest.raises(ValueError, match="原文"):
+        if selection == "original_alone":
+            approve(hub, view, pair["prior"])
+        elif selection == "replace_confirmed":
+            original = next(claim for claim in facts(view) if claim["status"] == "USER_CONFIRMED")
+            approve(hub, view, pair["current"], prior_claim_id=original["id"])
+        else:
+            approve(hub, view, pair["current"], prior_source=candidate(pair["prior"]))
+    assert hub._sessions[view["session_id"]].ledger == prior_state
+
+
 def test_historical_pair_cannot_be_confirmed_from_a_later_turn():
     hub = ConversationHub()
     first = request(hub, "start", question=PRIOR)

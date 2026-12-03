@@ -183,6 +183,31 @@ def test_named_bound_does_not_mix_dimensions_scopes_sources_or_superseded_revisi
         call(hub, check, view, **exact)
 
 
+@pytest.mark.parametrize("inconsistency", ["turn_index", "encoding", "generation", "duplicate_revision", "raw_text"])
+def test_named_bound_rejects_ambiguous_or_inconsistent_raw_turn_identity(inconsistency):
+    hub = ConversationHub()
+    initial = call(hub, "start", question="核对一下灯架的使用条件。")
+    prior = call(hub, "turn", initial, text="灯架维修费用每月最高二百。")
+    view = call(hub, "turn", prior, text="灯架维修费用的币种是港元。")
+    request = interval_request(view, "170", "180", "HKD")
+    operation = "evaluate_named_unit_bound"
+    assert call(hub, operation, view, **request)["status"] == "CERTAIN_PASS"
+    row = hub._sessions[view["session_id"]]
+    original = row.semantic_turns[-2]["raw_turn"]
+    if inconsistency == "turn_index":
+        original["turn_index"] += 1
+    elif inconsistency == "encoding":
+        original["encoding"] = "utf8_bytes"
+    elif inconsistency == "generation":
+        original["authority_generation"] += 1
+    elif inconsistency == "duplicate_revision":
+        row.semantic_turns[0]["raw_turn"]["revision"] = original["revision"]
+    else:
+        row.dialogue[-2]["text"] = "灯架维护费用每月最高二百。"
+    with pytest.raises(ValueError):
+        call(hub, operation, view, **request)
+
+
 @pytest.fixture(scope="module")
 def models():
     directory = Path(__file__).resolve().parents[1] / "models"
