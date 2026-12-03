@@ -4,11 +4,16 @@ from itertools import product
 import json
 import re
 
-from .decision_sequence_language import _quantity_span
+from .decision_cognition import _METRIC_WORD
+from .decision_semantics import comparison
+from .decision_sequence_language import _quantity_span, tagged_spans
 
 
 ROLES = ("subject", "metric", "operator")
 SCHEMA = "decision-role-boundary-ranking-zh-v1"
+_OTHER_ROLES = {*ROLES, "quantity", "reference", "revision_marker", "modal", "negation", "postfix_operator"}
+_COMPARISONS = {"upper_inclusive": "<=", "upper_strict": "<", "lower_inclusive": ">=", "lower_strict": ">"}
+_SUBJECT_OPENERS = "请把将在据从向对因若望拟该本其我你他她"
 
 
 def overlaps(left, right):
@@ -63,6 +68,12 @@ def rank_role_parts(text, row, structured_parts, weights):
     return {**row, "parts": parts}
 
 
+def _subject_edge(text, row, current, complete):
+    first, end = complete["start"], complete["end"]
+    return (first == row["start"] == current["start"] - 1 and end == current["end"]
+            and text[first] not in _SUBJECT_OPENERS and text[end:end + 1] == "的")
+
+
 def complete_nominal_parts(text, row, structured_parts):
     """Use structural owners and attributes at unambiguous source boundaries."""
     if row["reading"] != "direct":
@@ -74,10 +85,7 @@ def complete_nominal_parts(text, row, structured_parts):
             continue
         current, complete = (item[1] for item in options)
         if role == "subject":
-            final = complete["end"]
-            exact = (complete["start"] == row["start"] == current["start"] - 1
-                     and text[complete["start"]] not in "请把将在据从向对因若望拟该本其我你他她"
-                     and final == current["end"] and text[final:final + 1] == "的")
+            exact = _subject_edge(text, row, current, complete)
         else:
             operator = parts.get("operator")
             exact = (operator and complete["start"] == current["start"]
@@ -87,6 +95,61 @@ def complete_nominal_parts(text, row, structured_parts):
                              if other != role and other in {"operator", "subject", "metric", "reference"}):
             parts[role] = complete
     return {**row, "parts": parts}
+
+
+def _boundary_expansions(text, row, structural):
+    parts = row["parts"]
+    for role in ROLES:
+        options = span_options(role, row, structural)
+        if len(options) != 2:
+            continue
+        old, wider = (option[1] for option in options)
+        start, end = wider["start"], wider["end"]
+        if not start <= old["start"] < old["end"] <= end:
+            continue
+        if role == "subject":
+            if _subject_edge(text, row, old, wider):
+                yield role, wider
+        elif role == "metric":
+            edge = old["end"] - start
+            extends_metric = start == old["start"] and end > old["end"] and any(
+                term.start() < edge < term.end() == end - start for term in _METRIC_WORD.finditer(wider["source"])
+            )
+            if (operator := parts.get("operator")) and end == operator["start"] and extends_metric:
+                yield role, wider
+        else:
+            quantity = parts["quantity"]
+            if end == quantity["start"] or start == quantity["end"]:
+                expected = _COMPARISONS.get(row["kind"])
+                if expected is None or comparison(wider["source"]) == expected:
+                    yield role, wider
+
+
+def reconcile_role_boundaries(text, items, frames, sequence):
+    """Reconcile a checked quantity's neighboring roles by structural and sequence agreement."""
+    spans = [_quantity_span(item) for item in items]
+    if any(left[1] > right[0] for left, right in zip(spans, spans[1:])):
+        return items
+    choices = [list(_boundary_expansions(text, item, frames[span].parts)) if span in frames else []
+               for item, span in zip(items, spans, strict=True)]
+    if not any(choices):
+        return items
+    paths = [set(tagged_spans(path)) for _, path in sequence.tag_variants(text, spans)]
+    if not paths:
+        return items
+    reconciled = []
+    for row, alternatives in zip(items, choices, strict=True):
+        parts = row["parts"]
+        eligible = []
+        for role, anchor in alternatives:
+            start, end = anchor["start"], anchor["end"]
+            if any(other != role and start < last and first < end for other, first, last in paths[0]):
+                continue
+            if not any(overlaps(anchor, other) for name, other in parts.items() if name != role and name in _OTHER_ROLES):
+                eligible.append(((role, start, end), anchor))
+        agreed = max(({key[0]: anchor for key, anchor in eligible if key in path} for path in paths), key=len)
+        reconciled.append({**row, "parts": {**parts, **agreed}} if agreed else row)
+    return reconciled
 
 
 def load_role_weights(data):

@@ -1,6 +1,10 @@
+from itertools import product
+
+import pytest
+
 from psychohistory.decision_parser_registry import ParserRegistry, RawTurn
 from psychohistory.decision_sequence_language import (
-    SequenceModel, decode, register_sequence,
+    SequenceModel, decode, decode_paths, register_sequence, tagged_spans,
 )
 
 
@@ -8,6 +12,33 @@ def test_sequence_never_starts_or_switches_to_an_inside_tag():
     assert decode([{"I:subject": 9, "B:metric": 4}, {"I:subject": 9, "I:metric": 4}], {}) == [
         "B:metric", "I:metric",
     ]
+
+
+def test_anchored_paths_equal_exhaustive_bio_scores_and_never_split_quantity():
+    emissions = [{"I:metric": 12, "B:metric": 3, "O": 1}, {"B:quantity": 3},
+                 {"I:quantity": 2, "O": 17}, {"B:metric": 1, "I:metric": 5, "B:quantity": 25}]
+    transitions = {"^": {"O": 0.25}, "I:quantity": {"B:metric": 0.5}}
+    anchors = ((1, 3),)
+    expected = []
+    for path in product(("O", "B:metric"), ("B:quantity",), ("I:quantity",), ("O", "B:metric")):
+        score = sum(emissions[index].get(tag, 0) + transitions.get(parent, {}).get(tag, 0)
+                    for index, (parent, tag) in enumerate(zip(("^", *path), path)))
+        expected.append((score, list(path)))
+    assert decode_paths(emissions, transitions, quantity_spans=anchors, width=3) == sorted(expected, reverse=True)[:3]
+    for _, path in decode_paths(emissions, transitions, quantity_spans=anchors):
+        assert [(lo, hi) for role, lo, hi in tagged_spans(path) if role == "quantity"] == list(anchors)
+
+
+def test_anchored_search_is_bounded_and_deterministic():
+    model = SequenceModel({"0:等": {"B:metric": 2}, "0:待": {"I:metric": 1}}, {}, {}, "test")
+    expected = [("metric", 0, 2), ("quantity", 2, 5)]
+    [(_, tags)] = model.tag_variants("等待五分钟", [(2, 5)], width=1)
+    assert list(tagged_spans(tags)) == expected
+    with pytest.raises(ValueError, match="overlap"):
+        model.tag_variants("等待五分钟", [(2, 5), (3, 4)])
+    with pytest.raises(ValueError, match="width"):
+        model.tag_variants("等待五分钟", [(2, 5)], width=20)
+    assert model.tag_variants("量" * 801, ()) == []
 
 
 def test_combined_scope_readback_is_source_grounded_and_has_no_authority():

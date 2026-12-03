@@ -2,10 +2,14 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import shutil
+from types import SimpleNamespace
 
 import pytest
 
 from psychohistory.decision_conversation_api import create_conversation_root, invoke
+from psychohistory.decision_parser_registry import RawTurn
+from psychohistory.decision_sequence_language import _anchor
+from psychohistory.decision_sequence_roles import reconcile_role_boundaries
 from psychohistory.decision_structured_language import load_candidate
 
 
@@ -13,6 +17,7 @@ MODELS = Path(__file__).resolve().parents[1] / "models"
 MANIFEST = MODELS / "v15_sequence_fusion_zh.json"
 DIGEST = sha256(MANIFEST.read_bytes()).hexdigest()
 KEY = "sequence_fusion_zh@0.15.1"
+JOINT = MODELS / "v15_joint_role_fusion_zh.json"
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -84,3 +89,58 @@ def test_fitted_role_ranking_is_available_as_source_grounded_readback(tmp_path):
         part = candidate["parts"][role]
         assert text[part["span"]["start"]:part["span"]["end"]] == part["source"] == value
     assert not view["claims"] and view["analysis"] is None
+
+
+def test_joint_role_selection_reconciles_an_owner_without_new_authority(tmp_path):
+    hub = create_conversation_root(tmp_path, candidate_model=JOINT, candidate_sha256=sha256(JOINT.read_bytes()).hexdigest())
+    text = "清砂书社的志愿轮值间隔至少三天。"
+    view = invoke(hub, "start", {"question": text}, release=True)
+    [parser] = [item for item in view["semantic"]["turns"][0]["alternative_parses"]
+                if item["key"] == "sequence_fusion_zh@0.15.12"]
+    [candidate] = parser["candidates"]
+    assert {role: candidate["parts"][role]["source"] for role in ("subject", "metric", "operator", "quantity")} == {
+        "subject": "清砂书社", "metric": "志愿轮值间隔", "operator": "至少", "quantity": "三天",
+    }
+    assert parser["authority"] == "NONE" and (candidate["kind"], candidate["reading"]) == ("lower_inclusive", "direct")
+    assert view["analysis"] is None and not view["state"]["confirmed"]
+
+
+def test_joint_role_selection_preserves_an_operator_supported_by_the_best_path():
+    candidate = load_candidate(JOINT, sha256(JOINT.read_bytes()).hexdigest())
+    text = "平衡课的检验时长恰为七分钟。"
+    [frame] = candidate.parse(RawTurn(text, "probe", 1, 0, 1))
+    assert frame["parts"]["metric"]["source"] == "检验时长"
+    assert frame["parts"]["quantity"]["source"] == "七分钟"
+
+
+@pytest.mark.parametrize(("text", "role", "expected"), [
+    ("得平衡课的检验时长至少三天。", "subject", "平衡课"),
+    ("小心平衡课的检验时长至少三天。", "subject", "平衡课"),
+    ("平衡课的检验时长最好为三分钟。", "metric", "检验时长"),
+    ("平衡课的检验时长正好等于三分钟。", "metric", "检验时长"),
+    ("木鱼队的巡检间隔可超过二十一天？", "metric", "巡检间隔"),
+])
+def test_joint_role_expansion_does_not_consume_nearby_permission_or_comparison(text, role, expected):
+    candidate = load_candidate(JOINT, sha256(JOINT.read_bytes()).hexdigest())
+    [frame] = candidate.parse(RawTurn(text, "probe", 1, 0, 1))
+    assert frame["parts"][role]["source"] == expected
+
+
+def test_joint_changes_have_one_sequence_path_witness():
+    text = "鹭川馆的接人等待至少三天。"
+    parts = {role: _anchor(text, *pos) for role, pos in (
+        ("subject", (1, 3)), ("metric", (4, 7)), ("operator", (8, 10)), ("quantity", (10, 12)),
+    )}
+    baseline = {**_anchor(text, 0, 12), "parts": parts, "kind": "lower_inclusive", "scopes": []}
+    full = {**parts, "subject": _anchor(text, 0, 3), "metric": _anchor(text, 4, 8)}
+
+    def variants(*_):
+        return [(score, tags.split()) for score, tags in (
+            (3, "O B:subject I:subject O B:metric I:metric I:metric O B:operator I:operator B:quantity I:quantity O"),
+            (2, "B:subject I:subject I:subject O B:metric I:metric I:metric O B:operator I:operator B:quantity I:quantity O"),
+            (1, "O B:subject I:subject O B:metric I:metric I:metric I:metric B:operator I:operator B:quantity I:quantity O"),
+        )]
+
+    [result] = reconcile_role_boundaries(text, [baseline], {(10, 12): SimpleNamespace(parts=full)},
+                                         SimpleNamespace(tag_variants=variants))
+    assert (result["parts"]["subject"], result["parts"]["metric"]) == (full["subject"], parts["metric"])

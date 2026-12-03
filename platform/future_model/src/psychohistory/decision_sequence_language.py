@@ -1,5 +1,6 @@
 """A local character sequence candidate for source-anchored decision readings."""
 from dataclasses import dataclass
+from heapq import nlargest
 import json
 from math import isfinite
 import re
@@ -10,6 +11,7 @@ from .decision_parser_registry import ParserSpec
 
 SCHEMA = "decision-sequence-zh-v1"
 MAX_INPUT_BYTES = 2400
+MAX_TAG_PATHS = 8
 ROLES = ("subject", "metric", "operator", "speaker", "guard", "quantity", "negation",
          "revision_marker", "time", "reference", "uncertainty", "question", "hypothesis")
 TAGS = {"O", *(f"{prefix}:{role}" for role in ROLES for prefix in ("B", "I"))}
@@ -77,6 +79,42 @@ def decode(emissions, transitions, *, constrained=True):
     return result[::-1]
 
 
+def decode_paths(emissions, transitions, *, quantity_spans=(), width=MAX_TAG_PATHS):
+    """Rank BIO paths with fixed quantity spans, keeping distinct role boundaries."""
+    if type(width) is not int or not 1 <= width <= MAX_TAG_PATHS:
+        raise ValueError('Invalid sequence path width')
+    fixed = {}
+    boundary = 0
+    for start, end in sorted(quantity_spans):
+        if type(start) is not int or type(end) is not int or not boundary <= start < end <= len(emissions):
+            raise ValueError('Quantity anchors must be in range and cannot overlap')
+        fixed.update((index, 'B:quantity' if index == start else 'I:quantity') for index in range(start, end))
+        boundary = end
+
+    previous = {'^': [(0.0, None)]}
+    for index, row in enumerate(emissions):
+        tags = [fixed[index]] if index in fixed else sorted((row.keys() | {'O'}) - {'B:quantity', 'I:quantity'})
+        layer = {}
+        for tag in tags:
+            eligible = (tag, 'B:' + tag[2:]) if tag.startswith('I:') else previous
+            nodes = ((score + transitions.get(parent, {}).get(tag, 0.0), parent, node)
+                     for parent in eligible for score, node in previous.get(parent, ()))
+            best = nlargest(width, nodes, key=lambda item: (item[0], item[1]))
+            if best:
+                layer[tag] = [(score + row.get(tag, 0.0), (tag, node)) for score, _, node in best]
+        previous = layer
+
+    ranked = nlargest(width, (item for paths in previous.values() for item in paths), key=lambda item: item[0])
+    result = []
+    for score, node in ranked:
+        path = []
+        while node is not None:
+            tag, node = node
+            path.append(tag)
+        result.append((score, path[::-1]))
+    return result
+
+
 def tagged_spans(tags):
     start, role = 0, None
     for index, tag in enumerate([*tags, "O"]):
@@ -108,6 +146,12 @@ class SequenceModel:
     def tag(self, text, *, constrained=True):
         return decode([emission(keys, self.weights) for keys in features(text)], self.transitions,
                       constrained=constrained)
+
+    def tag_variants(self, text, quantity_spans, *, width=MAX_TAG_PATHS):
+        if len(text.encode()) > MAX_INPUT_BYTES:
+            return []
+        return decode_paths([emission(keys, self.weights) for keys in features(text)], self.transitions,
+                            quantity_spans=quantity_spans, width=width)
 
     def readings(self, text, *, constrained=True):
         if len(text.encode()) > MAX_INPUT_BYTES:
