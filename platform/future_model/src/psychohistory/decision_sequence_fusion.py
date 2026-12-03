@@ -9,6 +9,7 @@ from .decision_civil_times import civil_time_candidates
 from .decision_clause_topics import attach_clause_topics
 from .decision_clause_units import attach_clause_units
 from .decision_comparison_composition import compose_comparisons
+from .decision_estimate_roles import reconcile_estimate_roles
 from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
 from .decision_quantity_roles import complete_quantity_roles, qualify_exact_quantity_frames
@@ -35,9 +36,10 @@ PREDICATE_SCHEMA = "decision-sequence-fusion-zh-v11"
 JOINT_ROLE_SCHEMA = "decision-sequence-fusion-zh-v12"
 CLAUSE_TOPIC_SCHEMA = "decision-sequence-fusion-zh-v13"
 DECLARED_UNIT_SCHEMA = "decision-sequence-fusion-zh-v14"
+ESTIMATE_ROLE_SCHEMA = "decision-sequence-fusion-zh-v15"
 SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
            TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA, CIVIL_TIME_SCHEMA, PREDICATE_SCHEMA,
-           JOINT_ROLE_SCHEMA, CLAUSE_TOPIC_SCHEMA, DECLARED_UNIT_SCHEMA)
+           JOINT_ROLE_SCHEMA, CLAUSE_TOPIC_SCHEMA, DECLARED_UNIT_SCHEMA, ESTIMATE_ROLE_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -105,9 +107,12 @@ class SequenceFusionModel:
     joint_role_boundaries: bool = False
     clause_topics: bool = False
     declared_units: bool = False
+    estimate_role_boundaries: bool = False
 
     @property
     def version(self):
+        if self.estimate_role_boundaries:
+            return "0.15.15"
         if self.declared_units:
             return "0.15.14"
         if self.clause_topics:
@@ -191,6 +196,8 @@ class SequenceFusionModel:
             output = reconcile_role_boundaries(raw.text, output, frames, self.sequence)
         if self.clause_topics:
             output = attach_clause_topics(raw.text, output)
+        if self.estimate_role_boundaries:
+            output = reconcile_estimate_roles(raw.text, output, self.sequence)
         return attach_clause_units(raw.text, output) if self.declared_units else output
 
 
@@ -235,7 +242,8 @@ def load_fusion(path, payload, digest):
                                compose_predicate_roles=level >= SCHEMAS.index(PREDICATE_SCHEMA),
                                joint_role_boundaries=level >= SCHEMAS.index(JOINT_ROLE_SCHEMA),
                                clause_topics=level >= SCHEMAS.index(CLAUSE_TOPIC_SCHEMA),
-                               declared_units=schema == DECLARED_UNIT_SCHEMA)
+                               declared_units=level >= SCHEMAS.index(DECLARED_UNIT_SCHEMA),
+                               estimate_role_boundaries=schema == ESTIMATE_ROLE_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -264,6 +272,8 @@ def register_fusion(registry, model):
         capabilities += ("adjacent_explicit_topics",)
     if model.declared_units:
         capabilities += ("declared_unit_and_period_sources",)
+    if model.estimate_role_boundaries:
+        capabilities += ("joint_estimation_constituents",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

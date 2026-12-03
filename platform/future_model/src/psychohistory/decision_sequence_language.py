@@ -79,16 +79,26 @@ def decode(emissions, transitions, *, constrained=True):
     return result[::-1]
 
 
-def decode_paths(emissions, transitions, *, quantity_spans=(), width=MAX_TAG_PATHS):
-    """Rank BIO paths with fixed quantity spans, keeping distinct role boundaries."""
+def decode_paths(emissions, transitions, *, quantity_spans=(), role_spans=(), width=MAX_TAG_PATHS):
+    """Rank BIO paths with exact quantity and optional constituent anchors."""
     if type(width) is not int or not 1 <= width <= MAX_TAG_PATHS:
         raise ValueError('Invalid sequence path width')
-    fixed = {}
+    anchors = [("quantity", start, end) for start, end in quantity_spans]
+    for role, start, end in role_spans:
+        if role not in ROLES or role == "quantity":
+            raise ValueError('Invalid constituent role')
+        anchors.append((role, start, end))
+    for _, start, end in anchors:
+        if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(emissions):
+            raise ValueError('Anchors must be in range')
+    fixed, closed = {}, {}
     boundary = 0
-    for start, end in sorted(quantity_spans):
-        if type(start) is not int or type(end) is not int or not boundary <= start < end <= len(emissions):
-            raise ValueError('Quantity anchors must be in range and cannot overlap')
-        fixed.update((index, 'B:quantity' if index == start else 'I:quantity') for index in range(start, end))
+    for role, start, end in sorted(anchors, key=lambda item: item[1]):
+        if start < boundary:
+            raise ValueError('Anchors cannot overlap')
+        fixed[start] = f'B:{role}'
+        fixed.update((index, f'I:{role}') for index in range(start + 1, end))
+        closed[end] = f'I:{role}'
         boundary = end
 
     previous = {'^': [(0.0, None)]}
@@ -96,6 +106,8 @@ def decode_paths(emissions, transitions, *, quantity_spans=(), width=MAX_TAG_PAT
         tags = [fixed[index]] if index in fixed else sorted((row.keys() | {'O'}) - {'B:quantity', 'I:quantity'})
         layer = {}
         for tag in tags:
+            if tag == closed.get(index):
+                continue
             eligible = (tag, 'B:' + tag[2:]) if tag.startswith('I:') else previous
             nodes = ((score + transitions.get(parent, {}).get(tag, 0.0), parent, node)
                      for parent in eligible for score, node in previous.get(parent, ()))
@@ -147,11 +159,11 @@ class SequenceModel:
         return decode([emission(keys, self.weights) for keys in features(text)], self.transitions,
                       constrained=constrained)
 
-    def tag_variants(self, text, quantity_spans, *, width=MAX_TAG_PATHS):
+    def tag_variants(self, text, quantity_spans, *, role_spans=(), width=MAX_TAG_PATHS):
         if len(text.encode()) > MAX_INPUT_BYTES:
             return []
         return decode_paths([emission(keys, self.weights) for keys in features(text)], self.transitions,
-                            quantity_spans=quantity_spans, width=width)
+                            quantity_spans=quantity_spans, role_spans=role_spans, width=width)
 
     def readings(self, text, *, constrained=True):
         if len(text.encode()) > MAX_INPUT_BYTES:

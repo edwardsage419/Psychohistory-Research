@@ -41,6 +41,25 @@ def test_anchored_search_is_bounded_and_deterministic():
     assert model.tag_variants("量" * 801, ()) == []
 
 
+def test_mixed_role_constraints_keep_exact_edges_even_with_favored_inside_tags():
+    emissions = [
+        {"B:metric": 3}, {"I:metric": 2}, {"I:metric": 20, "B:uncertainty": 3},
+        {"I:uncertainty": 4}, {"I:uncertainty": 30, "B:operator": 5}, {"B:quantity": 2},
+    ]
+    some_roles = (("metric", 0, 2), ("uncertainty", 2, 4))
+    expected = [
+        (19, ["B:metric", "I:metric", "B:uncertainty", "I:uncertainty", "B:operator", "B:quantity"]),
+        (14, ["B:metric", "I:metric", "B:uncertainty", "I:uncertainty", "O", "B:quantity"]),
+    ]
+    assert decode_paths(emissions, {}, quantity_spans=[(5, 6)], role_spans=some_roles, width=3) == expected
+    with pytest.raises(ValueError, match="overlap"):
+        decode_paths(emissions, {}, quantity_spans=[(5, 6)], role_spans=[("metric", 4, 6)])
+    with pytest.raises(ValueError, match="role"):
+        decode_paths(emissions, {}, role_spans=[("unregistered", 0, 1)])
+    with pytest.raises(ValueError, match="role"):
+        decode_paths(emissions, {}, role_spans=[("quantity", 0, 1)])
+
+
 def test_combined_scope_readback_is_source_grounded_and_has_no_authority():
     text = "若停业，下月费用大约三元"
     roles = {
