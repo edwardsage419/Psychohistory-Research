@@ -54,7 +54,7 @@ from .decision_resource_pools import (
     resource_pool_blocker, resource_pool_drafts,
 )
 from .decision_resources import (
-    ACTUAL, CashState, ResourceState, evaluate_goal_deadlines, evaluate_joint_resources,
+    ACTUAL, CashState, ResourceState, _cash_position, evaluate_goal_deadlines, evaluate_joint_resources,
     evaluate_recurring_benefit, evaluate_resources,
 )
 from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, occurrence, reported_complement_spans, source_anchor
@@ -80,7 +80,7 @@ from .decision_scenarios import PREFIX as SCENARIO_POINTS_PREFIX, confirmed_scen
 from .decision_v05 import DecisionHubV05, DecisionStateV05
 
 if TYPE_CHECKING:
-    from .decision_conversation_api import LedgerScheduleInputs
+    from .decision_conversation_api import LedgerScheduleInputs, ScheduleFundingDependency
 
 VERSION = "0.8.0"
 LEGACY_VERSION = "0.7.0"
@@ -160,20 +160,27 @@ class TrackedSchedule:
     authority_generation: int
     latest: dict
     component_solver: ComponentScheduleSolver | None = None
+    funding_dependency: "ScheduleFundingDependency | None" = None
 
-    def recompute(self, resources):
-        if self.request.solver == "component_frontier":
-            if self.component_solver is None:
-                self.component_solver = ComponentScheduleSolver()
-            result = self.request.evaluate(resources, diagnose_budget=True, component_solver=self.component_solver)
-        else:
-            result = self.request.evaluate(resources, diagnose_budget=True)
+    def recompute(self, resources, *, funding=None, today=None):
+        if self.request.solver == "component_frontier" and self.component_solver is None:
+            self.component_solver = ComponentScheduleSolver()
+        result = self.request.evaluate(resources, diagnose_budget=True, component_solver=self.component_solver,
+                                       funding=funding, today=today)
         self.latest = {
             "status": "TRACKING", "authority": "NONE", "analysis": {**self.proposal, **result},
             "method_candidate": "tracked_ledger_schedule@1.0.0",
             "dependency_sha256": _sha({"proposal": self.proposal["proposal_sha256"],
                                        "resources": resources.model_dump(mode="json"), "result": result}),
         }
+
+
+def _tracking_reason(analysis):
+    funding = analysis.get("funding_dependency")
+    if (funding and funding["status"] == "UNKNOWN"
+            and analysis.get("reason") != "AMBIGUOUS_RECEIPT_CASH_BASIS"):
+        return funding["reason"]
+    return analysis["reason"] if analysis["status"] == "UNKNOWN" else None
 
 
 @dataclass(frozen=True)
@@ -232,6 +239,7 @@ class Conversation:
     tracked_schedule: TrackedSchedule | None = None
     schedule_pause: str | None = None
     schedule_resume_draft: dict | None = None
+    schedule_funding_tasks: dict[str, set[str]] = field(default_factory=dict)
     retained_cash: tuple[date, CashState] | None = None
     reuse_authority: tuple[str, str, str] | None = None
     historical_results: list[dict] = field(default_factory=list)
@@ -785,7 +793,8 @@ class ConversationHub:
         today = datetime.now(UTC).date()
         rollover = (retain_on_rollover or reason == "DATE_OR_AUTHORITY_CHANGED") and tracked.as_of < today
         payment_review = reason in _PAYMENT_REVIEW_PAUSES and tracked.as_of == today
-        if ((rollover or payment_review) and tracked.authority_generation == row.authority_generation
+        if ((rollover or payment_review) and tracked.funding_dependency is None
+                and tracked.authority_generation == row.authority_generation
                 and row.reuse_authority is None
                 and tracked.proposal.get("schedule_origin") == "STRUCTURED"
                 and tracked.request.calendar_start is not None):
@@ -797,9 +806,13 @@ class ConversationHub:
         if row.reuse_authority is not None:
             self.records.resource_for_reuse(*row.reuse_authority)
         tracked = row.tracked_schedule
-        if tracked and (tracked.as_of != datetime.now(UTC).date()
+        if tracked and (tracked.as_of != self._schedule_as_of(tracked.funding_dependency)
                         or tracked.authority_generation != row.authority_generation):
             self._pause_schedule(row, "DATE_OR_AUTHORITY_CHANGED")
+        elif tracked and tracked.funding_dependency is not None and (
+            row.semantic_turns[-1]["raw_turn"]["revision"] != tracked.funding_dependency.source_revision
+        ):
+            self._pause_schedule(row, "CURRENT_FUNDING_SOURCE_REQUIRED")
         if row.analysis is not None and self._pool_analysis_expired(row):
             row.selected_option_id = None
             row.selected_plan = None
@@ -3039,17 +3052,21 @@ class ConversationHub:
             tracked = row.tracked_schedule
             if tracked is not None:
                 linked_payments = tracked.request.task_payments.values()
-                if tracked.as_of != datetime.now(UTC).date():
+                dependency = tracked.funding_dependency
+                today = self._schedule_as_of(dependency)
+                linked_receipt = dependency is not None and event.id == dependency.cash_event_id
+                if tracked.as_of != today or tracked.authority_generation != row.authority_generation:
                     self._pause_schedule(row, "DATE_OR_AUTHORITY_CHANGED")
                 elif event.id in linked_payments or event.refund_of in linked_payments:
-                    result = tracked.request.evaluate(row.resources)
+                    result = tracked.request.evaluate(row.resources, today=today)
                     reason = result["reason"] if result["status"] == "UNKNOWN" else "LINKED_PAYMENT_REVIEW_REQUIRED"
                     self._pause_schedule(row, reason)
-                elif outside_tracked_schedule:
-                    tracked.recompute(row.resources)
+                elif outside_tracked_schedule or linked_receipt:
+                    funding = self._schedule_funding_evidence(row, dependency, today) if dependency is not None else None
+                    tracked.recompute(row.resources, funding=funding, today=today)
                     result = tracked.latest["analysis"]
-                    if result["status"] == "UNKNOWN":
-                        self._pause_schedule(row, result["reason"])
+                    if reason := _tracking_reason(result):
+                        self._pause_schedule(row, reason)
                     elif event.id not in result.get("applied_event_ids", ()):
                         self._pause_schedule(row, "CASH_EVENT_OUTSIDE_LEDGER_BASIS")
                 else:
@@ -3109,6 +3126,11 @@ class ConversationHub:
     def joint_resources(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_joint_resources)
 
+    def _schedule_as_of(self, funding_dependency):
+        if funding_dependency is not None:
+            return self._clock().astimezone(UTC).date()
+        return datetime.now(UTC).date()
+
     def _schedule_funding_evidence(self, row, dependency, today):
         selection = dependency.model_dump(mode="json")
         proof = {"selection": selection, "authority": "NONE", "status": "UNKNOWN"}
@@ -3134,37 +3156,77 @@ class ConversationHub:
                               funding_dependency=None):
         def evaluate(row, publish):
             today, funding = None, None
-            if request.confirmed and funding_dependency is not None:
-                today = self._clock().astimezone(UTC).date()
-                funding = self._schedule_funding_evidence(row, funding_dependency, today)
+            if request.confirmed:
+                missing = self._missing_schedule_funding(row, (task.id for task in request.tasks), funding_dependency)
+                if missing:
+                    return publish(self._funding_tracking_hold("FUNDING_TRACKING_SCOPE_REQUIRED", funding_task_ids=missing,
+                                                               witness=None))
+                if funding_dependency is not None:
+                    today = self._schedule_as_of(funding_dependency)
+                    funding = self._schedule_funding_evidence(row, funding_dependency, today)
             return publish(request.evaluate(row.resources, diagnose_budget=diagnose_budget, funding=funding, today=today))
 
         return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
 
     @staticmethod
-    def _require_tracking_resources(row):
-        if not row.release or row.reuse_authority is not None or row.resources.as_of != datetime.now(UTC).date():
+    def _require_tracking_resources(row, today):
+        if not row.release or row.reuse_authority is not None or row.resources.as_of != today:
             raise ValueError("自动排程需要当前日期已核对的本会话账本。")
 
-    def _start_schedule_tracking(self, row, schedule, proposal):
-        self._require_tracking_resources(row)
+    @staticmethod
+    def _missing_schedule_funding(row, task_ids, dependency=None):
+        held = {task_id for task_id in task_ids if task_id in row.schedule_funding_tasks}
+        if dependency is not None:
+            held.discard(dependency.task_id)
+        return sorted(held)
+
+    @staticmethod
+    def _missing_language_funding(row, task_labels):
+        names = {normalize("NFKC", name).strip().casefold() for name in task_labels.values()}
+        return sorted(
+            task_id for task_id, aliases in row.schedule_funding_tasks.items()
+            if (not aliases and task_id in task_labels)
+            or any(normalize("NFKC", name).strip().casefold() in names for name in {task_id, *aliases})
+        )
+
+    @staticmethod
+    def _funding_tracking_hold(reason, **evidence):
+        return {"status": "UNKNOWN", "reason": reason, "authority": "NONE", "admission": "NOT_ADMITTED", **evidence}
+
+    def _start_schedule_tracking(self, row, schedule, proposal, *, funding_dependency=None, funding=None):
+        today = self._schedule_as_of(funding_dependency)
+        self._require_tracking_resources(row, today)
+        if labels := proposal.get("task_labels"):
+            missing = self._missing_language_funding(row, labels)
+        else:
+            missing = self._missing_schedule_funding(row, (task.id for task in schedule.tasks), funding_dependency)
+        if missing:
+            raise ValueError("请为原资金关联任务重新核对到账依据，或明确解除关联。")
         updated = deepcopy(row)
-        tracked = TrackedSchedule(schedule, proposal, row.resources.as_of, row.authority_generation, {})
-        tracked.recompute(row.resources)
-        if tracked.latest["analysis"]["status"] == "UNKNOWN":
+        tracked = TrackedSchedule(schedule, proposal, row.resources.as_of, row.authority_generation, {},
+                                  funding_dependency=funding_dependency)
+        tracked.recompute(row.resources, funding=funding, today=today)
+        if _tracking_reason(tracked.latest["analysis"]):
             raise ValueError("当前账本或排程仍有未知项，请核对后再启动自动重算。")
         updated.tracked_schedule = tracked
+        if funding_dependency is not None:
+            aliases = updated.schedule_funding_tasks.setdefault(funding_dependency.task_id, set())
+            if funding_dependency.task_label is not None:
+                aliases.add(funding_dependency.task_label)
         updated.schedule_pause = None
         updated.schedule_resume_draft = None
         updated.revision += 1
         return self._update(updated)
 
-    def _structured_tracking(self, row, request, publish, *, confirmed, proposal_sha256, continuation=None):
+    def _structured_tracking(self, row, request, publish, *, confirmed, proposal_sha256, continuation=None,
+                             funding_dependency=None, funding=None):
         fields = request.model_dump(mode="json")
         proposal = {"tracking_scope": "SAME_DAY_OUTSIDE_SCHEDULE_CASH",
                     "schedule_origin": "STRUCTURED", "request": fields}
         if continuation:
             proposal["continuation"] = continuation
+        if funding is not None:
+            proposal["funding_dependency"] = funding
         digest = _sha({"proposal": proposal, "session_instance": row.instance, "revision": row.revision,
                        "authority_generation": row.authority_generation,
                        "resources": row.resources.model_dump(mode="json")})
@@ -3174,23 +3236,52 @@ class ConversationHub:
                             "authority": "NONE", "admission": "NOT_ADMITTED"}, evaluated_request=request)
         if not proposal_sha256 or not compare_digest(proposal_sha256, digest):
             raise ValueError("排程回读已过期，请重新核对当前请求。")
-        return self._start_schedule_tracking(row, request, proposal)
+        return self._start_schedule_tracking(row, request, proposal, funding_dependency=funding_dependency, funding=funding)
 
-    def track_ledger_schedule(self, session_id, revision, request, *, confirmed, proposal_sha256, session_instance):
+    def track_ledger_schedule(self, session_id, revision, request, *, confirmed, proposal_sha256, session_instance,
+                              funding_dependency=None):
         def evaluate(row, publish):
-            self._require_tracking_resources(row)
+            today = self._schedule_as_of(funding_dependency)
+            self._require_tracking_resources(row, today)
             if not request.confirmed:
                 raise PermissionError("请先核对时间窗口、任务、付款和完成依据。")
-            return self._structured_tracking(row, request, publish, confirmed=confirmed, proposal_sha256=proposal_sha256)
+            missing = self._missing_schedule_funding(row, (task.id for task in request.tasks), funding_dependency)
+            if missing:
+                if confirmed:
+                    raise ValueError("请为原资金关联任务重新核对到账依据，或明确解除关联。")
+                return publish(self._funding_tracking_hold("FUNDING_TRACKING_SCOPE_REQUIRED", funding_task_ids=missing))
+            funding = None
+            if funding_dependency is not None:
+                funding = self._schedule_funding_evidence(row, funding_dependency, today)
+                reason = self._funding_tracking_preview_reason(row, request, funding, today)
+                if reason:
+                    if confirmed:
+                        raise ValueError("请重新核对当前付款期限、到账和任务来源。")
+                    return publish(self._funding_tracking_hold(reason, funding_dependency=funding))
+            return self._structured_tracking(row, request, publish, confirmed=confirmed, proposal_sha256=proposal_sha256,
+                                             funding_dependency=funding_dependency, funding=funding)
 
         return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
+
+    @staticmethod
+    def _funding_tracking_preview_reason(row, request, funding, today):
+        if not request.has_prospective_funding_task(funding["selection"]["task_id"]):
+            return "PROSPECTIVE_FUNDING_TASK_REQUIRED"
+        if funding["status"] == "UNKNOWN":
+            return funding["reason"]
+        cash, balance = _cash_position(row.resources, today)
+        if balance is None:
+            return cash["reason"]
+        if funding["ledger_receipt"]["event_id"] not in cash["applied_event_ids"]:
+            return "RECEIPT_OUTSIDE_CURRENT_CASH_BASIS"
+        return None
 
     def resume_ledger_schedule(self, session_id, revision, task_payments, task_completed_on, *,
                                confirmed, proposal_sha256, session_instance):
         from .decision_conversation_api import StructuredLedgerScheduleInputs
 
         def evaluate(row, publish):
-            self._require_tracking_resources(row)
+            self._require_tracking_resources(row, self._schedule_as_of(None))
             if row.schedule_resume_draft is None:
                 raise ValueError("当前会话没有可恢复的固定日历计划。")
             fields = {**row.schedule_resume_draft, "confirmed": True}
@@ -3217,6 +3308,9 @@ class ConversationHub:
         def evaluate(row, publish):
             proposal, schedule = request.prepare(session_instance=session_instance, revision=revision,
                                                  authority_generation=row.authority_generation)
+            if missing := self._missing_language_funding(row, proposal["task_labels"]):
+                return publish(self._funding_tracking_hold("FUNDING_TRACKING_SCOPE_REQUIRED", funding_task_ids=missing,
+                                                           witness=None))
             if schedule is None:
                 return publish(proposal)
             if not request.track:
@@ -3225,11 +3319,15 @@ class ConversationHub:
 
         return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
 
-    def stop_schedule_tracking(self, session_id, revision, *, session_instance):
+    def stop_schedule_tracking(self, session_id, revision, *, session_instance, release_funding_tasks=()):
         with self._lock:
             row = deepcopy(self._read(session_id, revision, session_instance))
             if not row.release:
                 raise ValueError("请在当前版本会话中停止自动排程。")
+            if not set(release_funding_tasks).issubset(row.schedule_funding_tasks):
+                raise ValueError("请明确选择本会话中要解除资金关联的任务。")
+            for task_id in release_funding_tasks:
+                row.schedule_funding_tasks.pop(task_id, None)
             row.tracked_schedule = None
             row.schedule_pause = None
             row.schedule_resume_draft = None
@@ -3536,6 +3634,7 @@ class ConversationHub:
                if row.scope_phase is not None else {}),
             "knowledge": row.knowledge,
             **({"tracked_schedule": tracking} if tracking else {}),
+            **({"tracked_funding_task_ids": sorted(row.schedule_funding_tasks)} if row.schedule_funding_tasks else {}),
             **({"schedule_resume_draft": {"status": "NEEDS_CONFIRMATION", "authority": "NONE",
                                           "request": row.schedule_resume_draft}}
                if row.schedule_resume_draft is not None else {}),

@@ -272,6 +272,10 @@ class LedgerScheduleInputs(JointScheduleInputs):
     task_completed_on: dict[Key, CivilDate] = Field(default_factory=dict, max_length=MAX_TASKS)
     calendar_start: CivilDate | None = None
 
+    def has_prospective_funding_task(self, task_id):
+        return (task_id not in self.task_payments and task_id not in self.task_completed_on
+                and any(task.id == task_id for task in self.tasks))
+
     def evaluate(self, resources, *, diagnose_budget=False, component_solver=None, funding=None, today=None):
         result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
                   "admission": "NOT_ADMITTED", "currency": self.currency}
@@ -282,8 +286,7 @@ class LedgerScheduleInputs(JointScheduleInputs):
         if funding is not None:
             task_id = funding["selection"]["task_id"]
             result["funding_dependency"] = funding
-            if (not any(task.id == task_id for task in self.tasks)
-                    or task_id in self.task_payments or task_id in self.task_completed_on):
+            if not self.has_prospective_funding_task(task_id):
                 return {**result, "status": "UNKNOWN", "reason": "PROSPECTIVE_FUNDING_TASK_REQUIRED", "witness": None}
             if funding["reason"] == "AMBIGUOUS_RECEIPT_SOURCE":
                 return {**result, "status": "UNKNOWN", "reason": "AMBIGUOUS_RECEIPT_CASH_BASIS", "witness": None}
@@ -366,6 +369,7 @@ class StructuredLedgerScheduleInputs(LedgerScheduleInputs):
 
 class ScheduleFundingDependency(InputModel):
     task_id: Key
+    task_label: Text | None = Field(default=None, exclude_if=lambda value: value is None)
     candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
     source_revision: int = Field(ge=1, strict=True)
     payment: Text
@@ -382,6 +386,7 @@ class TrackLedgerScheduleRequest(CloseCurrentInput):
     request: StructuredLedgerScheduleInputs
     confirmed: bool = Field(default=False, strict=True)
     proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    funding_dependency: ScheduleFundingDependency | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ResumeLedgerScheduleRequest(CloseCurrentInput):
@@ -389,6 +394,10 @@ class ResumeLedgerScheduleRequest(CloseCurrentInput):
     task_completed_on: dict[Key, CivilDate] = Field(default_factory=dict, max_length=MAX_TASKS)
     confirmed: bool = Field(default=False, strict=True)
     proposal_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+class StopLedgerScheduleRequest(CloseCurrentInput):
+    release_funding_tasks: list[Key] = Field(default_factory=list, max_length=MAX_TASKS, exclude_if=lambda value: not value)
 
 
 class LedgerScheduleLanguage(InputModel):
@@ -636,7 +645,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
                       "track_ledger_schedule": TrackLedgerScheduleRequest,
                       "resume_ledger_schedule": ResumeLedgerScheduleRequest,
-                      "stop_schedule_tracking": CloseCurrentInput,
+                      "stop_schedule_tracking": StopLedgerScheduleRequest,
                       "recall_open_quantity": RecallOpenQuantityRequest,
                       "recall_saved_route": SavedRouteRequest,
                       "recall_saved_route_language": RecallOpenQuantityRequest,

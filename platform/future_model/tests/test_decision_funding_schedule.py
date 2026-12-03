@@ -19,8 +19,8 @@ def call(hub, operation, view=None, **fields):
 
 @pytest.fixture
 def scenario():
-    def create(*, inclusive=True, opening_after_receipt=False, clock_shift=0):
-        today = datetime.now(UTC).date()
+    def create(*, inclusive=True, opening_after_receipt=False, clock_shift=0, ledger_offset=0):
+        today = datetime.now(UTC).date() + timedelta(days=ledger_offset)
         received_on = today - timedelta(days=2)
         cutoff = "含当天" if inclusive else "不含当天"
         deadline = f"{PAYMENT}的付款截止日期为{received_on}（{cutoff}）。"
@@ -144,3 +144,151 @@ def test_schedule_and_direct_timing_use_same_authority_clock(scenario):
     result = evaluate(hub, view, plan, link)["analysis"]
     assert direct["reason"] == result["funding_dependency"]["reason"] == "CURRENT_CASH_LEDGER_REQUIRED"
     assert (result["status"], result["reason"], result["witness"]) == ("UNKNOWN", "STALE_OR_FUTURE_BALANCE", None)
+
+
+def track(hub, view, plan, link, **confirm):
+    return call(hub, "track_ledger_schedule", view, request=plan, funding_dependency=link, **confirm)
+
+
+def start_tracking(hub, view, plan, link):
+    draft = track(hub, view, plan, link)["analysis"]
+    assert draft["status"] == "NEEDS_CONFIRMATION" and "witness" not in draft
+    assert draft["funding_dependency"]["selection"] == link
+    return track(hub, view, plan, link, confirmed=True, proposal_sha256=draft["proposal_sha256"])
+
+
+def test_tracking_requires_exact_proposal_and_recomputes_linked_receipt_corrections(scenario):
+    hub, view, plan, link, event = scenario()
+    plan["solver"] = "component_frontier"
+    draft = track(hub, view, plan, link)["analysis"]
+    with pytest.raises(ValueError):
+        track(hub, view, plan, {**link, "task_id": "submit"}, confirmed=True, proposal_sha256=draft["proposal_sha256"])
+    tracked = start_tracking(hub, view, plan, link)
+    initial = tracked["tracked_schedule"]
+    assert initial["status"] == "TRACKING" and initial["analysis"]["status"] == "FEASIBLE"
+    assert initial["analysis"]["funding_dependency"]["ledger_receipt"]["event_id"] == link["cash_event_id"]
+    shortage = call(hub, "record_cash_event", tracked, confirmed=True, corrects="grant", event={**event, "amount": "40"})
+    revised = shortage["tracked_schedule"]
+    assert revised["status"] == "TRACKING" and revised["dependency_sha256"] != initial["dependency_sha256"]
+    assert revised["analysis"]["budget_adjustment_minor"] == 1000 and revised["analysis"]["witness"] is None
+    restored = call(hub, "record_cash_event", shortage, confirmed=True, corrects="grant", event=event)
+    assert restored["tracked_schedule"]["analysis"]["witness"] == initial["analysis"]["witness"]
+    unrelated = call(hub, "record_cash_event", restored, confirmed=True, corrects="grant",
+                     event={**event, "source": "这笔款属于另一来源。"})
+    assert unrelated["tracked_schedule"] == {"status": "PAUSED", "reason": "RECEIPT_SOURCE_MISMATCH", "authority": "NONE"}
+
+
+def test_tracking_duplicate_or_new_raw_sources_pause_and_do_not_resume_ungated(scenario):
+    hub, view, plan, link, event = scenario()
+    tracked = start_tracking(hub, view, plan, link)
+    duplicate = call(hub, "record_cash_event", tracked, confirmed=True, outside_tracked_schedule=True,
+                     event={**event, "id": "duplicate"})
+    assert duplicate["tracked_schedule"] == {"status": "PAUSED", "reason": "AMBIGUOUS_RECEIPT_CASH_BASIS", "authority": "NONE"}
+    with pytest.raises(ValueError):
+        call(hub, "resume_ledger_schedule", duplicate)
+
+    hub, view, plan, link, _ = scenario()
+    tracked = start_tracking(hub, view, plan, link)
+    later = call(hub, "turn", tracked, text="我需要更正刚才的到账依据。")
+    assert later["tracked_schedule"] == {"status": "PAUSED", "reason": "CURRENT_FUNDING_SOURCE_REQUIRED", "authority": "NONE"}
+    draft = track(hub, later, plan, link)["analysis"]
+    assert draft["status"] == "UNKNOWN" and draft["reason"] == "CURRENT_FUNDING_SOURCE_REQUIRED"
+    assert "proposal_sha256" not in draft and "witness" not in draft
+
+
+def test_tracking_holds_estimated_receipts_and_cannot_resume_without_funding_at_rollover(scenario, monkeypatch):
+    hub, view, plan, link, _ = scenario()
+    draft = track(hub, view, plan, {**link, "cash_event_id": "estimate"})["analysis"]
+    assert draft["status"] == "UNKNOWN" and draft["reason"] == "ACTUAL_RECEIPT_REQUIRED"
+    assert "proposal_sha256" not in draft
+    tracked = start_tracking(hub, view, plan, link)
+    monkeypatch.setattr(hub, "_clock", lambda: datetime.now(UTC) + timedelta(days=1))
+    later = call(hub, "turn", tracked, text="核对今天的资源口径。")
+    assert later["tracked_schedule"] == {"status": "PAUSED", "reason": "DATE_OR_AUTHORITY_CHANGED", "authority": "NONE"}
+    with pytest.raises(ValueError):
+        call(hub, "resume_ledger_schedule", later)
+
+
+def test_omission_does_not_remove_a_tracked_funding_scope(scenario):
+    hub, view, plan, link, _ = scenario(inclusive=False)
+    active = start_tracking(hub, view, plan, link)
+    assert active["tracked_schedule"]["analysis"]["status"] == "INFEASIBLE"
+
+    def assert_scope(current):
+        draft = call(hub, "track_ledger_schedule", current, request=plan)["analysis"]
+        assert (draft["status"], draft["reason"]) == ("UNKNOWN", "FUNDING_TRACKING_SCOPE_REQUIRED")
+        assert draft["funding_task_ids"] == ["pickup"] and "proposal_sha256" not in draft
+        one_shot = call(hub, "ledger_joint_schedule", current, request=plan)["analysis"]
+        assert (one_shot["status"], one_shot["reason"], one_shot["witness"]) == (
+            "UNKNOWN", "FUNDING_TRACKING_SCOPE_REQUIRED", None,
+        )
+        assert current["tracked_funding_task_ids"] == ["pickup"]
+
+    assert_scope(active)
+    later = call(hub, "turn", active, text="到账依据要重新核对。")
+    assert_scope(later)
+    stopped = call(hub, "stop_schedule_tracking", later)
+    assert_scope(stopped)
+    independent = {**plan, "tasks": [{"id": "alternate", "modes": [mode("later", cost=1000, goals=1)]}]}
+    draft = call(hub, "track_ledger_schedule", stopped, request=independent)["analysis"]
+    assert draft["status"] == "NEEDS_CONFIRMATION"
+    with pytest.raises(ValueError):
+        call(hub, "stop_schedule_tracking", stopped, release_funding_tasks=["unknown"])
+    released = call(hub, "stop_schedule_tracking", stopped, release_funding_tasks=["pickup"])
+    assert "tracked_funding_task_ids" not in released
+    fresh = call(hub, "track_ledger_schedule", released, request=plan)["analysis"]
+    assert fresh["status"] == "NEEDS_CONFIRMATION"
+    unlinked = call(hub, "track_ledger_schedule", released, request=plan, confirmed=True, proposal_sha256=fresh["proposal_sha256"])
+    assert unlinked["tracked_schedule"]["analysis"]["status"] == "FEASIBLE"
+
+
+def test_tracking_preview_excludes_absent_tasks_and_unreflected_cash_from_confirmation(scenario):
+    hub, view, plan, link, _ = scenario()
+    absent = track(hub, view, plan, {**link, "task_id": "missing"})["analysis"]
+    assert (absent["status"], absent["reason"]) == ("UNKNOWN", "PROSPECTIVE_FUNDING_TASK_REQUIRED")
+    assert "proposal_sha256" not in absent
+    hub, view, plan, link, _ = scenario(opening_after_receipt=True)
+    unavailable = track(hub, view, plan, link)["analysis"]
+    assert (unavailable["status"], unavailable["reason"]) == ("UNKNOWN", "RECEIPT_OUTSIDE_CURRENT_CASH_BASIS")
+    assert "proposal_sha256" not in unavailable
+
+
+def test_linked_payment_correction_uses_the_funding_authority_date(scenario):
+    hub, view, plan, link, _ = scenario(clock_shift=1, ledger_offset=1)
+    payment = {"id": "paid", "kind": "actual_expense", "amount": "20", "date": plan["calendar_start"], "source": "实际付款"}
+    paid = call(hub, "record_cash_event", view, confirmed=True, event=payment)
+    funded = {**plan, "task_payments": {"submit": payment["id"]}}
+    tracked = start_tracking(hub, paid, funded, link)
+    changed = call(hub, "record_cash_event", tracked, confirmed=True, corrects=payment["id"], event={**payment, "amount": "19"})
+    assert changed["tracked_schedule"]["reason"] == "PAYMENT_RECONCILIATION_REQUIRED"
+    assert evaluate(hub, changed, funded, link)["analysis"]["reason"] == changed["tracked_schedule"]["reason"]
+
+
+@pytest.mark.parametrize(("name", "binding_label"), [("pickup", None), ("装订材料", "装订材料")])
+def test_language_schedule_holds_funded_task_names_after_compilation(scenario, name, binding_label):
+    hub, view, plan, link, _ = scenario(inclusive=False)
+    if binding_label:
+        link["task_label"] = binding_label
+    active = start_tracking(hub, view, plan, link)
+    text = (f"接下来四天可以排程。第一天已占用。{name}可以在第一到第四天安排，耗时一天，花费40元。"
+            f"submit可以在第一到第四天安排，耗时一天，花费20元，需要先完成{name}。"
+            "必须完成submit。另有未入账承诺支出10元。")
+    for tracking in (False, True):
+        draft = call(hub, "ledger_schedule_language", active, text=text, track=tracking)["analysis"]
+        assert draft["status"] == "UNKNOWN" and draft["funding_task_ids"] == ["pickup"]
+        assert draft["witness"] is None and "proposal_sha256" not in draft
+
+
+def test_declared_funding_label_does_not_inherit_an_unrelated_positional_id(scenario):
+    hub, view, plan, link, _ = scenario()
+    plan["tasks"][0]["id"] = "task_1"
+    plan["tasks"][1]["predecessors"] = ["task_1"]
+    active = start_tracking(hub, view, plan, {**link, "task_id": "task_1", "task_label": "装订材料"})
+    text = ("接下来四天可以排程。查验器材可以在第一到第四天安排，耗时一天，花费10元。"
+            "必须完成查验器材。没有其他未入账承诺支出。")
+    draft = call(hub, "ledger_schedule_language", active, text=text, track=True)["analysis"]
+    assert draft["status"] == "NEEDS_CONFIRMATION" and draft["task_labels"] == {"task_1": "查验器材"}
+    ordinary = call(hub, "ledger_schedule_language", active, text=text, track=True, confirmed=True,
+                    proposal_sha256=draft["proposal_sha256"])
+    assert ordinary["tracked_schedule"]["analysis"]["status"] == "FEASIBLE"
+    assert ordinary["tracked_funding_task_ids"] == ["task_1"]
