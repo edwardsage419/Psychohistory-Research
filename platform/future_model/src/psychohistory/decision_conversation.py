@@ -1,5 +1,5 @@
 """Temporary, revision-bound conversations over the v0.5 decision engine."""
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
@@ -43,7 +43,7 @@ from .decision_consequences import (
 )
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
-from .decision_funding_audit import FUNDING_SCHEDULE_OPTION, build_funding_schedule_audit
+from .decision_funding_audit import FUNDING_SCHEDULE_OPTION, build_funding_schedule_audit, funding_task_ids, funding_task_key
 from .decision_obligation_revision import (
     HALF_DAY_GOAL_FIELD, HALF_DAY_GOAL_SCOPE, HALF_DAY_GOAL_SUBJECT, obligation_softening_candidate,
     softening_request_phrases,
@@ -3219,6 +3219,8 @@ class ConversationHub:
 
     def ledger_joint_schedule(self, session_id, revision, request, *, session_instance, diagnose_budget=False,
                               funding_dependency=None):
+        request, funding_dependency = self._copy_schedule_inputs(request, funding_dependency)
+
         def evaluate(row, publish):
             today, funding = None, None
             if request.confirmed:
@@ -3239,19 +3241,47 @@ class ConversationHub:
             raise ValueError("自动排程需要当前日期已核对的本会话账本。")
 
     @staticmethod
-    def _missing_schedule_funding(row, task_ids, dependency=None):
-        held = {task_id for task_id in task_ids if task_id in row.schedule_funding_tasks}
-        if dependency is not None:
-            held.discard(dependency.task_id)
-        return sorted(held)
+    def _copy_schedule_inputs(request, dependency):
+        plan = type(request).model_validate(request.model_dump(mode="python"))
+        funding = type(dependency).model_validate(dependency.model_dump(mode="python")) if dependency is not None else None
+        return plan, funding
+
+    @staticmethod
+    def _funding_scope_matches(row, task_ids, dependency):
+        lookup = {}
+        for held_id, aliases in row.schedule_funding_tasks.items():
+            for name in {held_id, *aliases}:
+                lookup.setdefault(funding_task_key(name), set()).add(held_id)
+        scopes = dependency.task_scopes() if dependency else ()
+        labels = {scope.task_id: scope.task_label for scope in scopes if scope.task_label is not None}
+
+        def matches(task_id):
+            return {held_id for name in (task_id, labels.get(task_id)) if name is not None
+                    for held_id in lookup.get(funding_task_key(name), ())}
+
+        # Apply the proposed identities on the first evaluation as well as on retries.
+        proposed = [(scope, matches(scope.task_id) or {scope.task_id}) for scope in scopes]
+        for scope, held in proposed:
+            for name in (scope.task_id, scope.task_label):
+                if name is not None:
+                    lookup.setdefault(funding_task_key(name), set()).update(held)
+        return {task_id: matches(task_id) for task_id in task_ids}
+
+    @classmethod
+    def _missing_schedule_funding(cls, row, task_ids, dependency=None):
+        covered = {scope.task_id for scope in dependency.task_scopes()} if dependency else set()
+        matches = cls._funding_scope_matches(row, task_ids, dependency)
+        counts = Counter(held_id for held in matches.values() for held_id in held)
+        return sorted({held_id for task_id, held in matches.items() for held_id in held
+                       if task_id not in covered or len(held) > 1 or counts[held_id] > 1})
 
     @staticmethod
     def _missing_language_funding(row, task_labels):
-        names = {normalize("NFKC", name).strip().casefold() for name in task_labels.values()}
+        names = {funding_task_key(name) for name in task_labels.values()}
         return sorted(
             task_id for task_id, aliases in row.schedule_funding_tasks.items()
             if (not aliases and task_id in task_labels)
-            or any(normalize("NFKC", name).strip().casefold() in names for name in {task_id, *aliases})
+            or any(funding_task_key(name) in names for name in {task_id, *aliases})
         )
 
     @staticmethod
@@ -3275,9 +3305,15 @@ class ConversationHub:
             raise ValueError("当前账本或排程仍有未知项，请核对后再启动自动重算。")
         updated.tracked_schedule = tracked
         if funding_dependency is not None:
-            aliases = updated.schedule_funding_tasks.setdefault(funding_dependency.task_id, set())
-            if funding_dependency.task_label is not None:
-                aliases.add(funding_dependency.task_label)
+            scopes = funding_dependency.task_scopes()
+            known = self._funding_scope_matches(row, (scope.task_id for scope in scopes), funding_dependency)
+            for scope in scopes:
+                held_id = next(iter(known[scope.task_id]), scope.task_id)
+                aliases = updated.schedule_funding_tasks.setdefault(held_id, set())
+                if held_id != scope.task_id:
+                    aliases.add(scope.task_id)
+                if scope.task_label is not None:
+                    aliases.add(scope.task_label)
         updated.schedule_pause = None
         updated.schedule_resume_draft = None
         updated.revision += 1
@@ -3307,6 +3343,8 @@ class ConversationHub:
 
     def track_ledger_schedule(self, session_id, revision, request, *, confirmed, proposal_sha256, session_instance,
                               funding_dependency=None):
+        request, funding_dependency = self._copy_schedule_inputs(request, funding_dependency)
+
         def evaluate(row, publish):
             today = self._schedule_as_of(funding_dependency)
             self._require_tracking_resources(row, today)
@@ -3332,7 +3370,7 @@ class ConversationHub:
 
     @staticmethod
     def _funding_tracking_preview_reason(row, request, funding, today):
-        if not request.has_prospective_funding_task(funding["selection"]["task_id"]):
+        if not all(request.has_prospective_funding_task(task_id) for task_id in funding_task_ids(funding["selection"])):
             return "PROSPECTIVE_FUNDING_TASK_REQUIRED"
         if funding["status"] == "UNKNOWN":
             return funding["reason"]

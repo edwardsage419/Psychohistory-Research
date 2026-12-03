@@ -7,7 +7,7 @@ import pytest
 
 from psychohistory.contracts import canonical
 from psychohistory.decision_conversation import ConversationHub
-from psychohistory.decision_conversation_api import invoke
+from psychohistory.decision_conversation_api import TrackLedgerScheduleRequest, invoke
 from psychohistory.decision_records import DecisionRecords, _signature
 from psychohistory.decision_v05 import DecisionHubV05, DecisionStateV05
 
@@ -95,6 +95,55 @@ def test_late_gate_disables_dependency_chain_but_preserves_alternative(scenario)
     result = evaluate(hub, view, plan, link)["analysis"]
     assert result["status"] == "FEASIBLE"
     assert [item["task_id"] for item in result["witness"]["placements"]] == ["alternative"]
+
+
+@pytest.mark.parametrize("inclusive", [True, False])
+def test_shared_receipt_gates_parallel_tasks_and_counts_cash_once(scenario, inclusive):
+    hub, view, plan, link, _ = scenario(inclusive=inclusive)
+    plan.update(solver="component_frontier", horizon=5, required_goals=3)
+    plan["tasks"][0]["modes"][0]["cost"] = 1500
+    plan["tasks"].extend([
+        {"id": "deposit", "modes": [mode("deposit", cost=2500, goals=0)]},
+        {"id": "activate", "predecessors": ["deposit"], "modes": [
+            {**mode("activate", cost=500, goals=2), "deadline": 5},
+        ]},
+        {"id": "alternative", "modes": [mode("backup", cost=6900, goals=3)]},
+    ])
+    link["additional_tasks"] = [{"task_id": "deposit", "task_label": "预付押金"}]
+    result = evaluate(hub, view, plan, link)["analysis"]
+    assert result["status"] == "FEASIBLE" and result["budget_minor"] == 7000
+    assert result["applied_event_ids"] == ["grant"]
+    assert result["funding_dependency"]["selection"] == link
+    assert result["witness"]["cost"] == (6500 if inclusive else 6900)
+    assert {item["task_id"] for item in result["witness"]["placements"]} == (
+        {"pickup", "submit", "deposit", "activate"} if inclusive else {"alternative"}
+    )
+    if not inclusive:
+        plan["tasks"].pop()
+        plan["required_goals"] = 2
+        result = evaluate(hub, view, plan, link)["analysis"]
+        assert result["status"] == "INFEASIBLE" and result["witness"] is None
+
+
+def test_shared_receipt_cannot_admit_duplicate_or_out_of_scope_tasks(scenario):
+    hub, view, plan, link, _ = scenario()
+    with pytest.raises(ValueError):
+        evaluate(hub, view, plan, {**link, "additional_tasks": [{"task_id": link["task_id"]}]})
+    scoped = {**link, "additional_tasks": [{"task_id": "missing"}]}
+    result = evaluate(hub, view, plan, scoped)["analysis"]
+    assert (result["status"], result["reason"], result["witness"]) == (
+        "UNKNOWN", "PROSPECTIVE_FUNDING_TASK_REQUIRED", None,
+    )
+    plan["tasks"][1]["predecessors"] = []
+    uncertain = {**link, "cash_event_id": "estimate", "additional_tasks": [{"task_id": "submit"}]}
+    result = evaluate(hub, view, plan, uncertain)["analysis"]
+    assert (result["status"], result["reason"], result["witness"]) == ("UNKNOWN", "FUNDING_DEPENDENCY_REQUIRED", None)
+    with pytest.raises(ValueError):
+        evaluate(hub, view, plan, {**link, "task_label": "Ａ押金", "additional_tasks": [
+            {"task_id": "submit", "task_label": "A押金"},
+        ]})
+    with pytest.raises(ValueError):
+        evaluate(hub, view, plan, {**link, "task_label": "SUBMIT", "additional_tasks": [{"task_id": "submit"}]})
 
 
 def test_unknown_gate_only_prevents_witnesses_that_rely_on_it(scenario):
@@ -185,6 +234,105 @@ def test_tracking_requires_exact_proposal_and_recomputes_linked_receipt_correcti
     unrelated = call(hub, "record_cash_event", restored, confirmed=True, corrects="grant",
                      event={**event, "source": "这笔款属于另一来源。"})
     assert unrelated["tracked_schedule"] == {"status": "PAUSED", "reason": "RECEIPT_SOURCE_MISMATCH", "authority": "NONE"}
+
+
+def test_shared_receipt_keeps_each_held_task_and_replays_a_signed_plan(tmp_path, scenario):
+    records = DecisionRecords(tmp_path / "private")
+    epoch = records.grant()["epoch"]
+    hub, view, plan, link, event = scenario(records=records)
+    shared = {**link, "task_label": "领材料", "additional_tasks": [{"task_id": "submit", "task_label": "交材料"}]}
+    draft = track(hub, view, plan, shared)["analysis"]
+    with pytest.raises(ValueError):
+        track(hub, view, plan, link, confirmed=True, proposal_sha256=draft["proposal_sha256"])
+    tracked = start_tracking(hub, view, plan, shared)
+    assert tracked["tracked_funding_task_ids"] == ["pickup", "submit"]
+    assert tracked["tracked_schedule"]["analysis"]["witness"]["cost"] == 6000
+    previous = call(hub, "save", tracked, epoch=epoch, save_confirmed=True)
+    changed = call(hub, "record_cash_event", tracked, confirmed=True, corrects="grant", event={**event, "amount": "40"})
+    final = call(hub, "save", changed, epoch=epoch, save_confirmed=True)
+    audit = final["funding_schedule"]
+    assert final["revision"] == 2 and audit["version"] == "1.1.0"
+    assert audit["selection"]["additional_tasks"] == shared["additional_tasks"]
+    assert audit["result"]["budget_adjustment_minor"] == 1000
+    backup = records.export(epoch)
+    assert backup["backup_version"] == "1.14.0"
+    assert records.restore(epoch, backup)["eligible"]
+    old_header = json.loads(backup["payload"])
+    old_header["backup_version"] = "1.13.0"
+    old_audit = json.loads(backup["payload"])
+    old_audit["decisions"][0]["snapshots"][-1]["funding_schedule"]["version"] = "1.0.0"
+    with sqlite3.connect(records._ledger) as db:
+        signing_key, = db.execute("SELECT signing_key FROM consent").fetchone()
+    for data in (old_header, old_audit):
+        payload = canonical(data)
+        declined = records.restore(epoch, {"backup_version": data["backup_version"], "payload": payload,
+                                          "signature": _signature(payload, signing_key)})
+        assert not declined["eligible"] and "version" in declined["reason"]
+    stopped = call(hub, "stop_schedule_tracking", changed)
+    hold = evaluate(hub, stopped, plan, link)["analysis"]
+    assert hold["reason"] == "FUNDING_TRACKING_SCOPE_REQUIRED" and hold["funding_task_ids"] == ["submit"]
+    released = call(hub, "stop_schedule_tracking", stopped, release_funding_tasks=["submit"])
+    assert released["tracked_funding_task_ids"] == ["pickup"]
+    records._records.unlink()
+    restarted = DecisionRecords(tmp_path / "private")
+    assert restarted.restore(epoch, backup, confirm=True)["decision_count"] == 1
+    snapshots = restarted.get(epoch, final["decision_id"])["snapshots"]
+    assert [snapshot["funding_schedule"] for snapshot in snapshots] == [previous["funding_schedule"], audit]
+
+
+@pytest.mark.parametrize("identifiers", [("book", "submission"), ("PICKUP", "SUBMIT")])
+def test_structured_schedule_recognizes_held_aliases_and_requires_actual_task_selection(scenario, identifiers):
+    hub, view, plan, link, _ = scenario(inclusive=False)
+    shared = {**link, "task_label": "book", "additional_tasks": [{"task_id": "submit", "task_label": "submission"}]}
+    tracked = start_tracking(hub, view, plan, shared)
+    assert tracked["tracked_schedule"]["analysis"]["status"] == "INFEASIBLE"
+    stopped = call(hub, "stop_schedule_tracking", tracked)
+    first, second = identifiers
+    plan["tasks"][0]["id"] = first
+    plan["tasks"][1].update(id=second, predecessors=[first])
+    for result in (evaluate(hub, stopped, plan, None), track(hub, stopped, plan, None)):
+        assert result["analysis"]["reason"] == "FUNDING_TRACKING_SCOPE_REQUIRED"
+        assert result["analysis"]["funding_task_ids"] == ["pickup", "submit"]
+    rebound = {**link, "task_id": first, "additional_tasks": [{"task_id": second}]}
+    assert evaluate(hub, stopped, plan, rebound)["analysis"]["status"] == "INFEASIBLE"
+    rechecked = start_tracking(hub, stopped, plan, rebound)
+    assert rechecked["tracked_funding_task_ids"] == ["pickup", "submit"]
+    ambiguous = {**rebound, "task_label": "submit" if second == "submission" else "submission"}
+    result = track(hub, rechecked, plan, ambiguous)["analysis"]
+    assert result["reason"] == "FUNDING_TRACKING_SCOPE_REQUIRED" and result["funding_task_ids"] == ["pickup", "submit"]
+
+
+def test_funding_tracking_copies_the_confirmed_plan_and_scope(scenario):
+    hub, view, plan, link, event = scenario(inclusive=False)
+    plan["tasks"][1]["predecessors"] = []
+    shared = {**link, "additional_tasks": [{"task_id": "submit"}]}
+    draft = track(hub, view, plan, shared)["analysis"]
+    typed = TrackLedgerScheduleRequest.model_validate({
+        **{key: view[key] for key in ("session_id", "session_instance", "revision")},
+        "proposal_sha256": draft["proposal_sha256"], "confirmed": True,
+        "request": plan, "funding_dependency": shared,
+    })
+    tracked = invoke(hub, "track_ledger_schedule", typed, release=True)
+    assert tracked["tracked_schedule"]["analysis"]["status"] == "INFEASIBLE"
+    typed.funding_dependency.additional_tasks = ()
+    typed.request.tasks[1].modes[0].cost = 0
+    changed = call(hub, "record_cash_event", tracked, confirmed=True, corrects="grant", event={**event, "amount": "61"})
+    result = changed["tracked_schedule"]["analysis"]
+    assert result["status"] == "INFEASIBLE" and result["witness"] is None
+    assert result["funding_dependency"]["selection"] == shared
+    assert result["request"]["tasks"][1]["modes"][0]["cost"] == 2000
+
+
+@pytest.mark.parametrize(("other_id", "label"), [("submit", "submit"), ("PICKUP", None)])
+def test_first_funding_selection_rejects_alias_overlap_with_unselected_task(scenario, other_id, label):
+    hub, view, plan, link, _ = scenario(inclusive=False)
+    plan["tasks"][1].update(id=other_id, predecessors=[])
+    if label is not None:
+        link["task_label"] = label
+    for result in (evaluate(hub, view, plan, link), track(hub, view, plan, link)):
+        assert result["analysis"]["status"] == "UNKNOWN"
+        assert result["analysis"]["reason"] == "FUNDING_TRACKING_SCOPE_REQUIRED"
+        assert result["analysis"]["funding_task_ids"] == ["pickup"]
 
 
 def test_tracking_duplicate_or_new_raw_sources_pause_and_do_not_resume_ungated(scenario):

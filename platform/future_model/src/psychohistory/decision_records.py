@@ -16,7 +16,7 @@ from uuid import uuid4
 from .contracts import canonical
 from .decision_calendar_audit import calendar_sources, check_calendar_sources
 from .decision_evidence import ClaimInput, EvidenceSource, MAX_CLAIMS
-from .decision_funding_audit import FUNDING_SCHEDULE_OPTION, check_funding_schedule_audit
+from .decision_funding_audit import FUNDING_SCHEDULE_OPTION, SHARED_FUNDING_AUDIT_VERSION, check_funding_schedule_audit
 from .decision_phase_audit import check_phase_provenance
 from .decision_preferences import AdoptedPreference, Hindsight
 from .decision_resources import ResourceState, evaluate_resources
@@ -44,6 +44,7 @@ _CALENDAR_SOURCE_BACKUP_VERSION = '1.10.0'
 _ROUTE_REPLACEMENT_BACKUP_VERSION = '1.11.0'
 _PHASE_PROVENANCE_BACKUP_VERSION = '1.12.0'
 _FUNDING_SCHEDULE_BACKUP_VERSION = '1.13.0'
+_SHARED_FUNDING_BACKUP_VERSION = '1.14.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
@@ -190,6 +191,9 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any(snapshot.get('funding_schedule', {}).get('version') == SHARED_FUNDING_AUDIT_VERSION
+           for record in records for snapshot in record['snapshots']):
+        return _SHARED_FUNDING_BACKUP_VERSION
     if any('funding_schedule' in snapshot for record in records for snapshot in record['snapshots']):
         return _FUNDING_SCHEDULE_BACKUP_VERSION
     if any('phase_provenance' in snapshot for record in records for snapshot in record['snapshots']):
@@ -1397,8 +1401,10 @@ class DecisionRecords:
                 coverage['route_replacements'] = True
             if any('phase_provenance' in item for record in records for item in record['snapshots']):
                 coverage['phase_provenance'] = True
-            if version == _FUNDING_SCHEDULE_BACKUP_VERSION:
+            if version in (_FUNDING_SCHEDULE_BACKUP_VERSION, _SHARED_FUNDING_BACKUP_VERSION):
                 coverage['funding_schedule'] = True
+            if version == _SHARED_FUNDING_BACKUP_VERSION:
+                coverage['shared_funding_schedule'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1416,7 +1422,7 @@ class DecisionRecords:
             _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
             _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION, _OBSERVATION_REPLACEMENT_BACKUP_VERSION,
             _CALENDAR_SOURCE_BACKUP_VERSION, _ROUTE_REPLACEMENT_BACKUP_VERSION, _PHASE_PROVENANCE_BACKUP_VERSION,
-            _FUNDING_SCHEDULE_BACKUP_VERSION,
+            _FUNDING_SCHEDULE_BACKUP_VERSION, _SHARED_FUNDING_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

@@ -18,6 +18,7 @@ from .decision_joint_schedule import (
 )
 from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_feedback import FeedbackFreezeInput, FeedbackObservation
+from .decision_funding_audit import ArchivedFundingSelection, funding_task_ids
 from .decision_resources import (
     CashEvent, CivilDate, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState,
     _cash_position, _matches_reflected_payment, _reflected_payments,
@@ -177,7 +178,7 @@ class JointScheduleInputs(InputModel):
     solver: Literal["native", "component_frontier"] = Field(default="native", exclude_if=lambda value: value == "native")
 
     def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=(), completed_tasks=(), elapsed_days=0,
-               component_solver=None, unavailable_task=None):
+               component_solver=None, unavailable_tasks=()):
         problem = ScheduleProblem(
             horizon=self.horizon, budget=budget, required_goals=self.required_goals,
             fixed_slots=tuple(self.fixed_slots),
@@ -191,14 +192,14 @@ class JointScheduleInputs(InputModel):
             ),
         )
         completed_goals = 0
-        if completed_tasks or elapsed_days or unavailable_task is not None:
+        if completed_tasks or elapsed_days or unavailable_tasks:
             _validate(problem)
             _ordered_tasks(problem.tasks)
-        if unavailable_task is not None:
+        if unavailable_tasks:
             # An empty window prevents this task and its dependents from running.
             problem = replace(problem, tasks=tuple(
                 replace(task, modes=tuple(replace(mode, deadline=mode.release) for mode in task.modes))
-                if task.task_id == unavailable_task else task for task in problem.tasks
+                if task.task_id in unavailable_tasks else task for task in problem.tasks
             ))
         if completed_tasks:
             remaining = []
@@ -284,9 +285,9 @@ class LedgerScheduleInputs(JointScheduleInputs):
         if today is None:
             today = datetime.now(UTC).date()
         if funding is not None:
-            task_id = funding["selection"]["task_id"]
+            funded_tasks = funding_task_ids(funding["selection"])
             result["funding_dependency"] = funding
-            if not self.has_prospective_funding_task(task_id):
+            if not all(self.has_prospective_funding_task(task_id) for task_id in funded_tasks):
                 return {**result, "status": "UNKNOWN", "reason": "PROSPECTIVE_FUNDING_TASK_REQUIRED", "witness": None}
             if funding["reason"] == "AMBIGUOUS_RECEIPT_SOURCE":
                 return {**result, "status": "UNKNOWN", "reason": "AMBIGUOUS_RECEIPT_CASH_BASIS", "witness": None}
@@ -350,8 +351,8 @@ class LedgerScheduleInputs(JointScheduleInputs):
             return self._solve(budget, result, diagnose_budget=diagnose_budget, **solve_scope)
         if funding["status"] == "APPLIES":
             return self._solve(budget, result, diagnose_budget=diagnose_budget,
-                               unavailable_task=task_id, **solve_scope)
-        supported = self._solve(budget, result, unavailable_task=task_id, **solve_scope)
+                               unavailable_tasks=funded_tasks, **solve_scope)
+        supported = self._solve(budget, result, unavailable_tasks=funded_tasks, **solve_scope)
         if supported["status"] != "INFEASIBLE":
             return supported
         possible = self._solve(budget, result, **solve_scope)
@@ -367,13 +368,8 @@ class StructuredLedgerScheduleInputs(LedgerScheduleInputs):
                 "research_candidate": CALENDAR_LEDGER_SCHEDULE.key}
 
 
-class ScheduleFundingDependency(InputModel):
-    task_id: Key
-    task_label: Text | None = Field(default=None, exclude_if=lambda value: value is None)
+class ScheduleFundingDependency(ArchivedFundingSelection):
     candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
-    source_revision: int = Field(ge=1, strict=True)
-    payment: Text
-    cash_event_id: Key
 
 
 class LedgerJointScheduleRequest(CloseCurrentInput):
