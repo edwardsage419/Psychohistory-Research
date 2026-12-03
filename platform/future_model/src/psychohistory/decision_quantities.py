@@ -65,6 +65,11 @@ def money_is_ambiguous(unit):
     return unit in _AMBIGUOUS_CURRENCY
 
 
+def unit_scale(unit):
+    """Return the canonical basis and exact ratio for a recognized unit."""
+    return _SCALES.get(unit, (unit, Fraction(1)))
+
+
 def quantity_edges(candidate):
     sources = [candidate]
     if candidate.get("unit_anchor") and not candidate.get("inferred_unit"):
@@ -112,7 +117,7 @@ def _endpoint(items, gaps):
         unit = item["unit"]
         if unit == "count":
             unit = _COUNT_UNITS.get(item["unit_source"], unit)
-        canonical, scale = _SCALES.get(unit, (unit, Fraction(1)))
+        canonical, scale = unit_scale(unit)
         value = Fraction(item["value"])
         if unit == "minute" and item["unit_source"] == "刻钟":
             scale = Fraction(15)

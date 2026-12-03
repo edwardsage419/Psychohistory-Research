@@ -1,18 +1,21 @@
 """Bind a declared unit to the unique adjacent amount and its original period."""
 
+from fractions import Fraction
 from hashlib import sha256
 import re
+from types import SimpleNamespace
 from unicodedata import normalize
 
 from .decision_clause_topics import _declared_topic, attach_clause_topics
-from .decision_cognition import METRICS, _CONCEPT_WORD, _METRIC_WORD, unresolved_source_attribution
+from .decision_cognition import METRICS, NOTICE_SOURCE, _CONCEPT_WORD, _METRIC_WORD, unresolved_source_attribution
 from .decision_comparison_composition import _ATTRIBUTIVE_PREDICATE
+from .decision_feasibility import GATE_ID, check_constraint
 from .decision_language import (
     _COMPOSED_NUMERAL, _COST, _COUNTED_PERIOD, _CURRENCY_PREFIX, _CYCLE, _EXTENDED_UNITS, _PERIODS, _qualified_number,
     _unquoted_boundaries, quantity_scope_issue, single_sentence_clauses,
 )
-from .decision_quantities import _COUNT_UNITS, _CURRENCY_NAMES, _SCALES, _SIGN_PREFIX, currency_unit
-from .decision_semantics import _EARLIER_NEGATION, _NEGATED_PROHIBITION, comparison_modality, source_anchor
+from .decision_quantities import _COUNT_UNITS, _CURRENCY_NAMES, _SIGN_PREFIX, currency_unit, unit_scale
+from .decision_semantics import _EARLIER_NEGATION, _EXPLICIT_DUTY, _NEGATED_PROHIBITION, comparison_modality, source_anchor
 from .decision_sequence_language import _anchor, complete_scalar_bridge
 from .decision_structured_language import _OPERATOR, _REPORT, hypotheses
 
@@ -25,6 +28,8 @@ _UNIT_EDGE = " \t\u3000\"'“”‘’「」『』《》"
 _PER = re.compile(r"(?:每|按|[/／])\s*")
 _DENOMINATOR = re.compile(rf"{_CYCLE}|户|份|组|件|张|台|箱|单|笔|桶")
 _NAMED_PROPERTY = re.compile(r"[\w· -]{2,80}")
+_PROVISIONAL_HEAD = re.compile(r"(?:(?:先|临时|臨時|暂时|暫時|暂且|暫且)\s*)?(?:暂|暫|初|拟|擬)[定订訂估判设設]|疑(?:似|为|為)")
+_ATTESTATION_HEAD = re.compile(r"^(?:[^\W\d_]{1,16}?(?<![的])(?:通知|告知|通告|通报|通報)|(?:口头|口頭|书面|書面)(?:承诺|承諾))")
 _BOUND_RELATIONS = {"upper_inclusive": "<=", "upper_strict": "<", "lower_inclusive": ">=", "lower_strict": ">"}
 _OPERATOR_RELATIONS = {"ceiling": "<=", "low": "<", "floor": ">=", "high": ">"}
 _GOVERNING_PREDICATE = re.compile(r"要求|规定|規定|约定|約定|希望|坚持|堅持|建议|建議")
@@ -55,7 +60,7 @@ def _compatible_unit(metric, unit):
     if monetary or unit in _CURRENCIES:
         return bool(monetary) and unit in _CURRENCIES
     axes = {METRICS[hit.lastgroup][1] for hit in _METRIC_WORD.finditer(metric)}
-    canonical, _ = _SCALES.get(unit, (unit, 1))
+    canonical, _ = unit_scale(unit)
     return not axes or axes == {canonical}
 
 
@@ -216,13 +221,19 @@ def validate_clause_unit(text, frame, *, closed_scalar=False):
     return quantity
 
 
+def _unresolved_named_source(clause):
+    return (_unquoted_boundaries(clause) != clause or unresolved_source_attribution(clause)
+            or any(pattern.search(clause) for pattern in (
+                _REPORT, _ATTRIBUTIVE_PREDICATE, _GOVERNING_PREDICATE, NOTICE_SOURCE, _ATTESTATION_HEAD))
+            or _PROVISIONAL_HEAD.match(clause))
+
+
 def _named_unit_declaration(text, raw):
     clauses = single_sentence_clauses(text)
     if len(clauses) != 1 or any(char in text for char in "？?"):
         return None
     [(clause, first)] = clauses
-    if (_unquoted_boundaries(clause) != clause or unresolved_source_attribution(clause)
-            or _ATTRIBUTIVE_PREDICATE.search(clause) or _GOVERNING_PREDICATE.search(clause)):
+    if _unresolved_named_source(clause):
         return None
     statement = _UNIT_DECLARATION.search(clause)
     if statement is None or statement.end() != len(clause):
@@ -245,9 +256,7 @@ def _named_scalar(text, raw, target, unit):
         return None
     [(clause, first)] = clauses
     visible = _unquoted_boundaries(clause)
-    if (visible != clause or _REPORT.search(visible) or _named_currency(visible)
-            or unresolved_source_attribution(visible) or _ATTRIBUTIVE_PREDICATE.search(visible)
-            or _GOVERNING_PREDICATE.search(visible)):
+    if _unresolved_named_source(clause) or _named_currency(visible):
         return None
     frames = hypotheses(text, qualify_unit_tails=True, extended_dimensions=True, complete_quantity_frames=True)
     if len(frames) != 1:
@@ -284,8 +293,13 @@ def _named_scalar(text, raw, target, unit):
         label = text[target_start:period_anchor["start"]].rstrip()
     if label != target:
         return None
+    modal = parts.get("modal")
+    if modal and operator["start"] <= modal["start"] < modal["end"] <= operator["end"]:
+        modal = None  # A composite operator already proves its embedded modal.
+    if modal and (not _EXPLICIT_DUTY.fullmatch(modal["source"]) or modal["end"] > operator["start"]):
+        return None
     property_anchor = _anchor(text, target_start, target_start + len(label))
-    if not _complete_named_bound(text, first, first + len(clause), property_anchor, operator, quantity, period_anchor):
+    if not _complete_named_bound(text, first, first + len(clause), property_anchor, operator, quantity, period_anchor, modal):
         return None
     value = _qualified_number(quantity["source"])
     if value is None:
@@ -295,13 +309,16 @@ def _named_scalar(text, raw, target, unit):
                 "target": source_anchor(label, target_start, digest),
                 "value": source_anchor(quantity["source"], quantity["start"], digest),
                 "operator": source_anchor(operator["source"], operator["start"], digest)}
-    if period_anchor:
-        evidence["period"] = source_anchor(period_anchor["source"], period_anchor["start"], digest)
+    for role, anchor in (("period", period_anchor), ("modal", modal)):
+        if anchor:
+            evidence[role] = source_anchor(anchor["source"], anchor["start"], digest)
     return {"value": value, "period": period_name, "comparison": comparison, "original": evidence}
 
 
-def _complete_named_bound(text, first, end, target, operator, quantity, period):
+def _complete_named_bound(text, first, end, target, operator, quantity, period, modal):
     anchors = [target, operator, quantity]
+    if modal:
+        anchors.append(modal)
     if period and not target["start"] <= period["start"] < period["end"] <= target["end"]:
         anchors.append(period)
     if not _covered_rates(text, first, end, period):
@@ -329,3 +346,36 @@ def named_unit_followup(text, raw, prior_text, prior_raw):
     if original is None:
         return None
     return {**original, "unit": unit, "declaration": declaration, "status": "REVIEW_REQUIRED", "authority": "NONE"}
+
+
+def evaluate_named_interval(review, observation):
+    """Compare caller-supplied observations without adopting them into the ledger."""
+    bound_unit, bound_scale = unit_scale(review["unit"])
+    observed_unit, observed_scale = unit_scale(observation.unit)
+    status, calculation = "UNKNOWN", None
+    if observation.target != review["original"]["target"]["source"]:
+        reason = "观测属性与原文不一致。"
+    elif observation.horizon != review["period"]:
+        reason = "观测与原文的计量周期不一致。"
+    elif bound_unit != observed_unit:
+        reason = "观测与原文的度量单位或币种不一致。"
+    elif (observation.kind != "fact" or not observation.source.strip() or observation.lower is None
+          or observation.upper is None or observation.lower < 0):
+        reason = "请提供带有来源的非负实测闭区间。"
+    elif bound_unit in _COUNT_UNITS.values() and any(point % 1 for point in (observation.lower, observation.upper)):
+        reason = "计数区间的上下界必须为整数。"
+    else:
+        threshold = Fraction(review["value"]) * bound_scale
+        lower, upper = (Fraction(point) * observed_scale for point in (observation.lower, observation.upper))
+        # C028 only requires ordered endpoints and preserves rational comparisons.
+        bound = SimpleNamespace(threshold=threshold, operator=review["comparison"], unit=bound_unit,
+                                horizon=review["period"], source=review["original"]["anchor"]["source"])
+        interval = SimpleNamespace(lower=lower, upper=upper, unit=bound_unit, horizon=observation.horizon,
+                                   kind=observation.kind, source=observation.source)
+        status, reason = check_constraint(bound, interval, None)
+        calculation = {key: [str(term) for term in point.as_integer_ratio()]
+                       for key, point in (("threshold", threshold), ("lower", lower), ("upper", upper))}
+        calculation.update(unit=bound_unit, comparison=review["comparison"])
+    return {"method_id": GATE_ID, "status": status, "reason": reason, "calculation": calculation,
+            "authority": "NONE", "admission": "NOT_ADMITTED", "source": review,
+            "observation": observation.model_dump(mode="json")}

@@ -33,6 +33,8 @@ def assert_original_anchor(anchor, raw):
     ("按摩费用最多五百。", "按摩费用的币种为加元。", "500", "CAD", None),
     ("按钮维修费用最多五百。", "按钮维修费用的币种为加元。", "500", "CAD", None),
     ("工作台每次维护费用最多五百。", "工作台每次维护费用的币种为加元。", "500", "CAD", "event"),
+    ("黄仓的包裹重量不得超过30。", "黄仓的包裹重量的计量单位为公斤。", "30", "kilogram", None),
+    ("黄仓的包裹重量不能低于30。", "黄仓的包裹重量的计量单位为公斤。", "30", "kilogram", None),
 ])
 def test_follows_exact_named_property_across_money_duration_length_and_mass(original, declaration, value, unit, period):
     hub = ConversationHub()
@@ -79,6 +81,12 @@ def test_follows_exact_named_property_across_money_duration_length_and_mass(orig
     ("南区仓储费用每季度最多五百。", "南区仓储费用的币种为加元。"),
     ("园区的运输距离至多120。", "园区的运输距离单位为分钟。"),
     ("水箱的水量最多四点五。", "水箱的水量单位为小时。"),
+    ("暂定南区仓储费用最多五百。", "暂定南区仓储费用的币种为加元。"),
+    ("站长通知南区仓储费用最多五百。", "站长通知南区仓储费用的币种为加元。"),
+    ("客户告知南区仓储费用最多五百。", "客户告知南区仓储费用的币种为加元。"),
+    ("临时拟订南区仓储费用最多五百。", "临时拟订南区仓储费用的币种为加元。"),
+    ("口头承诺南区仓储费用最多五百。", "口头承诺南区仓储费用的币种为加元。"),
+    ("疑似南区仓储费用最多五百。", "疑似南区仓储费用的币种为加元。"),
 ])
 def test_unresolved_targets_speakers_dimensions_and_ranges_do_not_produce_review(original, declaration):
     hub = ConversationHub()
@@ -105,6 +113,74 @@ def test_cross_turn_readback_does_not_reuse_superseded_or_interrupted_original()
     confirmed = call(hub, "turn", replacement, text=declaration)
     result = confirmed["semantic"]["turns"][-1]["named_unit_review"]
     assert result["value"] == "600" and result["original"]["revision"] == replacement["revision"]
+
+
+def interval_request(view, lower, upper, unit, **fields):
+    review = view["semantic"]["turns"][-1]["named_unit_review"]
+    return {"original_anchor_id": review["original"]["anchor"]["id"],
+            "original_revision": review["original"]["revision"],
+            "declaration_anchor_id": review["declaration"]["anchor"]["id"],
+            "declaration_revision": review["declaration"]["revision"],
+            "confirmed": True, "observation": {"target": review["original"]["target"]["source"],
+                "kind": "fact", "lower": lower, "upper": upper, "unit": unit,
+                "horizon": review["period"], "source": "本次用户提供的原始观测", **fields}}
+
+
+@pytest.mark.parametrize(("original", "declaration", "lower", "upper", "unit", "status", "normalized"), [
+    ("黄仓的包裹重量最多30。", "黄仓的包裹重量的计量单位为公斤。", "29999.999999", "30000", "gram",
+     "CERTAIN_PASS", ["30000", "1"]),
+    ("黄仓的包裹重量必须低于30。", "黄仓的包裹重量的计量单位为公斤。", "30000", "30000", "gram",
+     "CERTAIN_FAIL", ["30000", "1"]),
+    ("蓝厅的单次时长最多十五。", "蓝厅的单次时长的计量单位为秒。", "0.24", "0.26", "minute",
+     "POSSIBLE", ["1", "4"]),
+    ("园区的运输距离至少120。", "园区的运输距离单位为公里。", "120000", "120000", "meter",
+     "CERTAIN_PASS", ["120000", "1"]),
+    ("灯架维修费用每月最高二百。", "灯架维修费用的币种是港元。", "199.99", "200.01", "HKD",
+     "POSSIBLE", ["200", "1"]),
+])
+def test_named_bound_uses_shared_exact_interval_without_granting_authority(
+        original, declaration, lower, upper, unit, status, normalized):
+    hub = ConversationHub()
+    view = call(hub, "turn", call(hub, "start", question=original), text=declaration)
+    args = interval_request(view, lower, upper, unit)
+    result = call(hub, "evaluate_named_unit_bound", view, **args)
+    assert result["status"] == status and result["calculation"]["threshold"] == normalized
+    assert result["method_id"] == "c028_interval_feasibility"
+    assert result["authority"] == "NONE" and result["admission"] == "NOT_ADMITTED"
+    assert result["source"] == view["semantic"]["turns"][-1]["named_unit_review"]
+    if "必须" in original:
+        modal = result["source"]["original"]["modal"]
+        assert_original_anchor(modal, original)
+        assert modal["source"] == "必须"
+    assert call(hub, "evaluate_named_unit_bound", view, **args) == result
+    assert hub._sessions[view["session_id"]].revision == view["revision"]
+    assert view["analysis"] is None and not any(c["status"] == "USER_CONFIRMED" for c in view["claims"])
+
+
+def test_named_bound_does_not_mix_dimensions_scopes_sources_or_superseded_revisions():
+    hub = ConversationHub()
+    view = call(hub, "turn", call(hub, "start", question="灯架维修费用每月最高二百。"),
+                text="灯架维修费用的币种是港元。")
+    exact = interval_request(view, "170", "180", "HKD")
+    check = "evaluate_named_unit_bound"
+    for override in ({"unit": "USD"}, {"unit": "港币"}, {"target": "其它灯架维修费用"},
+                     {"horizon": "year"}, {"horizon": None}, {"kind": "estimate"},
+                     {"lower": None}, {"source": " "}, {"lower": "-1"}):
+        observation = {**exact["observation"], **override}
+        result = call(hub, check, view, **{**exact, "observation": observation})
+        assert result["status"] == "UNKNOWN" and result["calculation"] is None
+    with pytest.raises(ValueError):
+        call(hub, check, view, **{**exact, "observation": {**exact["observation"], "upper": 180.0}})
+    with pytest.raises(PermissionError):
+        call(hub, check, view, **{**exact, "confirmed": False})
+    for key in ("original_anchor_id", "declaration_anchor_id", "original_revision", "declaration_revision"):
+        with pytest.raises(ValueError):
+            call(hub, check, view, **{**exact, key: "0" * 24 if key.endswith("id") else 3})
+    later = call(hub, "confirm", view, accept_context=True)
+    with pytest.raises(ValueError):
+        call(hub, check, later, **exact)
+    with pytest.raises(ValueError):
+        call(hub, check, view, **exact)
 
 
 @pytest.fixture(scope="module")

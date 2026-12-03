@@ -2,7 +2,7 @@
 
 import re
 
-from .decision_cognition import _CONCEPT_WORD, _METRIC_WORD, dependent_source_qualifier, unresolved_source_attribution
+from .decision_cognition import NOTICE_SOURCE, _CONCEPT_WORD, _METRIC_WORD, dependent_source_qualifier, unresolved_source_attribution
 from .decision_comparison_composition import _ATTRIBUTIVE_PREDICATE
 from .decision_language import _COUNT, _GUARD_OPENERS, _SCOPE_ONLY, _unquoted_boundaries, single_sentence_clauses
 from .decision_relational_predicates import _DOUBT_OR_DENIAL, _INLINE_REPORT, _REPORT_HEADER, _REPORT_OWNERSHIP
@@ -30,7 +30,6 @@ _EVENT_GUARD = re.compile(
 )
 _SHARED_CONSEQUENT = re.compile(r"(?:同时|同時|并且|並且|而且|以及)\s*")
 _CONDITIONAL_ATTACHMENT = re.compile(r"(?:只|仅)(?:在|限|供)|不适用|不生效|暂作")
-_NOTICE_CONTEXT = re.compile(r"(?:按|依|据).{0,12}(?:公告|通知|告知)|(?:人|长|员|方|组|机构|公司)(?:通知|告知|提议|提議)")
 _METRIC_NOUN_TAIL = re.compile(r"(?:时长|时间|等待|等候|间隔|路程|距离|高度|宽度|金额|成本|费用|量|率|值|度|重|额|价|费)$")
 
 
@@ -161,7 +160,7 @@ def _unresolved_consequent(clause, parts):
     return (bool({"reference", "speaker", "revision_marker"} & parts.keys())
             or comparison_modality(clause) is not None
             or any(pattern.search(clause) for pattern in (_GUARD_OPENERS, _SCOPE_ONLY, _CONDITIONAL_ATTACHMENT,
-                                                          _DOUBT_OR_DENIAL, _NOTICE_CONTEXT)))
+                                                          _DOUBT_OR_DENIAL, NOTICE_SOURCE)))
 
 
 def reconcile_guard_speakers(text, readings, frames):

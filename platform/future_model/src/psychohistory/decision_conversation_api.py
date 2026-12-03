@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from .decision_api import EpochToken
 from .decision_candidates import CALENDAR_LEDGER_SCHEDULE, default_candidate_registry
@@ -613,6 +613,26 @@ class DestinationBoundEvaluation(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class NamedUnitObservation(Quantity):
+    target: Text
+
+    @field_validator("lower", "upper", mode="before")
+    @classmethod
+    def exact_bounds(cls, value):
+        if isinstance(value, float):
+            raise ValueError("请用十进制字符串或整数传递准确的区间边界。")
+        return value
+
+
+class NamedUnitBoundEvaluation(CloseCurrentInput):
+    original_anchor_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    original_revision: int = Field(ge=1, strict=True)
+    declaration_anchor_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    declaration_revision: int = Field(ge=1, strict=True)
+    observation: NamedUnitObservation
+    confirmed: bool = Field(default=False, strict=True)
+
+
 class DestinationObservationRecord(CloseCurrentInput):
     option_id: Key
     observation: DestinationObservation
@@ -629,6 +649,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "confirm_tardiness_observation": TardinessObservationConfirmation,
                       "confirm_outlet_revision": OutletRevisionConfirmation,
                       "evaluate_destination_bound": DestinationBoundEvaluation,
+                      "evaluate_named_unit_bound": NamedUnitBoundEvaluation,
                       "evaluate_conditional_cancellation": ConditionalCancellationEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
                       "evaluate_eligibility_consequence": EligibilityConsequenceEvaluation,

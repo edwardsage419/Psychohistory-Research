@@ -87,6 +87,7 @@ _SCHEDULE_CONDITIONAL_REPORT = re.compile(
     r"^(?P<actor>主持人)(?P<cue>说)(?=[^，。！？]+的话$)"
 )
 _SOURCE_CONNECTOR = re.compile(r"(?<![数數凭憑证證依])据|根據|按照|依照|听说|聽說|转述|轉述")
+NOTICE_SOURCE = re.compile(r"(?:按|依|据).{0,12}(?:公告|通知|告知)|(?:人|长|员|方|组|机构|公司)(?:通知|告知|提议|提議)")
 _INDEPENDENT_CONTINUATION = re.compile(r"(?:其他|其它|其余)(?:的)?(?:条件|要求|方案)?(?:不变|保留|照旧)")
 
 # Closed projection grammar. Tokens can compose in any order, but any
