@@ -16,6 +16,7 @@ from uuid import uuid4
 from .contracts import canonical
 from .decision_calendar_audit import calendar_sources, check_calendar_sources
 from .decision_evidence import ClaimInput, EvidenceSource, MAX_CLAIMS
+from .decision_funding_audit import FUNDING_SCHEDULE_OPTION, check_funding_schedule_audit
 from .decision_phase_audit import check_phase_provenance
 from .decision_preferences import AdoptedPreference, Hindsight
 from .decision_resources import ResourceState, evaluate_resources
@@ -42,6 +43,7 @@ _OBSERVATION_REPLACEMENT_BACKUP_VERSION = '1.9.0'
 _CALENDAR_SOURCE_BACKUP_VERSION = '1.10.0'
 _ROUTE_REPLACEMENT_BACKUP_VERSION = '1.11.0'
 _PHASE_PROVENANCE_BACKUP_VERSION = '1.12.0'
+_FUNDING_SCHEDULE_BACKUP_VERSION = '1.13.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
@@ -51,7 +53,8 @@ _WITHDRAWAL_FIELDS = {'withdrawn_at', 'withdrawn_revision'}
 _OBSERVATION_ENDPOINT_FIELDS = {'id', 'value', 'confirmed_at', 'status', 'proof'}
 _OBSERVATION_LINK_FIELDS = {'replaces_proposal', 'proposal_replacement_revision'}
 _SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources', 'numeric_qualifications',
-                   'observation_replacements', 'calendar_sources', 'route_replacements', 'phase_provenance'}
+                   'observation_replacements', 'calendar_sources', 'route_replacements', 'phase_provenance',
+                   'funding_schedule'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -141,6 +144,11 @@ def _present(snapshot, *, include_source_audits=False):
     return {**public, 'analysis_status': 'AVAILABLE'}
 
 
+def _schedule_only(snapshot):
+    audit = snapshot.get('funding_schedule')
+    return isinstance(audit, dict) and audit.get('scope') == 'SCHEDULE_ONLY'
+
+
 def _checkpoints(record):
     return len(record['snapshots']), int(record['action'] is not None) + len(record['reviews'])
 
@@ -182,6 +190,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('funding_schedule' in snapshot for record in records for snapshot in record['snapshots']):
+        return _FUNDING_SCHEDULE_BACKUP_VERSION
     if any('phase_provenance' in snapshot for record in records for snapshot in record['snapshots']):
         return _PHASE_PROVENANCE_BACKUP_VERSION
     if any('route_replacements' in snapshot for record in records for snapshot in record['snapshots']):
@@ -591,12 +601,17 @@ def _validate_exported_record(record):
     snapshots, action, reviews = record['snapshots'], record['action'], record['reviews']
     if not isinstance(snapshots, list) or not snapshots or not isinstance(reviews, list):
         raise ValueError('The export contains incomplete decision history')
+    schedule_only = False
     for revision, snapshot in enumerate(snapshots, 1):
         base_fields = {
             'decision_id', 'revision', 'state', 'analysis', 'analysis_status', 'confirmed_at',
         }
         if not isinstance(snapshot, dict) or set(snapshot) - _SNAPSHOT_AUDITS not in (base_fields, base_fields | _RESOURCE_FIELDS):
             raise ValueError('The export contains an invalid decision snapshot')
+        if revision == 1:
+            schedule_only = _schedule_only(snapshot)
+        elif schedule_only != _schedule_only(snapshot):
+            raise ValueError('The saved decision kind cannot change across revisions')
         if _state_identity(snapshot['state']) != (decision_id, revision) or (
             snapshot['decision_id'], snapshot['revision']
         ) != (decision_id, revision) or type(snapshot['revision']) is not int:
@@ -624,6 +639,8 @@ def _validate_exported_record(record):
             _check_resource(snapshot['resource_state'], snapshot['state'])
             if not isinstance(snapshot['resource_prediction'], dict):
                 raise ValueError('The export contains an invalid resource prediction')
+        if 'funding_schedule' in snapshot:
+            check_funding_schedule_audit(snapshot['funding_schedule'], snapshot.get('resource_state'), snapshot['state'])
     if action is None:
         if reviews:
             raise ValueError('The export contains observations without an actual action')
@@ -631,6 +648,8 @@ def _validate_exported_record(record):
     if not isinstance(action, dict) or set(action) != {'option_id', 'revision', 'coverage', 'occurred_at', 'recorded_at'}:
         raise ValueError('The export contains an invalid actual action')
     latest = snapshots[-1]
+    if schedule_only:
+        raise ValueError('A scheduling receipt cannot attest to an actual decision action')
     options, chosen = _options(latest['state']), action['option_id']
     if type(action['revision']) is not int or action['revision'] != latest['revision'] or chosen not in options:
         raise ValueError('The export contains an action unrelated to the latest revision')
@@ -918,7 +937,7 @@ class DecisionRecords:
         return {'authorized': False, 'epoch': None, 'scope': 'local_store', 'external_backups': _EXTERNAL_BACKUPS}
 
     def save(self, epoch, state, analysis, *, resource_state=None, phase_audit=None, open_quantity_sources=None,
-             phase_provenance=None):
+             phase_provenance=None, funding_schedule=None):
         with self._authorized(epoch, write=True) as (db, _):
             state = json.loads(canonical(state))
             analysis = json.loads(canonical(analysis))
@@ -955,11 +974,17 @@ class DecisionRecords:
                 _check_observation_replacements(observation_replacements, open_quantity_sources or ())
             resource = _check_resource(resource_state, state) if resource_state is not None else None
             resource_data = resource.model_dump(mode='json') if resource is not None else None
+            if funding_schedule is not None:
+                check_funding_schedule_audit(funding_schedule, resource_data, state)
+                funding_schedule = json.loads(canonical(funding_schedule))
+            schedule_only = _schedule_only({'funding_schedule': funding_schedule})
             history = self._history(db, decision_id)
             preferences = state.get('preferences')
             if history is None:
                 if revision != 1:
                     raise ValueError('The first saved decision revision must be 1')
+                if not schedule_only and FUNDING_SCHEDULE_OPTION in _options(state):
+                    raise ValueError('That option identity is reserved for a tracked funding schedule')
                 self._check_preference_version(db, preferences)
                 self._content(db, write=True, create=True)
                 if self._record(db, decision_id) is not None:
@@ -969,12 +994,18 @@ class DecisionRecords:
                 if history[2]:
                     raise ValueError('Deleted decision identities cannot be reused')
                 record = self._get_record(db, decision_id, write=True)
+                if schedule_only != _schedule_only(record['snapshots'][0]):
+                    raise ValueError('The saved decision kind cannot change across revisions')
+                if (not schedule_only and FUNDING_SCHEDULE_OPTION in _options(state)
+                        and not any(FUNDING_SCHEDULE_OPTION in _options(item['state']) for item in record['snapshots'])):
+                    raise ValueError('That option identity is reserved for a tracked funding schedule')
                 _check_origin(record['snapshots'][0]['state'], state)
                 if revision <= history[0]:
                     existing = record['snapshots'][revision - 1]
                     if (state == existing['state'] and existing.get('resource_state') == resource_data
                             and existing.get('phase_audit') == phase_audit
                             and ('phase_provenance' not in existing or existing['phase_provenance'] == phase_provenance)
+                            and existing.get('funding_schedule') == funding_schedule
                             and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
                             and ('calendar_sources' not in existing or existing['calendar_sources'] == calendar)
                             and ('route_sources' not in existing or existing['route_sources'] == route_sources)
@@ -1004,6 +1035,8 @@ class DecisionRecords:
                 snapshot['phase_audit'] = phase_audit
             if phase_provenance is not None:
                 snapshot['phase_provenance'] = phase_provenance
+            if funding_schedule is not None:
+                snapshot['funding_schedule'] = funding_schedule
             if open_quantity_sources:
                 snapshot['open_quantity_sources'] = open_quantity_sources
             if tardiness_history:
@@ -1025,10 +1058,14 @@ class DecisionRecords:
 
     def list(self, epoch):
         with self._authorized(epoch) as (db, _):
-            return [
-                {key: record['snapshots'][-1]['state'][key] for key in ('decision_id', 'question', 'revision')}
-                for record in self._all(db)
-            ]
+            result = []
+            for record in self._all(db):
+                latest = record['snapshots'][-1]
+                item = {key: latest['state'][key] for key in ('decision_id', 'question', 'revision')}
+                if _schedule_only(latest):
+                    item['scope'] = 'SCHEDULE_ONLY'
+                result.append(item)
+            return result
 
     def get(self, epoch, decision_id):
         with self._authorized(epoch) as (db, _):
@@ -1204,6 +1241,8 @@ class DecisionRecords:
             if not allow_v05 and _uses_v05(record):
                 raise ValueError('Use the v0.5 workbench to record this action')
             latest = record['snapshots'][-1]
+            if _schedule_only(latest):
+                raise ValueError('A scheduling receipt cannot attest to an actual decision action')
             if type(revision) is not int or revision != latest['revision']:
                 raise ValueError('The action must name the latest confirmed revision')
             options = _options(latest['state'])
@@ -1356,8 +1395,10 @@ class DecisionRecords:
                 coverage['calendar_sources'] = True
             if any('route_replacements' in item for record in records for item in record['snapshots']):
                 coverage['route_replacements'] = True
-            if version == _PHASE_PROVENANCE_BACKUP_VERSION:
+            if any('phase_provenance' in item for record in records for item in record['snapshots']):
                 coverage['phase_provenance'] = True
+            if version == _FUNDING_SCHEDULE_BACKUP_VERSION:
+                coverage['funding_schedule'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1375,6 +1416,7 @@ class DecisionRecords:
             _OPEN_QUANTITY_BACKUP_VERSION, _TARDINESS_HISTORY_BACKUP_VERSION, _ROUTE_SOURCE_BACKUP_VERSION,
             _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION, _OBSERVATION_REPLACEMENT_BACKUP_VERSION,
             _CALENDAR_SOURCE_BACKUP_VERSION, _ROUTE_REPLACEMENT_BACKUP_VERSION, _PHASE_PROVENANCE_BACKUP_VERSION,
+            _FUNDING_SCHEDULE_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

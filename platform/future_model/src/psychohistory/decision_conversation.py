@@ -37,14 +37,18 @@ from .decision_knowledge_planning import calculation_evidence
 from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import _specific_option_aliases, interpret
 from .decision_collective_allocation import challenged_collective_demands
-from .decision_consequences import dated_consequence, evaluate_dated_consequence, later_consequence_attribution
+from .decision_consequences import (
+    dated_consequence, evaluate_dated_consequence, funding_ledger_evidence, later_consequence_attribution,
+    receipt_cash_events,
+)
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
+from .decision_funding_audit import FUNDING_SCHEDULE_OPTION, build_funding_schedule_audit
 from .decision_obligation_revision import (
     HALF_DAY_GOAL_FIELD, HALF_DAY_GOAL_SCOPE, HALF_DAY_GOAL_SUBJECT, obligation_softening_candidate,
     softening_request_phrases,
 )
-from .decision_state import MAX_CONSTRAINTS, Constraint, Quantity
+from .decision_state import MAX_CONSTRAINTS, Constraint, Option, Quantity
 from .decision_open_quantity import open_quantity_command, recall_target, route_recall_target
 from .decision_option_revision import option_replacement_candidate, proposed_option_origin
 from .decision_phase_audit import phase_provenance
@@ -2505,29 +2509,8 @@ class ConversationHub:
         sources = {role: preview[role] for role in ("rule", "deadline", "receipt" if funding else "submission")}
         result = evaluate_dated_consequence(sources, today, confirmed=True, funding=funding)
         if cash_event_id is not None:
-            result.update(self._funding_ledger_evidence(row.resources, today, cash_event_id, sources["receipt"]))
+            result.update(funding_ledger_evidence(row.resources, today, cash_event_id, sources["receipt"]))
         return result
-
-    @staticmethod
-    def _receipt_cash_events(cash, source):
-        source = source.rstrip("。.!！").strip()
-        return [event for event in cash.events if event.kind == "actual_income" and event.amount > 0
-                and event.source.rstrip("。.!！").strip() == source]
-
-    @staticmethod
-    def _funding_ledger_evidence(resources, today, event_id, receipt):
-        if not resources or not resources.cash or resources.as_of != today:
-            return {"status": "UNKNOWN", "reason": "CURRENT_CASH_LEDGER_REQUIRED"}
-        event = next((entry for entry in resources.cash.events if entry.id == event_id), None)
-        if event is None or event.kind != "actual_income" or event.amount <= 0:
-            return {"status": "UNKNOWN", "reason": "ACTUAL_RECEIPT_REQUIRED"}
-        source = receipt["source"]["source"]
-        if event.date.isoformat() != receipt["day"] or event.source.rstrip("。.!！").strip() != source:
-            return {"status": "UNKNOWN", "reason": "RECEIPT_SOURCE_MISMATCH"}
-        if len(ConversationHub._receipt_cash_events(resources.cash, source)) > 1:
-            return {"status": "UNKNOWN", "reason": "AMBIGUOUS_RECEIPT_SOURCE"}
-        return {"ledger_receipt": {"event_id": event.id, "currency": resources.cash.currency, "date": event.date.isoformat(),
-                                    "event_sha256": _sha(event.model_dump(mode="json"))}}
 
     def evaluate_destination_bound(self, session_id, revision, bound_claim_id, option_id, observation, *,
                                    confirmed, session_instance, observation_claim_id=None):
@@ -3144,7 +3127,7 @@ class ConversationHub:
             sources = [selected.source] if selected is not None else []
             if preview:
                 sources.append(preview["receipt"]["source"]["source"])
-            if any(len(self._receipt_cash_events(cash, source)) > 1 for source in sources):
+            if any(len(receipt_cash_events(cash, source)) > 1 for source in sources):
                 return {**proof, "reason": "AMBIGUOUS_RECEIPT_SOURCE"}
         if not preview or (preview["candidate_id"], preview["source_revision"]) != (
             dependency.candidate_id, dependency.source_revision,
@@ -3219,6 +3202,8 @@ class ConversationHub:
         updated.schedule_pause = None
         updated.schedule_resume_draft = None
         updated.revision += 1
+        if funding_dependency is not None and updated.analysis is not None:
+            self._compute(updated)
         return self._update(updated)
 
     def _structured_tracking(self, row, request, publish, *, confirmed, proposal_sha256, continuation=None,
@@ -3419,6 +3404,24 @@ class ConversationHub:
             self._compute(row)
             return self._update(row)
 
+    def _save_funding_only(self, row, epoch, funding_audit):
+        decision_id = _sha({"conversation_decision_id": row.base.decision_id, "scope": "FUNDING_SCHEDULE"})[:32]
+        funding_audit = {**funding_audit, "scope": "SCHEDULE_ONLY"}
+        resources = row.resources.model_copy(update={"options": []})
+        try:
+            prior = self.records.get(epoch, decision_id)["snapshots"][-1]
+        except KeyError:
+            prior = None
+        if prior and prior.get("funding_schedule") == funding_audit and prior["resource_state"] == resources.model_dump(mode="json"):
+            return prior
+        revision = prior["revision"] + 1 if prior else 1
+        state = DecisionStateV05(decision_id=decision_id, question="具名到账与联合排程", revision=revision, confirmed=True,
+                                 options=[Option(id=FUNDING_SCHEDULE_OPTION, label="已核对的到账排程")]).model_dump(mode="json")
+        analysis = {"hub_version": state["workflow_version"], "decision_id": state["decision_id"],
+                    "revision": revision, "input_hash": _sha(state), "status": "UNRESOLVED", "scope": "SCHEDULE_ONLY",
+                    "funding_schedule": funding_audit["result"], "authority": "NONE"}
+        return self.records.save(epoch, state, analysis, resource_state=resources, funding_schedule=funding_audit)
+
     def save(self, session_id, revision, epoch, *, save_confirmed, session_instance=None):
         with self._lock:
             row = self._read(session_id, revision, session_instance)
@@ -3431,7 +3434,15 @@ class ConversationHub:
             grant = self.records.status()
             if not consent.allows("save", active_save=grant["authorized"]) or grant["epoch"] != epoch:
                 raise PermissionError("本地保存授权已失效。")
+            funding_audit = None
+            tracked = row.tracked_schedule
+            if (tracked and tracked.funding_dependency is not None and tracked.authority_generation == row.authority_generation
+                    and tracked.as_of == self._schedule_as_of(tracked.funding_dependency)):
+                messages = [item["text"] for item in row.dialogue if item["role"] == "user"]
+                funding_audit = build_funding_schedule_audit(tracked, row.semantic_turns, messages)
             if row.analysis is None or row.state is None:
+                if funding_audit is not None:
+                    return self._save_funding_only(row, epoch, funding_audit)
                 raise ValueError("请先核对并完成当前分析。")
             analysis = {**row.analysis, "conversation": {"version": row.protocol, "revision": row.revision,
                          "confirmed_sources": active_claims(public_claims(row)),
@@ -3464,7 +3475,7 @@ class ConversationHub:
                            if key in analysis["conversation"]}
             resource_arguments = {"resource_state": row.resources} if row.resources is not None else {}
             open_sources = open_quantity_receipts(analysis) if row.release else []
-            saved = self.records.save(epoch, state, analysis, phase_provenance=archived_phases,
+            saved = self.records.save(epoch, state, analysis, phase_provenance=archived_phases, funding_schedule=funding_audit,
                                       open_quantity_sources=open_sources or None,
                                       **({"phase_audit": phase_audit} if phase_audit else {}), **resource_arguments)
             row.saved_revision = row.state.revision

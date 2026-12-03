@@ -1,10 +1,15 @@
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+import json
+import sqlite3
 
 import pytest
 
+from psychohistory.contracts import canonical
 from psychohistory.decision_conversation import ConversationHub
 from psychohistory.decision_conversation_api import invoke
+from psychohistory.decision_records import DecisionRecords, _signature
+from psychohistory.decision_v05 import DecisionHubV05, DecisionStateV05
 
 
 RULE = "「九榆学费」的首期款要靠「蓝桥助学」这笔补助。没到账就付不起。"
@@ -19,14 +24,18 @@ def call(hub, operation, view=None, **fields):
 
 @pytest.fixture
 def scenario():
-    def create(*, inclusive=True, opening_after_receipt=False, clock_shift=0, ledger_offset=0):
+    def create(*, inclusive=True, opening_after_receipt=False, clock_shift=0, ledger_offset=0, records=None, previous=None):
         today = datetime.now(UTC).date() + timedelta(days=ledger_offset)
         received_on = today - timedelta(days=2)
         cutoff = "含当天" if inclusive else "不含当天"
         deadline = f"{PAYMENT}的付款截止日期为{received_on}（{cutoff}）。"
         receipt = f"我在{received_on}收到了「蓝桥助学」。"
-        hub = ConversationHub(clock=lambda: datetime.now(UTC) + timedelta(days=clock_shift))
-        started = call(hub, "start", question=RULE + deadline + receipt)
+        if previous is None:
+            hub = ConversationHub(records=records, clock=lambda: datetime.now(UTC) + timedelta(days=clock_shift))
+            started = call(hub, "start", question=RULE + deadline + receipt)
+        else:
+            hub, view = previous
+            started = call(hub, "turn", view, text=RULE + deadline + receipt)
         event = {"id": "grant", "kind": "actual_income", "date": str(received_on), "amount": "60", "source": receipt}
         opening = today if opening_after_receipt else received_on - timedelta(days=1)
         resources = {"as_of": str(today), "reserve": "10", "cash": {
@@ -292,3 +301,98 @@ def test_declared_funding_label_does_not_inherit_an_unrelated_positional_id(scen
                     proposal_sha256=draft["proposal_sha256"])
     assert ordinary["tracked_schedule"]["analysis"]["status"] == "FEASIBLE"
     assert ordinary["tracked_funding_task_ids"] == ["task_1"]
+
+
+def test_cold_verified_funding_archive_preserves_historical_evidence_without_a_live_witness(tmp_path, scenario):
+    records = DecisionRecords(tmp_path / "private")
+    epoch = records.grant()["epoch"]
+    hub = ConversationHub(records=records)
+    memo = "虚构的旧计划便笺，代号为红木盒。"
+    first = call(hub, "start", question=memo)
+    hub, view, plan, link, event = scenario(previous=(hub, first))
+    tracked = start_tracking(hub, view, plan, {**link, "task_label": "装订材料"})
+    assert tracked["analysis"] is None
+    with pytest.raises(PermissionError):
+        call(hub, "save", tracked, epoch=epoch, save_confirmed=False)
+    original = call(hub, "save", tracked, epoch=epoch, save_confirmed=True)
+    assert original["revision"] == 1 and original["funding_schedule"]["result"]["budget_minor"] == 7000
+    assert original["funding_schedule"]["scope"] == "SCHEDULE_ONLY" and original["analysis"]["status"] == "UNRESOLVED"
+    assert original["decision_id"] != tracked["state"]["decision_id"]
+    with pytest.raises(ValueError, match="actual decision action"):
+        records.action(epoch, original["decision_id"], "tracked-funding-schedule", datetime.now(UTC).isoformat(), 1)
+    reinterpretation = DecisionStateV05.model_validate({
+        **original["state"], "revision": 2, "options": [*original["state"]["options"], {"id": "second", "label": "另一安排"}],
+    }).model_dump(mode="json")
+    analysis = DecisionHubV05().analyze(reinterpretation)
+    with pytest.raises(ValueError, match="kind cannot change"):
+        records.save(epoch, reinterpretation, analysis)
+    assert call(hub, "save", tracked, epoch=epoch, save_confirmed=True) == original
+    earlier = records.export(epoch)
+
+    changed = call(hub, "record_cash_event", tracked, confirmed=True, corrects="grant", event={**event, "amount": "40"})
+    final = call(hub, "save", changed, epoch=epoch, save_confirmed=True)
+    audit = final["funding_schedule"]
+    assert final["revision"] == 2 and audit["authority"] == "NONE" and audit["result"]["witness"] is None
+    assert audit["result"]["budget_adjustment_minor"] == 1000
+    assert audit["selection"]["task_label"] == "装订材料" and "candidate_id" not in audit["selection"]
+    exported = records.export(epoch)
+    assert exported["backup_version"] == "1.13.0" and json.loads(exported["payload"])["coverage"]["funding_schedule"]
+    assert memo not in exported["payload"] and memo not in records.list(epoch)[0]["question"]
+    assert not records.restore(epoch, earlier)["eligible"]
+
+    forged = json.loads(exported["payload"])
+    forged["decisions"][0]["snapshots"][-1]["funding_schedule"]["result"]["budget_minor"] = 6000
+    with sqlite3.connect(records._ledger) as db:
+        key, = db.execute("SELECT signing_key FROM consent").fetchone()
+    payload = canonical(forged)
+    altered = records.restore(epoch, {**exported, "payload": payload, "signature": _signature(payload, key)})
+    assert not altered["eligible"] and "exact replay" in altered["reason"]
+    forged = json.loads(exported["payload"])
+    latest = forged["decisions"][0]["snapshots"][-1]
+    latest.pop("funding_schedule")
+    latest["state"] = reinterpretation
+    payload = canonical(forged)
+    altered = records.restore(epoch, {**exported, "payload": payload, "signature": _signature(payload, key)})
+    assert not altered["eligible"] and "kind cannot change" in altered["reason"]
+
+    records._records.unlink()
+    restarted = DecisionRecords(tmp_path / "private")
+    assert restarted.restore(epoch, exported)["eligible"]
+    assert restarted.restore(epoch, exported, confirm=True)["decision_count"] == 1
+    assert restarted.restore(epoch, exported, confirm=True)["decision_count"] == 0
+    snapshots = restarted.get(epoch, final["decision_id"])["snapshots"]
+    assert [snapshot["analysis_status"] for snapshot in snapshots] == ["RECOMPUTE_REQUIRED", "RECOMPUTE_REQUIRED"]
+    assert [snapshot["funding_schedule"] for snapshot in snapshots] == [original["funding_schedule"], audit]
+
+
+def test_schedule_receipt_does_not_replace_a_decision_or_save_unrelated_prior_notes(tmp_path, scenario):
+    records = DecisionRecords(tmp_path / "private")
+    epoch = records.grant()["epoch"]
+    hub = ConversationHub(records=records)
+    base = ("我想在「方案甲」和「方案乙」之间选一个。方案甲费用200元。方案乙费用225元。"
+            "预算不能超过250元。")
+    opened = call(hub, "start", question=base)
+    accepted = call(hub, "confirm", opened, accept_context=True, claim_ids=[row["id"] for row in opened["claims"]],
+                    option_ids=[row["id"] for row in opened["options"]])
+    decision = call(hub, "save", accepted, epoch=epoch, save_confirmed=True)
+    note = "记下这次虚构的蓝柜项目代号。"
+    prior = call(hub, "turn", accepted, text=note)
+    hub, view, plan, link, _ = scenario(previous=(hub, prior))
+    assert view["analysis"] is None
+    tracked = start_tracking(hub, view, plan, link)
+    schedule = call(hub, "save", tracked, epoch=epoch, save_confirmed=True)
+    assert schedule["decision_id"] != decision["decision_id"] and schedule["revision"] == 1
+    preserved = records.get(epoch, decision["decision_id"])["snapshots"]
+    assert preserved == [decision]
+    listings = {row["decision_id"]: row for row in records.list(epoch)}
+    assert listings[schedule["decision_id"]]["scope"] == "SCHEDULE_ONLY"
+    assert "scope" not in listings[decision["decision_id"]]
+    [source] = schedule["funding_schedule"]["source_turns"]
+    assert source["revision"] == link["source_revision"] and note not in records.export(epoch)["payload"]
+    option = decision["state"]["options"][0]["id"]
+    assert records.action(epoch, decision["decision_id"], option, datetime.now(UTC).isoformat(), 1)["option_id"] == option
+    mixed = records.export(epoch)
+    records._records.unlink()
+    assert records.restore(epoch, mixed, confirm=True)["decision_count"] == 2
+    assert records.get(epoch, decision["decision_id"])["action"]["option_id"] == option
+    assert records.get(epoch, schedule["decision_id"])["action"] is None

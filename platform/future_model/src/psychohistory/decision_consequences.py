@@ -13,6 +13,7 @@ from .decision_language import (
 from .decision_relational_predicates import _REPORT_HEADER, _REPORT_OWNERSHIP
 from .decision_semantics import occurrence, question_boundary, source_anchor
 from .decision_state import Constraint, Quantity
+from .contracts import canonical
 
 
 _CONDITION = r"(?:如果|若是|要是|一旦|若)?\s*(?:我|我们|本人)?\s*"
@@ -415,3 +416,25 @@ def evaluate_dated_consequence(sources, as_of, *, confirmed, funding=False):
     checked, _ = check_constraint(cutoff, measurement, None)
     applicability = {"CERTAIN_PASS": "DOES_NOT_APPLY", "CERTAIN_FAIL": "APPLIES"}
     return {**result, "status": applicability[checked], "reason": checked}
+
+
+def receipt_cash_events(cash, source):
+    source = source.rstrip("。.!！").strip()
+    return [event for event in cash.events if event.kind == "actual_income" and event.amount > 0
+            and event.source.rstrip("。.!！").strip() == source]
+
+
+def funding_ledger_evidence(resources, as_of, event_id, receipt):
+    if not resources or not resources.cash or resources.as_of != as_of:
+        return {"status": "UNKNOWN", "reason": "CURRENT_CASH_LEDGER_REQUIRED"}
+    event = next((entry for entry in resources.cash.events if entry.id == event_id), None)
+    if event is None or event.kind != "actual_income" or event.amount <= 0:
+        return {"status": "UNKNOWN", "reason": "ACTUAL_RECEIPT_REQUIRED"}
+    source = receipt["source"]["source"]
+    if event.date.isoformat() != receipt["day"] or event.source.rstrip("。.!！").strip() != source:
+        return {"status": "UNKNOWN", "reason": "RECEIPT_SOURCE_MISMATCH"}
+    if len(receipt_cash_events(resources.cash, source)) > 1:
+        return {"status": "UNKNOWN", "reason": "AMBIGUOUS_RECEIPT_SOURCE"}
+    event_digest = sha256(canonical(event.model_dump(mode="json")).encode()).hexdigest()
+    return {"ledger_receipt": {"event_id": event.id, "currency": resources.cash.currency, "date": event.date.isoformat(),
+                                "event_sha256": event_digest}}
