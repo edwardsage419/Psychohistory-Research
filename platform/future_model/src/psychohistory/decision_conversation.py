@@ -91,6 +91,7 @@ SESSION_TTL = 45 * 60
 MAX_TURNS = 20
 _ROUTE_PAIR_CONFIRMATION = "confirm_route_scope_revision"
 _OUTLET_PAIR_CONFIRMATION = "confirm_outlet_revision"
+_TARDINESS_PAIR_CONFIRMATION = "confirm_tardiness_observation"
 COUPLED = re.compile(r"(?:共用|共享|合计|合在一起|加在一起).{0,12}(?:预算|上限|总额|容量)|(?:共同上限|联合约束)")
 DEFAULT_OPTIONS = {
     "career": ("留在现有岗位", "考虑新的岗位"),
@@ -183,6 +184,15 @@ class SourcePairReview:
     @property
     def claim_ids(self):
         return tuple(entry.claim_id for entry in self.entries)
+
+    def pending_entries(self, ledger):
+        if len(ledger.entries) == self.ledger_size:
+            return self.entries
+        if len(ledger.entries) == self.ledger_size + 1:
+            prior = ledger.entries[-1]
+            if prior.claim_id == self.entries[0].claim_id and prior.confirmed_at and not prior.withdrawn_at:
+                return self.entries[1:]
+        return ()
 
 
 @dataclass
@@ -437,20 +447,22 @@ def _scope_rebind_target(scope, claims):
     return None
 
 
-def public_claims(row, *, pending_attributions=()):
+def public_claims(row, *, pending_attributions=(), include_reviews=True):
     trace = row.ledger.trace()
     statuses = {key: group["status"] for group in trace["groups"] for key in group["active_claim_ids"]}
     previous = {i: group["active_claim_ids"] for group in trace["groups"] for i in group["provisional_claim_ids"]}
     entries = trace["entries"]
     pair_statuses = {}
-    if row.source_pair_reviews:
+    if include_reviews and row.source_pair_reviews:
         latest_revision = row.semantic_turns[-1]["raw_turn"]["revision"]
         committed = {entry["claim_id"] for entry in entries}
         for (_, revision), review in row.source_pair_reviews.items():
-            if any(claim_id in committed for claim_id in review.claim_ids):
+            if review.entries[1].claim_id in committed:
                 continue
-            pending = revision == latest_revision and review.ledger_size == len(row.ledger.entries)
-            for entry in review.entries:
+            pending = review.pending_entries(row.ledger) if revision == latest_revision else ()
+            for entry in pending or review.entries:
+                if entry.claim_id in committed:
+                    continue
                 entries.append({**entry.model_dump(mode="json", exclude={"operator_proof"}), "status": "PROVISIONAL"})
                 pair_statuses[entry.claim_id] = "REVIEW_REQUIRED" if pending else "OBSOLETE"
     retired = row.dismissed | {entry["claim_id"] for entry in entries
@@ -1192,7 +1204,7 @@ class ConversationHub:
                                           metadata=source_metadata, dismissed=row.dismissed, intervals=row.release)
         row.semantic_turns.append(turn)
         row.dialogue.append({"role": "user", "text": raw_text})
-        if row.release and ("route_scope_review" in turn or "outlet_count_revision" in turn):
+        if row.release and {"route_scope_review", "outlet_count_revision", "historical_tardiness_revision"} & turn.keys():
             self._stage_source_pair_reviews(row)
 
     def _withdraw_temporary_analysis(self, row, text):
@@ -1691,7 +1703,8 @@ class ConversationHub:
                         != (preview["candidate_id"], preview["source_revision"])):
                     raise ValueError("请选择更正回执指向的原始路线草案。")
                 pair = _pending_source_pair(row, _ROUTE_PAIR_CONFIRMATION, claims)
-                return self._confirm_source_pair(row, pair, source_revision)
+                self._commit_source_pair(row, pair, source_revision)
+                return self._revise_and_compute(row)
             return self._confirm_route_bound(row, bound, duration, source, "revision", prior_claim_id, prior_source=original)
 
     def _unconfirmed_route_source(self, row, claims, bound, original, *, staging=False):
@@ -1831,17 +1844,24 @@ class ConversationHub:
                 return
             self._draft_outlet_pair(staging, preview, sources, dismissed)
             operation = _OUTLET_PAIR_CONFIRMATION
+        elif self._stage_tardiness_sources(staging, turn):
+            operation = _TARDINESS_PAIR_CONFIRMATION
         else:
             return
         prior, current = staging.ledger.entries[size:]
         row.source_pair_reviews[operation, revision] = SourcePairReview(size, (prior, current))
 
-    def _confirm_source_pair(self, row, pair, source_revision):
+    @staticmethod
+    def _commit_source_pair(row, pair, source_revision, *, confirmed_prior=False):
         prior_id, current_id = pair.claim_ids
-        row.ledger = EvidenceLedger(entries=(*row.ledger.entries, *pair.entries))
-        row.ledger = confirm_claim(row.ledger, current_id, mode="replace_proposal", replaces_proposal=prior_id,
-                                   proposal_replacement_revision=source_revision)
-        return self._revise_and_compute(row)
+        pending = pair.entries[1:] if confirmed_prior else pair.entries
+        row.ledger = EvidenceLedger(entries=(*row.ledger.entries, *pending))
+        if confirmed_prior:
+            row.ledger = confirm_claim(row.ledger, current_id, mode="correct", supersedes=prior_id)
+        else:
+            row.ledger = confirm_claim(row.ledger, current_id, mode="replace_proposal", replaces_proposal=prior_id,
+                                       proposal_replacement_revision=source_revision)
+        return current_id
 
     @staticmethod
     def _outlet_revision_sources(row, claims, *, staging=False):
@@ -1904,7 +1924,8 @@ class ConversationHub:
                            for choice, stored in ((prior_source, preview["prior_source"]), (source, preview["source"])))):
                 raise ValueError("请选择当前两条原文及其共同位置和可用范围。")
             pair = _pending_source_pair(row, _OUTLET_PAIR_CONFIRMATION, claims)
-            return self._confirm_source_pair(row, pair, source.source_revision)
+            self._commit_source_pair(row, pair, source.source_revision)
+            return self._revise_and_compute(row)
 
     @staticmethod
     def _draft_outlet_pair(row, preview, sources, dismissed):
@@ -1980,7 +2001,7 @@ class ConversationHub:
             raise ValueError("请选择回执指向的原记录。")
         return original
 
-    def _draft_tardiness(self, row, observation, scope, notice, basis, prior_claim_id=None):
+    def _draft_tardiness(self, row, observation, scope, notice, basis, prior_claim_id=None, *, with_source_proof=False):
         source, digest, calendar, source_start = self._tardiness_source(row, observation, notice)
         metadata = {"channel": "user_self_report", "source_identity": "current_user",
                     "version": row.semantic_turns[-1]["version"],
@@ -1988,6 +2009,9 @@ class ConversationHub:
                                   "basis_candidate_id": basis["basis_candidate_id"],
                                   "basis_source_revision": basis["basis_source_revision"],
                                   "month": scope["month"], "mode": scope["mode"]}}
+        if with_source_proof:
+            metadata["source_proof"] = {"revision": observation["source_revision"], "raw_sha256": digest,
+                                        "anchor": source_anchor(source, source_start, digest)}
         if calendar is not None:
             metadata["calendar_reference"] = calendar
             period = observation.get("period")
@@ -2008,10 +2032,41 @@ class ConversationHub:
             raise ValueError("这条历史观察已经提交。")
         return row.ledger.entries[-1].claim_id
 
+    def _stage_tardiness_sources(self, staging, turn):
+        candidates = [(key, observation, prior, notice) for key, (observation, prior, notice) in
+                      tardiness_confirmation_candidates(turn).items() if prior]
+        if len(candidates) != 1:
+            return False
+        [((candidate_id, revision), observation, prior, notice)] = candidates
+        subject = tardiness_subject(prior["month"], prior["mode"])
+        claims = public_claims(staging, include_reviews=False)
+        try:
+            if self._tardiness_original(claims, subject, candidate_id, revision, prior, allow_preliminary=True):
+                return False
+            basis = {"basis_candidate_id": prior["observation"]["id"], "basis_source_revision": prior["source_revision"]}
+            prior_id = self._draft_tardiness(staging, prior, prior, None, basis, with_source_proof=True)
+            self._draft_tardiness(staging, observation, prior, notice, basis, prior_id, with_source_proof=True)
+        except ValueError:
+            return False
+        return True
+
+    @staticmethod
+    def _tardiness_choices(row, turn):
+        candidates = tardiness_confirmation_candidates(turn)
+        review = row.source_pair_reviews.get((_TARDINESS_PAIR_CONFIRMATION, turn["raw_turn"]["revision"]))
+        if review is None:
+            return candidates
+        pending = review.pending_entries(row.ledger)
+        expired = {(entry.claim.metadata.tardiness.candidate_id, entry.source_revision)
+                   for entry in review.entries if entry not in pending}
+        return {key: candidate for key, candidate in candidates.items() if key not in expired}
+
     def _pending_tardiness_confirmations(self, row, claims):
         if not row.release or len(row.ledger.entries) >= MAX_CLAIMS:
             return []
-        candidates = tardiness_confirmation_candidates(row.semantic_turns[-1])
+        committed = {entry.claim_id for entry in row.ledger.entries}
+        claims = [item for item in claims if item["id"] in committed]
+        candidates = self._tardiness_choices(row, row.semantic_turns[-1])
         previews = []
         for (candidate_id, source_revision), (observation, prior, notice) in candidates.items():
             scope = prior or observation
@@ -2044,19 +2099,22 @@ class ConversationHub:
             if not row.release:
                 raise ValueError("请在当前版本会话中确认历史观察。")
             turn = row.semantic_turns[-1]
-            candidates = tardiness_confirmation_candidates(turn)
+            candidates = self._tardiness_choices(row, turn)
             if (candidate_id, source_revision) not in candidates:
                 raise ValueError("请选择当前回执中的迟到天数及其来源修订。")
             observation, prior, notice = candidates[(candidate_id, source_revision)]
             scope = prior or observation
             subject = tardiness_subject(scope["month"], scope["mode"])
-            original = self._tardiness_original(public_claims(row), subject, candidate_id, source_revision, prior,
+            original = self._tardiness_original(public_claims(row, include_reviews=False), subject, candidate_id, source_revision, prior,
                                                 allow_preliminary=prior_source is not None)
             if prior_claim_id != (original["id"] if original else None):
                 raise ValueError("请选择回执指向的原记录。")
             basis = original["metadata"]["tardiness"] if original else {
                 "basis_candidate_id": candidate_id, "basis_source_revision": source_revision,
             }
+            review_key = _TARDINESS_PAIR_CONFIRMATION, turn["raw_turn"]["revision"]
+            staged = row.source_pair_reviews.get(review_key)
+            pair = _pending_source_pair(row, _TARDINESS_PAIR_CONFIRMATION, public_claims(row)) if staged else None
             if prior_source is not None:
                 if (original or prior is None
                         or (prior_source.candidate_id, prior_source.source_revision) !=
@@ -2064,22 +2122,35 @@ class ConversationHub:
                     raise ValueError("请选择同月同方式的原始待核对记录。")
                 basis = {"basis_candidate_id": prior_source.candidate_id,
                          "basis_source_revision": prior_source.source_revision}
-                prior_claim_id = self._draft_tardiness(row, prior, scope, None, basis)
-            claim_id = self._draft_tardiness(row, observation, scope, notice, basis, prior_claim_id)
-            if prior:
+            if pair and prior_source is not None:
+                claim_id = self._commit_source_pair(row, pair, source_revision)
+            elif (staged and original and original["id"] == staged.entries[0].claim_id
+                  and staged.pending_entries(row.ledger) == staged.entries[1:]):
+                claim_id = self._commit_source_pair(row, staged, source_revision, confirmed_prior=True)
+            elif pair and prior is None and (pair.entries[0].claim.metadata.tardiness.candidate_id,
+                                              pair.entries[0].source_revision) == (candidate_id, source_revision):
+                entry = pair.entries[0]
+                row.ledger = EvidenceLedger(entries=(*row.ledger.entries, entry))
+                claim_id = entry.claim_id
+                row.ledger = confirm_claim(row.ledger, claim_id)
+            else:
+                if prior_source is not None:
+                    prior_claim_id = self._draft_tardiness(row, prior, scope, None, basis)
+                claim_id = self._draft_tardiness(row, observation, scope, notice, basis, prior_claim_id)
                 if original:
                     row.ledger = confirm_claim(row.ledger, claim_id, mode="correct", supersedes=prior_claim_id)
-                else:
+                elif prior:
                     row.ledger = confirm_claim(row.ledger, claim_id, mode="replace_proposal", replaces_proposal=prior_claim_id,
                                                proposal_replacement_revision=source_revision)
+                else:
+                    row.ledger = confirm_claim(row.ledger, claim_id)
+            if prior:
                 selected = {**observation, "month": scope["month"], "mode": scope["mode"],
                             "period": observation["period"] or scope["period"],
                             "selected_mode": observation["selected_mode"] or scope["selected_mode"],
                             "scope_source_revision": (source_revision if observation["period"] else
                                                       scope.get("scope_source_revision", scope["source_revision"]))}
                 turn["confirmed_tardiness_correction"] = {"claim_id": claim_id, "observation": selected}
-            else:
-                row.ledger = confirm_claim(row.ledger, claim_id)
             return self._revise_and_compute(row)
 
     @staticmethod

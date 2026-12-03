@@ -185,12 +185,17 @@ def test_public_s08_locates_the_past_selected_mode_and_observed_days():
     check_anchor(prior["observation"], S08_PRIOR, "实际有三天迟到")
     check_anchor(correction["current"]["amount"], S08_CHANGE, "两")
     check_anchor(correction["notice"], S08_CHANGE, "记录更正一下")
-    assert not after["claims"] and not after["analysis"]
+    old, revised = after["claims"]
+    assert [claim["status"] for claim in (old, revised)] == ["REVIEW_REQUIRED", "REVIEW_REQUIRED"]
+    assert revised["prior_ids"] == [old["id"]] and not after["analysis"]
     ref = sha256(correction["current"]["observation"]["id"].encode()).hexdigest()[:32]
     with pytest.raises(ValueError, match="仅可核对本会话中显示的项目"):
         request(hub, "confirm", after, claim_ids=[ref])
     ack = request(hub, "turn", after, text="对。")
-    assert not ack["claims"] and "historical_tardiness_revision" not in latest(ack)
+    assert [(item["id"], item["status"], item["confirmed_at"]) for item in ack["claims"]] == [
+        (old["id"], "OBSOLETE", None), (revised["id"], "OBSOLETE", None),
+    ]
+    assert "historical_tardiness_revision" not in latest(ack) and not ack["analysis"]
     with pytest.raises(ValueError, match="此会话已更新"):
         request(hub, "confirm", after, claim_ids=[ref])
 

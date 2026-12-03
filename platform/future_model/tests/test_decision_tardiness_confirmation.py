@@ -85,12 +85,18 @@ def test_original_can_be_confirmed_separately_from_review_without_implicit_repla
     review = turn(after)["historical_tardiness_revision"]
     with pytest.raises(ValueError, match="原记录"):
         approve(hub, after, review["current"])
-    assert not facts(after)
+    original_draft, replacement_draft = facts(after)
+    assert all(item["status"] == "REVIEW_REQUIRED" and item["confirmed_at"] is None
+               for item in (original_draft, replacement_draft))
+    assert replacement_draft["prior_ids"] == [original_draft["id"]]
     accepted = approve(hub, after, review["prior"])
-    [original] = facts(accepted)
-    assert (original["value"], original["status"]) == ("3", "USER_CONFIRMED")
+    [original, still_pending] = facts(accepted)
+    assert (original["id"], original["value"], original["status"]) == (original_draft["id"], "3", "USER_CONFIRMED")
+    assert (still_pending["id"], still_pending["status"]) == (replacement_draft["id"], "REVIEW_REQUIRED")
     done = approve(hub, accepted, review["current"], prior_claim_id=original["id"])
     assert [(c["value"], c["status"]) for c in facts(done)] == [("3", "SUPERSEDED"), ("2", "USER_CONFIRMED")]
+    assert facts(done)[-1]["id"] == replacement_draft["id"]
+    assert facts(done)[-1]["metadata"]["source_proof"] == replacement_draft["metadata"]["source_proof"]
 
 
 @pytest.mark.parametrize(("original_text", "change_text", "subject"), [
@@ -114,9 +120,19 @@ def test_explicit_source_pair_replaces_a_preliminary_observation_without_confirm
         approve(hub, after, review["current"], prior_source={**prior, "candidate_id": "0" * 24})
     with pytest.raises(PermissionError):
         request(hub, "confirm_tardiness_observation", after, **candidate(review["current"]), prior_source=prior)
-    assert not facts(after)
+    prior_draft, current_draft = facts(after)
+    assert [(item["value"], item["status"], item["confirmed_at"]) for item in (prior_draft, current_draft)] == [
+        ("3", "REVIEW_REQUIRED", None), ("2", "REVIEW_REQUIRED", None),
+    ]
+    assert current_draft["prior_ids"] == [prior_draft["id"]]
+    for item in (prior_draft, current_draft):
+        proof = item["metadata"]["source_proof"]
+        assert proof["revision"] == item["source_revision"] and proof["anchor"]["source"] == item["source"]
+    with pytest.raises(ValueError):
+        request(hub, "confirm", after, claim_ids=[current_draft["id"]])
     checked = approve(hub, after, review["current"], prior_source=prior)
     original, current = facts(checked)
+    assert (original["id"], current["id"]) == (prior_draft["id"], current_draft["id"])
     assert (original["subject"], original["value"], original["status"], original["confirmed_at"]) == (
         subject, "3", "OBSOLETE", None)
     assert (current["subject"], current["value"], current["status"], current["supersedes"],
@@ -130,6 +146,36 @@ def test_explicit_source_pair_replaces_a_preliminary_observation_without_confirm
     final = approve(hub, follow, newer, prior_claim_id=current["id"])
     assert [item["status"] for item in facts(final)] == ["OBSOLETE", "SUPERSEDED", "USER_CONFIRMED"]
     assert facts(final)[-1]["metadata"]["tardiness"]["basis_source_revision"] == prior["source_revision"]
+
+
+def test_historical_pair_cannot_be_confirmed_from_a_later_turn():
+    hub = ConversationHub()
+    first = request(hub, "start", question=PRIOR)
+    review = request(hub, "turn", first, text=CHANGE)
+    pair = turn(review)["historical_tardiness_revision"]
+    assert len(facts(review)) == 2
+    follow = request(hub, "turn", review, text="也请比较通勤时长。")
+    assert [claim["status"] for claim in facts(follow)] == ["OBSOLETE", "OBSOLETE"]
+    with pytest.raises(ValueError, match="当前回执"):
+        approve(hub, follow, pair["current"], prior_source=candidate(pair["prior"]))
+
+
+def test_new_formal_evidence_expires_both_selections_in_a_historical_pair():
+    hub = ConversationHub()
+    view = request(hub, "start", question=DECISION)
+    view = request(hub, "confirm", view, option_ids=[item["id"] for item in view["options"]])
+    first = request(hub, "turn", view, text=PRIOR)
+    review = request(hub, "turn", first, text=CHANGE)
+    pair = turn(review)["historical_tardiness_revision"]
+    later = request(hub, "record_destination_observation", review, option_id=view["options"][0]["id"], confirmed=True,
+                    observation={"destination": "车站", "interval": {"lower": "11", "upper": "11", "unit": "minute",
+                                                               "kind": "fact", "source": "实测步行十一分钟到车站"}})
+    assert [claim["status"] for claim in facts(later)] == ["OBSOLETE", "OBSOLETE"]
+    assert not later["semantic"].get("pending_tardiness_confirmations")
+    with pytest.raises(ValueError, match="当前回执"):
+        approve(hub, later, pair["prior"])
+    with pytest.raises(ValueError, match="当前回执"):
+        approve(hub, later, pair["current"], prior_source=candidate(pair["prior"]))
 
 
 def test_raw_pair_cannot_replace_an_existing_confirmed_history_or_competing_scope():
@@ -221,7 +267,8 @@ def test_current_view_offers_only_the_exact_tardiness_source_that_can_be_confirm
     assert initial == {**candidate(review["prior"]), "month": "2024-02", "mode": "BICYCLE", "value": "3",
                        "source": "2024年二月选择了骑车上班，实际有三天迟到", "prior": None}
     view = approve(hub, view, review["prior"])
-    [original] = facts(view)
+    [original, pending] = facts(view)
+    assert pending["status"] == "REVIEW_REQUIRED"
     [replacement] = view["semantic"]["pending_tardiness_confirmations"]
     assert replacement == {**candidate(review["current"]), "month": "2024-02", "mode": "BICYCLE", "value": "2",
                            "source": CHANGE.removesuffix("。"),
