@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07/CR08: bind current sources to tracked, recomputable funding-dependent schedules",
-    "next_task": "CR02/CR03: compare exact modality and operator composition against remaining open complex structural gaps",
+    "active_task": "CR02/CR07: qualify explicitly named units across adjacent raw turns",
+    "next_task": "CR02/CR03: compare exact modality and operator composition against remaining open complex gaps",
     "next_actions": [
-      "Share the current payment, rule, receipt and task proof between read-only and explicitly confirmed tracked schedules. Include evidence in the tracking proposal digest.",
-      "Recompute an expressly linked ledger amount correction and pause on stale raw evidence, conflicting cash identity or authority date. Verify that resuming cannot drop a funding dependency.",
-      "Compare the next open-language constituent families with fixed reference gates and author transfer diagnostics. Keep dependency dates and independently retained historical sources distinct."
+      "Reuse exact original scalar and period qualification for a named metric followed by an explicit unit declaration. Verify both raw anchors and current session authority.",
+      "Test across expense/funding and measurement domains, withholding ambiguous targets, incompatible dimensions, materially qualified or superseded sources, and unnamed denominations.",
+      "Exercise the shared conversation readback first, keeping it provisional until claims and approved methods can enforce the same qualification protocol."
     ],
     "stop_reason": null
   },
@@ -896,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "0dadd6d1cea3e396dda072779c168cdbfe5be98d",
-    "task_id": "CG02/CR02/CR03",
-    "evidence": "platform/future_model/reports/CG02_ESTIMATE_CONSTITUENTS.md",
-    "result": "Opt-in v0.15.15 separates open nominal metrics, operators and explicit estimates using exact source spans, bounded joint BIO paths and no new weights. Fixed complex improves 29/43 to 31/43. Three author positive families improve 0/10 to 5/10; ten authority/scope controls are byte-identical. API/CLI receipts agree, 2359 + 11 shared checks passed.",
+    "actual_head": "c9108b461d580871c38e8bccaa277d6ff2185d7b",
+    "task_id": "CG02/CR07/CR08/CR09",
+    "evidence": "platform/future_model/reports/CG02_FUNDING_TRACKING.md",
+    "result": "Double-confirmed tracking binds current rule, funding cutoff, receipt, named task and same-day resources. Confirmed receipt corrections recompute exact 7000/5000/8000 budgets and feasible/infeasible/feasible witnesses. Stale, mismatched or duplicate evidence pauses tracking. Known task identity and explicitly named aliases survive ordinary stop, pause and cross-entry compilation until exact release. Native receipts agree; 2368 + 11 passed.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "9900d3337de9bf2004876996fdee7d4a8b16623e63a1e0871f136733d10f9428",
+    "runtime_receipt_sha256": "e2f0b5f8dcf0e3a8fb3b4522a6547fd1767212f6e285b372eec59e07b99e307b",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Fixed model 1152/1152 synthetic, 31/43 complex, 16/16 composed, 10/10 scopes. Twelve residual complex rows include incomplete modal, time/measurement, operator, and source attribution structure. Exact estimate constraints lose 17.4043 to 22.3461 sequence score on five correct author cases. Fixed host revisions 4/10, hard 26/27, comparison 8/10, quantity-unit 12/23, unauthorized screening 0/64. All eleven unit misses omit denomination. Funding dependency remains query-only pending explicit tracked recomputation; historical precise offsets remain cached rather than signed. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Funding tracking and held identity are live-session state; signed cold restoration of this dependency and versioned calendar rollover are pending. Current protection recognizes stable IDs and explicitly named aliases. Fixed model 1152/1152 synthetic, 31/43 complex, 16/16 composed and 10/10 scopes. Fixed host revisions 4/10, hard 26/27, comparison 8/10, quantity-unit 12/23, unauthorized screening 0/64, three known cross-turn anchor warnings. Eleven unit misses omit denomination. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -1082,6 +1082,13 @@
     "estimate_roles_linux_elapsed_seconds": 2.455,
     "estimate_roles_linux_cpu_seconds": 2.439,
     "estimate_roles_linux_max_process_rss_kib": 78052,
-    "estimate_roles_model_bytes": 1570805
+    "estimate_roles_model_bytes": 1570805,
+    "estimate_roles_evidence": "platform/future_model/reports/CG02_ESTIMATE_CONSTITUENTS.md",
+    "estimate_roles_source_commit": "0dadd6d1cea3e396dda072779c168cdbfe5be98d",
+    "estimate_roles_receipt_sha256": "9900d3337de9bf2004876996fdee7d4a8b16623e63a1e0871f136733d10f9428",
+    "funding_tracking_host_turns_jq_sha256": "0e6ea9ffbf5ee1bacf4e1add745ce7b1ba7da6d78ff7cf8bd4ee36a0beac458f",
+    "funding_tracking_linux_elapsed_seconds": 2.533,
+    "funding_tracking_linux_cpu_seconds": 2.5,
+    "funding_tracking_linux_max_process_rss_kib": 78708
   }
 }
