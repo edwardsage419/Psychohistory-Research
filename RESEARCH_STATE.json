@@ -22,12 +22,12 @@
     "session_started": true,
     "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR07/CR08/CR09: preserve source-bound tracked funding decisions through signed cold recovery",
-    "next_task": "CR02/CR07: carry exact named quantity qualification into a shared review and revision lifecycle",
+    "active_task": "CR02/CR07: qualify explicitly named cross-turn quantities for read-only interval checks",
+    "next_task": "CR02/CR03: diagnose remaining compositional clause and role competition across expression families",
     "next_actions": [
-      "Replay explicitly tracked funding decisions under the existing save authorization and preserve the checked timing, task identity, cash snapshot and exact scheduling inputs as historical evidence.",
-      "Validate source digests, payment/receipt identity, historical clock, resource basis and independently recomputed witness or shortfall before admitting signed archived evidence.",
-      "Exercise API/CLI restore and reject inconsistent signed payloads while preserving previous backup versions and requiring current requalification for live tracking."
+      "Recompute both original quantity and later unit declaration for the current exact scope and revision.",
+      "Reuse exact C028 interval comparison after explicit confirmation and validate unit, period, target and source together.",
+      "Exercise typed API and offline CLI with cross-domain controls, including stale, unknown, FX and same-dimension conversions."
     ],
     "stop_reason": null
   },
@@ -896,19 +896,19 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "actual_head": "7afc0d0f213e7a53eb2557e1ed2f00a4190e9af7",
-    "task_id": "CG02/CR02/CR03",
-    "evidence": "platform/future_model/reports/CG02_GUARD_SPEAKER_SOURCES.md",
-    "result": "Opt-in v0.15.17 reconciles a false speaker span inside an explicit conditional opener only when the complete event and all dependent consequences support it. Fixed complex improves 31/43 to 32/43 with model hard misses 1 to 0, false hard 0; author positives 1/5 to 5/5, ten controls unchanged. Exact source and authority-free native receipts agree. 2456 + 11 shared tests passed.",
+    "actual_head": "e8312ac7ea868617fb73697d6848910323cf96b5",
+    "task_id": "CG02/CR07/CR08/CR09",
+    "evidence": "platform/future_model/reports/CG02_SIGNED_FUNDING_SCHEDULE.md",
+    "result": "Signed backup 1.13.0 independently rechecks historical funding sources, clock, cash, witness and shortfall. Standalone schedule history uses a separate immutable scope. API/CLI cold replay recovered two revisions, while mixed-kind records, signed result forgery and rollback were rejected. 2458 shared tests passed, 11 skipped. Fixed 64-turn host results and phase backup controls agree exactly.",
     "schedule_components_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENTS.md",
     "calculation_evidence": "platform/future_model/reports/CG02_CALCULATION_EVIDENCE.md",
-    "runtime_receipt_sha256": "b46915e7a1eef1aaa5c25fb20817665172309a4549aa63102fd731f40db1ee42",
+    "runtime_receipt_sha256": "4f6a52d2da0604e312fa9c859f84955a7ee779d9d74c38ca7f3f7bd7fff8842e",
     "revision_scope_evidence": "platform/future_model/reports/CG02_REVISION_SCOPE.md",
     "scope_alignment_evidence": "platform/future_model/reports/CG02_SCOPE_ALIGNMENT.md",
     "currency_evidence": "platform/future_model/reports/CG02_CURRENCY_CONFIRMATION.md",
     "currency_source_commit": "acabb707cf701141d970b2ba8a57b26b7d255cb3",
     "fusion_evidence": "platform/future_model/reports/CG02_RELATION_FUSION.md",
-    "remaining_defects": "Open guard recovery has a limited event grammar and requires closed consequents with scalar comparisons. Clipped actors, uncertainty, quoted sources and unsupported nested scope retain prior readings. Fixed model 1152/1152 synthetic, 32/43 complex, 16/16 composed, 10/10 scope. Fixed host revisions 4/10, hard 26/27, comparison 8/10, quantity-unit 12/23, unauthorized screening 0/64. All eleven fixed unit misses omit denomination. Unit readback remains provisional; tracked funding remains live-session state. Independent, real usage and Apple NOT_RUN.",
+    "remaining_defects": "Open guard recovery has a limited event grammar and requires closed consequents with scalar comparisons. Clipped actors, uncertainty, quoted sources and unsupported nested scope retain prior readings. Fixed model 1152/1152 synthetic, 32/43 complex, 16/16 composed, 10/10 scope. Fixed host revisions 4/10, hard 26/27, comparison 8/10, quantity-unit 12/23, unauthorized screening 0/64. All eleven fixed unit misses omit denomination. Unit readback remains provisional; signed funding retains a historical audit and needs present requalification for live tracking. Independent, real usage and Apple NOT_RUN.",
     "role_runtime_evidence": "platform/future_model/reports/CG02_ROLE_RUNTIME.md",
     "role_runtime_receipt_sha256": "46d2b012055997c5f166c4d7f43af89a12385a95f2dc6bd12337c19e52cc15fb",
     "schedule_runtime_evidence": "platform/future_model/reports/CG02_SCHEDULE_COMPONENT_RUNTIME.md",
@@ -1110,6 +1110,16 @@
     "guard_sources_linux_elapsed_seconds": 2.027,
     "guard_sources_linux_cpu_seconds": 1.977,
     "guard_sources_linux_max_process_rss_kib": 78304,
-    "guard_sources_model_bytes": 1570805
+    "guard_sources_model_bytes": 1570805,
+    "guard_sources_evidence": "platform/future_model/reports/CG02_GUARD_SPEAKER_SOURCES.md",
+    "guard_sources_source_commit": "7afc0d0f213e7a53eb2557e1ed2f00a4190e9af7",
+    "guard_sources_receipt_sha256": "b46915e7a1eef1aaa5c25fb20817665172309a4549aa63102fd731f40db1ee42",
+    "signed_funding_evidence": "platform/future_model/reports/CG02_SIGNED_FUNDING_SCHEDULE.md",
+    "signed_funding_source_commit": "e8312ac7ea868617fb73697d6848910323cf96b5",
+    "signed_funding_receipt_sha256": "4f6a52d2da0604e312fa9c859f84955a7ee779d9d74c38ca7f3f7bd7fff8842e",
+    "signed_funding_host_turns_jq_sha256": "0e6ea9ffbf5ee1bacf4e1add745ce7b1ba7da6d78ff7cf8bd4ee36a0beac458f",
+    "signed_funding_linux_elapsed_seconds": 9.033,
+    "signed_funding_linux_cpu_seconds": 8.872,
+    "signed_funding_linux_max_process_rss_kib": 79736
   }
 }
