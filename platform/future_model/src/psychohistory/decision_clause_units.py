@@ -1,17 +1,20 @@
 """Bind a declared unit to the unique adjacent amount and its original period."""
 
+from hashlib import sha256
 import re
 from unicodedata import normalize
 
 from .decision_clause_topics import _declared_topic, attach_clause_topics
-from .decision_cognition import METRICS, _CONCEPT_WORD, _METRIC_WORD
+from .decision_cognition import METRICS, _CONCEPT_WORD, _METRIC_WORD, unresolved_source_attribution
+from .decision_comparison_composition import _ATTRIBUTIVE_PREDICATE
 from .decision_language import (
     _COMPOSED_NUMERAL, _COST, _COUNTED_PERIOD, _CURRENCY_PREFIX, _CYCLE, _EXTENDED_UNITS, _PERIODS, _qualified_number,
     _unquoted_boundaries, quantity_scope_issue, single_sentence_clauses,
 )
 from .decision_quantities import _COUNT_UNITS, _CURRENCY_NAMES, _SCALES, _SIGN_PREFIX, currency_unit
+from .decision_semantics import _EARLIER_NEGATION, _NEGATED_PROHIBITION, comparison_modality, source_anchor
 from .decision_sequence_language import _anchor
-from .decision_structured_language import _REPORT
+from .decision_structured_language import _OPERATOR, _REPORT, hypotheses
 
 
 _UNIT_DECLARATION = re.compile(r"(?P<label>计量单位|单位|币种)\s*(?:为|是|用|按)\s*(?P<unit>[^，。,\s]{1,16})")
@@ -21,6 +24,13 @@ _MONEY_CONCEPTS = {"cost", "income", "rent", "parking"}
 _UNIT_EDGE = " \t\u3000\"'“”‘’「」『』《》"
 _PER = re.compile(r"(?:每|按|[/／])\s*")
 _DENOMINATOR = re.compile(rf"{_CYCLE}|户|份|组|件|张|台|箱|单|笔|桶")
+_NAMED_PROPERTY = re.compile(r"[\w· -]{2,80}")
+_BOUND_RELATIONS = {"upper_inclusive": "<=", "upper_strict": "<", "lower_inclusive": ">=", "lower_strict": ">"}
+_OPERATOR_RELATIONS = {"ceiling": "<=", "low": "<", "floor": ">=", "high": ">"}
+_GOVERNING_PREDICATE = re.compile(r"要求|规定|規定|约定|約定|希望|坚持|堅持|建议|建議")
+_AVERAGED_PERIOD = re.compile(rf"(?:{_CYCLE}|场|晚)(?:度)?(?:平均|均)|平均每")
+_PERIOD_EXTENSION = re.compile(r"度|份|半|末|初|上旬|中旬|下旬")
+_RATE_FOLLOWER = re.compile(rf"(?:{_DENOMINATOR.pattern}|自然|公历|工作|晚|夜)")
 
 
 def _declared_unit(clause):
@@ -85,7 +95,60 @@ def _period_source(text, originals):
     return periods[0] if periods else (None, None)
 
 
-def _binding(text, frame, clauses):
+def _complete_scalar_bridge(text, first, end, operator, quantity):
+    return (first <= operator["start"] < operator["end"] <= quantity["start"] < quantity["end"] <= end
+            and not text[operator["end"]:quantity["start"]].strip()
+            and not text[quantity["end"]:end].strip())
+
+
+def _compatible_operator(operator, comparison):
+    lexeme = _OPERATOR.fullmatch(operator["source"])
+    return lexeme is not None and _OPERATOR_RELATIONS.get(lexeme.lastgroup) == comparison
+
+
+def _closed_operator_prefix(text, first, operator):
+    left = _unquoted_boundaries(text[first:operator["start"]])
+    return not (_EARLIER_NEGATION.search(left) or _NEGATED_PROHIBITION.search(left)
+                or any(term.lastgroup in _OPERATOR_RELATIONS for term in _OPERATOR.finditer(left)))
+
+
+def _covered_rates(text, first, end, period):
+    if _AVERAGED_PERIOD.search(text, first, end):
+        return False
+    if period and first <= period["end"] < end and _PERIOD_EXTENSION.match(text, period["end"], end):
+        return False
+    for rate in _PER.finditer(text, first, end):
+        if (rate[0].startswith("按") and not _RATE_FOLLOWER.match(text, rate.end(), end)
+                and not _COMPOSED_NUMERAL.match(text, rate.end(), end) and not _EXTENDED_UNITS.match(text, rate.end(), end)):
+            continue
+        if not period or not period["start"] <= rate.start() < rate.end() <= period["end"]:
+            return False
+    return True
+
+
+def _complete_clause_scalar(text, frame, original_clauses, period):
+    parts = frame["parts"]
+    operator, quantity = parts["operator"], parts["quantity"]
+    amount, first = original_clauses[-1]
+    if not _complete_scalar_bridge(text, first, first + len(amount), operator, quantity):
+        return False
+    if frame["kind"] in _BOUND_RELATIONS and not _compatible_operator(operator, _BOUND_RELATIONS[frame["kind"]]):
+        return False
+    if not _closed_operator_prefix(text, first, operator):
+        return False
+    if frame["kind"] in _BOUND_RELATIONS and comparison_modality(text[first:operator["end"]]) is not None:
+        return False
+    if any(not _covered_rates(text, start, start + len(clause), period) for clause, start in original_clauses):
+        return False
+    if (parts.get("time") is not None and parts["time"] != period
+            or any(scope["kind"] == "time" and _anchor(text, scope["start"], scope["end"]) != period
+                   for scope in frame.get("scopes", ()))):
+        return False
+    negation = parts.get("negation")
+    return not negation or operator["start"] <= negation["start"] < negation["end"] <= operator["end"]
+
+
+def _binding(text, frame, clauses, *, closed_scalar=False):
     parts = frame["parts"]
     amount, amount_start = clauses[-2]
     statement, unit_start = clauses[-1]
@@ -115,6 +178,8 @@ def _binding(text, frame, clauses):
     if period is None:
         return None
     period_name, period_anchor = period
+    if closed_scalar and not _complete_clause_scalar(text, frame, clauses[:-1], period_anchor):
+        return None
     anchors = {"unit_declaration": _anchor(text, unit_start, unit_start + len(statement)),
                "unit": _anchor(text, *(unit_start + pos for pos in unit_span))}
     if period_anchor:
@@ -122,7 +187,7 @@ def _binding(text, frame, clauses):
     return {"value": value, "unit": unit, "period": period_name}, anchors
 
 
-def attach_clause_units(text, frames):
+def attach_clause_units(text, frames, *, closed_scalar=False):
     if len(frames) != 1 or not any(label in text for label in ("单位", "币种")):
         return frames
     clauses = single_sentence_clauses(text)
@@ -136,7 +201,7 @@ def attach_clause_units(text, frames):
     if len(clauses) == 3:
         prefix, prefix_at = clauses[-2]
         [frame] = attach_clause_topics(text[:prefix_at + len(prefix)], frames)
-    result = _binding(text, frame, clauses)
+    result = _binding(text, frame, clauses, closed_scalar=closed_scalar)
     if result is None:
         return frames
     quantity, anchors = result
@@ -144,9 +209,9 @@ def attach_clause_units(text, frames):
              "qualified_quantity": quantity}]
 
 
-def validate_clause_unit(text, frame):
+def validate_clause_unit(text, frame, *, closed_scalar=False):
     clauses = single_sentence_clauses(text)
-    result = _binding(text, frame, clauses) if len(clauses) in {2, 3} else None
+    result = _binding(text, frame, clauses, closed_scalar=closed_scalar) if len(clauses) in {2, 3} else None
     if result is None:
         raise ValueError("A qualified quantity requires its source and declared unit")
     quantity, anchors = result
@@ -155,3 +220,118 @@ def validate_clause_unit(text, frame):
             or "period" in frame["parts"] and "period" not in anchors):
         raise ValueError("The declaration does not match the anchored value, unit and period")
     return quantity
+
+
+def _named_unit_declaration(text, raw):
+    clauses = single_sentence_clauses(text)
+    if len(clauses) != 1 or any(char in text for char in "？?"):
+        return None
+    [(clause, first)] = clauses
+    if (_unquoted_boundaries(clause) != clause or unresolved_source_attribution(clause)
+            or _ATTRIBUTIVE_PREDICATE.search(clause) or _GOVERNING_PREDICATE.search(clause)):
+        return None
+    statement = _UNIT_DECLARATION.search(clause)
+    if statement is None or statement.end() != len(clause):
+        return None
+    target = clause[:statement.start()].rstrip().removesuffix("的").rstrip()
+    declared = _declared_unit(statement[0])
+    if not declared or not _NAMED_PROPERTY.fullmatch(target):
+        return None
+    unit, (lo, hi) = declared
+    start = first + statement.start()
+    return unit, {"revision": raw["revision"], "raw_sha256": raw["raw_sha256"],
+                  "target": source_anchor(target, first, raw["raw_sha256"]),
+                  "anchor": source_anchor(clause, first, raw["raw_sha256"]),
+                  "unit": source_anchor(text[start + lo:start + hi], start + lo, raw["raw_sha256"])}
+
+
+def _named_scalar(text, raw, target, unit):
+    clauses = single_sentence_clauses(text)
+    if len(clauses) != 1:
+        return None
+    [(clause, first)] = clauses
+    visible = _unquoted_boundaries(clause)
+    if (visible != clause or _REPORT.search(visible) or _named_currency(visible)
+            or unresolved_source_attribution(visible) or _ATTRIBUTIVE_PREDICATE.search(visible)
+            or _GOVERNING_PREDICATE.search(visible)):
+        return None
+    frames = hypotheses(text, qualify_unit_tails=True, extended_dimensions=True, complete_quantity_frames=True)
+    if len(frames) != 1:
+        return None
+    [frame] = frames
+    parts = frame.parts
+    metric, operator, quantity = parts.get("metric"), parts.get("operator"), parts["quantity"]
+    if (frame.scope != "direct" or frame.cue not in _BOUND_RELATIONS or not metric or frame.quantity["unit"]
+            or not operator or {"speaker", "guard", "reference", "revision_marker"} & parts.keys()):
+        return None
+    comparison = _BOUND_RELATIONS[frame.cue]
+    if (not _compatible_operator(operator, comparison) or not _closed_operator_prefix(text, first, operator)
+            or comparison_modality(text[first:operator["end"]]) is not None
+            or not _complete_scalar_bridge(text, first, first + len(clause), operator, quantity)):
+        return None
+    lo, hi = (quantity[key] - first for key in ("start", "end"))
+    if not _complete_scalar(clause, visible, lo, hi):
+        return None
+    period = _period_source(text, clauses)
+    if period is None or not _compatible_unit(metric["source"], unit):
+        return None
+    if unit not in _CURRENCIES and not _METRIC_WORD.search(metric["source"]):
+        return None
+    period_name, period_anchor = period
+    subject = parts.get("subject")
+    target_start, target_end = metric["start"], metric["end"]
+    if subject:
+        if text[subject["end"]:target_start] != "的":
+            return None
+        target_start = subject["start"]
+    label = text[target_start:target_end].rstrip()
+    if (label != target and period_anchor and metric["start"] <= period_anchor["start"] < target_end
+            and period_anchor["end"] == target_end):
+        label = text[target_start:period_anchor["start"]].rstrip()
+    if label != target:
+        return None
+    property_anchor = _anchor(text, target_start, target_start + len(label))
+    if not _complete_named_bound(text, first, first + len(clause), property_anchor, operator, quantity, period_anchor):
+        return None
+    value = _qualified_number(quantity["source"])
+    if value is None:
+        return None
+    digest = raw["raw_sha256"]
+    evidence = {"revision": raw["revision"], "raw_sha256": digest, "anchor": source_anchor(clause, first, digest),
+                "target": source_anchor(label, target_start, digest),
+                "value": source_anchor(quantity["source"], quantity["start"], digest),
+                "operator": source_anchor(operator["source"], operator["start"], digest)}
+    if period_anchor:
+        evidence["period"] = source_anchor(period_anchor["source"], period_anchor["start"], digest)
+    return {"value": value, "period": period_name, "comparison": comparison, "original": evidence}
+
+
+def _complete_named_bound(text, first, end, target, operator, quantity, period):
+    anchors = [target, operator, quantity]
+    if period and not target["start"] <= period["start"] < period["end"] <= target["end"]:
+        anchors.append(period)
+    if not _covered_rates(text, first, end, period):
+        return False
+    for anchor in sorted(anchors, key=lambda item: item["start"]):
+        start, stop = anchor["start"], anchor["end"]
+        if not first <= start < stop <= end or text[first:start].strip():
+            return False
+        first = stop
+    return not text[first:end].strip()
+
+
+def named_unit_followup(text, raw, prior_text, prior_raw):
+    """Read back an explicit qualification of one named, adjacent original scalar."""
+    if (not any(label in text for label in ("单位", "币种")) or prior_raw["revision"] + 1 != raw["revision"]
+            or any(prior_raw[key] != raw[key] for key in ("session_instance", "authority_generation"))
+            or any(sha256(source.encode()).hexdigest() != turn["raw_sha256"]
+                   for source, turn in ((text, raw), (prior_text, prior_raw)))):
+        return None
+    named = _named_unit_declaration(text, raw)
+    if named is None:
+        return None
+    unit, declaration = named
+    original = _named_scalar(prior_text, prior_raw, declaration["target"]["source"], unit)
+    if original is None:
+        return None
+    return {**original, "unit": unit, "declaration": declaration, "status": "REVIEW_REQUIRED", "authority": "NONE"}

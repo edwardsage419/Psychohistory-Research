@@ -86,6 +86,7 @@ _OTHER_ACTOR = re.compile(
 _SCHEDULE_CONDITIONAL_REPORT = re.compile(
     r"^(?P<actor>主持人)(?P<cue>说)(?=[^，。！？]+的话$)"
 )
+_SOURCE_CONNECTOR = re.compile(r"(?<![数數凭憑证證依])据|根據|按照|依照|听说|聽說|转述|轉述")
 _INDEPENDENT_CONTINUATION = re.compile(r"(?:其他|其它|其余)(?:的)?(?:条件|要求|方案)?(?:不变|保留|照旧)")
 
 # Closed projection grammar. Tokens can compose in any order, but any
@@ -145,6 +146,10 @@ def confirmation_question(text):
 def other_attribution(text, *, before_guard=False):
     return (_OTHER_ACTOR.search(text) or _SCHEDULE_CONDITIONAL_REPORT.match(text)
             or (attribution_head(text) if before_guard else None))
+
+
+def unresolved_source_attribution(text):
+    return bool(leading_source_qualifier(text.strip()) or other_attribution(text) or _SOURCE_CONNECTOR.search(text))
 
 
 def adjacent_qualifiers(clauses, digest):

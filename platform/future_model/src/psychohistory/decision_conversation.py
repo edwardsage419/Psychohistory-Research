@@ -25,6 +25,7 @@ from .decision_continuity import (
 from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, descriptive_analysis, evidence_number
 from .decision_counted_windows import bind_counted_windows, weekly_followup_candidate
 from .decision_currency_clarification import joint_currency_candidate
+from .decision_clause_units import named_unit_followup
 from .decision_evidence import (
     MAX_CLAIMS, EvidenceEntry, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims,
 )
@@ -1043,6 +1044,8 @@ class ConversationHub:
                 row.semantic_turns.append(turn)
                 row.dialogue.append({"role": "user", "text": raw_text})
                 return
+            if unit_review := named_unit_followup(raw_text, raw, prior_texts[-1], row.semantic_turns[-1]["raw_turn"]):
+                turn["named_unit_review"] = unit_review
             weekly_followup = weekly_followup_candidate(raw_text, raw, prior_texts, row.semantic_turns, prior_claims)
             if weekly_followup:
                 if weekly_followup["prior"]["claim_status"] == "PROVISIONAL":

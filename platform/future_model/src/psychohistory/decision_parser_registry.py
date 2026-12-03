@@ -85,7 +85,7 @@ class ParserRegistry:
                 status = "INPUT_LIMIT"
             else:
                 try:
-                    candidates = _ground(raw.text, parse(raw))
+                    candidates = _ground(raw.text, parse(raw), closed_scalar="closed_unit_sources" in spec.capabilities)
                 except ValueError:
                     status = "INVALID_OUTPUT"
                 except Exception:
@@ -162,7 +162,7 @@ def _civil_time(item):
     return {"local_times": list(readings), "calendar_resolution": "UNKNOWN"}
 
 
-def _ground(text, items):
+def _ground(text, items, *, closed_scalar=False):
     if not isinstance(items, list) or len(items) > 96:
         raise ValueError("Invalid candidates")
     checked = []
@@ -229,6 +229,6 @@ def _ground(text, items):
 
             if "quantity" not in candidate.get("parts", {}) or "civil_time" in candidate or "exact_quantity" in candidate:
                 raise ValueError("A qualified quantity must retain its distinct scalar source")
-            candidate["qualified_quantity"] = validate_clause_unit(text, item)
+            candidate["qualified_quantity"] = validate_clause_unit(text, item, closed_scalar=closed_scalar)
         checked.append(candidate)
     return checked

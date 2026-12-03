@@ -37,9 +37,10 @@ JOINT_ROLE_SCHEMA = "decision-sequence-fusion-zh-v12"
 CLAUSE_TOPIC_SCHEMA = "decision-sequence-fusion-zh-v13"
 DECLARED_UNIT_SCHEMA = "decision-sequence-fusion-zh-v14"
 ESTIMATE_ROLE_SCHEMA = "decision-sequence-fusion-zh-v15"
+CLOSED_UNIT_SCHEMA = "decision-sequence-fusion-zh-v16"
 SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
            TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA, CIVIL_TIME_SCHEMA, PREDICATE_SCHEMA,
-           JOINT_ROLE_SCHEMA, CLAUSE_TOPIC_SCHEMA, DECLARED_UNIT_SCHEMA, ESTIMATE_ROLE_SCHEMA)
+           JOINT_ROLE_SCHEMA, CLAUSE_TOPIC_SCHEMA, DECLARED_UNIT_SCHEMA, ESTIMATE_ROLE_SCHEMA, CLOSED_UNIT_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -108,9 +109,12 @@ class SequenceFusionModel:
     clause_topics: bool = False
     declared_units: bool = False
     estimate_role_boundaries: bool = False
+    closed_unit_sources: bool = False
 
     @property
     def version(self):
+        if self.closed_unit_sources:
+            return "0.15.16"
         if self.estimate_role_boundaries:
             return "0.15.15"
         if self.declared_units:
@@ -198,7 +202,7 @@ class SequenceFusionModel:
             output = attach_clause_topics(raw.text, output)
         if self.estimate_role_boundaries:
             output = reconcile_estimate_roles(raw.text, output, self.sequence)
-        return attach_clause_units(raw.text, output) if self.declared_units else output
+        return attach_clause_units(raw.text, output, closed_scalar=self.closed_unit_sources) if self.declared_units else output
 
 
 def _weight_bytes(directory, reference):
@@ -243,7 +247,8 @@ def load_fusion(path, payload, digest):
                                joint_role_boundaries=level >= SCHEMAS.index(JOINT_ROLE_SCHEMA),
                                clause_topics=level >= SCHEMAS.index(CLAUSE_TOPIC_SCHEMA),
                                declared_units=level >= SCHEMAS.index(DECLARED_UNIT_SCHEMA),
-                               estimate_role_boundaries=schema == ESTIMATE_ROLE_SCHEMA)
+                               estimate_role_boundaries=level >= SCHEMAS.index(ESTIMATE_ROLE_SCHEMA),
+                               closed_unit_sources=schema == CLOSED_UNIT_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -274,6 +279,8 @@ def register_fusion(registry, model):
         capabilities += ("declared_unit_and_period_sources",)
     if model.estimate_role_boundaries:
         capabilities += ("joint_estimation_constituents",)
+    if model.closed_unit_sources:
+        capabilities += ("closed_unit_sources",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

@@ -2,7 +2,7 @@
 
 import re
 
-from .decision_cognition import leading_source_qualifier, other_attribution
+from .decision_cognition import unresolved_source_attribution
 from .decision_comparison_composition import _ATTRIBUTIVE_PREDICATE
 from .decision_language import _unquoted_boundaries, single_sentence_clauses
 from .decision_sequence_language import _anchor, _quantity_span, tagged_spans
@@ -14,7 +14,6 @@ _DEGREE = {"大约", "大約", "大概", "或许"}
 _ASPECT = {"着", "著"}
 _NOMINAL = re.compile(r"[\w· -]{2,24}")
 _METRIC_HEAD = re.compile(r"(?:量|值|重|率|数|度|额|费|价|长|时|间隔|费用|成本|支出|消耗|工期|速度)$")
-_SOURCE_CONNECTOR = re.compile(r"(?<![数數凭憑证證依])据|根據|按照|依照|听说|聽說|转述|轉述")
 
 
 def _qualify_partition(frame, metric, cue, operator):
@@ -42,8 +41,7 @@ def _estimate_partition(text, unquoted, clause, clause_start, frame, sequence):
     if not clause_start <= lo < hi <= clause_end or text[hi:clause_end].strip() or unquoted[lo:hi] != text[lo:hi]:
         return frame
     prefix = unquoted[clause_start:lo]
-    if (leading_source_qualifier(prefix.strip()) or other_attribution(prefix) or _ATTRIBUTIVE_PREDICATE.search(prefix)
-            or _SOURCE_CONNECTOR.search(prefix) or _CONDITION.match(prefix.strip())):
+    if unresolved_source_attribution(prefix) or _ATTRIBUTIVE_PREDICATE.search(prefix) or _CONDITION.match(prefix.strip()):
         return frame
     first, end = metric["start"], metric["end"]
     marks = list(_ESTIMATE.finditer(unquoted, clause_start, lo))
