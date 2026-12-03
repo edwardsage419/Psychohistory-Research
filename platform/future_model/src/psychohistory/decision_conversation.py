@@ -2478,15 +2478,25 @@ class ConversationHub:
             if not preview or (preview["candidate_id"], preview["source_revision"]) != (candidate_id, source_revision):
                 raise ValueError("请选择当前规则、截止日期及其对应的实际日期。")
             today = self._clock().astimezone(UTC).date()
-            sources = {role: preview[role] for role in ("rule", "deadline", "receipt" if funding else "submission")}
-            result = evaluate_dated_consequence(sources, today, confirmed=True, funding=funding)
-            if cash_event_id is not None:
-                result.update(self._funding_ledger_evidence(row.resources, today, cash_event_id, sources["receipt"]))
+            result = self._check_dated_consequence(row, preview, today, funding=funding, cash_event_id=cash_event_id)
             result.update(session_id=row.session_id, session_instance=row.instance,
                           revision=row.revision, candidate_id=candidate_id)
             return {**result, "dependency_sha256": _sha({
                 "result": result, "authority_generation": row.authority_generation,
             })}
+
+    def _check_dated_consequence(self, row, preview, today, *, funding, cash_event_id=None):
+        sources = {role: preview[role] for role in ("rule", "deadline", "receipt" if funding else "submission")}
+        result = evaluate_dated_consequence(sources, today, confirmed=True, funding=funding)
+        if cash_event_id is not None:
+            result.update(self._funding_ledger_evidence(row.resources, today, cash_event_id, sources["receipt"]))
+        return result
+
+    @staticmethod
+    def _receipt_cash_events(cash, source):
+        source = source.rstrip("。.!！").strip()
+        return [event for event in cash.events if event.kind == "actual_income" and event.amount > 0
+                and event.source.rstrip("。.!！").strip() == source]
 
     @staticmethod
     def _funding_ledger_evidence(resources, today, event_id, receipt):
@@ -2498,8 +2508,7 @@ class ConversationHub:
         source = receipt["source"]["source"]
         if event.date.isoformat() != receipt["day"] or event.source.rstrip("。.!！").strip() != source:
             return {"status": "UNKNOWN", "reason": "RECEIPT_SOURCE_MISMATCH"}
-        if any(other.id != event_id and other.kind == "actual_income" and other.amount > 0
-               and other.source.rstrip("。.!！").strip() == source for other in resources.cash.events):
+        if len(ConversationHub._receipt_cash_events(resources.cash, source)) > 1:
             return {"status": "UNKNOWN", "reason": "AMBIGUOUS_RECEIPT_SOURCE"}
         return {"ledger_receipt": {"event_id": event.id, "currency": resources.cash.currency, "date": event.date.isoformat(),
                                     "event_sha256": _sha(event.model_dump(mode="json"))}}
@@ -3100,9 +3109,37 @@ class ConversationHub:
     def joint_resources(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_joint_resources)
 
-    def ledger_joint_schedule(self, session_id, revision, request, *, session_instance, diagnose_budget=False):
-        return self._resource_query(session_id, revision, request, session_instance,
-                                    lambda resources, schedule: schedule.evaluate(resources, diagnose_budget=diagnose_budget))
+    def _schedule_funding_evidence(self, row, dependency, today):
+        selection = dependency.model_dump(mode="json")
+        proof = {"selection": selection, "authority": "NONE", "status": "UNKNOWN"}
+        preview = self._dated_consequence_preview(row, funding=True)
+        cash = row.resources.cash
+        if cash is not None and row.resources.as_of == today:
+            selected = next((event for event in cash.events if event.id == dependency.cash_event_id), None)
+            sources = [selected.source] if selected is not None else []
+            if preview:
+                sources.append(preview["receipt"]["source"]["source"])
+            if any(len(self._receipt_cash_events(cash, source)) > 1 for source in sources):
+                return {**proof, "reason": "AMBIGUOUS_RECEIPT_SOURCE"}
+        if not preview or (preview["candidate_id"], preview["source_revision"]) != (
+            dependency.candidate_id, dependency.source_revision,
+        ):
+            return {**proof, "reason": "CURRENT_FUNDING_SOURCE_REQUIRED"}
+        if dependency.payment != preview["deadline"]["payment"]["source"]:
+            return {**proof, "reason": "FUNDING_PAYMENT_SCOPE_REQUIRED"}
+        checked = self._check_dated_consequence(row, preview, today, funding=True, cash_event_id=dependency.cash_event_id)
+        return {**proof, **checked}
+
+    def ledger_joint_schedule(self, session_id, revision, request, *, session_instance, diagnose_budget=False,
+                              funding_dependency=None):
+        def evaluate(row, publish):
+            today, funding = None, None
+            if request.confirmed and funding_dependency is not None:
+                today = self._clock().astimezone(UTC).date()
+                funding = self._schedule_funding_evidence(row, funding_dependency, today)
+            return publish(request.evaluate(row.resources, diagnose_budget=diagnose_budget, funding=funding, today=today))
+
+        return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
 
     @staticmethod
     def _require_tracking_resources(row):

@@ -177,7 +177,7 @@ class JointScheduleInputs(InputModel):
     solver: Literal["native", "component_frontier"] = Field(default="native", exclude_if=lambda value: value == "native")
 
     def _solve(self, budget, result, *, diagnose_budget=False, paid_tasks=(), completed_tasks=(), elapsed_days=0,
-               component_solver=None):
+               component_solver=None, unavailable_task=None):
         problem = ScheduleProblem(
             horizon=self.horizon, budget=budget, required_goals=self.required_goals,
             fixed_slots=tuple(self.fixed_slots),
@@ -191,9 +191,15 @@ class JointScheduleInputs(InputModel):
             ),
         )
         completed_goals = 0
-        if completed_tasks or elapsed_days:
+        if completed_tasks or elapsed_days or unavailable_task is not None:
             _validate(problem)
             _ordered_tasks(problem.tasks)
+        if unavailable_task is not None:
+            # An empty window prevents this task and its dependents from running.
+            problem = replace(problem, tasks=tuple(
+                replace(task, modes=tuple(replace(mode, deadline=mode.release) for mode in task.modes))
+                if task.task_id == unavailable_task else task for task in problem.tasks
+            ))
         if completed_tasks:
             remaining = []
             for task in problem.tasks:
@@ -266,12 +272,21 @@ class LedgerScheduleInputs(JointScheduleInputs):
     task_completed_on: dict[Key, CivilDate] = Field(default_factory=dict, max_length=MAX_TASKS)
     calendar_start: CivilDate | None = None
 
-    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None):
+    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None, funding=None, today=None):
         result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
                   "admission": "NOT_ADMITTED", "currency": self.currency}
         if not self.confirmed:
             return {**result, "status": "UNKNOWN", "reason": "SCHEDULE_SCOPE_CONFIRMATION_REQUIRED", "witness": None}
-        today = datetime.now(UTC).date()
+        if today is None:
+            today = datetime.now(UTC).date()
+        if funding is not None:
+            task_id = funding["selection"]["task_id"]
+            result["funding_dependency"] = funding
+            if (not any(task.id == task_id for task in self.tasks)
+                    or task_id in self.task_payments or task_id in self.task_completed_on):
+                return {**result, "status": "UNKNOWN", "reason": "PROSPECTIVE_FUNDING_TASK_REQUIRED", "witness": None}
+            if funding["reason"] == "AMBIGUOUS_RECEIPT_SOURCE":
+                return {**result, "status": "UNKNOWN", "reason": "AMBIGUOUS_RECEIPT_CASH_BASIS", "witness": None}
         cash, balance = _cash_position(resources, today)
         if balance is None:
             return {**result, "status": "UNKNOWN", "reason": cash["reason"], "witness": None}
@@ -284,6 +299,10 @@ class LedgerScheduleInputs(JointScheduleInputs):
         budget = int(headroom) - self.committed_minor
         result.update(budget_minor=budget, committed_minor=self.committed_minor,
                       minor_unit_digits=self.minor_unit_digits, applied_event_ids=cash["applied_event_ids"])
+        if (funding is not None and funding.get("ledger_receipt")
+                and funding["ledger_receipt"]["event_id"] not in cash["applied_event_ids"]):
+            funding = {**funding, "status": "UNKNOWN", "reason": "RECEIPT_OUTSIDE_CURRENT_CASH_BASIS"}
+            result["funding_dependency"] = funding
         if budget < 0:
             return {**result, "status": "INFEASIBLE", "reason": "BALANCE_BELOW_RESERVE_AND_COMMITMENTS", "witness": None}
         if self.task_payments:
@@ -322,20 +341,41 @@ class LedgerScheduleInputs(JointScheduleInputs):
             if elapsed_days < 0:
                 return {**result, "status": "UNKNOWN", "reason": "SCHEDULE_CALENDAR_NOT_STARTED", "witness": None}
             result.update(calendar_start=self.calendar_start.isoformat(), remaining_calendar_start=today.isoformat())
-        return self._solve(budget, result, diagnose_budget=diagnose_budget, paid_tasks=self.task_payments,
-                           completed_tasks=self.task_completed_on, elapsed_days=elapsed_days,
-                           component_solver=component_solver)
+        solve_scope = {"paid_tasks": self.task_payments, "completed_tasks": self.task_completed_on,
+                       "elapsed_days": elapsed_days, "component_solver": component_solver}
+        if funding is None or funding["status"] == "DOES_NOT_APPLY":
+            return self._solve(budget, result, diagnose_budget=diagnose_budget, **solve_scope)
+        if funding["status"] == "APPLIES":
+            return self._solve(budget, result, diagnose_budget=diagnose_budget,
+                               unavailable_task=task_id, **solve_scope)
+        supported = self._solve(budget, result, unavailable_task=task_id, **solve_scope)
+        if supported["status"] != "INFEASIBLE":
+            return supported
+        possible = self._solve(budget, result, **solve_scope)
+        if possible["status"] == "FEASIBLE":
+            return {**supported, "status": "UNKNOWN", "reason": "FUNDING_DEPENDENCY_REQUIRED"}
+        return possible
 
 
 class StructuredLedgerScheduleInputs(LedgerScheduleInputs):
-    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None):
-        return {**super().evaluate(resources, diagnose_budget=diagnose_budget, component_solver=component_solver),
+    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None, funding=None, today=None):
+        return {**super().evaluate(resources, diagnose_budget=diagnose_budget, component_solver=component_solver,
+                                   funding=funding, today=today),
                 "research_candidate": CALENDAR_LEDGER_SCHEDULE.key}
+
+
+class ScheduleFundingDependency(InputModel):
+    task_id: Key
+    candidate_id: str = Field(pattern=r"^[a-f0-9]{24}$")
+    source_revision: int = Field(ge=1, strict=True)
+    payment: Text
+    cash_event_id: Key
 
 
 class LedgerJointScheduleRequest(CloseCurrentInput):
     request: StructuredLedgerScheduleInputs
     diagnose_budget: bool = Field(default=False, strict=True)
+    funding_dependency: ScheduleFundingDependency | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TrackLedgerScheduleRequest(CloseCurrentInput):
