@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from .decision_civil_times import civil_time_candidates
+from .decision_clause_topics import attach_clause_topics
 from .decision_comparison_composition import compose_comparisons
 from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
@@ -31,9 +32,10 @@ QUANTITY_FRAME_SCHEMA = "decision-sequence-fusion-zh-v9"
 CIVIL_TIME_SCHEMA = "decision-sequence-fusion-zh-v10"
 PREDICATE_SCHEMA = "decision-sequence-fusion-zh-v11"
 JOINT_ROLE_SCHEMA = "decision-sequence-fusion-zh-v12"
+CLAUSE_TOPIC_SCHEMA = "decision-sequence-fusion-zh-v13"
 SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
            TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA, CIVIL_TIME_SCHEMA, PREDICATE_SCHEMA,
-           JOINT_ROLE_SCHEMA)
+           JOINT_ROLE_SCHEMA, CLAUSE_TOPIC_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -99,9 +101,12 @@ class SequenceFusionModel:
     describe_civil_times: bool = False
     compose_predicate_roles: bool = False
     joint_role_boundaries: bool = False
+    clause_topics: bool = False
 
     @property
     def version(self):
+        if self.clause_topics:
+            return "0.15.13"
         if self.joint_role_boundaries:
             return "0.15.12"
         if self.compose_predicate_roles:
@@ -177,7 +182,9 @@ class SequenceFusionModel:
             output = sorted(output, key=_quantity_span) if len(output) <= 96 else []
         if self.compose_predicate_roles:
             output = compose_relational_predicates(raw.text, output)
-        return reconcile_role_boundaries(raw.text, output, frames, self.sequence) if self.joint_role_boundaries else output
+        if self.joint_role_boundaries:
+            output = reconcile_role_boundaries(raw.text, output, frames, self.sequence)
+        return attach_clause_topics(raw.text, output) if self.clause_topics else output
 
 
 def _weight_bytes(directory, reference):
@@ -219,7 +226,8 @@ def load_fusion(path, payload, digest):
                                complete_quantity_frames=level >= SCHEMAS.index(QUANTITY_FRAME_SCHEMA),
                                describe_civil_times=level >= SCHEMAS.index(CIVIL_TIME_SCHEMA),
                                compose_predicate_roles=level >= SCHEMAS.index(PREDICATE_SCHEMA),
-                               joint_role_boundaries=schema == JOINT_ROLE_SCHEMA)
+                               joint_role_boundaries=level >= SCHEMAS.index(JOINT_ROLE_SCHEMA),
+                               clause_topics=schema == CLAUSE_TOPIC_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -244,6 +252,8 @@ def register_fusion(registry, model):
         capabilities += ("desirability_and_postposed_revision_roles",)
     if model.joint_role_boundaries:
         capabilities += ("joint_material_role_boundaries",)
+    if model.clause_topics:
+        capabilities += ("adjacent_explicit_topics",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)

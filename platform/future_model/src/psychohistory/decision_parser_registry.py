@@ -111,7 +111,7 @@ def register_compositional_candidate(registry: ParserRegistry):
 
 
 _PART_ROLES = {"subject", "owner", "metric", "modal", "operator", "quantity", "guard", "conjunction",
-               "speaker", "time", "reference", "negation", "revision_marker", "revision_target", "postfix_operator"}
+               "speaker", "time", "reference", "negation", "revision_marker", "revision_target", "postfix_operator", "topic"}
 _READINGS = {"direct", "conditional", "reported", "estimated", "hypothetical", "question", "unknown"}
 _ANCHOR_FIELDS = {"source", "start", "end"}
 
