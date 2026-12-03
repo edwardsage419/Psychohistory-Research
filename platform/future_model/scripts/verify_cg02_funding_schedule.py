@@ -4,6 +4,7 @@ import argparse
 import asyncio
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from functools import partial
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -135,7 +136,7 @@ async def replay(client):
     return output
 
 
-async def replay_groups(client):
+async def replay_groups(client, *, joint=False):
     today = datetime.now(UTC).date().isoformat()
     other_payment = "「芷川器材」的押金"
     other_rule = f"{other_payment}要靠「松林资助」这笔补助。没到账就付不起。"
@@ -148,8 +149,10 @@ async def replay_groups(client):
     events = [{"id": key, "kind": "actual_income", "date": OBSERVED, "amount": amount, "source": text}
               for key, amount, text in (("grant", "60", RECEIPT), ("grant-two", "75", other_receipt))]
     state = await client.request("update_resources", {**bind(initial), "confirmed": True, "resources": {
-        "as_of": today, "cash": {"currency": "CNY", "opening_balance": "10", "opening_date": "2024-02-01",
-                                  "covered_through": today, "events": events},
+        "as_of": today, **({"reserve": "10"} if joint else {}), "cash": {
+            "currency": "CNY", "opening_balance": "30" if joint else "10", "opening_date": "2024-02-01",
+            "covered_through": today, "events": events,
+        },
     }})
     groups = state["semantic"]["funding_timing_candidates"]
     assert len(groups) == 2 and len({group["candidate_id"] for group in groups}) == 2
@@ -172,6 +175,34 @@ async def replay_groups(client):
                          "event_sha256": checked["ledger_receipt"]["event_sha256"]}
         selectors[event_id] = scope
 
+    joint_readback = None
+    if joint:
+        links = []
+        for (payment, event_id, _), task_id in zip(expected.values(), ("book", "deposit"), strict=True):
+            scope = selectors[event_id]
+            links.append({"candidate_id": scope["candidate_id"], "source_revision": scope["source_revision"],
+                          "task_id": task_id, "cash_event_id": event_id, "payment": payment})
+        plan = {"confirmed": True, "currency": "CNY", "minor_unit_digits": 2, "committed_minor": 1000,
+                "calendar_start": today, "horizon": 4, "required_goals": 3, "fixed_slots": [0],
+                "solver": "component_frontier", "tasks": [task("book", 4000, 1), task("deposit", 2000, 2)]}
+
+        async def evaluate(view):
+            answer = await client.request(OPERATION, {**bind(view), "request": plan, "diagnose_budget": True,
+                                                       "funding_dependencies": links})
+            assert answer["authority"] == "NONE"
+            analysis = answer["analysis"]
+            assert analysis["applied_event_ids"] == ["grant", "grant-two"]
+            assert [item["status"] for item in analysis["funding_dependencies"]] == ["DOES_NOT_APPLY", "APPLIES"]
+            return analysis
+
+        blocked = await evaluate(state)
+        assert blocked["status"] == "INFEASIBLE" and blocked["witness"] is None
+        plan["tasks"].append(task("backup", 10000, 2))
+        feasible = await evaluate(state)
+        assert feasible["budget_minor"] == 14500 and check_witness(feasible, plan) == ["book", "backup"]
+        joint_readback = {"without_alternative": blocked["status"], "computed_cost_minor": feasible["witness"]["cost"],
+                          "witness": feasible["witness"]}
+
     revised_event = {**events[0], "amount": "50"}
     revised = await client.request("record_cash_event", {**bind(state), "confirmed": True, "corrects": "grant",
                                                        "event": revised_event})
@@ -183,16 +214,26 @@ async def replay_groups(client):
     assert after["蓝桥助学"] == digest({**revised_event, "refund_of": None}) != results["蓝桥助学"]["event_sha256"]
     assert after["松林资助"] == results["松林资助"]["event_sha256"]
 
+    if joint_readback is not None:
+        short = await evaluate(revised)
+        assert (short["status"], short["budget_minor"], short["budget_adjustment_minor"], short["witness"]) == (
+            "INFEASIBLE", 13500, 500, None,
+        )
+        joint_readback.update(after_correction=short["status"], shortfall_minor=short["budget_adjustment_minor"])
+
     expired = await client.request("turn", {**bind(revised), "text": "刚才的到账内容都要重查。"})
     assert not expired["semantic"].get("funding_timing_candidates")
     for scope in selectors.values():
         await assert_rejected(client, operation, expired, http_status=422, **scope)
     await client.request("end", bind(expired))
-    return {"groups": results, "after_cash_revision": after, "expired_candidates": 0}
+    result = {"groups": results, "after_cash_revision": after, "expired_candidates": 0}
+    if joint_readback is not None:
+        result["joint_schedule"] = joint_readback
+    return result
 
 
-async def native(model, model_digest, *, groups=False):
-    run = replay_groups if groups else replay
+async def native(model, model_digest, *, groups=False, joint_groups=False):
+    run = partial(replay_groups, joint=joint_groups) if groups or joint_groups else replay
     async with authenticated_api(model, model_digest) as client:
         api = await run(client)
     async with offline_cli(model, model_digest) as client:
@@ -206,7 +247,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
-    parser.add_argument("--groups", action="store_true")
+    operations = parser.add_mutually_exclusive_group()
+    operations.add_argument("--groups", action="store_true")
+    operations.add_argument("--joint-groups", action="store_true")
     args = parser.parse_args()
-    result = asyncio.run(native(args.model.resolve(), args.sha256, groups=args.groups))
+    result = asyncio.run(native(args.model.resolve(), args.sha256, groups=args.groups, joint_groups=args.joint_groups))
     print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))

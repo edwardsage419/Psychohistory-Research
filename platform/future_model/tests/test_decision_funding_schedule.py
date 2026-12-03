@@ -622,3 +622,97 @@ def test_schedule_receipt_does_not_replace_a_decision_or_save_unrelated_prior_no
     assert records.restore(epoch, mixed, confirm=True)["decision_count"] == 2
     assert records.get(epoch, decision["decision_id"])["action"]["option_id"] == option
     assert records.get(epoch, schedule["decision_id"])["action"] is None
+
+
+@pytest.fixture
+def independent_funding_plan():
+    from test_decision_dated_funding import DUE, NOW, RECEIPT, SECOND_DUE, SECOND_RECEIPT, SECOND_RULE
+
+    def create(*, late=True, first_late=False, estimate=False, duplicate=False, already_reflected=False):
+        due = SECOND_DUE if late else SECOND_DUE.replace("不含当天", "含当天")
+        first_due = DUE.replace("含当天", "不含当天") if first_late else DUE
+        hub = ConversationHub(clock=lambda: NOW)
+        view = call(hub, "start", question=RULE + first_due + RECEIPT + SECOND_RULE + due + SECOND_RECEIPT)
+        events = [{"id": key, "kind": kind, "date": "2026-12-10", "amount": amount, "source": source}
+                  for key, kind, amount, source in (
+                      ("first", "actual_income", "60", RECEIPT),
+                      ("second", "estimated_income" if estimate else "actual_income", "75", SECOND_RECEIPT),
+                  )]
+        if duplicate:
+            events.append({**events[0], "id": "duplicate"})
+        view = call(hub, "update_resources", view, confirmed=True, resources={
+            "as_of": "2026-12-12", "reserve": "10", "cash": {"currency": "CNY",
+                "opening_balance": "200" if already_reflected else "30",
+                "opening_date": "2026-12-11" if already_reflected else "2026-12-01",
+                "covered_through": "2026-12-12", "events": events},
+        })
+        selections = []
+        for candidate in view["semantic"]["funding_timing_candidates"]:
+            first = candidate["rule"]["funding_name"]["source"] == "蓝桥助学"
+            selectors = {key: candidate[key] for key in ("candidate_id", "source_revision")}
+            selections.append({**selectors, "task_id": "pickup" if first else "deposit",
+                               "payment": candidate["deadline"]["payment"]["source"],
+                               "cash_event_id": "first" if first else "second"})
+        plan = {"confirmed": True, "currency": "CNY", "minor_unit_digits": 2, "committed_minor": 1000,
+                "calendar_start": "2026-12-12", "horizon": 4, "required_goals": 3, "fixed_slots": [0], "tasks": [
+                    {"id": "pickup", "modes": [mode("book", cost=4000, goals=1)]},
+                    {"id": "deposit", "modes": [mode("reserve", cost=0, goals=0)]},
+                    {"id": "finish", "predecessors": ["deposit"], "modes": [mode("finalize", cost=2000, goals=2)]},
+                ]}
+        return hub, view, plan, selections
+    return create
+
+
+@pytest.mark.parametrize("optimizer", ["native", "component_frontier"])
+@pytest.mark.parametrize("late", [False, True])
+def test_joint_independent_funding_uses_each_cash_input_once_and_preserves_its_gate(independent_funding_plan, optimizer, late):
+    hub, view, plan, selections = independent_funding_plan(late=late)
+    plan["solver"] = optimizer
+    result = call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=selections)["analysis"]
+    assert result["budget_minor"] == 14500 and result["applied_event_ids"] == ["first", "second"]
+    assert [item["status"] for item in result["funding_dependencies"]] == ["DOES_NOT_APPLY", "APPLIES" if late else "DOES_NOT_APPLY"]
+    if late:
+        assert result["status"] == "INFEASIBLE" and result["witness"] is None
+    plan["tasks"].append({"id": "fallback", "modes": [mode("alternative", cost=8500, goals=2)]})
+    with_alternative = call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=selections)["analysis"]
+    assert with_alternative["status"] == "FEASIBLE" and with_alternative["authority"] == "NONE"
+    witness = with_alternative["witness"]
+    assert {item["task_id"] for item in witness["placements"]} == ({"pickup", "fallback"} if late else {"pickup", "deposit", "finish"})
+    assert witness["cost"] == (12500 if late else 6000)
+
+
+def test_unknown_receipt_guards_only_its_own_tasks_and_cash_is_unchanged(independent_funding_plan):
+    hub, view, plan, selections = independent_funding_plan(late=False, estimate=True)
+    result = call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=selections)["analysis"]
+    assert (result["status"], result["reason"], result["budget_minor"]) == ("UNKNOWN", "FUNDING_DEPENDENCY_REQUIRED", 7000)
+    assert result["applied_event_ids"] == ["first"] and result["witness"] is None
+    plan["tasks"].append({"id": "fallback", "modes": [mode("alternative", cost=2500, goals=2)]})
+    alternative = call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=selections)["analysis"]
+    assert alternative["status"] == "FEASIBLE" and alternative["witness"]["cost"] == 6500
+
+
+def test_known_late_tasks_stay_unavailable_even_if_another_gate_is_unresolved(independent_funding_plan):
+    hub, view, plan, selections = independent_funding_plan(late=False, first_late=True, estimate=True)
+    result = call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=selections)["analysis"]
+    assert [item["status"] for item in result["funding_dependencies"]] == ["APPLIES", "UNKNOWN"]
+    assert result["status"] == "INFEASIBLE" and result["witness"] is None
+
+
+def test_already_reflected_late_receipt_still_rules_out_its_task(independent_funding_plan):
+    hub, view, plan, selections = independent_funding_plan(late=False, first_late=True, already_reflected=True)
+    result = call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=selections)["analysis"]
+    assert result["budget_minor"] == 18000 and result["applied_event_ids"] == []
+    first, second = result["funding_dependencies"]
+    assert (first["status"], first["cash_basis"]) == ("APPLIES", "RECEIPT_OUTSIDE_CURRENT_CASH_BASIS")
+    assert (second["status"], second["reason"]) == ("UNKNOWN", "RECEIPT_OUTSIDE_CURRENT_CASH_BASIS")
+    assert result["status"] == "INFEASIBLE" and result["witness"] is None
+
+
+def test_parallel_gate_rejects_duplicate_cash_and_cross_gate_aliases(independent_funding_plan):
+    hub, view, plan, selections = independent_funding_plan(duplicate=True)
+    ambiguous = call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=selections)["analysis"]
+    assert (ambiguous["status"], ambiguous["reason"], ambiguous["witness"]) == ("UNKNOWN", "AMBIGUOUS_RECEIPT_CASH_BASIS", None)
+    assert "budget_minor" not in ambiguous
+    for repeated in ({"cash_event_id": selections[0]["cash_event_id"]}, {"task_label": "PICKUP"}):
+        with pytest.raises(ValueError):
+            call(hub, "ledger_joint_schedule", view, request=plan, funding_dependencies=[selections[0], {**selections[1], **repeated}])
