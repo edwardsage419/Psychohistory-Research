@@ -24,7 +24,8 @@ def call(hub, operation, view=None, **fields):
 
 @pytest.fixture
 def scenario():
-    def create(*, inclusive=True, opening_after_receipt=False, clock_shift=0, ledger_offset=0, records=None, previous=None):
+    def create(*, inclusive=True, opening_after_receipt=False, clock_shift=0, ledger_offset=0, records=None, previous=None,
+               opening_balance="30", receipt_amount="60", reserve="10"):
         today = datetime.now(UTC).date() + timedelta(days=ledger_offset)
         received_on = today - timedelta(days=2)
         cutoff = "含当天" if inclusive else "不含当天"
@@ -36,10 +37,10 @@ def scenario():
         else:
             hub, view = previous
             started = call(hub, "turn", view, text=RULE + deadline + receipt)
-        event = {"id": "grant", "kind": "actual_income", "date": str(received_on), "amount": "60", "source": receipt}
+        event = {"id": "grant", "kind": "actual_income", "date": str(received_on), "amount": receipt_amount, "source": receipt}
         opening = today if opening_after_receipt else received_on - timedelta(days=1)
-        resources = {"as_of": str(today), "reserve": "10", "cash": {
-            "currency": "CNY", "opening_balance": "30", "opening_date": str(opening), "covered_through": str(today),
+        resources = {"as_of": str(today), "reserve": reserve, "cash": {
+            "currency": "CNY", "opening_balance": opening_balance, "opening_date": str(opening), "covered_through": str(today),
             "events": [event, {**event, "id": "estimate", "kind": "estimated_income"}],
         }}
         view = call(hub, "update_resources", started, resources=resources, confirmed=True)
@@ -333,6 +334,83 @@ def test_first_funding_selection_rejects_alias_overlap_with_unselected_task(scen
         assert result["analysis"]["status"] == "UNKNOWN"
         assert result["analysis"]["reason"] == "FUNDING_TRACKING_SCOPE_REQUIRED"
         assert result["analysis"]["funding_task_ids"] == ["pickup"]
+
+
+@pytest.mark.parametrize("optimizer", ["native", "component_frontier"])
+def test_funding_sensitivity_recomputes_the_exact_positive_receipt_boundary(scenario, optimizer):
+    hub, view, plan, link, event = scenario()
+    plan["solver"] = optimizer
+    tracked = start_tracking(hub, view, plan, {**link, "additional_tasks": [{"task_id": "submit"}]})
+    operation = "funding_schedule_sensitivity"
+    result = call(hub, operation, tracked)
+    assert result["status"] == "EXACT" and result["authority"] == "NONE"
+    assert result["threshold"] == {"minimum_schedule_cost_minor": "6000", "minimum_positive_receipt_minor": "5000"}
+    assert result["without_receipt"]["budget_minor"] == "1000" and result["without_receipt"]["status"] == "INFEASIBLE"
+    assert result["current"]["receipt_minor"] == "6000" and result["current"]["status"] == "FEASIBLE"
+    assert call(hub, operation, tracked) == result
+
+    below = call(hub, "record_cash_event", tracked, confirmed=True, corrects="grant", event={**event, "amount": "49.99"})
+    assert below["tracked_schedule"]["analysis"]["budget_adjustment_minor"] == 1
+    assert call(hub, operation, below)["threshold"] == result["threshold"]
+    at = call(hub, "record_cash_event", below, confirmed=True, corrects="grant", event={**event, "amount": "50"})
+    assert at["tracked_schedule"]["analysis"]["status"] == "FEASIBLE"
+    assert call(hub, operation, at)["threshold"] == result["threshold"]
+    with pytest.raises(ValueError):
+        call(hub, operation, below)
+    ended = call(hub, "turn", at, text="该到账依据需要重新核对。")
+    assert call(hub, operation, ended)["status"] == "UNKNOWN"
+
+
+def test_funding_sensitivity_preserves_independent_alternative_without_receipt(scenario):
+    hub, view, plan, link, _ = scenario(inclusive=False)
+    blocked = start_tracking(hub, view, plan, link)
+    sensitivity = call(hub, "funding_schedule_sensitivity", blocked)
+    assert sensitivity["status"] == "NO_FEASIBLE_SCHEDULE" and sensitivity["threshold"] is None
+    plan["tasks"].append({"id": "independent", "modes": [mode("independent", cost=900, goals=1)]})
+    alternative = start_tracking(hub, blocked, plan, link)
+    sensitivity = call(hub, "funding_schedule_sensitivity", alternative)
+    assert sensitivity["threshold"] == {"minimum_schedule_cost_minor": "900", "minimum_positive_receipt_minor": "1"}
+    absent = sensitivity["without_receipt"]
+    assert absent["status"] == "FEASIBLE" and absent["receipt_minor"] == "0"
+    assert [item["task_id"] for item in absent["witness"]["placements"]] == ["independent"]
+
+
+def test_funding_sensitivity_can_cross_a_currently_negative_net_budget(scenario):
+    hub, view, plan, link, _ = scenario()
+    resources = deepcopy(view["resources"]["state"])
+    resources["reserve"] = "100"
+    constrained = call(hub, "update_resources", view, confirmed=True, resources=resources)
+    tracked = start_tracking(hub, constrained, plan, link)
+    result = call(hub, "funding_schedule_sensitivity", tracked)
+    assert result["current"]["reason"] == "BALANCE_BELOW_RESERVE_AND_COMMITMENTS"
+    assert result["without_receipt"]["budget_minor"] == "-8000"
+    assert result["threshold"] == {"minimum_schedule_cost_minor": "6000", "minimum_positive_receipt_minor": "14000"}
+
+
+def test_funding_sensitivity_requires_exact_receipt_even_when_net_cash_is_exact(scenario):
+    hub, view, plan, link, _ = scenario(opening_balance="29.995", receipt_amount="60.005")
+    tracked = start_tracking(hub, view, plan, link)
+    assert tracked["tracked_schedule"]["analysis"]["budget_minor"] == 7000
+    result = call(hub, "funding_schedule_sensitivity", tracked)
+    assert (result["status"], result["reason"], result["threshold"]) == (
+        "UNKNOWN", "EXACT_APPLIED_RECEIPT_REQUIRED", None,
+    )
+
+
+@pytest.mark.parametrize(("opening", "expected"), [
+    ("-999999999999.12345679", "99999999999912351679"),
+    ("-1000000000000", None),
+])
+def test_funding_sensitivity_preserves_minor_units_and_the_cash_contract_limit(scenario, opening, expected):
+    hub, view, plan, link, _ = scenario(opening_balance=opening, receipt_amount="60", reserve="0")
+    plan.update(minor_unit_digits=8, committed_minor=0)
+    tracked = start_tracking(hub, view, plan, link)
+    result = call(hub, "funding_schedule_sensitivity", tracked)
+    if expected is None:
+        assert result["status"] == "NO_FEASIBLE_SCHEDULE" and result["threshold"] is None
+    else:
+        assert result["status"] == "EXACT"
+        assert result["threshold"]["minimum_positive_receipt_minor"] == expected
 
 
 def test_tracking_duplicate_or_new_raw_sources_pause_and_do_not_resume_ungated(scenario):

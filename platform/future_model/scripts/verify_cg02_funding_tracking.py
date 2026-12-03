@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 from datetime import UTC, datetime
+from decimal import Decimal
 import json
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from verify_cr12_budget_edit_transport import assert_rejected
 from verify_v14_runtime import authenticated_api, offline_cli
 
 
-async def replay(client):
+async def replay(client, *, sensitivity=False):
     today = datetime.now(UTC).date().isoformat()
     deadline = f"{PAYMENT}的付款截止日期为{OBSERVED}（含当天）。"
     state = await client.request("start", {"question": RULE})
@@ -38,9 +39,9 @@ async def replay(client):
     await assert_rejected(client, operation, state, http_status=422, request=plan, **confirm,
                           funding_dependency={**binding, "task_id": "submit"})
     state = await client.request(operation, {**bind(state), **request, **confirm})
-    stages, hashes = [], []
+    stages, hashes, thresholds = [], [], []
 
-    for actual_amount in (None, "40", "70"):
+    for actual_amount in ((None, "49.99", "50") if sensitivity else (None, "40", "70")):
         if actual_amount is not None:
             state = await client.request("record_cash_event", {**bind(state), "confirmed": True, "corrects": event["id"],
                                          "event": {**event, "amount": actual_amount}})
@@ -50,9 +51,10 @@ async def replay(client):
         assert tracking["status"] == "TRACKING" and tracking["authority"] == evidence["authority"] == "NONE"
         assert state["tracked_funding_task_ids"] == [binding["task_id"]]
         assert evidence["selection"] == binding and evidence["status"] == "DOES_NOT_APPLY"
-        actual = int(actual_amount or event["amount"])
-        assert evidence["ledger_receipt"]["event_sha256"] == digest({**event, "amount": str(actual), "refund_of": None})
-        budget = (30 + actual - 10) * 100 - plan["committed_minor"]
+        actual = actual_amount or event["amount"]
+        assert evidence["ledger_receipt"]["event_sha256"] == digest({**event, "amount": actual, "refund_of": None})
+        receipt_minor = int(Decimal(actual) * 100)
+        budget = (30 - 10) * 100 + receipt_minor - plan["committed_minor"]
         cost = sum(definition["modes"][0]["cost"] for definition in plan["tasks"])
         assert analysis["budget_minor"] == budget
         if budget >= cost:
@@ -62,11 +64,22 @@ async def replay(client):
             assert analysis["budget_adjustment_minor"] == cost - budget
         hashes.append(tracking["dependency_sha256"])
         stages.append({key: analysis[key] for key in ("status", "reason", "budget_minor", "witness")})
+        if sensitivity:
+            result = await client.request("funding_schedule_sensitivity", bind(state))
+            assert result == await client.request("funding_schedule_sensitivity", bind(state))
+            assert result["status"] == "EXACT" and result["authority"] == "NONE" and result["admission"] == "NOT_ADMITTED"
+            assert result["threshold"] == {"minimum_schedule_cost_minor": "6000", "minimum_positive_receipt_minor": "5000"}
+            assert result["current"]["status"] == analysis["status"] and result["current"]["receipt_minor"] == str(receipt_minor)
+            assert result["without_receipt"]["status"] == "INFEASIBLE" and result["without_receipt"]["budget_minor"] == "1000"
+            thresholds.append({key: result[key] for key in ("threshold", "current", "without_receipt")})
     assert len(set(hashes)) == len(hashes)
 
     revised = await client.request("turn", {**bind(state), "text": "到账依据变了，需要重新核对。"})
     pause = revised["tracked_schedule"]
     assert pause == {"status": "PAUSED", "authority": "NONE", "reason": "CURRENT_FUNDING_SOURCE_REQUIRED"}
+    if sensitivity:
+        paused = await client.request("funding_schedule_sensitivity", bind(revised))
+        assert paused["status"] == "UNKNOWN" and paused["threshold"] is None
     await assert_rejected(client, "resume_ledger_schedule", revised, http_status=422)
     new_draft = (await client.request(operation, {**bind(revised), **request}))["analysis"]
     assert new_draft["status"] == "UNKNOWN" and "proposal_sha256" not in new_draft and "witness" not in new_draft
@@ -83,16 +96,19 @@ async def replay(client):
     fresh = (await client.request(operation, {**bind(released), "request": plan}))["analysis"]
     assert fresh["status"] == "NEEDS_CONFIRMATION" and "tracked_funding_task_ids" not in released
     await client.request("end", bind(released))
-    return {"cash_stages": stages, "new_source_hold": pause, "expired_draft": new_draft["reason"],
-            "omitted_source_hold": unbound["reason"], "language_name_hold": language["reason"],
-            "after_explicit_release": fresh["status"]}
+    result = {"cash_stages": stages, "new_source_hold": pause, "expired_draft": new_draft["reason"],
+              "omitted_source_hold": unbound["reason"], "language_name_hold": language["reason"],
+              "after_explicit_release": fresh["status"]}
+    if sensitivity:
+        result.update(thresholds=thresholds, sensitivity_after_source_pause=paused["reason"])
+    return result
 
 
-async def native(model, model_digest):
+async def native(model, model_digest, *, sensitivity=False):
     async with authenticated_api(model, model_digest) as client:
-        api = await replay(client)
+        api = await replay(client, sensitivity=sensitivity)
     async with offline_cli(model, model_digest) as client:
-        cli = await replay(client)
+        cli = await replay(client, sensitivity=sensitivity)
     assert api == cli
     result = {"authenticated_api": api, "offline_cli": cli}
     return {**result, "sha256": digest(result)}
@@ -102,5 +118,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
+    parser.add_argument("--sensitivity", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(asyncio.run(native(args.model.resolve(), args.sha256)), ensure_ascii=False, sort_keys=True, indent=2))
+    print(json.dumps(asyncio.run(native(args.model.resolve(), args.sha256, sensitivity=args.sensitivity)),
+                     ensure_ascii=False, sort_keys=True, indent=2))

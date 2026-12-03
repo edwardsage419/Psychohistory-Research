@@ -16,6 +16,7 @@ from .decision_state import InputModel, Key, Text
 RESOURCE_SCHEMA_VERSION = "1.0.0"
 RESOURCE_VERSION = "1.0.0"
 MAX_SCHEDULE_DAYS = 366
+MAX_CASH_AMOUNT = 10**12
 ACTUAL = {"actual_income", "actual_expense", "actual_refund"}
 SIGNS = {"actual_income": 1, "actual_expense": -1, "actual_refund": 1}
 
@@ -36,7 +37,7 @@ def _civil_date(value):
     raise ValueError("请使用 YYYY-MM-DD 日期。")
 
 
-Money = Annotated[Decimal, Field(ge=-10**12, le=10**12, allow_inf_nan=False, decimal_places=8),
+Money = Annotated[Decimal, Field(ge=-MAX_CASH_AMOUNT, le=MAX_CASH_AMOUNT, allow_inf_nan=False, decimal_places=8),
                   BeforeValidator(_exact_decimal), PlainSerializer(lambda value: format(value, "f"), when_used="json")]
 NonnegativeMoney = Annotated[Money, Field(ge=0)]
 CivilDate = Annotated[date, BeforeValidator(_civil_date)]

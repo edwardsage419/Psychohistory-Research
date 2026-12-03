@@ -19,8 +19,9 @@ from .decision_joint_schedule import (
 from .decision_knowledge import discover_knowledge, local_knowledge
 from .decision_feedback import FeedbackFreezeInput, FeedbackObservation
 from .decision_funding_audit import ArchivedFundingSelection, funding_task_ids
+from .decision_funding_sensitivity import applied_receipt_minor
 from .decision_resources import (
-    CashEvent, CivilDate, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState,
+    MAX_CASH_AMOUNT, CashEvent, CivilDate, GoalDeadlineInput, JointResourceInput, RecurringBenefitInput, ResourceState,
     _cash_position, _matches_reflected_payment, _reflected_payments,
 )
 from .decision_policy import ConditionalPolicyInput
@@ -277,7 +278,8 @@ class LedgerScheduleInputs(JointScheduleInputs):
         return (task_id not in self.task_payments and task_id not in self.task_completed_on
                 and any(task.id == task_id for task in self.tasks))
 
-    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None, funding=None, today=None):
+    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None, funding=None, today=None,
+                 assumed_receipt_minor=None):
         result = {"scope": "LEDGER_CASH_AND_SUPPLIED_SCHEDULE", "authority": "NONE",
                   "admission": "NOT_ADMITTED", "currency": self.currency}
         if not self.confirmed:
@@ -303,6 +305,16 @@ class LedgerScheduleInputs(JointScheduleInputs):
         budget = int(headroom) - self.committed_minor
         result.update(budget_minor=budget, committed_minor=self.committed_minor,
                       minor_unit_digits=self.minor_unit_digits, applied_event_ids=cash["applied_event_ids"])
+        if assumed_receipt_minor is not None:
+            observed = applied_receipt_minor(resources, funding, result, self.minor_unit_digits)
+            limit = MAX_CASH_AMOUNT * 10**self.minor_unit_digits
+            if observed is None or type(assumed_receipt_minor) is not int or not 0 <= assumed_receipt_minor <= limit:
+                return {**result, "status": "UNKNOWN", "reason": "EXACT_APPLIED_RECEIPT_REQUIRED", "witness": None}
+            budget += assumed_receipt_minor - observed
+            result.update(budget_minor=budget, assumed_receipt_minor=str(assumed_receipt_minor))
+            if assumed_receipt_minor == 0:
+                result["applied_event_ids"] = [event_id for event_id in cash["applied_event_ids"]
+                                               if event_id != funding["ledger_receipt"]["event_id"]]
         if (funding is not None and funding.get("ledger_receipt")
                 and funding["ledger_receipt"]["event_id"] not in cash["applied_event_ids"]):
             funding = {**funding, "status": "UNKNOWN", "reason": "RECEIPT_OUTSIDE_CURRENT_CASH_BASIS"}
@@ -347,9 +359,9 @@ class LedgerScheduleInputs(JointScheduleInputs):
             result.update(calendar_start=self.calendar_start.isoformat(), remaining_calendar_start=today.isoformat())
         solve_scope = {"paid_tasks": self.task_payments, "completed_tasks": self.task_completed_on,
                        "elapsed_days": elapsed_days, "component_solver": component_solver}
-        if funding is None or funding["status"] == "DOES_NOT_APPLY":
+        if funding is None or (funding["status"] == "DOES_NOT_APPLY" and assumed_receipt_minor != 0):
             return self._solve(budget, result, diagnose_budget=diagnose_budget, **solve_scope)
-        if funding["status"] == "APPLIES":
+        if funding["status"] == "APPLIES" or assumed_receipt_minor == 0:
             return self._solve(budget, result, diagnose_budget=diagnose_budget,
                                unavailable_tasks=funded_tasks, **solve_scope)
         supported = self._solve(budget, result, unavailable_tasks=funded_tasks, **solve_scope)
@@ -362,9 +374,10 @@ class LedgerScheduleInputs(JointScheduleInputs):
 
 
 class StructuredLedgerScheduleInputs(LedgerScheduleInputs):
-    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None, funding=None, today=None):
+    def evaluate(self, resources, *, diagnose_budget=False, component_solver=None, funding=None, today=None,
+                 assumed_receipt_minor=None):
         return {**super().evaluate(resources, diagnose_budget=diagnose_budget, component_solver=component_solver,
-                                   funding=funding, today=today),
+                                   funding=funding, today=today, assumed_receipt_minor=assumed_receipt_minor),
                 "research_candidate": CALENDAR_LEDGER_SCHEDULE.key}
 
 
@@ -675,6 +688,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                        "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest,
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
                       "track_ledger_schedule": TrackLedgerScheduleRequest,
+                      "funding_schedule_sensitivity": CloseCurrentInput,
                       "resume_ledger_schedule": ResumeLedgerScheduleRequest,
                       "stop_schedule_tracking": StopLedgerScheduleRequest,
                       "recall_open_quantity": RecallOpenQuantityRequest,

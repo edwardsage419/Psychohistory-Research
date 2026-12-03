@@ -44,6 +44,7 @@ from .decision_consequences import (
 from .decision_logic import compile_conditions, evaluate_conditions
 from .decision_feasibility import check_constraint
 from .decision_funding_audit import FUNDING_SCHEDULE_OPTION, build_funding_schedule_audit, funding_task_ids, funding_task_key
+from .decision_funding_sensitivity import analyze_funding_sensitivity
 from .decision_obligation_revision import (
     HALF_DAY_GOAL_FIELD, HALF_DAY_GOAL_SCOPE, HALF_DAY_GOAL_SUBJECT, obligation_softening_candidate,
     softening_request_phrases,
@@ -3367,6 +3368,24 @@ class ConversationHub:
                                              funding_dependency=funding_dependency, funding=funding)
 
         return self._resource_query(session_id, revision, request, session_instance, None, scoped=evaluate)
+
+    def funding_schedule_sensitivity(self, session_id, revision, *, session_instance):
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            tracked = row.tracked_schedule
+            dependency = tracked.funding_dependency if tracked else None
+            if not row.release or dependency is None:
+                result = self._funding_tracking_hold("CURRENT_FUNDED_SCHEDULE_REQUIRED", threshold=None)
+            else:
+                today = self._schedule_as_of(dependency)
+                if tracked.as_of != today or tracked.authority_generation != row.authority_generation:
+                    result = self._funding_tracking_hold("DATE_OR_AUTHORITY_CHANGED", threshold=None)
+                else:
+                    funding = self._schedule_funding_evidence(row, dependency, today)
+                    result = analyze_funding_sensitivity(tracked.request, row.resources, funding, today)
+            result.update(session_id=row.session_id, session_instance=row.instance, revision=row.revision)
+            return {**result, "dependency_sha256": _sha({"result": result,
+                                                         "authority_generation": row.authority_generation})}
 
     @staticmethod
     def _funding_tracking_preview_reason(row, request, funding, today):
