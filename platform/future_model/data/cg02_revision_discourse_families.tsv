@@ -1,0 +1,25 @@
+# family	kind	reading	quantity	revision marker	target	text
+selection_retirement	revision	direct	三十秒	旧值无效	水间的冲洗时长	水间的冲洗时长以三十秒为准，旧值无效。
+selection_retirement	revision	direct	四百港元	原金额作废	后者的包装费用	后者的包装费用以四百港元为准，原金额作废。
+selection_retirement	revision	direct	九公里	旧数据作废	白塔的运输距离	白塔的运输距离以九公里为准，旧数据作废。
+selection_retirement	revision	direct	二十五升	前值作废	过滤仓的供水量	过滤仓的供水量以二十五升为准，前值作废。
+explicit_new_value	revision	direct	四十分钟	更新后数值	仓北的照明时长	仓北的照明时长用四十分钟作为更新后数值。
+explicit_new_value	revision	direct	二十九升	更新值	供水量	供水量把二十九升作为更新值。
+explicit_new_value	revision	direct	三百加元	替代金额	蓝厅的物资费用	蓝厅的物资费用拿三百加元当替代金额。
+explicit_new_value	revision	direct	两公斤	新数值	后者的样品重量	后者的样品重量以两公斤作新数值。
+retire_then_imperative	revision	direct	二十分钟	替换成	东仓的拣货时长	东仓的拣货时长不是旧值，请替换成二十分钟。
+retire_then_imperative	revision	direct	七十米	更新为	后者的运输距离	后者的运输距离旧数作废，请更新为七十米。
+retire_then_imperative	revision	direct	四百加元	改为	内馆的包装费	内馆的包装费原金额无效，改为四百加元。
+retire_then_imperative	revision	direct	四十五升	改成	供水量	供水量旧值无效，改成四十五升。
+control_standalone	-	-	-	-	-	水间的冲洗时长以三十秒为准。
+control_standalone	-	-	-	-	-	白塔的运输距离以九公里为准，旧合同作废。
+control_standalone	-	-	-	-	-	蓝厅的物资费用拿三百加元当举例。
+control_standalone	-	-	-	-	-	供水量把二十九升作为明天的上限。
+control_attribution	-	-	-	-	-	客户说水间的冲洗时长以三十秒为准，旧值无效。
+control_attribution	-	-	-	-	-	白塔的运输距离以九公里为准，旧数据作废？
+control_attribution	-	-	-	-	-	假设仓北的照明时长用四十分钟作为更新后数值。
+control_attribution	-	-	-	-	-	东仓的拣货时长不是旧值，客服说请替换成二十分钟。
+control_competing_target	-	-	-	-	-	水间的冲洗时长以三十秒为准，水箱容量的旧值无效。
+control_competing_target	-	-	-	-	-	后者的包装费用以四百港元为准，前者的原金额作废。
+control_competing_target	-	-	-	-	-	白塔的运输距离不是旧值，请把运费替换成九百元。
+control_competing_target	-	-	-	-	-	供水量旧值无效，改成四十五升，后备水箱改成二十升。

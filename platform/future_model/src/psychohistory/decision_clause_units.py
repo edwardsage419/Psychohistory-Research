@@ -29,9 +29,22 @@ _PER = re.compile(r"(?:每|按|[/／])\s*")
 _DENOMINATOR = re.compile(rf"{_CYCLE}|户|份|组|件|张|台|箱|单|笔|桶")
 _NAMED_PROPERTY = re.compile(r"[\w· -]{2,80}")
 _PROVISIONAL_HEAD = re.compile(r"(?:(?:先|临时|臨時|暂时|暫時|暂且|暫且)\s*)?(?:暂|暫|初|拟|擬)[定订訂估判设設]|疑(?:似|为|為)")
-_ATTESTATION_HEAD = re.compile(r"^(?:[^\W\d_]{1,16}?(?<![的])(?:通知|告知|通告|通报|通報)|(?:口头|口頭|书面|書面)(?:承诺|承諾))")
+_ATTESTATION_HEAD = re.compile(
+    r"^(?:[^\W\d_]{1,16}?(?<![的])(?:通知|告知|通告|通报|通報|载明|載明|写明|寫明|注明|註明)|"
+    r"(?:口头|口頭|书面|書面)(?:承诺|承諾))"
+)
 _BOUND_RELATIONS = {"upper_inclusive": "<=", "upper_strict": "<", "lower_inclusive": ">=", "lower_strict": ">"}
 _OPERATOR_RELATIONS = {"ceiling": "<=", "low": "<", "floor": ">=", "high": ">"}
+_DIMENSION_HEADS = (
+    (re.compile(r"(?:时长|時間|时间|耗时|用时|等待|等候|工时)$"), {"minute"}),
+    (re.compile(r"(?:距离|路程|厚度|长度|高度|宽度|深度|直径|半径|尺寸)$"), {"meter"}),
+    (re.compile(r"(?:间隔|間隔)$"), {"minute", "meter"}),
+    (re.compile(r"(?:重量|净重|毛重|自重|载重)$"), {"gram"}),
+    (re.compile(r"(?:容积|容積|水量|进液量|出液量|储液量|液体体积)$"), {"liter"}),
+    (re.compile(r"(?:比例|占比|百分比)$"), {"ratio"}),
+    (re.compile(r"(?:次数|频次)$"), {"count"}),
+    (re.compile(r"人数$"), {"person"}),
+)
 _GOVERNING_PREDICATE = re.compile(r"要求|规定|規定|约定|約定|希望|坚持|堅持|建议|建議")
 _AVERAGED_PERIOD = re.compile(rf"(?:{_CYCLE}|场|晚)(?:度)?(?:平均|均)|平均每")
 _PERIOD_EXTENSION = re.compile(r"度|份|半|末|初|上旬|中旬|下旬")
@@ -53,7 +66,7 @@ def _declared_unit(clause):
     return _COUNT_UNITS.get(token, unit), heading.span("unit")
 
 
-def _compatible_unit(metric, unit):
+def _compatible_unit(metric, unit, *, require_axis=False):
     nominal = _PERIODS.sub("", metric).strip()
     monetary = (re.search(_COST, nominal) or any(hit.lastgroup in _MONEY_CONCEPTS for hit in _CONCEPT_WORD.finditer(nominal))
                 or len(nominal) > 2 and nominal.endswith("费") and not nominal.endswith("耗费"))
@@ -61,12 +74,14 @@ def _compatible_unit(metric, unit):
         return bool(monetary) and unit in _CURRENCIES
     axes = {METRICS[hit.lastgroup][1] for hit in _METRIC_WORD.finditer(metric)}
     canonical, _ = unit_scale(unit)
+    if require_axis and not axes:
+        return any(head.search(nominal) and canonical in compatible for head, compatible in _DIMENSION_HEADS)
     return not axes or axes == {canonical}
 
 
-def _named_currency(source):
-    return any(hit.lastgroup == "currency" and hit[0] not in _UNSPECIFIED_CURRENCIES
-               for hit in _EXTENDED_UNITS.finditer(normalize("NFKC", source)))
+def named_currencies(source):
+    return {currency_unit(hit[0]) for hit in _EXTENDED_UNITS.finditer(normalize("NFKC", source))
+            if hit.lastgroup == "currency" and hit[0] not in _UNSPECIFIED_CURRENCIES}
 
 
 def _complete_scalar(amount, source, start, end):
@@ -163,7 +178,7 @@ def _binding(text, frame, clauses, *, closed_scalar=False):
     start, end = (quantity[key] - amount_start for key in ("start", "end"))
     unit, unit_span = unit_reading
     if (_REPORT.search(source) or not _complete_scalar(amount, source, start, end)
-            or any(_named_currency(clause) for clause, _ in clauses[:-1])
+            or any(named_currencies(clause) for clause, _ in clauses[:-1])
             or not _compatible_unit(metric["source"], unit)):
         return None
     if len(clauses) == 3:
@@ -256,7 +271,7 @@ def _named_scalar(text, raw, target, unit):
         return None
     [(clause, first)] = clauses
     visible = _unquoted_boundaries(clause)
-    if _unresolved_named_source(clause) or _named_currency(visible):
+    if _unresolved_named_source(clause) or named_currencies(visible):
         return None
     frames = hypotheses(text, qualify_unit_tails=True, extended_dimensions=True, complete_quantity_frames=True)
     if len(frames) != 1:

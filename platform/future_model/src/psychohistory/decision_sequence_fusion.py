@@ -14,6 +14,7 @@ from .decision_language import _report_source_for_span, _reported_complements
 from .decision_parser_registry import ParserSpec
 from .decision_quantity_roles import complete_quantity_roles, qualify_exact_quantity_frames
 from .decision_relational_predicates import compose_relational_predicates
+from .decision_revision_discourse import compose_revision_discourse
 from .decision_scope_boundaries import compose_scope_boundaries, reconcile_guard_speakers
 from .decision_sequence_language import MAX_INPUT_BYTES, SequenceModel, _NUMERALS, _quantity_span, load_sequence
 from .decision_sequence_roles import complete_nominal_parts, load_role_weights, rank_role_parts, reconcile_role_boundaries
@@ -39,10 +40,11 @@ DECLARED_UNIT_SCHEMA = "decision-sequence-fusion-zh-v14"
 ESTIMATE_ROLE_SCHEMA = "decision-sequence-fusion-zh-v15"
 CLOSED_UNIT_SCHEMA = "decision-sequence-fusion-zh-v16"
 GUARD_SOURCE_SCHEMA = "decision-sequence-fusion-zh-v17"
+REVISION_DISCOURSE_SCHEMA = "decision-sequence-fusion-zh-v18"
 SCHEMAS = (SCHEMA, SCOPE_SCHEMA, ROLE_SCHEMA, REPORT_SCOPE_SCHEMA, UNIT_TAIL_SCHEMA, DIMENSION_SCHEMA,
            TEMPORAL_SCHEMA, COMPARISON_SCHEMA, QUANTITY_FRAME_SCHEMA, CIVIL_TIME_SCHEMA, PREDICATE_SCHEMA,
            JOINT_ROLE_SCHEMA, CLAUSE_TOPIC_SCHEMA, DECLARED_UNIT_SCHEMA, ESTIMATE_ROLE_SCHEMA, CLOSED_UNIT_SCHEMA,
-           GUARD_SOURCE_SCHEMA)
+           GUARD_SOURCE_SCHEMA, REVISION_DISCOURSE_SCHEMA)
 
 
 def _separate_from_fields(anchor, parts):
@@ -113,9 +115,12 @@ class SequenceFusionModel:
     estimate_role_boundaries: bool = False
     closed_unit_sources: bool = False
     guard_source_boundaries: bool = False
+    revision_discourse: bool = False
 
     @property
     def version(self):
+        if self.revision_discourse:
+            return "0.15.18"
         if self.guard_source_boundaries:
             return "0.15.17"
         if self.closed_unit_sources:
@@ -209,6 +214,8 @@ class SequenceFusionModel:
             output = reconcile_estimate_roles(raw.text, output, self.sequence)
         if self.guard_source_boundaries:
             output = reconcile_guard_speakers(raw.text, output, frames)
+        if self.revision_discourse:
+            output = compose_revision_discourse(raw.text, output, frames)
         return attach_clause_units(raw.text, output, closed_scalar=self.closed_unit_sources) if self.declared_units else output
 
 
@@ -256,7 +263,8 @@ def load_fusion(path, payload, digest):
                                declared_units=level >= SCHEMAS.index(DECLARED_UNIT_SCHEMA),
                                estimate_role_boundaries=level >= SCHEMAS.index(ESTIMATE_ROLE_SCHEMA),
                                closed_unit_sources=level >= SCHEMAS.index(CLOSED_UNIT_SCHEMA),
-                               guard_source_boundaries=schema == GUARD_SOURCE_SCHEMA)
+                               guard_source_boundaries=level >= SCHEMAS.index(GUARD_SOURCE_SCHEMA),
+                               revision_discourse=schema == REVISION_DISCOURSE_SCHEMA)
 
 
 def register_fusion(registry, model):
@@ -291,6 +299,8 @@ def register_fusion(registry, model):
         capabilities += ("closed_unit_sources",)
     if model.guard_source_boundaries:
         capabilities += ("distinct_guard_and_speaker_sources",)
+    if model.revision_discourse:
+        capabilities += ("anchored_quantity_replacement_intent",)
     spec = ParserSpec("sequence_fusion_zh", model.version, "sha256:" + model.digest, capabilities, MAX_INPUT_BYTES)
     registry.register(spec, model.parse)
     registry.enable(spec.key)
