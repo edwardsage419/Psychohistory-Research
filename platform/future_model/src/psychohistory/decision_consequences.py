@@ -1,5 +1,6 @@
 """Bind a hard conditional consequence to its event and original scope."""
 
+from collections import Counter, defaultdict
 from datetime import date
 from hashlib import sha256
 import re
@@ -11,7 +12,7 @@ from .decision_language import (
     _number, _parts, _qualified_number, _unquoted_boundaries,
 )
 from .decision_relational_predicates import _REPORT_HEADER, _REPORT_OWNERSHIP
-from .decision_semantics import occurrence, question_boundary, source_anchor
+from .decision_semantics import documentary_header, occurrence, question_boundary, source_anchor
 from .decision_state import Constraint, Quantity
 from .contracts import canonical
 
@@ -360,6 +361,15 @@ def _complete_dated_sources(turn, text, funding):
     return [{**reading, "revision": raw["revision"], "raw_sha256": raw["raw_sha256"]} for reading in readings]
 
 
+def _preceding_dated_scope(turn, text):
+    closed = [reading["source"]["span"] for reading in turn.get("hard_consequences", ())]
+    return not any(
+        (_restricting_context(source) or documentary_header(source.rstrip(":："))) and not any(
+            span["start"] <= start and start + len(source) <= span["end"] for span in closed
+        ) for source, start, _ in _segments(text)
+    )
+
+
 def dated_consequence(semantic_turns, messages, *, session_instance, authority_generation, funding=False):
     roles = {}
     identity = {}
@@ -386,14 +396,53 @@ def dated_consequence(semantic_turns, messages, *, session_instance, authority_g
         oldest = index
     if not _complete_kind(roles.values(), funding):
         return None
-    if oldest:
-        earlier_turn = semantic_turns[oldest - 1]
-        closed = [reading["source"]["span"] for reading in earlier_turn.get("hard_consequences", ())]
-        if any(_restricting_context(source) and not any(
-            span["start"] <= start and start + len(source) <= span["end"] for span in closed
-        ) for source, start, _ in _segments(messages[oldest - 1])):
-            return None
+    if oldest and not _preceding_dated_scope(semantic_turns[oldest - 1], messages[oldest - 1]):
+        return None
     return roles
+
+
+def _payment_identity(reading):
+    return tuple(reading[key]["source"] for key in ("payment_name", "payment_kind"))
+
+
+def _preceding_funding_identities(history):
+    payments, funds = set(), set()
+    for turn, text in reversed(history):
+        if not _preceding_dated_scope(turn, text):
+            return None
+        if not (readings := _complete_dated_sources(turn, text, funding=True)):
+            break
+        payments.update(_payment_identity(reading) for reading in readings if "payment_name" in reading)
+        funds.update(reading["funding_name"]["source"] for reading in readings if "funding_name" in reading)
+    return payments, funds
+
+
+def dated_funding_groups(turn, text, *, preceding=()):
+    """Join independently named payments and receipts from one covered user turn."""
+    readings = _complete_dated_sources(turn, text, funding=True) or ()
+    rules = [reading for reading in readings if reading["type"] == "rule"]
+    if len(rules) < 2:
+        return []
+    earlier = _preceding_funding_identities(preceding)
+    if earlier is None:
+        return []
+    earlier_payments, earlier_funds = earlier
+    payments = Counter(_payment_identity(rule) for rule in rules)
+    funds = Counter(rule["funding_name"]["source"] for rule in rules)
+    deadlines, receipts = defaultdict(list), defaultdict(list)
+    for reading in readings:
+        if reading["type"] == "deadline":
+            deadlines[_payment_identity(reading)].append(reading)
+        elif reading["type"] == "receipt":
+            receipts[reading["funding_name"]["source"]].append(reading)
+    groups = []
+    for rule in rules:
+        payment = _payment_identity(rule)
+        fund = rule["funding_name"]["source"]
+        if (payments[payment] == funds[fund] == len(deadlines[payment]) == len(receipts[fund]) == 1
+                and payment not in earlier_payments and fund not in earlier_funds):
+            groups.append({"rule": rule, "deadline": deadlines[payment][0], "receipt": receipts[fund][0]})
+    return groups
 
 
 def evaluate_dated_consequence(sources, as_of, *, confirmed, funding=False):

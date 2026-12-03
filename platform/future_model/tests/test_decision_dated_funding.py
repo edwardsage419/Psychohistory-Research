@@ -147,3 +147,126 @@ def test_funding_verification_can_cross_check_only_current_exact_actual_ledger_i
                     resources={"as_of": "2026-12-11", "cash": {**account, "covered_through": "2026-12-11", "events": events}})
     result = request(hub, OPERATION, stale, confirmed=True, cash_event_id="real", **selector(stale))
     assert (result["status"], result["reason"]) == ("UNKNOWN", "CURRENT_CASH_LEDGER_REQUIRED")
+
+
+SECOND_RULE = "「芷川器材」的押金要靠「松林资助」这笔补助。没到账就付不起。"
+SECOND_DUE = "《芷川器材》的押金的付款截止日期为2026-12-10（不含当天）。"
+SECOND_RECEIPT = "我在2026-12-10收到了「松林资助」。"
+
+
+@pytest.mark.parametrize("clauses", [
+    (RULE, DUE, RECEIPT, SECOND_RULE, SECOND_DUE, SECOND_RECEIPT),
+    (SECOND_DUE, RECEIPT, SECOND_RULE, SECOND_RECEIPT, DUE, RULE),
+    (RULE, SECOND_RULE, SECOND_RECEIPT, RECEIPT, SECOND_DUE, DUE),
+])
+def test_current_funding_groups_join_by_payment_and_receipt_names_not_order(clauses):
+    hub = ConversationHub(clock=lambda: NOW)
+    view = request(hub, "start", question="".join(clauses))
+    groups = {item["rule"]["funding_name"]["source"]: item for item in view["semantic"]["funding_timing_candidates"]}
+    assert set(groups) == {"蓝桥助学", "松林资助"} and "funding_timing" not in view["semantic"]
+    assert view["analysis"] is None and not view["claims"]
+    assert len({candidate["candidate_id"] for candidate in groups.values()}) == 2
+    expected = {"蓝桥助学": ("九榆学费", "首期款", "DOES_NOT_APPLY"), "松林资助": ("芷川器材", "押金", "APPLIES")}
+    for name, group in groups.items():
+        identity = {key: group[key] for key in ("candidate_id", "source_revision")}
+        with pytest.raises(PermissionError):
+            request(hub, OPERATION, view, **identity)
+        result = request(hub, OPERATION, view, confirmed=True, **identity)
+        assert result["authority"] == group["authority"] == "NONE"
+        assert group["preliminary"]["status"] == result["status"]
+        due = result["sources"]["deadline"]
+        assert (due["payment_name"]["source"], due["payment_kind"]["source"], result["status"]) == expected[name]
+        assert result["sources"]["receipt"]["funding_name"]["source"] == name
+    updated = request(hub, "turn", view, text="刚才的付款日期需要重新核对。")
+    assert not updated["semantic"].get("funding_timing_candidates")
+    with pytest.raises(ValueError):
+        request(hub, OPERATION, updated, confirmed=True, **identity)
+
+
+@pytest.mark.parametrize("second", [
+    SECOND_RULE + SECOND_DUE,
+    SECOND_RULE + SECOND_DUE.replace("押金", "房租") + SECOND_RECEIPT,
+    SECOND_RULE + SECOND_DUE + SECOND_RECEIPT + SECOND_RECEIPT.replace("12-10", "12-11"),
+])
+def test_unresolved_second_group_cannot_borrow_the_first_groups_evidence(second):
+    view = request(ConversationHub(clock=lambda: NOW), "start", question=RULE + DUE + RECEIPT + second)
+    [group] = view["semantic"]["funding_timing_candidates"]
+    assert group["rule"]["funding_name"]["source"] == "蓝桥助学"
+
+
+@pytest.mark.parametrize("question", [
+    RULE + DUE + RECEIPT + SECOND_RULE.replace("松林资助", "蓝桥助学") + SECOND_DUE,
+    RULE + DUE + RECEIPT + SECOND_RULE + SECOND_DUE + SECOND_RECEIPT + "前面的内容只是示例。",
+    "根据演示记录，" + RULE + DUE + RECEIPT + SECOND_RULE + SECOND_DUE + SECOND_RECEIPT,
+])
+def test_conflicted_or_qualified_current_funding_bundle_does_not_project_unsupported_groups(question):
+    view = request(ConversationHub(clock=lambda: NOW), "start", question=question)
+    assert not view["semantic"].get("funding_timing_candidates")
+
+
+def test_an_independent_group_rejects_a_sibling_ledger_receipt():
+    hub = ConversationHub(clock=lambda: NOW)
+    view = request(hub, "start", question=RULE + DUE + RECEIPT + SECOND_RULE + SECOND_DUE + SECOND_RECEIPT)
+    view = request(hub, "update_resources", view, confirmed=True, resources={"as_of": "2026-12-12", "cash": {
+        "currency": "CNY", "opening_balance": "10", "opening_date": "2026-12-01", "covered_through": "2026-12-12",
+        "events": [{"id": "alpha", "kind": "actual_income", "date": "2026-12-10", "amount": "60", "source": RECEIPT},
+                   {"id": "beta", "kind": "actual_income", "date": "2026-12-10", "amount": "75", "source": SECOND_RECEIPT}],
+    }})
+    group = next(item for item in view["semantic"]["funding_timing_candidates"] if item["rule"]["funding_name"]["source"] == "蓝桥助学")
+    identity = {key: group[key] for key in ("candidate_id", "source_revision")}
+    wrong = request(hub, OPERATION, view, confirmed=True, cash_event_id="beta", **identity)
+    exact = request(hub, OPERATION, view, confirmed=True, cash_event_id="alpha", **identity)
+    assert (wrong["status"], wrong["reason"]) == ("UNKNOWN", "RECEIPT_SOURCE_MISMATCH")
+    assert exact["status"] == "DOES_NOT_APPLY" and exact["ledger_receipt"]["event_id"] == "alpha"
+
+
+@pytest.mark.parametrize(("framing", "supported"), [
+    ("请把这段当作例子。", False),
+    ("以下转述采购组的话。", False),
+    ("根据未核实的台账。", False),
+    ("我需要安排本月的两项付款。", True),
+])
+def test_multi_source_readback_keeps_the_previous_turns_scope(framing, supported):
+    hub = ConversationHub(clock=lambda: NOW)
+    view = request(hub, "start", question=framing)
+    view = request(hub, "turn", view, text=RULE + DUE + RECEIPT + SECOND_RULE + SECOND_DUE + SECOND_RECEIPT)
+    assert bool(view["semantic"].get("funding_timing_candidates")) is supported
+
+
+def test_batch_sources_reject_changed_current_and_context_turn_proofs():
+    hub = ConversationHub(clock=lambda: NOW)
+    view = request(hub, "start", question="我需要安排本月的两项付款。")
+    view = request(hub, "turn", view, text=RULE + DUE + RECEIPT + SECOND_RULE + SECOND_DUE + SECOND_RECEIPT)
+    selection = {key: view["semantic"]["funding_timing_candidates"][0][key] for key in ("candidate_id", "source_revision")}
+    row = hub._sessions[view["session_id"]]
+    for index, field, forged in ((0, "authority_generation", 100), (-1, "turn_index", 0),
+                                 (-1, "encoding", "utf16"), (-1, "raw_sha256", "0" * 64)):
+        raw = row.semantic_turns[index]["raw_turn"]
+        prior = raw[field]
+        raw[field] = forged
+        with pytest.raises(ValueError):
+            request(hub, OPERATION, view, confirmed=True, **selection)
+        raw[field] = prior
+    assert request(hub, OPERATION, view, confirmed=True, **selection)["status"] == "DOES_NOT_APPLY"
+
+
+@pytest.mark.parametrize("earlier", [
+    RECEIPT.replace("12-10", "12-09"),
+    DUE.replace("12月10日", "12月09日"),
+    RULE + DUE + RECEIPT.replace("12-10", "12-09"),
+])
+def test_earlier_conflicting_source_holds_only_its_own_payment_group(earlier):
+    hub = ConversationHub(clock=lambda: NOW)
+    first = request(hub, "start", question=earlier)
+    view = request(hub, "turn", first, text=RULE + DUE + RECEIPT + SECOND_RULE + SECOND_DUE + SECOND_RECEIPT)
+    [group] = view["semantic"]["funding_timing_candidates"]
+    assert group["rule"]["funding_name"]["source"] == "松林资助"
+    assert group["preliminary"]["status"] == "APPLIES"
+
+
+def test_earlier_quotation_survives_an_intervening_dated_source():
+    hub = ConversationHub(clock=lambda: NOW)
+    first = request(hub, "start", question="以下转述采购组的话。")
+    spaced = request(hub, "turn", first, text="我在2026-12-10收到了「云鹿补贴」。")
+    view = request(hub, "turn", spaced, text=RULE + DUE + RECEIPT + SECOND_RULE + SECOND_DUE + SECOND_RECEIPT)
+    assert not view["semantic"].get("funding_timing_candidates")

@@ -38,7 +38,7 @@ from .decision_knowledge_updates import knowledge_network_status
 from .decision_language import _specific_option_aliases, interpret
 from .decision_collective_allocation import challenged_collective_demands
 from .decision_consequences import (
-    dated_consequence, evaluate_dated_consequence, funding_ledger_evidence, later_consequence_attribution,
+    dated_consequence, dated_funding_groups, evaluate_dated_consequence, funding_ledger_evidence, later_consequence_attribution,
     receipt_cash_events,
 )
 from .decision_logic import compile_conditions, evaluate_conditions
@@ -2505,6 +2505,12 @@ class ConversationHub:
             })}
 
     @staticmethod
+    def _dated_consequence_candidate(row, sources, source_revision):
+        candidate_id = _sha({"session_instance": row.instance, "authority_generation": row.authority_generation,
+                             "source_revision": source_revision, "sources": sources})[:24]
+        return {"candidate_id": candidate_id, "source_revision": source_revision, "authority": "NONE", **sources}
+
+    @staticmethod
     def _dated_consequence_preview(row, *, funding=False):
         if not row.release or not row.semantic_turns:
             return None
@@ -2517,10 +2523,21 @@ class ConversationHub:
                                     authority_generation=row.authority_generation, funding=funding)
         if sources is None:
             return None
-        source_revision = latest["raw_turn"]["revision"]
-        candidate_id = _sha({"session_instance": row.instance, "authority_generation": row.authority_generation,
-                             "source_revision": source_revision, "sources": sources})[:24]
-        return {"candidate_id": candidate_id, "source_revision": source_revision, "authority": "NONE", **sources}
+        return ConversationHub._dated_consequence_candidate(row, sources, latest["raw_turn"]["revision"])
+
+    @staticmethod
+    def _dated_funding_previews(row):
+        if not row.release or not row.semantic_turns:
+            return []
+        latest = row.semantic_turns[-1]
+        if sum("funding_name" in rule for rule in latest.get("hard_consequences", ())) < 2:
+            return []
+        revisions = [turn["raw_turn"]["revision"] for turn in row.semantic_turns[-3:]]
+        sources = _current_dialogue_sources(row, *revisions)
+        if sources is None:
+            return []
+        groups = dated_funding_groups(*sources[-1], preceding=sources[:-1])
+        return [ConversationHub._dated_consequence_candidate(row, group, revisions[-1]) for group in groups]
 
     def evaluate_eligibility_consequence(self, session_id, revision, candidate_id, source_revision, *,
                                          confirmed, session_instance):
@@ -2539,6 +2556,9 @@ class ConversationHub:
         with self._lock:
             row = self._read(session_id, revision, session_instance)
             preview = self._dated_consequence_preview(row, funding=funding)
+            if preview is None and funding:
+                preview = next((item for item in self._dated_funding_previews(row)
+                                if item["candidate_id"] == candidate_id and item["source_revision"] == source_revision), None)
             if not preview or (preview["candidate_id"], preview["source_revision"]) != (candidate_id, source_revision):
                 raise ValueError("请选择当前规则、截止日期及其对应的实际日期。")
             today = self._clock().astimezone(UTC).date()
@@ -2555,6 +2575,12 @@ class ConversationHub:
         if cash_event_id is not None:
             result.update(funding_ledger_evidence(row.resources, today, cash_event_id, sources["receipt"]))
         return result
+
+    @staticmethod
+    def _preliminary_dated_consequence(preview, today, *, funding):
+        inputs = {role: preview[role] for role in ("rule", "deadline", "receipt" if funding else "submission")}
+        result = evaluate_dated_consequence(inputs, today, confirmed=False, funding=funding)
+        return {**preview, "preliminary": {key: value for key, value in result.items() if key != "sources"}}
 
     def evaluate_destination_bound(self, session_id, revision, bound_claim_id, option_id, observation, *,
                                    confirmed, session_instance, observation_claim_id=None):
@@ -3699,6 +3725,7 @@ class ConversationHub:
         state = row.state if row.analysis is not None else self._project(row)
         derived = {}
         if row.release:
+            today = self._clock().astimezone(UTC).date()
             if any(turn.get("condition_rules") for turn in row.semantic_turns):
                 derived["condition_evaluations"] = evaluate_conditions(row.semantic_turns, claims, row.options.values())
             else:
@@ -3706,15 +3733,14 @@ class ConversationHub:
             derived["reviewed_edits"] = reviewed_edits(claims)
             for key, funding in (("deadline_eligibility", False), ("funding_timing", True)):
                 if deadline := self._dated_consequence_preview(row, funding=funding):
-                    inputs = {role: deadline[role] for role in ("rule", "deadline", "receipt" if funding else "submission")}
-                    preliminary = evaluate_dated_consequence(inputs, self._clock().astimezone(UTC).date(),
-                                                            confirmed=False, funding=funding)
-                    derived[key] = {**deadline, "preliminary": {
-                        key: value for key, value in preliminary.items() if key != "sources"
-                    }}
+                    derived[key] = self._preliminary_dated_consequence(deadline, today, funding=funding)
+            if "funding_timing" not in derived and (funding_groups := self._dated_funding_previews(row)):
+                derived["funding_timing_candidates"] = [
+                    self._preliminary_dated_consequence(group, today, funding=True) for group in funding_groups
+                ]
             derived["shared_time"] = evaluate_resource_language(
                 [claim for claim in claims if claim["status"] != "OBSOLETE"],
-                as_of=self._clock().astimezone(UTC).date(), context_confirmed=row.context_confirmed)
+                as_of=today, context_confirmed=row.context_confirmed)
         summary = summarize(row, claims)
         if deadline := derived.get("deadline_eligibility"):
             task = deadline["rule"]["task"]["source"]

@@ -135,11 +135,68 @@ async def replay(client):
     return output
 
 
-async def native(model, model_digest):
+async def replay_groups(client):
+    today = datetime.now(UTC).date().isoformat()
+    other_payment = "「芷川器材」的押金"
+    other_rule = f"{other_payment}要靠「松林资助」这笔补助。没到账就付不起。"
+    other_receipt = f"我在{OBSERVED}收到了「松林资助」。"
+    deadline = f"{PAYMENT}的付款截止日期为{OBSERVED}（含当天）。"
+    other_deadline = f"{other_payment}的付款截止日期为{OBSERVED}（不含当天）。"
+    source = other_deadline + RECEIPT + other_rule + other_receipt + deadline + RULE
+    initial = await client.request("start", {"question": source})
+    expected = {"蓝桥助学": (PAYMENT, "grant", "DOES_NOT_APPLY"), "松林资助": (other_payment, "grant-two", "APPLIES")}
+    events = [{"id": key, "kind": "actual_income", "date": OBSERVED, "amount": amount, "source": text}
+              for key, amount, text in (("grant", "60", RECEIPT), ("grant-two", "75", other_receipt))]
+    state = await client.request("update_resources", {**bind(initial), "confirmed": True, "resources": {
+        "as_of": today, "cash": {"currency": "CNY", "opening_balance": "10", "opening_date": "2024-02-01",
+                                  "covered_through": today, "events": events},
+    }})
+    groups = state["semantic"]["funding_timing_candidates"]
+    assert len(groups) == 2 and len({group["candidate_id"] for group in groups}) == 2
+    results, selectors = {}, {}
+    for group in groups:
+        name = group["rule"]["funding_name"]["source"]
+        payment, event_id, timing = expected[name]
+        selection = {key: group[key] for key in ("candidate_id", "source_revision")}
+        operation = "evaluate_funding_consequence"
+        await assert_rejected(client, operation, state, http_status=403, **selection)
+        scope = {**selection, "confirmed": True}
+        checked = await client.request(operation, {**bind(state), **scope, "cash_event_id": event_id})
+        wrong_id = next(item["id"] for item in events if item["id"] != event_id)
+        wrong = await client.request(operation, {**bind(state), **scope, "cash_event_id": wrong_id})
+        assert (checked["authority"], checked["payment"], checked["status"]) == ("NONE", payment, timing)
+        assert checked["ledger_receipt"]["event_id"] == event_id
+        assert (wrong["status"], wrong["reason"]) == ("UNKNOWN", "RECEIPT_SOURCE_MISMATCH")
+        roles = source_roles(checked["sources"], [(source, initial["revision"])] * 3)
+        results[name] = {"payment": payment, "status": timing, "sources": roles, "wrong_receipt": wrong["reason"],
+                         "event_sha256": checked["ledger_receipt"]["event_sha256"]}
+        selectors[event_id] = scope
+
+    revised_event = {**events[0], "amount": "50"}
+    revised = await client.request("record_cash_event", {**bind(state), "confirmed": True, "corrects": "grant",
+                                                       "event": revised_event})
+    after = {}
+    for name, (_, event_id, timing) in expected.items():
+        computed = await client.request(operation, {**bind(revised), **selectors[event_id], "cash_event_id": event_id})
+        assert computed["status"] == timing
+        after[name] = computed["ledger_receipt"]["event_sha256"]
+    assert after["蓝桥助学"] == digest({**revised_event, "refund_of": None}) != results["蓝桥助学"]["event_sha256"]
+    assert after["松林资助"] == results["松林资助"]["event_sha256"]
+
+    expired = await client.request("turn", {**bind(revised), "text": "刚才的到账内容都要重查。"})
+    assert not expired["semantic"].get("funding_timing_candidates")
+    for scope in selectors.values():
+        await assert_rejected(client, operation, expired, http_status=422, **scope)
+    await client.request("end", bind(expired))
+    return {"groups": results, "after_cash_revision": after, "expired_candidates": 0}
+
+
+async def native(model, model_digest, *, groups=False):
+    run = replay_groups if groups else replay
     async with authenticated_api(model, model_digest) as client:
-        api = await replay(client)
+        api = await run(client)
     async with offline_cli(model, model_digest) as client:
-        cli = await replay(client)
+        cli = await run(client)
     assert api == cli
     result = {"authenticated_api": api, "offline_cli": cli}
     return {**result, "sha256": digest(result)}
@@ -149,6 +206,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("sha256")
+    parser.add_argument("--groups", action="store_true")
     args = parser.parse_args()
-    result = asyncio.run(native(args.model.resolve(), args.sha256))
+    result = asyncio.run(native(args.model.resolve(), args.sha256, groups=args.groups))
     print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
