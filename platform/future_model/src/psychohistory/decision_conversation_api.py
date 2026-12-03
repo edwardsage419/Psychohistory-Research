@@ -624,11 +624,24 @@ class NamedUnitObservation(Quantity):
         return value
 
 
-class NamedUnitBoundEvaluation(CloseCurrentInput):
+class NamedUnitSelection(InputModel):
     original_anchor_id: str = Field(pattern=r"^[a-f0-9]{24}$")
     original_revision: int = Field(ge=1, strict=True)
     declaration_anchor_id: str = Field(pattern=r"^[a-f0-9]{24}$")
     declaration_revision: int = Field(ge=1, strict=True)
+
+    def source_revisions(self):
+        return self.original_revision, self.declaration_revision
+
+
+class NamedUnitBoundEvaluation(CloseCurrentInput, NamedUnitSelection):
+    observation: NamedUnitObservation
+    confirmed: bool = Field(default=False, strict=True)
+
+
+class NamedUnitBoundComparison(CloseCurrentInput):
+    prior: NamedUnitSelection
+    current: NamedUnitSelection
     observation: NamedUnitObservation
     confirmed: bool = Field(default=False, strict=True)
 
@@ -650,6 +663,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "confirm_outlet_revision": OutletRevisionConfirmation,
                       "evaluate_destination_bound": DestinationBoundEvaluation,
                       "evaluate_named_unit_bound": NamedUnitBoundEvaluation,
+                      "compare_named_unit_bounds": NamedUnitBoundComparison,
                       "evaluate_conditional_cancellation": ConditionalCancellationEvaluation,
                       "evaluate_scope_narrowing": ScopeNarrowingEvaluation,
                       "evaluate_eligibility_consequence": EligibilityConsequenceEvaluation,

@@ -115,13 +115,56 @@ def test_cross_turn_readback_does_not_reuse_superseded_or_interrupted_original()
     assert result["value"] == "600" and result["original"]["revision"] == replacement["revision"]
 
 
-def interval_request(view, lower, upper, unit, **fields):
+@pytest.mark.parametrize(("target", "declaration", "unit"), [
+    ("北区仓储费用", "的币种为加元。", "CAD"),
+    ("方案二的包裹重量", "的计量单位为公斤。", "kilogram"),
+    ("蓝厅的单次时长", "的计量单位为秒。", "second"),
+    ("园边的运输距离", "的计量单位为米。", "meter"),
+])
+@pytest.mark.parametrize(("operator", "comparison"), [("最多", "<="), ("至少", ">="), ("必须低于", "<")])
+def test_short_han_scalars_reach_named_readback_without_inheriting_a_unit(target, declaration, unit,
+                                                                       operator, comparison):
+    hub = ConversationHub()
+    for literal, value in (("零", "0"), ("一", "1"), ("二", "2"), ("两", "2"), ("七", "7"), ("九", "9")):
+        original = f"{target}{operator}{literal}。"
+        before = call(hub, "start", question=original)
+        assert "named_unit_review" not in before["semantic"]["turns"][-1]
+        view = call(hub, "turn", before, text=target + declaration)
+        review = view["semantic"]["turns"][-1].get("named_unit_review")
+        assert review is not None, original
+        assert (review["value"], review["unit"], review["comparison"], review["authority"]) == (
+            value, unit, comparison, "NONE",
+        )
+        assert review["original"]["value"]["source"] == literal
+        assert_original_anchor(review["original"]["value"], original)
+
+
+@pytest.mark.parametrize("original", [
+    "南区仓储费用最多第七。", "南区仓储费用最多七到九。", "南区仓储费用最多七左右。",
+    "南区仓储费用最多七吗？", "南区仓储费用最多七美元。", "南区仓储费用最多‘七’。",
+    "客户表示南区仓储费用最多七。", "假设南区仓储费用最多七。", "南区仓储费用最多七个百分点。",
+    "南区仓储费用最多七次。", "南区仓储费用最多且至少七。", "南区仓储费用最多-七。",
+    "南区仓储费用最多七月。", "南区仓储费用最多七点。", "南区仓储费用最多。。。七。",
+    "南区仓储费用比预算还多七。", "南区仓储费用比原先还多两。", "南区仓储费用比北区的还多七。",
+    "南区仓储费用比预算还多7。", "南区仓储费用最多七!?", "南区仓储费用最多七。？",
+])
+def test_short_scalar_does_not_bypass_existing_scope_and_unit_checks(original):
+    hub = ConversationHub()
+    view = call(hub, "turn", call(hub, "start", question=original), text="南区仓储费用的币种为加元。")
+    assert "named_unit_review" not in view["semantic"]["turns"][-1]
+
+
+def bound_selection(view):
     review = view["semantic"]["turns"][-1]["named_unit_review"]
     return {"original_anchor_id": review["original"]["anchor"]["id"],
             "original_revision": review["original"]["revision"],
             "declaration_anchor_id": review["declaration"]["anchor"]["id"],
-            "declaration_revision": review["declaration"]["revision"],
-            "confirmed": True, "observation": {"target": review["original"]["target"]["source"],
+            "declaration_revision": review["declaration"]["revision"]}
+
+
+def interval_request(view, lower, upper, unit, **fields):
+    review = view["semantic"]["turns"][-1]["named_unit_review"]
+    return {**bound_selection(view), "confirmed": True, "observation": {"target": review["original"]["target"]["source"],
                 "kind": "fact", "lower": lower, "upper": upper, "unit": unit,
                 "horizon": review["period"], "source": "本次用户提供的原始观测", **fields}}
 
@@ -153,6 +196,8 @@ def test_named_bound_uses_shared_exact_interval_without_granting_authority(
         assert_original_anchor(modal, original)
         assert modal["source"] == "必须"
     assert call(hub, "evaluate_named_unit_bound", view, **args) == result
+    result["source"]["declaration"]["anchor"]["source"] = "改写返回值"
+    assert call(hub, "evaluate_named_unit_bound", view, **args)["source"] == view["semantic"]["turns"][-1]["named_unit_review"]
     assert hub._sessions[view["session_id"]].revision == view["revision"]
     assert view["analysis"] is None and not any(c["status"] == "USER_CONFIRMED" for c in view["claims"])
 
@@ -206,6 +251,58 @@ def test_named_bound_rejects_ambiguous_or_inconsistent_raw_turn_identity(inconsi
         row.dialogue[-2]["text"] = "灯架维护费用每月最高二百。"
     with pytest.raises(ValueError):
         call(hub, operation, view, **request)
+
+
+def test_comparison_replays_two_explicit_bounds_and_preserves_exact_outcome_change():
+    hub = ConversationHub()
+    origin = call(hub, "start", question="蓝厅的单次时长最多七。")
+    old = call(hub, "turn", origin, text="蓝厅的单次时长的计量单位为分钟。")
+    update = call(hub, "turn", old, text="蓝厅的单次时长最多三百。")
+    view = call(hub, "turn", update, text="蓝厅的单次时长的计量单位为秒。")
+    observation = interval_request(view, "361", "361", "second")["observation"]
+    request = {"prior": bound_selection(old), "current": bound_selection(view), "observation": observation}
+    operation = "compare_named_unit_bounds"
+    with pytest.raises(PermissionError):
+        call(hub, operation, view, **request)
+    result = call(hub, operation, view, **request, confirmed=True)
+    assert (result["status"], result["authority"], result["outcome_changed"]) == ("RECOMPUTED", "NONE", True)
+    assert result["prior"]["status"] == "CERTAIN_PASS" and result["current"]["status"] == "CERTAIN_FAIL"
+    assert result["prior"]["calculation"]["threshold"] == ["7", "1"]
+    assert result["current"]["calculation"]["threshold"] == ["5", "1"]
+    assert result["current"]["calculation"]["lower"] == ["361", "60"]
+    assert result["prior"]["source"]["original"]["revision"] == origin["revision"]
+    assert result["current"]["source"]["original"]["revision"] == update["revision"]
+    assert not any(item["status"] == "USER_CONFIRMED" for item in view["claims"])
+    result["prior"]["source"]["value"] = "700"
+    result["current"]["source"]["declaration"]["unit"]["source"] = "手工改写"
+    assert call(hub, operation, view, **request, confirmed=True)["prior"]["source"]["value"] == "7"
+    assert call(hub, "evaluate_named_unit_bound", view, **interval_request(view, 361, 361, "second"))["status"] == "CERTAIN_FAIL"
+    assert call(hub, operation, view, **{**request, "observation": {**observation, "kind": "estimate"}},
+                confirmed=True)["outcome_changed"] is None
+    with pytest.raises(ValueError):
+        call(hub, operation, view, **{**request, "prior": {**request["prior"], "original_anchor_id": "0" * 24}},
+             confirmed=True)
+    afterwards = call(hub, "turn", view, text="先不使用此项。")
+    with pytest.raises(ValueError):
+        call(hub, operation, afterwards, **request, confirmed=True)
+
+
+@pytest.mark.parametrize(("update", "declaration"), [
+    ("灯架维修费用每月最高一。", "灯架维修费用的币种为美元。"),
+    ("灯架维修费用每年最高一。", "灯架维修费用的币种为港元。"),
+    ("灯架维修费用每月必须低于三。", "灯架维修费用的币种为港元。"),
+    ("书架维修费用每月最高一。", "书架维修费用的币种为港元。"),
+])
+def test_comparison_never_converts_currency_period_operator_or_property(update, declaration):
+    hub = ConversationHub()
+    origin = call(hub, "start", question="灯架维修费用每月最高二。")
+    old = call(hub, "turn", origin, text="灯架维修费用的币种为港元。")
+    current = call(hub, "turn", old, text=update)
+    view = call(hub, "turn", current, text=declaration)
+    observation = interval_request(view, 0, 1, "HKD")["observation"]
+    with pytest.raises(ValueError):
+        call(hub, "compare_named_unit_bounds", view, prior=bound_selection(old), current=bound_selection(view),
+             observation=observation, confirmed=True)
 
 
 @pytest.fixture(scope="module")

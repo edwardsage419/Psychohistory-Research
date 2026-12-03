@@ -25,7 +25,7 @@ from .decision_continuity import (
 from .decision_conversation_math import BOUNDS, MEASURES, TYPED, build_state, descriptive_analysis, evidence_number
 from .decision_counted_windows import bind_counted_windows, weekly_followup_candidate
 from .decision_currency_clarification import joint_currency_candidate
-from .decision_clause_units import evaluate_named_interval, named_unit_followup
+from .decision_clause_units import compare_named_intervals, evaluate_named_interval, named_unit_followup
 from .decision_evidence import (
     MAX_CLAIMS, EvidenceEntry, EvidenceLedger, PurposeConsent, confirm_claim, draft_claims, use_historical_claim, withdraw_claims,
 )
@@ -377,6 +377,18 @@ def _current_dialogue_sources(row, *revisions):
             return None
         selected[revision] = (turn, text)
     return tuple(selected[key] for key in revisions) if len(selected) == len(revisions) else None
+
+
+def _replay_named_unit_review(sources, original_anchor_id, declaration_anchor_id):
+    (previous, original), (current, declaration) = sources
+    preview = current.get("named_unit_review")
+    if preview is None or (preview["original"]["anchor"]["id"], preview["declaration"]["anchor"]["id"]) != (
+            original_anchor_id, declaration_anchor_id):
+        raise ValueError("具名数值和单位声明的原文无法核对。")
+    replayed = named_unit_followup(declaration, current["raw_turn"], original, previous["raw_turn"])
+    if replayed != preview:
+        raise ValueError("具名数值和单位声明的原文无法核对。")
+    return replayed
 
 
 def _verified_proposal_replacements(row, claims):
@@ -2598,21 +2610,31 @@ class ConversationHub:
             raise PermissionError("请明确核对原数值、单位声明及观测区间。")
         with self._lock:
             row = self._read(session_id, revision, session_instance)
-            preview = row.semantic_turns[-1].get("named_unit_review") if row.release and row.semantic_turns else None
-            if (preview is None or declaration_revision != row.revision or len(row.semantic_turns) < 2):
+            if not row.release or declaration_revision != row.revision:
                 raise ValueError("请选择当前的具名单位补充。")
-            original, declaration = (preview[role] for role in ("original", "declaration"))
-            if (original["anchor"]["id"], original["revision"], declaration["anchor"]["id"], declaration["revision"]) != (
-                    original_anchor_id, original_revision, declaration_anchor_id, declaration_revision):
-                raise ValueError("请核对原数值和单位声明的准确来源。")
             sources = _current_dialogue_sources(row, original_revision, declaration_revision)
-            if sources is None:
+            if sources is None or sources[-1][0] is not row.semantic_turns[-1]:
                 raise ValueError("具名单位的原文已变化，请重新核对。")
-            (previous, original_text), (current, declaration_text) = sources
-            if (previous is not row.semantic_turns[-2] or current is not row.semantic_turns[-1]
-                    or named_unit_followup(declaration_text, current["raw_turn"], original_text, previous["raw_turn"]) != preview):
-                raise ValueError("具名单位的原文已变化，请重新核对。")
-            result = evaluate_named_interval(preview, observation)
+            review = _replay_named_unit_review(sources, original_anchor_id, declaration_anchor_id)
+            result = evaluate_named_interval(review, observation)
+            result.update(session_id=row.session_id, session_instance=row.instance, revision=row.revision)
+            return {**result, "dependency_sha256": _sha({"result": result,
+                                                         "authority_generation": row.authority_generation})}
+
+    def compare_named_unit_bounds(self, session_id, revision, prior, current, observation, *, confirmed, session_instance):
+        if confirmed is not True:
+            raise PermissionError("请明确核对两次数值原文、各自的单位声明及共同观测。")
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            if (not row.release or current.declaration_revision != row.revision
+                    or prior.declaration_revision + 1 != current.original_revision):
+                raise ValueError("请选择连续两项具名数值和对应单位声明。")
+            sources = _current_dialogue_sources(row, *prior.source_revisions(), *current.source_revisions())
+            if sources is None or sources[-1][0] is not row.semantic_turns[-1]:
+                raise ValueError("两项数值的原文已变化，请重新核对。")
+            before, after = (_replay_named_unit_review(pair, selected.original_anchor_id, selected.declaration_anchor_id)
+                             for pair, selected in ((sources[:2], prior), (sources[2:], current)))
+            result = compare_named_intervals(before, after, observation)
             result.update(session_id=row.session_id, session_instance=row.instance, revision=row.revision)
             return {**result, "dependency_sha256": _sha({"result": result,
                                                          "authority_generation": row.authority_generation})}

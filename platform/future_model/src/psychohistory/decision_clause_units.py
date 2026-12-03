@@ -267,13 +267,14 @@ def _named_unit_declaration(text, raw):
 
 def _named_scalar(text, raw, target, unit):
     clauses = single_sentence_clauses(text)
-    if len(clauses) != 1:
+    if len(clauses) != 1 or any(char in text for char in "？?"):
         return None
     [(clause, first)] = clauses
     visible = _unquoted_boundaries(clause)
     if _unresolved_named_source(clause) or named_currencies(visible):
         return None
-    frames = hypotheses(text, qualify_unit_tails=True, extended_dimensions=True, complete_quantity_frames=True)
+    frames = hypotheses(text, qualify_unit_tails=True, extended_dimensions=True, complete_quantity_frames=True,
+                        contextual_single_scalar=True)
     if len(frames) != 1:
         return None
     [frame] = frames
@@ -283,7 +284,8 @@ def _named_scalar(text, raw, target, unit):
             or not operator or {"speaker", "guard", "reference", "revision_marker"} & parts.keys()):
         return None
     comparison = _BOUND_RELATIONS[frame.cue]
-    if (not _compatible_operator(operator, comparison) or not _closed_operator_prefix(text, first, operator)
+    if (operator["source"].startswith("比") or not _compatible_operator(operator, comparison)
+            or not _closed_operator_prefix(text, first, operator)
             or comparison_modality(text[first:operator["end"]]) is not None
             or not complete_scalar_bridge(text, first, first + len(clause), operator, quantity)):
         return None
@@ -394,3 +396,17 @@ def evaluate_named_interval(review, observation):
     return {"method_id": GATE_ID, "status": status, "reason": reason, "calculation": calculation,
             "authority": "NONE", "admission": "NOT_ADMITTED", "source": review,
             "observation": observation.model_dump(mode="json")}
+
+
+def compare_named_intervals(prior, current, observation):
+    def scope(review):
+        return (review["original"]["target"]["source"], review["period"], review["comparison"], unit_scale(review["unit"])[0])
+
+    if scope(prior) != scope(current):
+        raise ValueError("请选择同一属性、周期、比较方式和量纲的两项数值。")
+    earlier, latest = (evaluate_named_interval(review, observation) for review in (prior, current))
+    comparable = all(item["status"] != "UNKNOWN" for item in (earlier, latest))
+    return {"method_id": GATE_ID, "authority": "NONE", "admission": "NOT_ADMITTED",
+            "status": "RECOMPUTED" if comparable else "UNKNOWN",
+            "outcome_changed": earlier["status"] != latest["status"] if comparable else None,
+            "prior": earlier, "current": latest}

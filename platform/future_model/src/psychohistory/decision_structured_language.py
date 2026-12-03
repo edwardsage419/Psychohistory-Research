@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from unicodedata import normalize
 
-from .decision_language import _lexical_candidates, _parts
+from .decision_language import _DIGIT_CHARS, _lexical_candidates, _parts
 from .decision_learned_language import LABELS, MAX_INPUT_BYTES, MAX_MODEL_BYTES, SCHEMA as V13_SCHEMA
 from .decision_parser_registry import ParserSpec
 from .decision_quantities import RANGE_CONNECTOR, quantity_edges, quantity_expression
@@ -228,10 +228,24 @@ def _frame(text, start, end, quantity, guard, following, speaker=None, uncertain
     return Frame(source, start, parts, quantity, scope, cue, following)
 
 
-def _number_groups(source, digest, *, qualify_unit_tails=False, extended_dimensions=False, complete_quantity_frames=False):
+def _closing_bound_digit(source):
+    """A final digit can compete as a scalar when an adjacent comparison governs it."""
+    body = source.rstrip()
+    if len(body) < 2 or body[-1] not in _DIGIT_CHARS:
+        return None
+    prefix = body[:-1].rstrip()
+    operators = list(_OPERATOR.finditer(prefix))
+    if operators and operators[-1].end() == len(prefix) and operators[-1].lastgroup in {"floor", "ceiling", "low", "high"}:
+        return len(body) - 1
+    return None
+
+
+def _number_groups(source, digest, *, qualify_unit_tails=False, extended_dimensions=False, complete_quantity_frames=False,
+                   contextual_single_scalar=False):
+    bound_digit_at = _closing_bound_digit(source) if contextual_single_scalar else None
     numbers = [n for n in _lexical_candidates(source, digest, compose=True, qualify_unit_tails=qualify_unit_tails,
                                             extended_dimensions=extended_dimensions,
-                                            complete_quantity_frames=complete_quantity_frames)
+                                            complete_quantity_frames=complete_quantity_frames, bound_digit_at=bound_digit_at)
                if n["kind"] == "quantity"]
     groups = []
     for number in numbers:
@@ -246,7 +260,8 @@ def _number_groups(source, digest, *, qualify_unit_tails=False, extended_dimensi
     return groups
 
 
-def hypotheses(text: str, *, qualify_unit_tails=False, extended_dimensions=False, complete_quantity_frames=False) -> list[Frame]:
+def hypotheses(text: str, *, qualify_unit_tails=False, extended_dimensions=False, complete_quantity_frames=False,
+               contextual_single_scalar=False) -> list[Frame]:
     """Generate open anchored readings using lexical quantities and clause structure."""
     if len(text.encode("utf-8")) > MAX_INPUT_BYTES:
         return []
@@ -277,7 +292,8 @@ def hypotheses(text: str, *, qualify_unit_tails=False, extended_dimensions=False
             if guard and (clause.startswith(("否则", "不然", "只有")) or _CONDITION.match(clause)):
                 guard, uncertain = None, True
             groups = _number_groups(clause, digest, qualify_unit_tails=qualify_unit_tails,
-                                    extended_dimensions=extended_dimensions, complete_quantity_frames=complete_quantity_frames)
+                                    extended_dimensions=extended_dimensions, complete_quantity_frames=complete_quantity_frames,
+                                    contextual_single_scalar=contextual_single_scalar)
             cuts = [0]
             for left, right in zip(groups, groups[1:]):
                 end, start = quantity_edges(left[-1])[1], quantity_edges(right[0])[0]

@@ -1264,7 +1264,7 @@ def _literal_liter(text, start, end, segments, *, complete_quantity_frames=False
 
 
 def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=False, extended_dimensions=False,
-                        complete_quantity_frames=False):
+                        complete_quantity_frames=False, bound_digit_at=None):
     numeral_pattern = _COMPOSED_NUMERAL if compose else _LEXICAL_NUMERAL
     unit_pattern = (_UNIT_WITH_SUBUNITS if qualify_unit_tails else _COMPOSED_UNIT) if compose else _LEXICAL_UNIT
     if compose and extended_dimensions:
@@ -1336,7 +1336,7 @@ def _lexical_candidates(text, raw_sha256, *, compose=False, qualify_unit_tails=F
         if not (unit_match or match["suffix"] or match["percent"] or prefix or attached_half
                 or compose and re.match(rf"{RANGE_CONNECTOR}{_COUNT}", text[end:])):
             if re.search(rf"(?:{_LABEL_ROLE})\s*$", text[:match.start()]) or (
-                len(match["count"]) == 1 and match["count"] in _DIGIT_CHARS
+                match.start() != bound_digit_at and len(match["count"]) == 1 and match["count"] in _DIGIT_CHARS
             ):
                 continue
         raw_count = match["count"]
