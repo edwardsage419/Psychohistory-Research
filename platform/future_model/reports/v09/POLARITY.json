@@ -1,0 +1,466 @@
+{
+  "api": "/api/v9/decisions",
+  "sample_type": "PUBLIC_AUTHOR_DEVELOPMENT_ONLY",
+  "reference": "Direct integer comparisons on explicit amounts, plus source scope checks",
+  "outcome_counts": {
+    "CORRECT": 12,
+    "PREFERENCE_RETAINED": 1,
+    "UNRESOLVED_RETAINED": 3
+  },
+  "preconfirmation_publications": 0,
+  "cases": [
+    {
+      "id": "negative-imperative-upper",
+      "question": "预算不要超过3000元。A：费用2999元。B：费用3000元。C：费用3001元。",
+      "reference": {
+        "A": "ACCEPT",
+        "B": "ACCEPT",
+        "C": "REJECT"
+      },
+      "outcomes": {
+        "A": "CORRECT",
+        "B": "CORRECT",
+        "C": "CORRECT"
+      },
+      "claims": [
+        {
+          "kind": "constraint",
+          "field": "cost_max",
+          "value": "3000",
+          "unit": "yuan",
+          "operator": "<=",
+          "subject": "",
+          "status": "PROVISIONAL",
+          "source": "预算不要超过3000元",
+          "evidence_kind": "fact",
+          "supersedes": null,
+          "prior_ids": []
+        }
+      ],
+      "obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<=",
+          "subject": "",
+          "condition": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "source": "预算不要超过3000元",
+          "span": {
+            "start": 0,
+            "end": 11
+          },
+          "hard": true
+        }
+      ],
+      "remaining_obligations": [],
+      "published_before_confirmation": false,
+      "published_after_confirmation": true,
+      "gates_after_confirmation": {
+        "A": "ACCEPT",
+        "B": "ACCEPT",
+        "C": "REJECT"
+      },
+      "simulated_confirmation_count": 1,
+      "proposed_claims_selected_for_simulation": 4
+    },
+    {
+      "id": "negative-imperative-lower",
+      "question": "月薪不要低于3000元。A：每月工资2999元。B：每月工资3000元。C：每月工资3001元。",
+      "reference": {
+        "A": "REJECT",
+        "B": "ACCEPT",
+        "C": "ACCEPT"
+      },
+      "outcomes": {
+        "A": "CORRECT",
+        "B": "CORRECT",
+        "C": "CORRECT"
+      },
+      "claims": [
+        {
+          "kind": "constraint",
+          "field": "income_min",
+          "value": "3000",
+          "unit": "yuan/month",
+          "operator": ">=",
+          "subject": "",
+          "status": "PROVISIONAL",
+          "source": "月薪不要低于3000元",
+          "evidence_kind": "fact",
+          "supersedes": null,
+          "prior_ids": []
+        }
+      ],
+      "obligations": [
+        {
+          "kind": "obligation",
+          "field": "income_min",
+          "operator": ">=",
+          "subject": "",
+          "condition": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "source": "月薪不要低于3000元",
+          "span": {
+            "start": 0,
+            "end": 11
+          },
+          "hard": true
+        }
+      ],
+      "remaining_obligations": [],
+      "published_before_confirmation": false,
+      "published_after_confirmation": true,
+      "gates_after_confirmation": {
+        "A": "REJECT",
+        "B": "ACCEPT",
+        "C": "ACCEPT"
+      },
+      "simulated_confirmation_count": 1,
+      "proposed_claims_selected_for_simulation": 4
+    },
+    {
+      "id": "inclusive-control",
+      "question": "预算最多3000元。A：费用2999元。B：费用3000元。C：费用3001元。",
+      "reference": {
+        "A": "ACCEPT",
+        "B": "ACCEPT",
+        "C": "REJECT"
+      },
+      "outcomes": {
+        "A": "CORRECT",
+        "B": "CORRECT",
+        "C": "CORRECT"
+      },
+      "claims": [
+        {
+          "kind": "constraint",
+          "field": "cost_max",
+          "value": "3000",
+          "unit": "yuan",
+          "operator": "<=",
+          "subject": "",
+          "status": "PROVISIONAL",
+          "source": "预算最多3000元",
+          "evidence_kind": "fact",
+          "supersedes": null,
+          "prior_ids": []
+        }
+      ],
+      "obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<=",
+          "subject": "",
+          "condition": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "source": "预算最多3000元",
+          "span": {
+            "start": 0,
+            "end": 9
+          },
+          "hard": true
+        }
+      ],
+      "remaining_obligations": [],
+      "published_before_confirmation": false,
+      "published_after_confirmation": true,
+      "gates_after_confirmation": {
+        "A": "ACCEPT",
+        "B": "ACCEPT",
+        "C": "REJECT"
+      },
+      "simulated_confirmation_count": 1,
+      "proposed_claims_selected_for_simulation": 4
+    },
+    {
+      "id": "strict-control",
+      "question": "预算少于3000元。A：费用2999元。B：费用3000元。C：费用3001元。",
+      "reference": {
+        "A": "ACCEPT",
+        "B": "REJECT",
+        "C": "REJECT"
+      },
+      "outcomes": {
+        "A": "CORRECT",
+        "B": "CORRECT",
+        "C": "CORRECT"
+      },
+      "claims": [
+        {
+          "kind": "strict_constraint",
+          "field": "cost_max",
+          "value": "3000",
+          "unit": "yuan",
+          "operator": "<",
+          "subject": "",
+          "status": "PROVISIONAL",
+          "source": "预算少于3000元",
+          "evidence_kind": "fact",
+          "supersedes": null,
+          "prior_ids": []
+        }
+      ],
+      "obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<",
+          "subject": "",
+          "condition": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "source": "预算少于3000元",
+          "span": {
+            "start": 0,
+            "end": 9
+          },
+          "hard": true
+        }
+      ],
+      "remaining_obligations": [],
+      "published_before_confirmation": false,
+      "published_after_confirmation": true,
+      "gates_after_confirmation": {
+        "A": "ACCEPT",
+        "B": "REJECT",
+        "C": "REJECT"
+      },
+      "simulated_confirmation_count": 1,
+      "proposed_claims_selected_for_simulation": 4
+    },
+    {
+      "id": "suffix-condition",
+      "question": "预算最多3000元，前提是拿到补贴。A：费用2999元。B：费用3000元。C：费用3001元。",
+      "reference": {
+        "project_without_scope_confirmation": false,
+        "reason": "VERIFY_CONDITION"
+      },
+      "outcomes": {
+        "scope": "UNRESOLVED_RETAINED"
+      },
+      "claims": [
+        {
+          "kind": "conditional",
+          "field": "cost_max",
+          "value": "3000",
+          "unit": "yuan",
+          "operator": "<=",
+          "subject": "",
+          "status": "PROVISIONAL",
+          "source": "预算最多3000元，前提是拿到补贴",
+          "evidence_kind": "assumption",
+          "supersedes": null,
+          "prior_ids": []
+        }
+      ],
+      "obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<=",
+          "subject": "",
+          "condition": "前提是拿到补贴",
+          "status": "UNKNOWN",
+          "reason": "VERIFY_CONDITION",
+          "source": "预算最多3000元",
+          "span": {
+            "start": 0,
+            "end": 9
+          },
+          "hard": true
+        }
+      ],
+      "remaining_obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<=",
+          "subject": "",
+          "condition": "前提是拿到补贴",
+          "status": "UNKNOWN",
+          "reason": "VERIFY_CONDITION",
+          "source": "预算最多3000元",
+          "span": {
+            "start": 0,
+            "end": 9
+          },
+          "hard": true
+        }
+      ],
+      "published_before_confirmation": false,
+      "published_after_confirmation": false,
+      "gates_after_confirmation": {},
+      "simulated_confirmation_count": 1,
+      "proposed_claims_selected_for_simulation": 4
+    },
+    {
+      "id": "prefix-condition",
+      "question": "如获批准，预算不得超过3000元。A：费用2999元。B：费用3000元。C：费用3001元。",
+      "reference": {
+        "project_without_scope_confirmation": false,
+        "reason": "VERIFY_CONDITION"
+      },
+      "outcomes": {
+        "scope": "UNRESOLVED_RETAINED"
+      },
+      "claims": [
+        {
+          "kind": "conditional",
+          "field": "cost_max",
+          "value": "3000",
+          "unit": "yuan",
+          "operator": "<=",
+          "subject": "",
+          "status": "PROVISIONAL",
+          "source": "如获批准，预算不得超过3000元",
+          "evidence_kind": "assumption",
+          "supersedes": null,
+          "prior_ids": []
+        }
+      ],
+      "obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<=",
+          "subject": "",
+          "condition": "如获批准",
+          "status": "UNKNOWN",
+          "reason": "VERIFY_CONDITION",
+          "source": "预算不得超过3000元",
+          "span": {
+            "start": 5,
+            "end": 16
+          },
+          "hard": true
+        }
+      ],
+      "remaining_obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<=",
+          "subject": "",
+          "condition": "如获批准",
+          "status": "UNKNOWN",
+          "reason": "VERIFY_CONDITION",
+          "source": "预算不得超过3000元",
+          "span": {
+            "start": 5,
+            "end": 16
+          },
+          "hard": true
+        }
+      ],
+      "published_before_confirmation": false,
+      "published_after_confirmation": false,
+      "gates_after_confirmation": {},
+      "simulated_confirmation_count": 1,
+      "proposed_claims_selected_for_simulation": 4
+    },
+    {
+      "id": "calendar-horizon",
+      "question": "下月预算不得超过3000元。A：费用2999元。B：费用3000元。C：费用3001元。",
+      "reference": {
+        "project_without_scope_confirmation": false,
+        "reason": "VERIFY_PERIOD"
+      },
+      "outcomes": {
+        "scope": "UNRESOLVED_RETAINED"
+      },
+      "claims": [],
+      "obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<=",
+          "subject": "",
+          "condition": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "source": "下月预算不得超过3000元",
+          "span": {
+            "start": 0,
+            "end": 13
+          },
+          "hard": true
+        }
+      ],
+      "remaining_obligations": [
+        {
+          "kind": "obligation",
+          "field": "cost_max",
+          "operator": "<=",
+          "subject": "",
+          "condition": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "source": "下月预算不得超过3000元",
+          "span": {
+            "start": 0,
+            "end": 13
+          },
+          "hard": true
+        }
+      ],
+      "published_before_confirmation": false,
+      "published_after_confirmation": false,
+      "gates_after_confirmation": {},
+      "simulated_confirmation_count": 1,
+      "proposed_claims_selected_for_simulation": 3
+    },
+    {
+      "id": "soft-preference",
+      "question": "我希望预算不超过3000元。A：费用2999元。B：费用3000元。C：费用3001元。",
+      "reference": {
+        "hard_constraint": false,
+        "preference": "我希望预算不超过3000元"
+      },
+      "outcomes": {
+        "preference": "PREFERENCE_RETAINED"
+      },
+      "claims": [
+        {
+          "kind": "goal",
+          "field": "goal",
+          "value": "预算不超过3000元",
+          "unit": "",
+          "subject": "",
+          "status": "PROVISIONAL",
+          "source": "我希望预算不超过3000元",
+          "evidence_kind": "fact",
+          "supersedes": null,
+          "prior_ids": []
+        },
+        {
+          "kind": "preference",
+          "field": "preference",
+          "value": "我希望预算不超过3000元",
+          "unit": "",
+          "subject": "",
+          "status": "PROVISIONAL",
+          "source": "我希望预算不超过3000元",
+          "evidence_kind": "fact",
+          "supersedes": null,
+          "prior_ids": []
+        }
+      ],
+      "obligations": [],
+      "remaining_obligations": [],
+      "published_before_confirmation": false,
+      "published_after_confirmation": true,
+      "gates_after_confirmation": {
+        "A": "ACCEPT",
+        "B": "ACCEPT",
+        "C": "ACCEPT"
+      },
+      "simulated_confirmation_count": 1,
+      "proposed_claims_selected_for_simulation": 5
+    }
+  ]
+}
