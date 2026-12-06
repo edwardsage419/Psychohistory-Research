@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "source": {"kind": "synthetic_fixture", "id": "v12-ranker-fixture"},
+  "examples": [
+    {
+      "id": "synthetic-train-example",
+      "split": "train",
+      "family": "synthetic-train-family",
+      "source_group": "synthetic-train-source",
+      "text": "Synthetic attachment example for preparation.",
+      "candidates": [
+        {"id": "near", "features": {"distance": 1}, "relevant": false},
+        {"id": "cue", "features": {"distance": 2, "cue": 1}, "relevant": true}
+      ]
+    },
+    {
+      "id": "synthetic-dev-example",
+      "split": "dev",
+      "family": "synthetic-dev-family",
+      "source_group": "synthetic-dev-source",
+      "text": "A different invented attachment example for development.",
+      "candidates": [
+        {"id": "near", "features": {"distance": 1}, "relevant": false},
+        {"id": "cue", "features": {"distance": 2, "cue": 1}, "relevant": true}
+      ]
+    }
+  ]
+}

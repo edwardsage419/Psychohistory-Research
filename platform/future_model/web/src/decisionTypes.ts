@@ -1,5 +1,6 @@
 export type DecisionVersion = 'v4' | 'v5';
-export type Api = <T>(path: string, body?: unknown, version?: DecisionVersion, signal?: AbortSignal) => Promise<T>;
+export type PersonalApiVersion = DecisionVersion | 'v6' | 'v7' | 'v8' | 'v9';
+export type Api = <T>(path: string, body?: unknown, version?: PersonalApiVersion, signal?: AbortSignal) => Promise<T>;
 export const decisionPath = 'decisions';
 
 export class DecisionApiError extends Error {
@@ -76,13 +77,13 @@ export type DecisionMethod = {
 export type Analysis = {
   decision_id: string; revision: number; input_hash: string; hub_version: string; status: string;
   questions: Question[]; feasibility: { option_id: string; label: string; status: string; checks: { constraint_id: string; status: string; reason: string }[] }[];
-  methods: DecisionMethod[]; advice: unknown; risks: unknown; gaps: unknown; priority_gap: string | null; plan?: WorkflowPlan; execution?: { available: boolean; authorization: string; action_endpoint: string };
+  methods: DecisionMethod[]; advice: unknown; risks: unknown; gaps: unknown; priority_gap: string | null; plan?: WorkflowPlan; execution?: { available: boolean; authorization: string; action_endpoint: string }; temporal_scope?: Record<string, string>;
 };
 export type Consent = { authorized: boolean; epoch: string | null };
 export type HistoryItem = { decision_id: string; question: string; revision: number };
 export type DecisionRecord = {
   decision_id: string;
-  snapshots: { decision_id: string; revision: number; state: DecisionState; analysis: Analysis | null; confirmed_at: string }[];
+  snapshots: { decision_id: string; revision: number; state: DecisionState; analysis: Analysis | null; confirmed_at: string; resource_state?: unknown }[];
   action: { option_id: string; occurred_at: string; recorded_at: string; revision: number; coverage: unknown } | null;
   reviews: { option_id: string; observation: string; observed_at: string; kind: string; recorded_at: string; hindsight?: { evidence: string | null; process_quality?: string | null; current_preferences: PreferenceSnapshot | null }; adopted_preferences?: PreferenceVersion }[];
 };
