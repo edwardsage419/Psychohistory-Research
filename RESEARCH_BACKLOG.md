@@ -1,5 +1,15 @@
 # 持续研发任务队列
 
+## CG03 当前候选 · 2026-12-11
+
+Psychohistory v0.16 走独立分支 `codex/psychohistory-v0.16-cg03`，可复算工程提交 `97b360c3281f9f41784ece1158dd55e00763c22e`。六份 main 研究素材已逐一接续。认证 API、禁网 CLI 和 Chromium 已覆盖试算、作用域、候选分歧、局部结果、明确复核、修订及历史保存。原始 CG02 仍可按原提交复算。
+
+- 已完成候选范围的查询调度、原文回执、C028、依赖排程、局部答复、历史审计与本地资金预留原子事务。
+- 下一项可执行任务是按附件中的独立清单运行原生入口和真机，核对真实跨轮表达、跨决策和多笔到账迁移缺口。
+- 独立科学准入 `NOT_ADMITTED`。留出未访问，真机未运行。模型、业务记录和历史冻结协议分别按原边界处理。
+
+[唯一当前交接](platform/future_model/reports/CG03_HANDOFF.md) · [接口及研究资产](platform/future_model/reports/CG03_INTEGRATION.md) · [回归和资源](platform/future_model/reports/CG03_VERIFICATION.md)
+
 初始化日期：2026-11-29。工程检查点为 v0.15 Draft PR #70，固定提交 `cea84bca34ef4c2271a4159b27b8689f678960dc`；任务编制时 main 为 `b669944e242bc1aab283058fa94781feb949ac17`。本队列是可滚动维护的研发计划，并非已验收结论。以 v3.2、所有者实际授权和 AGENTS.md 为边界。
 
 ## 执行方式
