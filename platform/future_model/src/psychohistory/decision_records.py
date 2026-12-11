@@ -1,7 +1,8 @@
 """Consent-scoped personal records, kept outside the research store."""
 
 from contextlib import contextmanager
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from hashlib import sha256
 import hmac
 import json
@@ -21,7 +22,8 @@ from .decision_funding_audit import (
 )
 from .decision_phase_audit import check_phase_provenance
 from .decision_preferences import AdoptedPreference, Hindsight
-from .decision_resources import ResourceState, evaluate_resources
+from .decision_query import replay_archive
+from .decision_resources import ResourceState, _cash_position, evaluate_resources
 from .decision_route_scope import route_replacement_matches_sources
 from .decision_state import DecisionState, HUB_VERSION, Quantity, SCHEMA_VERSION
 from .decision_tardiness import TARDINESS_FIELD
@@ -48,6 +50,7 @@ _PHASE_PROVENANCE_BACKUP_VERSION = '1.12.0'
 _FUNDING_SCHEDULE_BACKUP_VERSION = '1.13.0'
 _SHARED_FUNDING_BACKUP_VERSION = '1.14.0'
 _INDEPENDENT_FUNDING_BACKUP_VERSION = '1.15.0'
+_QUERY_BACKUP_VERSION = '1.16.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
@@ -58,7 +61,7 @@ _OBSERVATION_ENDPOINT_FIELDS = {'id', 'value', 'confirmed_at', 'status', 'proof'
 _OBSERVATION_LINK_FIELDS = {'replaces_proposal', 'proposal_replacement_revision'}
 _SNAPSHOT_AUDITS = {'phase_audit', 'open_quantity_sources', 'tardiness_history', 'route_sources', 'numeric_qualifications',
                    'observation_replacements', 'calendar_sources', 'route_replacements', 'phase_provenance',
-                   'funding_schedule'}
+                   'funding_schedule', 'decision_query_audit'}
 _RESOURCE_FIELDS = {'resource_state', 'resource_prediction'}
 _COVERAGE = {
     'current_state': True, 'edit_history': True, 'confirmations': True,
@@ -153,6 +156,10 @@ def _schedule_only(snapshot):
     return isinstance(audit, dict) and audit.get('scope') == 'SCHEDULE_ONLY'
 
 
+def _audit_only(snapshot):
+    return _schedule_only(snapshot) or 'decision_query_audit' in snapshot
+
+
 def _checkpoints(record):
     return len(record['snapshots']), int(record['action'] is not None) + len(record['reviews'])
 
@@ -194,6 +201,8 @@ def _uses_v05(record):
 
 
 def _backup_version(records):
+    if any('decision_query_audit' in snapshot for record in records for snapshot in record['snapshots']):
+        return _QUERY_BACKUP_VERSION
     if any(snapshot.get('funding_schedule', {}).get('version') == INDEPENDENT_FUNDING_AUDIT_VERSION
            for record in records for snapshot in record['snapshots']):
         return _INDEPENDENT_FUNDING_BACKUP_VERSION
@@ -619,8 +628,8 @@ def _validate_exported_record(record):
         if not isinstance(snapshot, dict) or set(snapshot) - _SNAPSHOT_AUDITS not in (base_fields, base_fields | _RESOURCE_FIELDS):
             raise ValueError('The export contains an invalid decision snapshot')
         if revision == 1:
-            schedule_only = _schedule_only(snapshot)
-        elif schedule_only != _schedule_only(snapshot):
+            schedule_only = _audit_only(snapshot)
+        elif schedule_only != _audit_only(snapshot):
             raise ValueError('The saved decision kind cannot change across revisions')
         if _state_identity(snapshot['state']) != (decision_id, revision) or (
             snapshot['decision_id'], snapshot['revision']
@@ -651,6 +660,10 @@ def _validate_exported_record(record):
                 raise ValueError('The export contains an invalid resource prediction')
         if 'funding_schedule' in snapshot:
             check_funding_schedule_audit(snapshot['funding_schedule'], snapshot.get('resource_state'), snapshot['state'])
+        if 'decision_query_audit' in snapshot:
+            if 'resource_state' in snapshot or 'funding_schedule' in snapshot:
+                raise ValueError('A historical trial cannot carry live resource state')
+            replay_archive(snapshot['decision_query_audit'], snapshot['state']['question'])
     if action is None:
         if reviews:
             raise ValueError('The export contains observations without an actual action')
@@ -943,17 +956,24 @@ class DecisionRecords:
                 db.execute('DELETE FROM main.resource_reuse')
             if self._route_withdrawals_exist(db):
                 db.execute('DELETE FROM main.route_withdrawals')
+            if self._has_cash_reservations(db):
+                db.execute('DELETE FROM main.cash_reservations')
             db.execute('UPDATE main.consent SET epoch=NULL, signing_key=NULL')
         return {'authorized': False, 'epoch': None, 'scope': 'local_store', 'external_backups': _EXTERNAL_BACKUPS}
 
     def save(self, epoch, state, analysis, *, resource_state=None, phase_audit=None, open_quantity_sources=None,
-             phase_provenance=None, funding_schedule=None):
+             phase_provenance=None, funding_schedule=None, decision_query_audit=None):
         with self._authorized(epoch, write=True) as (db, _):
             state = json.loads(canonical(state))
             analysis = json.loads(canonical(analysis))
             decision_id, revision = _state_identity(state)
             if not _valid_analysis(state, analysis):
                 raise ValueError('Analysis does not match the confirmed decision revision')
+            if decision_query_audit is not None:
+                if resource_state is not None or funding_schedule is not None:
+                    raise ValueError('A historical trial cannot carry live resource state')
+                decision_query_audit = json.loads(canonical(decision_query_audit))
+                replay_archive(decision_query_audit, state['question'])
             if phase_audit is not None:
                 _check_phase_audit(phase_audit)
                 phase_audit = json.loads(canonical(phase_audit))
@@ -1004,7 +1024,9 @@ class DecisionRecords:
                 if history[2]:
                     raise ValueError('Deleted decision identities cannot be reused')
                 record = self._get_record(db, decision_id, write=True)
-                if schedule_only != _schedule_only(record['snapshots'][0]):
+                original = record['snapshots'][0]
+                if (schedule_only != _schedule_only(original)
+                        or (decision_query_audit is not None) != ('decision_query_audit' in original)):
                     raise ValueError('The saved decision kind cannot change across revisions')
                 if (not schedule_only and FUNDING_SCHEDULE_OPTION in _options(state)
                         and not any(FUNDING_SCHEDULE_OPTION in _options(item['state']) for item in record['snapshots'])):
@@ -1016,6 +1038,7 @@ class DecisionRecords:
                             and existing.get('phase_audit') == phase_audit
                             and ('phase_provenance' not in existing or existing['phase_provenance'] == phase_provenance)
                             and existing.get('funding_schedule') == funding_schedule
+                            and existing.get('decision_query_audit') == decision_query_audit
                             and ('tardiness_history' not in existing or existing['tardiness_history'] == tardiness_history)
                             and ('calendar_sources' not in existing or existing['calendar_sources'] == calendar)
                             and ('route_sources' not in existing or existing['route_sources'] == route_sources)
@@ -1047,6 +1070,8 @@ class DecisionRecords:
                 snapshot['phase_provenance'] = phase_provenance
             if funding_schedule is not None:
                 snapshot['funding_schedule'] = funding_schedule
+            if decision_query_audit is not None:
+                snapshot['decision_query_audit'] = decision_query_audit
             if open_quantity_sources:
                 snapshot['open_quantity_sources'] = open_quantity_sources
             if tardiness_history:
@@ -1211,7 +1236,111 @@ class DecisionRecords:
             latest = self._get_record(db, decision_id)['snapshots'][-1]
             if latest['revision'] != revision or 'resource_state' not in latest:
                 raise PermissionError('The permitted resource revision is unavailable')
-            return ResourceState.model_validate({**latest['resource_state'], 'options': []})
+            resource = ResourceState.model_validate({**latest['resource_state'], 'options': []})
+            if resource.cash is not None:
+                held = self._reserved_cash(db, decision_id, resource.cash.currency)
+                if held:
+                    if resource.reserve is None:
+                        raise PermissionError('The local cash reservations need a current explicit reserve')
+                    resource = ResourceState.model_validate({**resource.model_dump(), 'reserve': resource.reserve + held})
+            return resource
+
+    @staticmethod
+    def _has_cash_reservations(db):
+        return db.execute("SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='cash_reservations'").fetchone()
+
+    @classmethod
+    def _reserved_cash(cls, db, decision_id, currency):
+        if not cls._has_cash_reservations(db):
+            return Decimal(0)
+        minor, = db.execute(
+            'SELECT coalesce(sum(amount_minor), 0) FROM main.cash_reservations WHERE identity=? AND currency=? AND released=0',
+            (_digest(decision_id), currency),
+        ).fetchone()
+        return Decimal(minor).scaleb(-2)
+
+    def reserve_cash(self, epoch, decision_id, reuse_epoch, *, scope, label, amount_minor, currency, now,
+                     confirmation=None, confirmed=False):
+        """Reserve local shared cash and consume its readback in one SQLite transaction."""
+        if (type(amount_minor) is not int or not 0 < amount_minor <= 10**12 or currency not in {'CNY', 'USD', 'EUR'}
+                or not isinstance(label, str) or not label.strip() or len(label) > 120
+                or type(confirmed) is not bool or confirmed != (confirmation is not None)):
+            raise ValueError('An exact positive two-decimal amount and a named commitment are required')
+        with self._authorized(epoch, write=confirmed) as (db, key):
+            revision = self._require_resource_reuse(db, decision_id, reuse_epoch)
+            record = self._get_record(db, decision_id, write=confirmed)
+            latest = record['snapshots'][-1]
+            if latest['revision'] != revision or 'resource_state' not in latest:
+                raise PermissionError('The permitted resource revision is unavailable')
+            resource = ResourceState.model_validate(latest['resource_state'])
+            _, cash = _cash_position(resource, now.date())
+            if (cash is None or resource.cash.currency != currency or not resource.cash.source
+                    or resource.reserve is None):
+                raise ValueError('A current, same-currency cash source and reserve are required')
+            held = self._reserved_cash(db, decision_id, currency)
+            available = cash - resource.reserve - held
+            amount = Decimal(amount_minor).scaleb(-2)
+            binding = {'contract': 'cash-reservation/1', 'scope': scope, 'decision_id': decision_id,
+                       'resource_revision': revision, 'source_sha256': _digest(latest['resource_state']),
+                       'as_of': resource.as_of.isoformat(), 'object': label, 'currency': currency,
+                       'unit': 'minor_2', 'amount_minor': amount_minor,
+                       'available': format(available, 'f')}
+            if amount > available:
+                return {'status': 'INSUFFICIENT_LOCAL_CASH', 'authority': 'NONE',
+                        'available': format(available, 'f'), 'currency': currency}
+            if not confirmed:
+                expires = (now + timedelta(minutes=2)).isoformat()
+                return {**binding, 'status': 'NEEDS_CONFIRMATION', 'authority': 'NONE', 'expires': expires,
+                        'readback_sha256': _signature(canonical([binding, expires, reuse_epoch]), key)}
+            expires, digest = confirmation
+            if (_time(expires) <= now or _time(expires) > now + timedelta(minutes=2)
+                    or not hmac.compare_digest(digest, _signature(canonical([binding, expires, reuse_epoch]), key))):
+                raise PermissionError('The local reservation readback is stale or belongs to another context')
+            db.execute('''CREATE TABLE IF NOT EXISTS main.cash_reservations (
+                id TEXT PRIMARY KEY, identity TEXT NOT NULL, currency TEXT NOT NULL,
+                amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+                binding TEXT NOT NULL, released INTEGER NOT NULL DEFAULT 0 CHECK(released IN (0,1))
+            )''')
+            reservation_id = uuid4().hex
+            db.execute('INSERT INTO main.cash_reservations VALUES (?,?,?,?,?,0)',
+                       (reservation_id, _digest(decision_id), currency, amount_minor, canonical(binding)))
+            self._remove_resource_reuse(db, decision_id)
+            return {'reservation_id': reservation_id, 'status': 'LOCAL_CASH_RESERVED', 'authority': 'NONE',
+                    'currency': currency, 'remaining': format(available - amount, 'f')}
+
+    def release_cash_reservation(self, epoch, decision_id, reservation_id, *, confirmed):
+        if confirmed is not True:
+            raise PermissionError('Explicit confirmation is required to release local cash')
+        with self._authorized(epoch, write=True) as (db, _):
+            self._get_record(db, decision_id, write=True)
+            if not self._has_cash_reservations(db) or db.execute(
+                'UPDATE main.cash_reservations SET released=1 WHERE id=? AND identity=? AND released=0',
+                (reservation_id, _digest(decision_id)),
+            ).rowcount != 1:
+                raise KeyError('No active local cash reservation matches this record')
+            self._remove_resource_reuse(db, decision_id)
+            return {'status': 'RELEASED', 'authority': 'NONE'}
+
+    def cash_reservations(self, epoch, decision_id):
+        with self._authorized(epoch) as (db, _):
+            self._get_record(db, decision_id)
+            if not self._has_cash_reservations(db):
+                return []
+            return [{**json.loads(binding), 'reservation_id': key, 'status': 'RELEASED' if released else 'RESERVED'}
+                    for key, binding, released in db.execute(
+                        'SELECT id,binding,released FROM main.cash_reservations WHERE identity=? ORDER BY rowid',
+                        (_digest(decision_id),),
+                    )]
+
+    def query_replay(self, epoch, decision_id, revision):
+        with self._authorized(epoch) as (db, _):
+            record = self._get_record(db, decision_id)
+            if type(revision) is not int or not 1 <= revision <= len(record['snapshots']):
+                raise ValueError('Select an existing historical trial revision')
+            snapshot = record['snapshots'][revision - 1]
+            if 'decision_query_audit' not in snapshot:
+                raise ValueError('This revision does not contain a historical trial')
+            return replay_archive(snapshot['decision_query_audit'], snapshot['state']['question'])
 
     def resource_replay(self, epoch, decision_id, *, revision=None):
         """Replay original inputs and keep actual observations separate from the prediction."""
@@ -1251,7 +1380,7 @@ class DecisionRecords:
             if not allow_v05 and _uses_v05(record):
                 raise ValueError('Use the v0.5 workbench to record this action')
             latest = record['snapshots'][-1]
-            if _schedule_only(latest):
+            if _audit_only(latest):
                 raise ValueError('A scheduling receipt cannot attest to an actual decision action')
             if type(revision) is not int or revision != latest['revision']:
                 raise ValueError('The action must name the latest confirmed revision')
@@ -1374,6 +1503,8 @@ class DecisionRecords:
             self._remove_resource_reuse(db, decision_id)
             if self._route_withdrawals_exist(db):
                 db.execute("DELETE FROM main.route_withdrawals WHERE record_key=?", (_digest(decision_id),))
+            if self._has_cash_reservations(db):
+                db.execute('DELETE FROM main.cash_reservations WHERE identity=?', (_digest(decision_id),))
             db.execute('UPDATE main.history SET revision=0,events=0,deleted=1,content_hash=NULL WHERE identity=?',
                        (_digest(decision_id),))
         return {'decision_id': decision_id, 'deleted': True, 'external_backups': _EXTERNAL_BACKUPS}
@@ -1407,13 +1538,16 @@ class DecisionRecords:
                 coverage['route_replacements'] = True
             if any('phase_provenance' in item for record in records for item in record['snapshots']):
                 coverage['phase_provenance'] = True
-            if version in (_FUNDING_SCHEDULE_BACKUP_VERSION, _SHARED_FUNDING_BACKUP_VERSION, _INDEPENDENT_FUNDING_BACKUP_VERSION):
+            if any('funding_schedule' in item for record in records for item in record['snapshots']):
                 coverage['funding_schedule'] = True
             if any(item.get('funding_schedule', {}).get('version') == SHARED_FUNDING_AUDIT_VERSION
                    for record in records for item in record['snapshots']):
                 coverage['shared_funding_schedule'] = True
-            if version == _INDEPENDENT_FUNDING_BACKUP_VERSION:
+            if any(item.get('funding_schedule', {}).get('version') == INDEPENDENT_FUNDING_AUDIT_VERSION
+                   for record in records for item in record['snapshots']):
                 coverage['independent_funding_schedule'] = True
+            if version == _QUERY_BACKUP_VERSION:
+                coverage['decision_query_audit'] = True
             data = {
                 'backup_version': version, 'epoch': _digest(epoch),
                 'exported_at': datetime.now(UTC).isoformat(), 'decisions': records,
@@ -1432,6 +1566,7 @@ class DecisionRecords:
             _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION, _OBSERVATION_REPLACEMENT_BACKUP_VERSION,
             _CALENDAR_SOURCE_BACKUP_VERSION, _ROUTE_REPLACEMENT_BACKUP_VERSION, _PHASE_PROVENANCE_BACKUP_VERSION,
             _FUNDING_SCHEDULE_BACKUP_VERSION, _SHARED_FUNDING_BACKUP_VERSION, _INDEPENDENT_FUNDING_BACKUP_VERSION,
+            _QUERY_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']

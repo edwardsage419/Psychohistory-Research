@@ -163,6 +163,26 @@ export type ConversationView = SessionRevision & {
     reused: boolean;
   } | null;
   semantic: {
+    decision_query?: {
+      status: 'UNKNOWN' | 'NEEDS_CONFIRMATION' | 'INVARIANT' | 'PARTIAL' | 'WITHDRAWN';
+      period?: string;
+      binding_sha256?: string;
+      outcomes?: Record<string, string>;
+      schedule?: {
+        reason: 'FEASIBLE' | 'CASH_SHORTFALL' | 'TIME_OR_DEPENDENCY';
+        minimum_budget_minor: number | null;
+        witness: { task: string; mode: string; first_day: number; last_day: number }[] | null;
+      };
+      readback?: {
+        query: string;
+        candidate_count: number;
+        limits: string[];
+        conditions?: string[];
+        candidates: { lineage: string[]; inputs: {
+          option: string; metric: string; source: string; value?: { lower: string; upper: string; unit: string };
+        }[] }[];
+      };
+    };
     turns?: {
       option_replacement_review?: OptionReplacementReview;
       option_replacement_review_expired?: boolean;
