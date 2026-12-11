@@ -684,6 +684,29 @@ class DestinationObservationRecord(CloseCurrentInput):
     confirmed: bool = Field(default=False, strict=True)
 
 
+class ReserveLocalCash(CloseCurrentInput):
+    label: str = Field(min_length=1, max_length=120)
+    amount_minor: int = Field(strict=True, gt=0, le=10**12)
+    currency: Literal["CNY", "USD", "EUR"]
+    expires: str | None = Field(default=None, max_length=40)
+    readback_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    confirmed: bool = Field(default=False, strict=True)
+
+
+class LocalRecordLookup(InputModel):
+    epoch: EpochToken
+    decision_id: Identity
+
+
+class ReleaseLocalCash(LocalRecordLookup):
+    reservation_id: Identity
+    confirmed: bool = Field(default=False, strict=True)
+
+
+class AuditDecisionQuery(LocalRecordLookup):
+    revision: int = Field(ge=1, le=1_000_000, strict=True)
+
+
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
                       "confirm_option_replacement": OptionReplacementConfirmation,
                       "confirm_obligation_softening": ObligationSourceConfirmation,
@@ -709,6 +732,11 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "conditional_policy": ConditionalPolicyRequest,
                        "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest,
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
+                      "decision_query": CloseCurrentInput,
+                      "audit_decision_query": AuditDecisionQuery,
+                      "reserve_local_cash": ReserveLocalCash,
+                      "list_local_cash": LocalRecordLookup,
+                      "release_local_cash": ReleaseLocalCash,
                       "track_ledger_schedule": TrackLedgerScheduleRequest,
                       "funding_schedule_sensitivity": CloseCurrentInput,
                       "resume_ledger_schedule": ResumeLedgerScheduleRequest,
@@ -762,6 +790,8 @@ def current_capabilities(hub, *, release=False):
                                           "joint_schedule": "NOT_ADMITTED",
                                           "ledger_joint_schedule": "NOT_ADMITTED",
                                           "ledger_schedule_language": "READBACK_REQUIRED",
+                                          "decision_query": "HYPOTHETICAL_READ_ONLY",
+                                          "local_cash_reservation": "READBACK_AND_ATOMIC_CONFIRMATION_REQUIRED",
                                           "compositional_conditions": "DESCRIPTIVE_ONLY",
                                           "shared_time_language": "DESCRIPTIVE_ONLY",
                                           "contextual_evidence_revision": "CONFIRMATION_REQUIRED",

@@ -1,41 +1,38 @@
 {
   "schema_version": 1,
-  "updated_date": "2026-12-03",
-  "status": "in_progress",
+  "updated_date": "2026-12-11",
+  "status": "candidate_pending_independent_acceptance",
   "repository": "edwardsage419/Psychohistory-Research",
-  "delivery_branch": "codex/continuous-research",
-  "formal_main_at_preparation": "b669944e242bc1aab283058fa94781feb949ac17",
+  "delivery_branch": "codex/psychohistory-v0.16-cg03",
+  "formal_main_at_preparation": "6b7f92d93601041a60c8a62cc905e8c3be35a682",
   "last_development_checkpoint": {
-    "version": "v0.15",
-    "draft_pr": 70,
-    "commit": "cea84bca34ef4c2271a4159b27b8689f678960dc",
-    "report": "platform/future_model/reports/V15_CANDIDATE.md",
+    "version": "v0.16",
+    "draft_pr": 71,
+    "commit": "97b360c3281f9f41784ece1158dd55e00763c22e",
+    "report": "platform/future_model/reports/CG03_INTEGRATION.md",
     "admission": "NOT_ADMITTED",
     "independent_evaluation": "NOT_RUN",
     "apple_hardware": "NOT_RUN",
-    "evidence_status": "repository_report_verified_not_independently_reproduced"
+    "evidence_status": "engineering_reproduced_public_development"
   },
   "execution": {
-    "goal_id": "CG02",
-    "checkout_at_resume": "df9b8dfbe8a31b2b02145eed0df9a4fd34d2476e",
-    "mode": "continuous_goal_when_supported_or_authorized_session",
+    "goal_id": "CG03",
+    "checkout_at_resume": "14875b53d2fa3ad4a690739ee19a84e135e5b1ac",
+    "mode": "owner_authorized_complete_version_candidate",
     "session_started": true,
-    "goal_activation_verified": true,
     "automatic_resume_configured": false,
-    "active_task": "CR02/CR04/CR07: support named unit declarations on either side of a scoped scalar and revision",
-    "next_task": "CR04/CR07: extend shared revision links and qualify the remaining attribution ambiguity",
+    "active_task": "engineering_candidate_review",
+    "next_task": "Independent evaluation of query coverage, real-language revision chains, funding/tracking interoperability and Apple hardware",
     "next_actions": [
-      "Ground a named scalar in an explicit adjacent unit declaration regardless of which was stated first.",
-      "Replay both directions with the same Unicode, session, authority, distinct-source and currency/dimension checks.",
-      "Compare consecutive qualified versions in all order combinations through C028 and preserve all existing receipts."
+      "Run scripts/verify_cg03.py --browser from the documented candidate checkout and verify key evidence files.",
+      "Independently audit incomplete candidates, qualified local results and atomic reservation rollback with separate inputs.",
+      "Run Apple SDK and device verification from platform/apple/README.md and compare the candidate using the independently held sample."
     ],
-    "stop_reason": null,
-    "checkpoint_sync": "Push and verify every safe material checkpoint. If quota warning is visible, prioritize current stable artifacts and recovery state.",
     "quota_balance_observable": false
   },
   "authorization": {
     "continuous_work": "within_owner_approved_scope_only",
-    "cloud_training": "existing_authorized_project_owned_lightweight_training_only",
+    "cloud_training": false,
     "cost": "zero_additional_cost",
     "private_records_cloud_training": false,
     "independent_holdout_access": false,
@@ -898,6 +895,87 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
+    "goal_id": "CG03",
+    "engineering_head": "97b360c3281f9f41784ece1158dd55e00763c22e",
+    "delivery_head_ref": "refs/heads/codex/psychohistory-v0.16-cg03",
+    "draft_pr": 71,
+    "handoff": "platform/future_model/reports/CG03_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG03_VERIFICATION.md"
+  },
+  "recent_handoff": "platform/future_model/reports/CG03_HANDOFF.md",
+  "previous_execution": {
+    "goal_id": "CG02",
+    "checkout_at_resume": "df9b8dfbe8a31b2b02145eed0df9a4fd34d2476e",
+    "mode": "continuous_goal_when_supported_or_authorized_session",
+    "session_started": true,
+    "goal_activation_verified": true,
+    "automatic_resume_configured": false,
+    "active_task": "CR02/CR04/CR07: support named unit declarations on either side of a scoped scalar and revision",
+    "next_task": "CR04/CR07: extend shared revision links and qualify the remaining attribution ambiguity",
+    "next_actions": [
+      "Ground a named scalar in an explicit adjacent unit declaration regardless of which was stated first.",
+      "Replay both directions with the same Unicode, session, authority, distinct-source and currency/dimension checks.",
+      "Compare consecutive qualified versions in all order combinations through C028 and preserve all existing receipts."
+    ],
+    "stop_reason": null,
+    "checkpoint_sync": "Push and verify every safe material checkpoint. If quota warning is visible, prioritize current stable artifacts and recovery state.",
+    "quota_balance_observable": false
+  },
+  "cg03_checkpoint": {
+    "verified_engineering_head": "97b360c3281f9f41784ece1158dd55e00763c22e",
+    "delivery_head_ref": "refs/heads/codex/psychohistory-v0.16-cg03",
+    "cg02_checkpoint": "14875b53d2fa3ad4a690739ee19a84e135e5b1ac",
+    "cg02_implementation": "2c8f21f6bad9a69a29949884775ae8d04405d848",
+    "prior_open_platform_draft": 70,
+    "version": "0.16.0",
+    "admission": "NOT_ADMITTED",
+    "independent_evaluation": "NOT_RUN",
+    "apple_hardware": "NOT_RUN",
+    "fixed_public_turns_unchanged": 64,
+    "python_regression": {
+      "baseline": 2821,
+      "candidate": 2835,
+      "subtests": 11
+    },
+    "public_development_query": {
+      "cases": 12,
+      "baseline": 5,
+      "candidate": 12,
+      "unknown": 5
+    },
+    "reports": [
+      "platform/future_model/reports/CG03_INTEGRATION.md",
+      "platform/future_model/reports/CG03_VERIFICATION.md",
+      "platform/future_model/reports/CG03_DEV_REPLAY.json"
+    ],
+    "unavailable_assets": [
+      "M20261211_AUTHORITY_ATOMIC_01",
+      "N20261211_SCOPE_FOREST",
+      "V20261211_COLD_RECEIPT",
+      "D20261211_TEMPORAL_SUBTREE_02",
+      "T20261211.1212"
+    ],
+    "unresolved": [
+      "Open and nested discourse beyond the finite confirmed query profile",
+      "Unified query coverage of current multi-funding and tracked decisions",
+      "Swift, Apple SDK, simulator and device validation",
+      "Independent held-out and real-use acceptance"
+    ],
+    "draft_pr": 71,
+    "draft_url": "https://github.com/edwardsage419/Psychohistory-Research/pull/71",
+    "draft_base": "codex/continuous-research"
+  },
+  "previous_development_checkpoint": {
+    "version": "v0.15",
+    "draft_pr": 70,
+    "commit": "cea84bca34ef4c2271a4159b27b8689f678960dc",
+    "report": "platform/future_model/reports/V15_CANDIDATE.md",
+    "admission": "NOT_ADMITTED",
+    "independent_evaluation": "NOT_RUN",
+    "apple_hardware": "NOT_RUN",
+    "evidence_status": "repository_report_verified_not_independently_reproduced"
+  },
+  "previous_research_checkpoint": {
     "actual_head": "2c8f21f6bad9a69a29949884775ae8d04405d848",
     "task_id": "CG02/CR02/CR03/CR04",
     "evidence": "platform/future_model/reports/CG02_COMPETING_NOMINAL_ROLES.md",

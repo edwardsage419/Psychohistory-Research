@@ -68,6 +68,7 @@ from .decision_resources import (
 )
 from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, occurrence, reported_complement_spans, source_anchor
 from .decision_parser_registry import ParserRegistry, RawTurn
+from .decision_query import INTRO as QUERY_INTRO, VERSION as QUERY_VERSION, archive_query, replay as replay_decision_query
 from .decision_schedule_components import ComponentScheduleSolver
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import (
@@ -819,13 +820,15 @@ class ConversationHub:
                 del self._cancelled[sid]
 
     def _read(self, sid, revision, session_instance=None, *, check_reuse=True, allow_withdrawn=False,
-              withdraw_instance=False):
+              withdraw_instance=False, allow_query=False):
         self._expire()
         row = self._sessions.get(sid)
         if row is None or (row.protocol == VERSION and row.instance != session_instance):
             raise KeyError("Session expired")
         if row.protocol == LEGACY_VERSION and session_instance is not None:
             raise KeyError("Session protocol mismatch")
+        if self._is_query(row) and not allow_query:
+            raise PermissionError("试算仅供核对、复算和保存为历史记录。")
         if row.temporary_analysis_withdrawn and not allow_withdrawn:
             raise ValueError(_TEMPORARY_ANALYSIS_ENDED)
         if check_reuse and row.reuse_authority is not None:
@@ -923,6 +926,15 @@ class ConversationHub:
             "status": "LEGACY_REQUEST_RETIRED" if legacy_model_requested else "LOCAL_AI_DISABLED",
             "notice": "旧模型参数已退役。本轮使用自主离线解析。" if legacy_model_requested else None,
         }
+        if row.release and (self._is_query(row) or not row.semantic_turns and QUERY_INTRO.match(raw_text)):
+            index = len(row.semantic_turns)
+            raw = RawTurn(raw_text, row.instance, row.revision + bool(index), index, row.authority_generation)
+            row.semantic_turns.append({"query_profile": True, "version": QUERY_VERSION, "coverage": "HYPOTHETICAL",
+                                       "raw_turn": raw.describe(), "frames": [],
+                                       "relations": [], "references": [], "obligations": [], "candidates": [],
+                                       "unknowns": [], "edits": []})
+            row.dialogue.append({"role": "user", "text": raw_text})
+            return
         turn = reading.get("semantic", {
             "version": PARSER_VERSION, "coverage": "BOUNDED_RULES",
             "obligations": [], "candidates": [], "unknowns": [],
@@ -1289,10 +1301,11 @@ class ConversationHub:
 
     def turn(self, session_id, revision, text, *, use_local_model=False, session_instance=None):
         withdrawal = _TEMPORARY_ANALYSIS_WITHDRAWAL.fullmatch(text.strip()) is not None
+        query_withdrawal = text.strip().rstrip("。！!") in {"停止试算", "撤回试算"}
         with self._lock:
             row = self._read(session_id, revision, session_instance, check_reuse=False, allow_withdrawn=withdrawal,
-                             withdraw_instance=withdrawal)
-            if row.release and withdrawal:
+                             withdraw_instance=withdrawal, allow_query=True)
+            if row.release and (withdrawal or query_withdrawal and self._is_query(row)):
                 if row.temporary_analysis_withdrawn:
                     return self._update(row)
                 return self._withdraw_temporary_analysis(row, text)
@@ -1322,7 +1335,7 @@ class ConversationHub:
                                       known_options=(item["label"] for item in snapshot.options.values()),
                                       **language_context)
         with self._lock:
-            self._read(session_id, revision, session_instance)
+            self._read(session_id, revision, session_instance, allow_query=True)
             # New substantive input may contain a new obligation even when parsing misses it.
             # A short answer to the exact pending claim is the only narrow exception.
             if not (target and short_yes):
@@ -3227,6 +3240,54 @@ class ConversationHub:
     def joint_resources(self, session_id, revision, request, *, session_instance):
         return self._resource_query(session_id, revision, request, session_instance, evaluate_joint_resources)
 
+    @staticmethod
+    def _is_query(row):
+        return bool(row.semantic_turns and row.semantic_turns[0].get("query_profile"))
+
+    @staticmethod
+    def _query_sources(row):
+        revisions = [turn["raw_turn"]["revision"] for turn in row.semantic_turns]
+        verified = _current_dialogue_sources(row, *revisions)
+        if not verified:
+            return ()
+        return tuple(RawTurn(text, row.instance, turn["raw_turn"]["revision"], index, row.authority_generation)
+                     for index, (turn, text) in enumerate(verified))
+
+    def _query_preview(self, row):
+        return replay_decision_query(self._query_sources(row), revision=row.revision)
+
+    def decision_query(self, session_id, revision, *, session_instance):
+        with self._lock:
+            row = self._read(session_id, revision, session_instance, allow_query=True)
+            if not self._is_query(row):
+                raise ValueError("请以「试算：」开始一次试算对话。")
+            return self._query_preview(row)
+
+    def reserve_local_cash(self, session_id, revision, *, session_instance, label, amount_minor, currency,
+                           expires=None, readback_sha256=None, confirmed=False):
+        with self._lock:
+            row = self._read(session_id, revision, session_instance)
+            if not row.release or self.records is None or row.reuse_authority is None:
+                raise PermissionError("请先明确授权使用当前本地资源记录。")
+            if (expires is None) != (readback_sha256 is None) or confirmed != (expires is not None):
+                raise PermissionError("请核对当前资源预留回读后确认。")
+            scope = {"session_instance": row.instance, "revision": row.revision,
+                     "authority_generation": row.authority_generation}
+            return self.records.reserve_cash(
+                *row.reuse_authority, scope=scope, label=label, amount_minor=amount_minor, currency=currency,
+                now=self._clock().astimezone(UTC), confirmation=(expires, readback_sha256) if confirmed else None,
+                confirmed=confirmed,
+            )
+
+    def list_local_cash(self, epoch, decision_id):
+        return self.records.cash_reservations(epoch, decision_id)
+
+    def release_local_cash(self, epoch, decision_id, reservation_id, *, confirmed):
+        return self.records.release_cash_reservation(epoch, decision_id, reservation_id, confirmed=confirmed)
+
+    def audit_decision_query(self, epoch, decision_id, revision):
+        return self.records.query_replay(epoch, decision_id, revision)
+
     def _schedule_as_of(self, funding_dependency):
         if funding_dependency:
             return self._clock().astimezone(UTC).date()
@@ -3588,7 +3649,7 @@ class ConversationHub:
 
     def save(self, session_id, revision, epoch, *, save_confirmed, session_instance=None):
         with self._lock:
-            row = self._read(session_id, revision, session_instance)
+            row = self._read(session_id, revision, session_instance, allow_query=True)
             self._check_resource_date(row)
             if row.reuse_authority is not None:
                 raise PermissionError("跨会话资源仅用于临时分析，须移除后才能保存。")
@@ -3598,6 +3659,8 @@ class ConversationHub:
             grant = self.records.status()
             if not consent.allows("save", active_save=grant["authorized"]) or grant["epoch"] != epoch:
                 raise PermissionError("本地保存授权已失效。")
+            if self._is_query(row):
+                return self._save_query(row, epoch)
             funding_audit = None
             tracked = row.tracked_schedule
             if (tracked and tracked.funding_dependencies and tracked.authority_generation == row.authority_generation
@@ -3645,6 +3708,30 @@ class ConversationHub:
             row.saved_revision = row.state.revision
             return saved
 
+    def _save_query(self, row, epoch):
+        from .decision_query import MAX_BYTES, MAX_QUERY_TURNS
+
+        sources = self._query_sources(row)
+        if len(sources) > MAX_QUERY_TURNS or sum(len(raw.text.encode()) for raw in sources) > MAX_BYTES:
+            raise ValueError("历史原文已达单条备份上限，请将试算拆成独立记录。")
+        audit = archive_query(sources, row.revision)
+        try:
+            prior = self.records.get(epoch, row.base.decision_id)["snapshots"][-1]
+        except KeyError:
+            prior = None
+        if prior and prior.get("decision_query_audit") == audit:
+            return prior
+        revision = prior["revision"] + 1 if prior else 1
+        preview = replay_decision_query(sources, revision=row.revision, model_diagnostics=False)
+        state = DecisionStateV05(
+            decision_id=row.base.decision_id, revision=revision, question=row.base.question, confirmed=True,
+            options=[{"id": option_id(name), "label": name} for name in preview["readback"]["options"]],
+        ).model_dump(mode="json")
+        analysis = {"hub_version": state["workflow_version"], "decision_id": state["decision_id"],
+                    "revision": revision, "input_hash": _sha(state), "status": "UNRESOLVED",
+                    "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE", "query_outcomes": audit["outcomes"]}
+        return self.records.save(epoch, state, analysis, decision_query_audit=audit)
+
     def _cancel_reservation(self, reservation):
         if reservation not in self._cancelled and len(self._cancelled) >= MAX_CANCELLATIONS:
             # A bounded overflow invalidates pending work before allowing new reservations.
@@ -3664,7 +3751,7 @@ class ConversationHub:
             self._expire()
             if session_instance is not None:
                 # Cleanup must work even if a resource grant has just expired.
-                self._read(session_id, revision, session_instance, check_reuse=False, allow_withdrawn=True)
+                self._read(session_id, revision, session_instance, check_reuse=False, allow_withdrawn=True, allow_query=True)
                 del self._sessions[session_id]
             else:
                 row = self._sessions.get(session_id)
@@ -3744,6 +3831,15 @@ class ConversationHub:
                 [claim for claim in claims if claim["status"] != "OBSOLETE"],
                 as_of=today, context_confirmed=row.context_confirmed)
         summary = summarize(row, claims)
+        if self._is_query(row):
+            query = self._query_preview(row)
+            derived["decision_query"] = query
+            labels = {"NEEDS_CONFIRMATION": "已提取试算条件。", "UNKNOWN": "本次试算仍缺少依据。",
+                      "INVARIANT": "已按核对的情景完成试算。", "PARTIAL": "已算出能确定的部分。",
+                      "WITHDRAWN": "已停止本次试算。"}
+            summary = {**summary, "conclusion": labels[query["status"]],
+                       "question": (query.get("question") or {}).get("text"), "focus": None,
+                       "differences": [], "unknowns": []}
         if deadline := derived.get("deadline_eligibility"):
             task = deadline["rule"]["task"]["source"]
             status = deadline["preliminary"]["status"]

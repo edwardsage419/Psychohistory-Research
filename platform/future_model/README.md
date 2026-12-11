@@ -1,5 +1,7 @@
 # Psychohistory Platform
 
+Psychohistory v0.16 CG03 候选的自然语言试算、离线复算及版本范围见 [CG03 工程候选](reports/CG03_INTEGRATION.md)。
+
 本地个人决策工作台与中文科研控制台共享 CLI、API 和独立数学核心。v0.1 基础工作台运行两个**完全合成机制**：个体 Bernoulli 状态更新、双轮群体传播。研究目录只读登记，不能将运行或构建成功当作真实预测、因果识别或科学结题。
 
 ## v0.15 组合语义和账本排程候选

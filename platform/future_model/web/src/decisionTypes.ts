@@ -86,6 +86,7 @@ export type DecisionRecord = {
   snapshots: {
     decision_id: string; revision: number; state: DecisionState; analysis: Analysis | null;
     confirmed_at: string; resource_state?: unknown;
+    decision_query_audit?: { scope: 'HISTORICAL_AUDIT_ONLY'; outcomes: Record<string, string>; result_sha256: string };
     phase_audit?: {
       scope_phase?: { scope_claim_id: string; phase: string };
       dismissed_scope_candidates?: Record<string, number>;

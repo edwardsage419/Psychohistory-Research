@@ -19,7 +19,7 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
     use: (epoch: string, decisionId: string) => Promise<void>;
     revoke: (epoch: string, decisionId: string) => Promise<void>;
   };
-  saveConfirmed?: { revision: number; save: (epoch: string) => Promise<void> };
+  saveConfirmed?: { revision: number; save: (epoch: string) => Promise<void>; audit?: string };
 }) {
   const guided = version === 'v5';
   const [consent, setConsent] = useState<Consent | null>(null);
@@ -47,8 +47,10 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
   const latest = record?.snapshots.at(-1);
   const epoch = consent?.authorized ? consent.epoch : null;
   const [approvedSave, setApprovedSave] = useState('');
-  const saveIdentity = analysis && saveConfirmed ? `${analysis.input_hash}:${saveConfirmed.revision}` : '';
-  const canSave = !!state?.confirmed && !!analysis && analysis.status !== 'CLARIFY' && state.revision > savedRevision && !(record?.decision_id === state.decision_id && record.action);
+  const saveIdentity = saveConfirmed ? `${saveConfirmed.audit ?? analysis?.input_hash ?? ''}:${saveConfirmed.revision}` : '';
+  const auditSave = !!saveConfirmed?.audit && !!state && saveConfirmed.revision > savedRevision;
+  const canSave = auditSave || (!!state?.confirmed && !!analysis && analysis.status !== 'CLARIFY'
+    && state.revision > savedRevision && !(record?.decision_id === state.decision_id && record.action));
 
   async function refreshHistory(currentEpoch: string) {
     setHistory(await api<HistoryItem[]>(endpoint('history'), { epoch: currentEpoch }, version));
@@ -226,7 +228,7 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
       {record && latest && <section className="decision-record" aria-label="决策记录详情">
         <h3>{latest.state.question}</h3>
         <div className="decision-actions">
-          {onLoad && <button type="button" className="quiet" disabled={busy} onClick={() => onLoad(latest.state)}>载入最新修订</button>}
+          {onLoad && !latest.decision_query_audit && <button type="button" className="quiet" disabled={busy} onClick={() => onLoad(latest.state)}>载入最新修订</button>}
           <button type="button" className="quiet decision-danger" disabled={busy || confirmation === 'delete'} onClick={() => setConfirmation('delete')}>删除此决策</button>
         </div>
         {confirmation === 'delete' && <div className="decision-confirmation"><p>删除会移除该决策的修订、实际行动和回访。</p><div className="decision-actions">
@@ -278,9 +280,15 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
                 .map(([candidate, revision]) => <li key={candidate}>已略过原文修订 {revision} 的阶段表述</li>)}
             </ul>}
           </section>}
+          {snapshot.decision_query_audit && <section aria-label="历史试算">
+            <h5>历史试算</h5>
+            <ul>{Object.entries(snapshot.decision_query_audit.outcomes).map(([item, value]) =>
+              <li key={item}>{({ '@joint': '一起做', '@comparison': '比较结果' })[item] ?? item} ·
+                {({ PASS: '符合底线', FAIL: '超出底线', UNKNOWN: '待核实', TIE: '相同' })[value] ?? value}</li>)}</ul>
+          </section>}
           <details><summary>查看确认内容与分析记录</summary><pre>{JSON.stringify({ state: snapshot.state, analysis: snapshot.analysis }, null, 2)}</pre></details>
         </details>)}
-        <h4>实际行动</h4>
+        {!latest.decision_query_audit && <><h4>实际行动</h4>
         {record.action ? <>
           <p>{latest.state.options.find(item => item.id === record.action?.option_id)?.label} · {formatTime(record.action.occurred_at)}</p>
           {latest.state.options.some(item => item.id !== record.action?.option_id) && <p className="muted">未观察：{latest.state.options.filter(item => item.id !== record.action?.option_id).map(item => item.label).join('、')}</p>}
@@ -290,7 +298,7 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
             <label>行动时间（留空使用当前时间）<input type="datetime-local" value={actionAt} onChange={event => setActionAt(event.target.value)}/></label>
           </fieldset>
           <button type="submit" disabled={busy || !option}>记录实际行动</button>
-        </form>}
+        </form>}</>}
         {record.action && <><h4>事后观察</h4>
           {record.reviews.length > 0 && <ol className="decision-reviews">{record.reviews.map((review, index) => <li key={index}>
             <span>{review.kind === 'synthetic' ? '合成回访' : '真实观察'} · {formatTime(review.observed_at)}</span><p>{review.observation}</p>

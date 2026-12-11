@@ -43,6 +43,32 @@ function List({ items }: { items: string[] }) {
   return <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
 }
 
+function WhatIfResult({ result }: { result: NonNullable<ConversationView['semantic']['decision_query']> }) {
+  const readback = result.readback;
+  if (!readback) return null;
+  const labels: Record<string, string> = { PASS: '符合底线', FAIL: '违反底线', UNKNOWN: '待核实', TIE: '相同' };
+  return <section className="conversation-confirm" aria-label="试算结果">
+    <h3>{readback.query}</h3>
+    <p>{result.period} · {readback.candidate_count} 种解释</p>
+    {result.outcomes && <List items={Object.entries(result.outcomes).map(([key, value]) =>
+      `${key === '@joint' ? '一起做' : key === '@comparison' ? '比较结果' : key} · ${labels[value] ?? value}`)}/>}
+    {result.schedule?.minimum_budget_minor != null && <p>最低预算 {(result.schedule.minimum_budget_minor / 100).toFixed(2)} 人民币</p>}
+    {result.schedule?.reason === 'TIME_OR_DEPENDENCY' && <p>给出的时间窗、已占用时段和前置任务无法同时满足。</p>}
+    <List items={result.schedule?.witness?.map(slot => `${slot.task} · 第 ${slot.first_day} 至 ${slot.last_day} 天`) ?? []}/>
+    <details open={result.status === 'NEEDS_CONFIRMATION'}>
+      <summary>核对本次条件</summary>
+      <List items={readback.limits}/>
+      <List items={readback.conditions ?? []}/>
+      {readback.candidates.map((candidate, index) => <div key={index}>
+        {candidate.lineage.length > 0 && <p>修改顺序 · {candidate.lineage.join('、')}</p>}
+        <List items={candidate.inputs.map(({ option, metric, source, value }) => value
+          ? `${option} · ${metric} · ${value.lower === value.upper ? value.lower : `${value.lower} 至 ${value.upper}`} ${displayUnits[value.unit] ?? value.unit} · ${source}`
+          : source)}/>
+      </div>)}
+    </details>
+  </section>;
+}
+
 type Confirmation = { claim_ids: string[]; option_ids: string[]; accept_context: boolean; dismiss_claim_ids: string[]; corrections: { claim_id: string; supersedes: string }[] };
 function heldClaimIds(view: ConversationView) {
   const held = new Set(view.claims.flatMap(claim => {
@@ -259,6 +285,8 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
   const outlets = version === 'v9' && current ? view?.semantic.pending_outlet_confirmations ?? [] : [];
   const currentSelection = current && !dirty ? view?.selected_option_id : null;
   const summary = current && (!dirty || !view?.analysis) ? view?.summary : null;
+  const trial = current ? view?.semantic.decision_query : undefined;
+  const trialSave = trial?.status === 'INVARIANT' || trial?.status === 'PARTIAL';
   const confirmed = !!state?.confirmed && !!state.constraints_confirmed;
   const hasView = !!view;
 
@@ -378,7 +406,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
 
   async function save(epoch: string) {
     const current = liveView.current;
-    if (!current || !analysis || dirty || operation.current) throw new Error('请先等待当前对话更新。');
+    if (!current || (!analysis && !trialSave) || dirty || operation.current) throw new Error('请先等待当前对话更新。');
     const request = ++sequence.current;
     operation.current = 'save';
     setBusy('save');
@@ -443,6 +471,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
       <form onSubmit={submit}>
         <label>你的决策问题<textarea ref={entry} value={input} onChange={event => setInput(event.target.value)} placeholder="例如，我该继续住在现在的地方，还是搬到通勤更短的地方？" required maxLength={6000} autoComplete="off" disabled={!!busy}/></label>
         <button type="submit" disabled={!!busy || !input.trim()}>开始对话</button>
+        {version === 'v9' && <p className="muted">以「试算：」开头可比较假设情景。请写明时间范围、底线、各方案的数值和想比较的问题。</p>}
         <AnalysisPurpose status={status}/>
       </form>
     </section>}
@@ -459,6 +488,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           {summary.unknowns?.length > 0 && <div><h3>仍待核实</h3><List items={summary.unknowns}/></div>}
           {summary.question && <section className="conversation-followup" aria-label="待回答的问题" data-focus={summary.focus}><strong>{summary.question}</strong></section>}
         </div>}
+        {current && view.semantic.decision_query && <WhatIfResult result={view.semantic.decision_query}/>}
         {partial.length > 0 && <section className="conversation-answer" aria-label="已核对的局部分析">
           <h3>已核对的局部分析</h3>
           <p>以下结果仅适用于已核对的条件。仍需补充信息才能比较完整方案。</p>
@@ -624,7 +654,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           <AnalysisPurpose status={status}/>
         </form>
       </section>
-      {state && <section className="card conversation-context" aria-label="方案与硬约束">
+      {state && !view.semantic.decision_query && <section className="card conversation-context" aria-label="方案与硬约束">
         <h2>方案与硬约束</h2>
         {state.constraints.length > 0 ? <ul className="conversation-constraints">{state.constraints.map(item => <li key={item.id}><strong>{item.label}</strong><span>{operators[item.operator]} {item.threshold} {item.unit}</span></li>)}</ul> : <p className="muted">{state.constraints_confirmed ? '已确认没有硬约束。' : '硬约束清单待确认。'}</p>}
         {view.claims.filter(claim => isConstraint(claim) && isPending(claim)).map(claim => <p className="conversation-constraint-pending" key={claim.id}>待核对的底线 · {readback(claim)}</p>)}
@@ -731,11 +761,11 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           </p>
         </li>)}</ul>
       </section>}
-      <details className="conversation-details">
+      {!view.semantic.decision_query && <details className="conversation-details">
         <summary>共同资源与进度</summary>
         <DecisionResources key={view.result.receipt_sha256} view={view} busy={!!busy || !current} releaseApi={version === 'v9' ? api : undefined} showResults={current}
           onApply={resources => { void perform('update_resources', { resources, confirmed: true }, view, true); }}/>
-      </details>
+      </details>}
       {view.knowledge && (view.knowledge.search.hits.length > 0 || view.knowledge.methods.length > 0) && <details className="conversation-details">
         <summary>本地知识与待补资料</summary>
         <p>这些是本地研究参考。决定是否适用前仍需核对来源、适用条件和个人事实。</p>
@@ -757,7 +787,7 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           {card.applicability_boundary && <p>{card.applicability_boundary}</p>}
         </li>)}</ul>
       </details>}
-      {draft && <details className="conversation-details" open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}>
+      {draft && !view.semantic.decision_query && <details className="conversation-details" open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}>
         <summary>高级输入与审计</summary>
         <p className="conversation-advanced-note">请在对话中修正已核对的方案与数值。选择「应用高级输入并比较」将确认此处填写的数据、来源、情景和比较条件。</p>
         <EvidenceAudit key={view.revision} view={view} disabled={!!busy || verificationRequired}
@@ -774,10 +804,11 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
     <details className="conversation-details conversation-records">
       <summary>本地记录与隐私</summary>
       <DecisionHistory api={api} version="v5" state={state} analysis={busy || view?.resources?.reused ? null : analysis}
-        savedRevision={savedRevision} onSave={saved => setSavedRevision(saved.revision)} onClear={reset}
-        onApplyPreference={applyPreference} saveConfirmed={{ revision: view?.revision ?? 0, save }}
+        savedRevision={savedRevision} onSave={saved => setSavedRevision(trialSave ? view?.revision ?? 0 : saved.revision)} onClear={reset}
+        onApplyPreference={applyPreference} saveConfirmed={{ revision: view?.revision ?? 0, save,
+          audit: trialSave && !busy ? trial?.binding_sha256 : undefined }}
         sharedResource={version === 'v9' ? {
-          canUse: !!view && !dirty && !busy && current && !view.resources?.reused,
+          canUse: !!view && !trial && !dirty && !busy && current && !view.resources?.reused,
           use: reuseResource, revoke: revokeResource,
         } : undefined}/>
     </details>
