@@ -3283,7 +3283,15 @@ class ConversationHub:
                 request = tracked.request
                 proposal = deepcopy(tracked.proposal)
                 if scenario_text is not None:
-                    delta = schedule_adjustment(scenario_text, request.currency, request.minor_unit_digits)
+                    from .cognition import tracked_trial
+                    expense = scenario_text
+                    if trial := tracked_trial(scenario_text, tracked):
+                        identity, expense = trial
+                        result.update(identity=identity)
+                        if expense is None:
+                            return {**result, "status": "UNKNOWN", "reason": "TASK_IDENTITY_REQUIRED",
+                                    "question": "请核对任务编号后重试。额外支出只从整个计划的共同预算扣一次。"}
+                    delta = schedule_adjustment(expense, request.currency, request.minor_unit_digits)
                     if delta is None or request.committed_minor + delta > 10**12:
                         return {**result, "status": "UNKNOWN", "reason": "EXACT_ADDITIONAL_EXPENSE_REQUIRED"}
                     request = request.model_copy(update={"committed_minor": request.committed_minor + delta})

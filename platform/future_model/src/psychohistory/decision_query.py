@@ -404,7 +404,7 @@ def _surface(text):
     return text
 
 
-def query_entry(text):
+def original_entry(text):
     """Only route a decision question. No implicit confirmation."""
     if INTRO.match(text):
         return True
@@ -416,7 +416,12 @@ def query_entry(text):
                 and any(BOUND.fullmatch(_surface(c)) for c in clauses))
 
 
-def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
+def query_entry(text):
+    from .cognition import compose
+    return original_entry(text) or compose(RawTurn(text, "0"*32, 1, 0, 0)) is not None
+
+
+def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=False):
     """Replay only an explicitly scoped what-if conversation from verified raw turns."""
     coverage, period, limits, aliases, query = [], None, [], {}, None
     guards = []
@@ -448,12 +453,20 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
         return {"version": VERSION, "status": "WITHDRAWN", "authority": "NONE"}
     if SCHEDULE_INTRO.match(raw_turns[0].text):
         return _schedule(raw_turns, revision)
+    from .cognition import compose
+    reading = None
+    if not legacy and not INTRO.match(raw_turns[0].text):
+        reading = compose(raw_turns[0], hybrid)
+        if reading:
+            period = reading.period
+            evidence.append(reading.anchor.receipt())
     for raw in raw_turns:
         subject = None
         # Qualification is a separate, explicit turn following the displayed read-back.
         text = raw.text.strip().rstrip("。！!")
         if text == CONFIRM:
             evidence.append(Source(raw, 0, len(raw.text)).receipt())
+            confirmation = evidence[-1]
             closed = True
             continue
         if not legacy and text in {"退出假设", "返回原条件", "丢弃假设", "返回上一层"}:
@@ -495,7 +508,8 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
         current_query = False
         guarded_edit = False
         count = 0
-        for source in _scope(raw):
+        normalized = dict(reading.clauses) if reading and raw is raw_turns[0] else {}
+        for source in normalized or _scope(raw):
             count += 1
             if count > MAX_CLAUSES:
                 source_issue = "SEARCH_LIMIT"
@@ -504,6 +518,7 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
                 subject = None
             previous_end = source.end
             text = MONEY_PREFIX.sub(r"\1人民币", source.text)
+            text = normalized.get(source, text)
             evidence.append(source.receipt())
             if not legacy:
                 if not period and not aliases and not limits:
@@ -666,6 +681,10 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
                               "inputs": [{"option": name, "metric": metric, "source": value.source.text,
                                           "value": value.receipt()}
                                          for (name, metric), value in world.values.items()]} for world in worlds]}
+    if reading:
+        from .cognitive_rules import representation, dispatch
+        result["semantic_ir"] = representation(reading, worlds, limits, names, kind, period, closed,
+                                               query[2], guards, preferences)
     if not closed:
         return {**result, "status": "NEEDS_CONFIRMATION", "question": {"text": f"核对所列条件后，请回复「{CONFIRM}」。"}}
     groups = {name: (name,) for name in names}
@@ -675,7 +694,12 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
     for world in worlds:
         outcomes, checks = {}, {}
         for key, group in groups.items():
-            outcomes[key], checks[key] = _evaluate(world, group, limits, period)
+            if reading:
+                outcomes[key], checks[key], trace = dispatch(
+                    world, group, limits, period, result["semantic_ir"]["intent"], confirmation)
+                result.setdefault("derivations", []).append({"group": key, "rules": trace})
+            else:
+                outcomes[key], checks[key] = _evaluate(world, group, limits, period)
         if comparison:
             metric = "费用" if kind in COST else "耗时"
             outcomes["@comparison"], checks["@comparison"] = _comparison(world, names, metric, *(outcomes[n] for n in names))
@@ -697,6 +721,14 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
         # limits. This is an assumption comparison under the current readback.
         result["scenario"]["ancestor_joint"] = [p.joint(names, limits, period) for p in parents]
     requested = ("@joint",) if kind in JOINT else ("@comparison",) if comparison else names
+    if reading:
+        result["explanations"] = [
+            f"{'合计' if key == '@joint' else key} · {item['metric']} "
+            + (" 至 ".join(dict.fromkeys(item["total"])) if item["total"] else "缺少同单位数据")
+            + f" {item['unit']}，要求 {item['operator']} {item['boundary']}，"
+            + {"CERTAIN_PASS": "符合", "CERTAIN_FAIL": "违反"}.get(item["status"], "待核实")
+            for row in rows for key in requested for item in (row["checks"].get(key) or [])
+            if key != "@comparison"]
     invariant = all(outcomes[key] != "UNKNOWN" for key in requested)
     question = _question(rows, requested, bool(journal), True)
     if not question and not invariant:
@@ -710,14 +742,14 @@ def archive_query(raw_turns, revision, *, legacy=False):
     result = replay(raw_turns, revision=revision, model_diagnostics=False, legacy=legacy)
     if result["status"] not in {"INVARIANT", "PARTIAL"}:
         raise ValueError("请先核对并完成本次试算。")
-    return {"version": VERSION if legacy else "1.1.0", "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE",
+    return {"version": VERSION if legacy else "1.2.0" if "semantic_ir" in result else "1.1.0", "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE",
             "context": {"revision": revision, "turns": [
                 {"text": raw.text, **raw.describe()} for raw in raw_turns]},
             "result_sha256": _digest(result), "outcomes": result["outcomes"]}
 
 
 def replay_archive(audit, original_question):
-    if not isinstance(audit, dict) or audit.get("version") not in (VERSION, "1.1.0"):
+    if not isinstance(audit, dict) or audit.get("version") not in (VERSION, "1.1.0", "1.2.0"):
         raise ValueError("Unsupported historical query version")
     context = audit.get("context")
     if not isinstance(context, dict) or set(context) != {"revision", "turns"}:
