@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "updated_date": "2026-12-11",
+  "updated_date": "2026-12-12",
   "status": "candidate_pending_independent_acceptance",
   "repository": "edwardsage419/Psychohistory-Research",
-  "delivery_branch": "codex/psychohistory-v0.16-cg03",
+  "delivery_branch": "codex/psychohistory-v0.17-cg04",
   "formal_main_at_preparation": "6b7f92d93601041a60c8a62cc905e8c3be35a682",
   "last_development_checkpoint": {
-    "version": "v0.16",
-    "draft_pr": 71,
-    "commit": "97b360c3281f9f41784ece1158dd55e00763c22e",
-    "report": "platform/future_model/reports/CG03_INTEGRATION.md",
+    "version": "v0.17",
+    "draft_pr": 72,
+    "commit": "b5e4f9c24a2d0aa85432dd68f339bb44425e2ac6",
+    "report": "platform/future_model/reports/CG04_INTEGRATION.md",
     "admission": "NOT_ADMITTED",
     "independent_evaluation": "NOT_RUN",
     "apple_hardware": "NOT_RUN",
     "evidence_status": "engineering_reproduced_public_development"
   },
   "execution": {
-    "goal_id": "CG03",
-    "checkout_at_resume": "14875b53d2fa3ad4a690739ee19a84e135e5b1ac",
+    "goal_id": "CG04",
+    "checkout_at_resume": "4e129cebcbcfe04bc0cee1b9b2eb80a49a645fe1",
     "mode": "owner_authorized_complete_version_candidate",
     "session_started": true,
     "automatic_resume_configured": false,
     "active_task": "engineering_candidate_review",
-    "next_task": "Independent evaluation of query coverage, real-language revision chains, funding/tracking interoperability and Apple hardware",
+    "next_task": "Evaluate identity resolution across separately funded plans, ambiguous corrections and refusals.",
     "next_actions": [
-      "Run scripts/verify_cg03.py --browser from the documented candidate checkout and verify key evidence files.",
-      "Independently audit incomplete candidates, qualified local results and atomic reservation rollback with separate inputs.",
-      "Run Apple SDK and device verification from platform/apple/README.md and compare the candidate using the independently held sample."
+      "Run scripts/verify_cg04.py --browser and scripts/replay_cg04_ledger.py in an isolated local environment.",
+      "Independently check scenario exits, missed constraints, redundant clarifications and changed receipt eligibility.",
+      "Run Swift, SDK and hardware checks in an available Apple environment."
     ],
     "quota_balance_observable": false
   },
@@ -895,14 +895,14 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "goal_id": "CG03",
-    "engineering_head": "97b360c3281f9f41784ece1158dd55e00763c22e",
-    "delivery_head_ref": "refs/heads/codex/psychohistory-v0.16-cg03",
-    "draft_pr": 71,
-    "handoff": "platform/future_model/reports/CG03_HANDOFF.md",
-    "verification": "platform/future_model/reports/CG03_VERIFICATION.md"
+    "goal_id": "CG04",
+    "engineering_head": "b5e4f9c24a2d0aa85432dd68f339bb44425e2ac6",
+    "delivery_head_ref": "refs/heads/codex/psychohistory-v0.17-cg04",
+    "draft_pr": 72,
+    "handoff": "platform/future_model/reports/CG04_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG04_VERIFICATION.md"
   },
-  "recent_handoff": "platform/future_model/reports/CG03_HANDOFF.md",
+  "recent_handoff": "platform/future_model/reports/CG04_HANDOFF.md",
   "previous_execution": {
     "goal_id": "CG02",
     "checkout_at_resume": "df9b8dfbe8a31b2b02145eed0df9a4fd34d2476e",
@@ -963,7 +963,22 @@
     ],
     "draft_pr": 71,
     "draft_url": "https://github.com/edwardsage419/Psychohistory-Research/pull/71",
-    "draft_base": "codex/continuous-research"
+    "draft_base": "codex/continuous-research",
+    "historical_execution": {
+      "goal_id": "CG03",
+      "checkout_at_resume": "14875b53d2fa3ad4a690739ee19a84e135e5b1ac",
+      "mode": "owner_authorized_complete_version_candidate",
+      "session_started": true,
+      "automatic_resume_configured": false,
+      "active_task": "engineering_candidate_review",
+      "next_task": "Independent evaluation of query coverage, real-language revision chains, funding/tracking interoperability and Apple hardware",
+      "next_actions": [
+        "Run scripts/verify_cg03.py --browser from the documented candidate checkout and verify key evidence files.",
+        "Independently audit incomplete candidates, qualified local results and atomic reservation rollback with separate inputs.",
+        "Run Apple SDK and device verification from platform/apple/README.md and compare the candidate using the independently held sample."
+      ],
+      "quota_balance_observable": false
+    }
   },
   "previous_development_checkpoint": {
     "version": "v0.15",
@@ -1319,5 +1334,55 @@
     "competing_nominal_roles_linux_cpu_seconds": 14.242,
     "competing_nominal_roles_linux_max_process_rss_kib": 95144,
     "competing_nominal_roles_model_bytes": 1570805
+  },
+  "cg04_checkpoint": {
+    "goal_id": "CG04",
+    "engineering_head": "b5e4f9c24a2d0aa85432dd68f339bb44425e2ac6",
+    "delivery_head_ref": "refs/heads/codex/psychohistory-v0.17-cg04",
+    "draft_pr": 72,
+    "handoff": "platform/future_model/reports/CG04_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG04_VERIFICATION.md",
+    "version": "0.17.0",
+    "cg03_base": "4e129cebcbcfe04bc0cee1b9b2eb80a49a645fe1",
+    "draft_base": "codex/psychohistory-v0.16-cg03",
+    "draft_url": "https://github.com/edwardsage419/Psychohistory-Research/pull/72",
+    "admission": "NOT_ADMITTED",
+    "independent_evaluation": "NOT_RUN",
+    "apple_hardware": "NOT_RUN",
+    "apple_js": 3,
+    "mobile": 84,
+    "python_regression": {
+      "baseline": 2835,
+      "candidate": 2860,
+      "subtests": 11
+    },
+    "fixed_public_turns_unchanged": 64,
+    "public_development_query": {
+      "correct": 12,
+      "cases": 12,
+      "unknown": 4
+    },
+    "original_development_event_sequences": {
+      "total": 585,
+      "last_arrival_errors": 224,
+      "projection_errors": 0,
+      "historical_conflicts_detected_of_six": 6
+    },
+    "ud_gsd_r217_public_dates": {
+      "complete": 22,
+      "civil_valid": 22,
+      "attribution": "NOT_RUN"
+    },
+    "reports": [
+      "platform/future_model/reports/CG04_INTEGRATION.md",
+      "platform/future_model/reports/CG04_VERIFICATION.md",
+      "platform/future_model/reports/CG04_DEV_REPLAY.json",
+      "platform/future_model/reports/CG04_HANDOFF.md"
+    ],
+    "unresolved": [
+      "Open-domain composition beyond confirmed boundaries",
+      "Free-form linking of multiple goals to tracked payment tasks",
+      "Cross-device and Apple hardware acceptance"
+    ]
   }
 }
