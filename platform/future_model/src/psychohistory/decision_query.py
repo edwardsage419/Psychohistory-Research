@@ -345,10 +345,22 @@ def _schedule(raw_turns, revision):
                               "last_day": slot.end} for slot in witness.placements] if passes else None}}
 
 
-def replay(raw_turns, *, revision, model_diagnostics=True):
+def query_entry(text):
+    """Route only a bounded decision question. No implicit confirmation."""
+    if INTRO.match(text):
+        return True
+    clauses = [m[0].strip() for m in PARTS.finditer(text)]
+    return bool(clauses and re.fullmatch(PERIOD, clauses[0]) and QUERY.fullmatch(clauses[-1])
+                and any(BOUND.fullmatch(MONEY_PREFIX.sub(r"\1人民币", c)) for c in clauses))
+
+
+def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
     """Replay only an explicitly scoped what-if conversation from verified raw turns."""
     coverage, period, limits, aliases, query = [], None, [], {}, None
     guards = []
+    parents = []
+    transitions = []
+    branch_ids = []
     diagnostics = []
     worlds = (World({}),)
     journal = []
@@ -374,6 +386,18 @@ def replay(raw_turns, *, revision, model_diagnostics=True):
             evidence.append(Source(raw, 0, len(raw.text)).receipt())
             closed = True
             continue
+        if not legacy and text in {"退出假设", "返回原条件", "丢弃假设", "返回上一层"}:
+            if not parents:
+                coverage.append(Source(raw, 0, len(raw.text)).receipt())
+                continue
+            depth = 0 if text == "返回原条件" else len(parents) - 1
+            worlds, source_issue, journal, guards, query, coverage, aliases, limits, period = parents[depth]
+            del parents[depth:]
+            del branch_ids[depth:]
+            transitions.append({"depth": depth, "exit": raw.describe()})
+            evidence.append(Source(raw, 0, len(raw.text)).receipt())
+            closed = False
+            continue
         followup = text.startswith("是") and text[1:] in aliases
         exclusion = EXCLUDE.fullmatch(text)
         if (followup or exclusion) and closed and journal and not coverage and not source_issue:
@@ -384,7 +408,7 @@ def replay(raw_turns, *, revision, model_diagnostics=True):
                 worlds = tuple(world for world in worlds if (world.lineage[-1] == name) == followup)
                 evidence.append(Source(raw, 0, len(raw.text)).receipt())
             continue
-        if RETRACT.fullmatch(text) and journal:
+        if RETRACT.fullmatch(text) and journal and (not parents or len(journal) > len(parents[-1][2])):
             worlds, source_issue, checkpoint, guard_count = journal.pop()
             del evidence[checkpoint:]
             del guards[guard_count:]
@@ -406,13 +430,33 @@ def replay(raw_turns, *, revision, model_diagnostics=True):
             previous_end = source.end
             text = MONEY_PREFIX.sub(r"\1人民币", source.text)
             evidence.append(source.receipt())
-            conditional = text.startswith(("如果", "假如"))
+            conditional = text.startswith(("如果", "假如") if legacy else ("如果", "假如", "假设"))
+            if conditional and not legacy:
+                parents.append((worlds, source_issue, journal.copy(), guards.copy(), query, coverage.copy(),
+                                {k: v.copy() for k, v in aliases.items()}, limits.copy(), period))
+                transitions.append({"depth": len(parents), "condition": source.receipt(),
+                                    "parent": branch_ids[-1] if branch_ids else 0,
+                                    "id": len(transitions) + 1, "expires": "EXIT_OR_SESSION_END"})
+                branch_ids.append(len(transitions))
             if conditional:
                 text = text[2:]
+            if conditional and not legacy and not EDIT.fullmatch(text):
+                # Infer a missing metric only from one unambiguous existing attribute.
+                for name in aliases:
+                    metrics = {m for w in worlds for n, m in w.values if n == name}
+                    if len(metrics) == 1 and text.startswith(name) and text[len(name):].startswith(("增加", "减少")):
+                        text = name + next(iter(metrics)) + text[len(name):]
+                        break
+            scoped = bool(parents and text.startswith("情景内"))
+            if scoped:
+                text = text[3:]
+                if not QUERY.fullmatch(text):
+                    coverage.append(source.receipt())
+                    continue
             consequent = text.startswith("那么")
             if consequent:
                 text = text[2:]
-            if ((conditional and (guarded_edit or not EDIT.fullmatch(text)))
+            if ((conditional and ((legacy and guarded_edit) or not EDIT.fullmatch(text)))
                     or (consequent and (not guarded_edit or not QUERY.fullmatch(text)))
                     or (raw.text[source.end:].lstrip().startswith(("?", "？")) and not QUERY.fullmatch(text))):
                 coverage.append(source.receipt())
@@ -464,13 +508,13 @@ def replay(raw_turns, *, revision, model_diagnostics=True):
                 except ValueError:
                     coverage.append(source.receipt())
             elif match := QUERY.fullmatch(text):
-                if current_query or guarded_edit != consequent:
+                if current_query or guarded_edit != consequent or (parents and not guarded_edit and not scoped):
                     coverage.append(source.receipt())
                 current_query = True
                 query = (match["names"], match["kind"], source)
             else:
                 coverage.append(source.receipt())
-        if guarded_edit and not current_query:
+        if guarded_edit and not current_query and (legacy or not query):
             coverage.append(guards[-1].receipt())
     binding = {"session_instance": raw_turns[-1].session_instance, "revision": revision,
                "authority_generation": raw_turns[-1].authority_generation, "evidence": evidence,
@@ -479,6 +523,8 @@ def replay(raw_turns, *, revision, model_diagnostics=True):
               "admission": "NOT_ADMITTED", "binding": binding, "binding_sha256": _digest(binding),
               "method": {"id": METHOD.model_id, "version": METHOD.version},
               "unknown_sources": coverage, "coverage": source_issue or ("INCOMPLETE" if coverage else "DECLARED_PROFILE")}
+    if transitions:
+        result["scenario"] = {"depth": len(parents), "history": transitions}
     if diagnostics:
         result["model_proposals"] = diagnostics
     profile = period and limits and query and worlds and not coverage and not source_issue
@@ -514,6 +560,16 @@ def replay(raw_turns, *, revision, model_diagnostics=True):
             metric = "费用" if kind in COST else "耗时"
             outcomes["@comparison"], checks["@comparison"] = _comparison(world, names, metric, *(outcomes[n] for n in names))
         rows.append({"lineage": world.lineage, "score": world.score, "outcomes": outcomes, "checks": checks})
+    if not legacy:
+        for row in rows:
+            for checks in row["checks"].values():
+                if not isinstance(checks, list):
+                    continue
+                for check in checks:
+                    if check.get("total") and check["operator"] == "<=":
+                        slack = Decimal(check["boundary"]) - Decimal(check["total"][1])
+                        check["worst_slack"] = str(slack)
+                        check["required_increase"] = str(max(0, -slack))
     keys = tuple(rows[0]["outcomes"])
     outcomes = {key: _consensus([row["outcomes"][key] for row in rows], True) for key in keys}
     requested = ("@joint",) if kind in JOINT else ("@comparison",) if comparison else names
@@ -525,19 +581,19 @@ def replay(raw_turns, *, revision, model_diagnostics=True):
             "outcomes": outcomes, "candidates": rows, "question": question}
 
 
-def archive_query(raw_turns, revision):
+def archive_query(raw_turns, revision, *, legacy=False):
     """Recalculate a stored snapshot without loading models or minting authority."""
-    result = replay(raw_turns, revision=revision, model_diagnostics=False)
+    result = replay(raw_turns, revision=revision, model_diagnostics=False, legacy=legacy)
     if result["status"] not in {"INVARIANT", "PARTIAL"}:
         raise ValueError("请先核对并完成本次试算。")
-    return {"version": VERSION, "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE",
+    return {"version": VERSION if legacy else "1.1.0", "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE",
             "context": {"revision": revision, "turns": [
                 {"text": raw.text, **raw.describe()} for raw in raw_turns]},
             "result_sha256": _digest(result), "outcomes": result["outcomes"]}
 
 
 def replay_archive(audit, original_question):
-    if not isinstance(audit, dict) or audit.get("version") != VERSION:
+    if not isinstance(audit, dict) or audit.get("version") not in (VERSION, "1.1.0"):
         raise ValueError("Unsupported historical query version")
     context = audit.get("context")
     if not isinstance(context, dict) or set(context) != {"revision", "turns"}:
@@ -560,9 +616,9 @@ def replay_archive(audit, original_question):
         if row != {"text": text, **raw.describe()}:
             raise ValueError("Historical query source mismatch")
         raw_turns.append(raw)
-    if (raw_turns[0].text != original_question or not INTRO.match(original_question)
+    if (raw_turns[0].text != original_question or not query_entry(original_question)
             or sum(len(raw.text.encode()) for raw in raw_turns) > MAX_BYTES
-            or canonical(audit) != canonical(archive_query(raw_turns, revision))):
+            or canonical(audit) != canonical(archive_query(raw_turns, revision, legacy=audit["version"] == VERSION))):
         raise ValueError("Historical query receipt mismatch")
     return {"scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE", "status": "REPRODUCED",
             "outcomes": audit["outcomes"], "result_sha256": audit["result_sha256"]}

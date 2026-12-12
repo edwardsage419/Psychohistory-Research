@@ -68,7 +68,7 @@ from .decision_resources import (
 )
 from .decision_semantics import SEMANTIC_VERSION, blocking_obligations, occurrence, reported_complement_spans, source_anchor
 from .decision_parser_registry import ParserRegistry, RawTurn
-from .decision_query import INTRO as QUERY_INTRO, VERSION as QUERY_VERSION, archive_query, replay as replay_decision_query
+from .decision_query import query_entry, VERSION as QUERY_VERSION, archive_query, replay as replay_decision_query
 from .decision_schedule_components import ComponentScheduleSolver
 from .decision_feedback import FeedbackLab
 from .decision_outlet_counts import (
@@ -831,10 +831,10 @@ class ConversationHub:
             raise PermissionError("试算仅供核对、复算和保存为历史记录。")
         if row.temporary_analysis_withdrawn and not allow_withdrawn:
             raise ValueError(_TEMPORARY_ANALYSIS_ENDED)
-        if check_reuse and row.reuse_authority is not None:
-            self.records.resource_for_reuse(*row.reuse_authority)
         if row.revision != revision and not (withdraw_instance and row.release and 1 <= revision < row.revision):
             raise ValueError("此会话已更新，请用当前版本继续。")
+        if check_reuse and row.reuse_authority is not None:
+            self.records.resource_for_reuse(*row.reuse_authority)
         return row
 
     @staticmethod
@@ -926,7 +926,7 @@ class ConversationHub:
             "status": "LEGACY_REQUEST_RETIRED" if legacy_model_requested else "LOCAL_AI_DISABLED",
             "notice": "旧模型参数已退役。本轮使用自主离线解析。" if legacy_model_requested else None,
         }
-        if row.release and (self._is_query(row) or not row.semantic_turns and QUERY_INTRO.match(raw_text)):
+        if row.release and (self._is_query(row) or not row.semantic_turns and query_entry(raw_text)):
             index = len(row.semantic_turns)
             raw = RawTurn(raw_text, row.instance, row.revision + bool(index), index, row.authority_generation)
             row.semantic_turns.append({"query_profile": True, "version": QUERY_VERSION, "coverage": "HYPOTHETICAL",
@@ -3260,7 +3260,24 @@ class ConversationHub:
         with self._lock:
             row = self._read(session_id, revision, session_instance, allow_query=True)
             if not self._is_query(row):
-                raise ValueError("请以「试算：」开始一次试算对话。")
+                tracked = row.tracked_schedule
+                if not row.release or not (tracked or row.schedule_pause):
+                    raise ValueError("请先提供试算条件或启动排程跟踪。")
+                result = {"scope": "TRACKED_LEDGER", "authority": "NONE", "revision": revision,
+                          "session_instance": row.instance, "authority_generation": row.authority_generation}
+                if tracked is None:
+                    return {**result, "status": "UNKNOWN", "reason": row.schedule_pause}
+                deps = tracked.funding_dependencies
+                today = self._schedule_as_of(deps)
+                if tracked.as_of != today or tracked.authority_generation != row.authority_generation:
+                    return {**result, "status": "UNKNOWN", "reason": "DATE_OR_AUTHORITY_CHANGED"}
+                proofs = self._schedule_funding_proofs(row, deps, today)
+                snapshot = TrackedSchedule(tracked.request, deepcopy(tracked.proposal), today,
+                                           row.authority_generation, {}, funding_dependencies=deps)
+                snapshot.recompute(row.resources, funding_proofs=proofs, today=today)
+                reason = _tracking_reason(snapshot.latest["analysis"])
+                return {**result, **snapshot.latest, "as_of": today.isoformat(), "funding_count": len(deps),
+                        **({"status": "UNKNOWN", "reason": reason} if reason else {})}
             return self._query_preview(row)
 
     def reserve_local_cash(self, session_id, revision, *, session_instance, label, amount_minor, currency,

@@ -49,6 +49,7 @@ function WhatIfResult({ result }: { result: NonNullable<ConversationView['semant
   const labels: Record<string, string> = { PASS: '符合底线', FAIL: '违反底线', UNKNOWN: '待核实', TIE: '相同' };
   return <section className="conversation-confirm" aria-label="试算结果">
     <h3>{readback.query}</h3>
+    {result.scenario && <p>{result.scenario.depth ? `假设第 ${result.scenario.depth} 层 · 可回复「返回上一层」或「返回原条件」` : "已返回原条件"} · 不改变实际账本</p>}
     <p>{result.period} · {readback.candidate_count} 种解释</p>
     {result.outcomes && <List items={Object.entries(result.outcomes).map(([key, value]) =>
       `${key === '@joint' ? '一起做' : key === '@comparison' ? '比较结果' : key} · ${labels[value] ?? value}`)}/>}

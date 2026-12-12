@@ -1467,6 +1467,41 @@ class DecisionRecords:
             return {'review_index': review_index, 'action_revision': action_revision,
                     'withdrawn_at': review['withdrawn_at']}
 
+    def feedback_projection(self, epoch, decision_id, *, at=None):
+        """Rebuild UTC microsecond evidence from authenticated local history only."""
+        from .decision_event_projection import Event, project
+
+        def tick(value):
+            delta = datetime.fromisoformat(value) - datetime(1970, 1, 1, tzinfo=UTC)
+            return (delta.days * 86400 + delta.seconds) * 1000000 + delta.microseconds
+
+        with self._authorized(epoch) as (db, _):
+            record = self._get_record(db, decision_id)
+            action = record['action']
+            instant = tick(datetime.now(UTC).isoformat() if at is None else at)
+            if not action or tick(action['recorded_at']) > instant:
+                return {'schema': 'feedback/1', 'status': 'UNKNOWN', 'authority': 'NONE'}
+            snapshot = record['snapshots'][action['revision'] - 1]
+            events, roots = [], {}
+            for index, review in enumerate(record['reviews'], 1):
+                if review['kind'] != 'real':
+                    continue
+                root = roots[index] = roots.get(review.get('supersedes_review'), index)
+                event = Event(decision_id, str(root), action['option_id'], str(index),
+                              _digest(review['observation']), 0, index,
+                              tick(review['observed_at']), tick(review['recorded_at']))
+                events.append(event)
+                if 'withdrawn_at' in review:
+                    when = tick(review['withdrawn_at'])
+                    events.append(Event(decision_id, str(root), action['option_id'], f'withdraw:{index}',
+                                        _digest(review['withdrawn_at']), 0, index + 1, when, when, withdrawn=True))
+            evidence = project(events, session=decision_id, at=instant, host_receipts={e.receipt() for e in events})
+            return {'schema': 'feedback/1', 'authority': 'NONE', 'training_allowed': False,
+                    'prediction_sha256': _digest(snapshot['analysis']), 'action': action,
+                    'selection': snapshot['analysis'].get('conversation', {}).get('selection'),
+                    'observations': evidence, 'error': None, 'baseline': None,
+                    'candidate': snapshot['analysis'].get('hub_version'), 'fallback': 'NO_CALIBRATED_TARGET'}
+
     def preferences(self, epoch):
         with self._authorized(epoch) as (db, _):
             return sorted(self._adoptions(db), key=lambda version: (version['adopted_at'], version['version_id']), reverse=True)

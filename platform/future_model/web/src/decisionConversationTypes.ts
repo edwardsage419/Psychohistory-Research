@@ -164,6 +164,7 @@ export type ConversationView = SessionRevision & {
   } | null;
   semantic: {
     decision_query?: {
+      scenario?: { depth: number };
       status: 'UNKNOWN' | 'NEEDS_CONFIRMATION' | 'INVARIANT' | 'PARTIAL' | 'WITHDRAWN';
       period?: string;
       binding_sha256?: string;
