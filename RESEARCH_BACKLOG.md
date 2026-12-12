@@ -1,12 +1,20 @@
 # 持续研发任务队列
 
-## CG04 当前候选 · 2026-12-12
+## CG05 当前候选 · 2026-12-12
+
+[Draft #73](https://github.com/edwardsage419/Psychohistory-Research/pull/73) 以 CG04 为基线。工程提交 24c78287239a3cd3f1e9ba1e8a3ac2dcd974e545。有限组合语义、区间推导和只读任务核对已接入。未取得冻结模型的额外收益。NOT_ADMITTED。
+
+下一项先独立固定跨计划任务身份与周期作用域义务。保留同名候选、拒答与错币种反例。通用知识关系、可信风险调度、真实长期反馈和 Apple 硬件验证仍开放。
+
+[唯一当前交接](platform/future_model/reports/CG05_HANDOFF.md) · [接口](platform/future_model/reports/CG05_INTEGRATION.md) · [复算](platform/future_model/reports/CG05_VERIFICATION.md)
+
+## CG04 历史候选 · 2026-12-12
 
 [Draft PR #72](https://github.com/edwardsage419/Psychohistory-Research/pull/72) 以 CG03 为基线，工程提交 b5e4f9c24a2d0aa85432dd68f339bb44425e2ac6。已复算假设恢复、版本冲突、双到账跟踪、签名历史、反馈与权限边界。科学准入 NOT_ADMITTED。
 
 下一项独立验证聚焦多个长期目标下同名任务的付款时限、现实修订与假设交错、无效追问和未识别硬约束。保留结构化核对和 UNKNOWN。Apple 真机仍待验证。
 
-[唯一当前交接](platform/future_model/reports/CG04_HANDOFF.md) · [接口与来源](platform/future_model/reports/CG04_INTEGRATION.md) · [复算清单](platform/future_model/reports/CG04_VERIFICATION.md)
+[当时交接](platform/future_model/reports/CG04_HANDOFF.md) · [接口与来源](platform/future_model/reports/CG04_INTEGRATION.md) · [复算清单](platform/future_model/reports/CG04_VERIFICATION.md)
 
 ## CG03 历史候选 · 2026-12-11
 
