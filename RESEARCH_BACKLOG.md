@@ -1,6 +1,14 @@
 # 持续研发任务队列
 
-## CG03 当前候选 · 2026-12-11
+## CG04 当前候选 · 2026-12-12
+
+[Draft PR #72](https://github.com/edwardsage419/Psychohistory-Research/pull/72) 以 CG03 为基线，工程提交 b5e4f9c24a2d0aa85432dd68f339bb44425e2ac6。已复算假设恢复、版本冲突、双到账跟踪、签名历史、反馈与权限边界。科学准入 NOT_ADMITTED。
+
+下一项独立验证聚焦多个长期目标下同名任务的付款时限、现实修订与假设交错、无效追问和未识别硬约束。保留结构化核对和 UNKNOWN。Apple 真机仍待验证。
+
+[唯一当前交接](platform/future_model/reports/CG04_HANDOFF.md) · [接口与来源](platform/future_model/reports/CG04_INTEGRATION.md) · [复算清单](platform/future_model/reports/CG04_VERIFICATION.md)
+
+## CG03 历史候选 · 2026-12-11
 
 Psychohistory v0.16 走独立分支 `codex/psychohistory-v0.16-cg03`，可复算工程提交 `97b360c3281f9f41784ece1158dd55e00763c22e`。六份 main 研究素材已逐一接续。认证 API、禁网 CLI 和 Chromium 已覆盖试算、作用域、候选分歧、局部结果、明确复核、修订及历史保存。原始 CG02 仍可按原提交复算。
 
@@ -8,7 +16,7 @@ Psychohistory v0.16 走独立分支 `codex/psychohistory-v0.16-cg03`，可复算
 - 下一项可执行任务是按附件中的独立清单运行原生入口和真机，核对真实跨轮表达、跨决策和多笔到账迁移缺口。
 - 独立科学准入 `NOT_ADMITTED`。留出未访问，真机未运行。模型、业务记录和历史冻结协议分别按原边界处理。
 
-[唯一当前交接](platform/future_model/reports/CG03_HANDOFF.md) · [接口及研究资产](platform/future_model/reports/CG03_INTEGRATION.md) · [回归和资源](platform/future_model/reports/CG03_VERIFICATION.md)
+[CG03 历史交接](platform/future_model/reports/CG03_HANDOFF.md) · [接口及研究资产](platform/future_model/reports/CG03_INTEGRATION.md) · [回归和资源](platform/future_model/reports/CG03_VERIFICATION.md)
 
 初始化日期：2026-11-29。工程检查点为 v0.15 Draft PR #70，固定提交 `cea84bca34ef4c2271a4159b27b8689f678960dc`；任务编制时 main 为 `b669944e242bc1aab283058fa94781feb949ac17`。本队列是可滚动维护的研发计划，并非已验收结论。以 v3.2、所有者实际授权和 AGENTS.md 为边界。
 

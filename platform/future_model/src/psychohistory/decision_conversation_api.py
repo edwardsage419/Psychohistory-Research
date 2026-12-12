@@ -62,6 +62,10 @@ class CloseCurrentInput(SessionInput):
     session_instance: Identity
 
 
+class DecisionQueryInput(CloseCurrentInput):
+    scenario_text: Original | None = None
+
+
 class StartCurrentInput(InputModel):
     question: Original
     cancel_nonce: Identity | None = None
@@ -732,7 +736,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "conditional_policy": ConditionalPolicyRequest,
                        "joint_schedule": JointScheduleRequest, "ledger_joint_schedule": LedgerJointScheduleRequest,
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
-                      "decision_query": CloseCurrentInput,
+                      "decision_query": DecisionQueryInput,
                       "audit_decision_query": AuditDecisionQuery,
                       "reserve_local_cash": ReserveLocalCash,
                       "list_local_cash": LocalRecordLookup,
@@ -791,6 +795,7 @@ def current_capabilities(hub, *, release=False):
                                           "ledger_joint_schedule": "NOT_ADMITTED",
                                           "ledger_schedule_language": "READBACK_REQUIRED",
                                           "decision_query": "HYPOTHETICAL_READ_ONLY",
+                                          "tracked_query": "SAME_DAY_READ_ONLY",
                                           "local_cash_reservation": "READBACK_AND_ATOMIC_CONFIRMATION_REQUIRED",
                                           "compositional_conditions": "DESCRIPTIVE_ONLY",
                                           "shared_time_language": "DESCRIPTIVE_ONLY",

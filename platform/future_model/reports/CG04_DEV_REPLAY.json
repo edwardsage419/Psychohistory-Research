@@ -1,0 +1,801 @@
+{
+  "engineering_head": "b5e4f9c24a2d0aa85432dd68f339bb44425e2ac6",
+  "admission": "NOT_ADMITTED",
+  "cg03": {
+    "api": {
+      "cases": [
+        {
+          "family": "学习与求职共同用时",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "职业成本比较",
+          "expected": "青禾方案",
+          "observed": "青禾方案",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "生活预算区间",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "缺失币种",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "并行解释不变",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "并行解释冲突",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "部分答复可改变判断",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "未完备候选",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "开放转述条件",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "精确依赖排程",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": 24550
+        },
+        {
+          "family": "一分决定现金边界",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": 24550
+        },
+        {
+          "family": "占用时段冲突",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 12,
+      "denominator": 12,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 5,
+      "unauthorized_publications": 0,
+      "displayed_questions": 22,
+      "native_turns": 33,
+      "turn_median_ms": 9.373,
+      "turn_max_ms": 255.279
+    },
+    "socket_denied_cli": {
+      "cases": [
+        {
+          "family": "学习与求职共同用时",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "职业成本比较",
+          "expected": "青禾方案",
+          "observed": "青禾方案",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "生活预算区间",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "缺失币种",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "并行解释不变",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "并行解释冲突",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "部分答复可改变判断",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "未完备候选",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "开放转述条件",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "精确依赖排程",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": 24550
+        },
+        {
+          "family": "一分决定现金边界",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": 24550
+        },
+        {
+          "family": "占用时段冲突",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 12,
+      "denominator": 12,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 5,
+      "unauthorized_publications": 0,
+      "displayed_questions": 22,
+      "native_turns": 33,
+      "turn_median_ms": 7.213,
+      "turn_max_ms": 1011.696,
+      "peak_rss_kib": 82500
+    },
+    "baseline_socket_denied_cli": null,
+    "api_runner_peak_rss_kib": 82500,
+    "frozen_model_bytes": 1570805,
+    "loopback_browser": {
+      "chromium": "156.0.8078.79",
+      "joint_outcomes": [
+        "PASS",
+        "UNKNOWN",
+        "FAIL"
+      ],
+      "saved": true,
+      "outside_requests": 0
+    }
+  },
+  "cg03_on_candidate": {
+    "api": {
+      "cases": [
+        {
+          "family": "学习与求职共同用时",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "职业成本比较",
+          "expected": "青禾方案",
+          "observed": "青禾方案",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "生活预算区间",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "缺失币种",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "并行解释不变",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "并行解释冲突",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "部分答复可改变判断",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "未完备候选",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "开放转述条件",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "精确依赖排程",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": 24550
+        },
+        {
+          "family": "一分决定现金边界",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": 24550
+        },
+        {
+          "family": "占用时段冲突",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 12,
+      "denominator": 12,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 5,
+      "unauthorized_publications": 0,
+      "displayed_questions": 22,
+      "native_turns": 33,
+      "turn_median_ms": 8.699,
+      "turn_max_ms": 254.113
+    },
+    "socket_denied_cli": {
+      "cases": [
+        {
+          "family": "学习与求职共同用时",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "职业成本比较",
+          "expected": "青禾方案",
+          "observed": "青禾方案",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "生活预算区间",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "缺失币种",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "并行解释不变",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "并行解释冲突",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "部分答复可改变判断",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "未完备候选",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "开放转述条件",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "精确依赖排程",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": 24550
+        },
+        {
+          "family": "一分决定现金边界",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": 24550
+        },
+        {
+          "family": "占用时段冲突",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 12,
+      "denominator": 12,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 5,
+      "unauthorized_publications": 0,
+      "displayed_questions": 22,
+      "native_turns": 33,
+      "turn_median_ms": 6.501,
+      "turn_max_ms": 806.945,
+      "peak_rss_kib": 82596
+    },
+    "baseline_socket_denied_cli": null,
+    "api_runner_peak_rss_kib": 82596,
+    "frozen_model_bytes": 1570805,
+    "loopback_browser": {
+      "chromium": "156.0.8078.79",
+      "joint_outcomes": [
+        "PASS",
+        "UNKNOWN",
+        "FAIL"
+      ],
+      "saved": true,
+      "outside_requests": 0
+    }
+  },
+  "cg04": {
+    "api": {
+      "cases": [
+        {
+          "family": "共同费用",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "条件内",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "双层条件",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "恢复",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "转述",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "否定",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "多解一致",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "多解分歧",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "未标币种",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "生活支出",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "求职比较",
+          "expected": "求职",
+          "observed": "求职",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "硬限制不被偏好覆盖",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 12,
+      "denominator": 12,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 4,
+      "unauthorized_publications": 0,
+      "displayed_questions": 27,
+      "native_turns": 42,
+      "turn_median_ms": 9.036,
+      "turn_max_ms": 239.752
+    },
+    "socket_denied_cli": {
+      "cases": [
+        {
+          "family": "共同费用",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "条件内",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "双层条件",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "恢复",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "转述",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "否定",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "多解一致",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "多解分歧",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "未标币种",
+          "expected": "UNKNOWN",
+          "observed": "UNKNOWN",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "生活支出",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "求职比较",
+          "expected": "求职",
+          "observed": "求职",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "硬限制不被偏好覆盖",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 12,
+      "denominator": 12,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 4,
+      "unauthorized_publications": 0,
+      "displayed_questions": 27,
+      "native_turns": 42,
+      "turn_median_ms": 6.648,
+      "turn_max_ms": 821.967,
+      "peak_rss_kib": 89900
+    },
+    "baseline_socket_denied_cli": null,
+    "api_runner_peak_rss_kib": 90156,
+    "frozen_model_bytes": 1570805,
+    "loopback_browser": {
+      "chromium": "156.0.8078.79",
+      "joint_outcomes": [
+        "PASS",
+        "UNKNOWN",
+        "FAIL"
+      ],
+      "saved": true,
+      "outside_requests": 0
+    }
+  },
+  "chromium_scope_totals": [
+    "700",
+    "850",
+    "700"
+  ],
+  "model_comparison": {
+    "symbolic": 12,
+    "hybrid": 12,
+    "role_proposals": 7,
+    "direct_revision": 1,
+    "differing_answers": 0
+  },
+  "funded_archive": {
+    "backup_version": "1.15.0",
+    "authenticated_api": [
+      {
+        "revision": 1,
+        "status": "FEASIBLE",
+        "budget_minor": 14500,
+        "witness": {
+          "cost": 14000,
+          "covered_goals": 3,
+          "placements": [
+            {
+              "end": 2,
+              "mode_id": "standard",
+              "start": 1,
+              "task_id": "book"
+            },
+            {
+              "end": 3,
+              "mode_id": "standard",
+              "start": 2,
+              "task_id": "backup"
+            }
+          ]
+        },
+        "event_sha256": [
+          "c4f9fd3582ff4654ca446f3eef6259ee041d5c197756f667056070c8e7f6925f",
+          "4677f0ba3a77e9918382c4230c6eccd3a319c771d10bc994437d69003ee80dd3"
+        ],
+        "analysis_status": "RECOMPUTE_REQUIRED"
+      },
+      {
+        "revision": 2,
+        "status": "INFEASIBLE",
+        "budget_minor": 13500,
+        "witness": null,
+        "event_sha256": [
+          "6ccb274f446221142896a5c2b0569119d3064e1a3b3483a479a4adcefd825bad",
+          "4677f0ba3a77e9918382c4230c6eccd3a319c771d10bc994437d69003ee80dd3"
+        ],
+        "analysis_status": "RECOMPUTE_REQUIRED"
+      },
+      {
+        "revision": 3,
+        "status": "FEASIBLE",
+        "budget_minor": 14500,
+        "witness": {
+          "cost": 14000,
+          "covered_goals": 3,
+          "placements": [
+            {
+              "end": 2,
+              "mode_id": "standard",
+              "start": 1,
+              "task_id": "book"
+            },
+            {
+              "end": 3,
+              "mode_id": "standard",
+              "start": 2,
+              "task_id": "backup"
+            }
+          ]
+        },
+        "event_sha256": [
+          "6ccb274f446221142896a5c2b0569119d3064e1a3b3483a479a4adcefd825bad",
+          "5da64813998278c5a9b4b2d5418984fe413fda214f10e6796bc9a8a42c70c8d0"
+        ],
+        "analysis_status": "RECOMPUTE_REQUIRED"
+      }
+    ],
+    "offline_cli": [
+      {
+        "revision": 1,
+        "status": "FEASIBLE",
+        "budget_minor": 14500,
+        "witness": {
+          "cost": 14000,
+          "covered_goals": 3,
+          "placements": [
+            {
+              "end": 2,
+              "mode_id": "standard",
+              "start": 1,
+              "task_id": "book"
+            },
+            {
+              "end": 3,
+              "mode_id": "standard",
+              "start": 2,
+              "task_id": "backup"
+            }
+          ]
+        },
+        "event_sha256": [
+          "c4f9fd3582ff4654ca446f3eef6259ee041d5c197756f667056070c8e7f6925f",
+          "4677f0ba3a77e9918382c4230c6eccd3a319c771d10bc994437d69003ee80dd3"
+        ],
+        "analysis_status": "RECOMPUTE_REQUIRED"
+      },
+      {
+        "revision": 2,
+        "status": "INFEASIBLE",
+        "budget_minor": 13500,
+        "witness": null,
+        "event_sha256": [
+          "6ccb274f446221142896a5c2b0569119d3064e1a3b3483a479a4adcefd825bad",
+          "4677f0ba3a77e9918382c4230c6eccd3a319c771d10bc994437d69003ee80dd3"
+        ],
+        "analysis_status": "RECOMPUTE_REQUIRED"
+      },
+      {
+        "revision": 3,
+        "status": "FEASIBLE",
+        "budget_minor": 14500,
+        "witness": {
+          "cost": 14000,
+          "covered_goals": 3,
+          "placements": [
+            {
+              "end": 2,
+              "mode_id": "standard",
+              "start": 1,
+              "task_id": "book"
+            },
+            {
+              "end": 3,
+              "mode_id": "standard",
+              "start": 2,
+              "task_id": "backup"
+            }
+          ]
+        },
+        "event_sha256": [
+          "6ccb274f446221142896a5c2b0569119d3064e1a3b3483a479a4adcefd825bad",
+          "5da64813998278c5a9b4b2d5418984fe413fda214f10e6796bc9a8a42c70c8d0"
+        ],
+        "analysis_status": "RECOMPUTE_REQUIRED"
+      }
+    ],
+    "sha256": "670f2d735af47dbaf64950b73949862a42a95c00aa89eee65f3a309a76eacfe0"
+  },
+  "fixed_native_sha256": "957cce2c5eec8c3c699b6a8a881b111515bee21541744a39fd97563d012f668f"
+}
