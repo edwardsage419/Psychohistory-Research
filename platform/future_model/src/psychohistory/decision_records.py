@@ -1472,7 +1472,7 @@ class DecisionRecords:
         from .decision_event_projection import Event, project
 
         def tick(value):
-            delta = datetime.fromisoformat(value) - datetime(1970, 1, 1, tzinfo=UTC)
+            delta = _time(value) - datetime(1970, 1, 1, tzinfo=UTC)
             return (delta.days * 86400 + delta.seconds) * 1000000 + delta.microseconds
 
         with self._authorized(epoch) as (db, _):

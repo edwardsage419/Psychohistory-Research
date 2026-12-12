@@ -75,3 +75,27 @@ def project(events, *, session, at, host_receipts):
     return {"schema": "local-projection/1", "at": at, "session": session, "authority": "NONE",
             "active": {k: heads[k].event_id for k in sorted(heads) if heads[k].event_id in live},
             "conflicts": sorted(conflicts), "identity_conflicts": sorted(collisions)}
+
+
+def funding_snapshot(proofs, *, session, revision, generation, today):
+    """Project validated current proof envelopes in civil-day ticks.
+
+    Reception means this query's observation of the snapshot. Never backdate
+    the time when the host first knew an imported receipt.
+    """
+    from datetime import date
+
+    events = []
+    at = today.toordinal()
+    for proof in proofs:
+        receipt = proof.get("ledger_receipt")
+        if not receipt or proof["status"] not in {"APPLIES", "DOES_NOT_APPLY"}:
+            continue
+        day = date.fromisoformat(receipt["date"]).toordinal()
+        if day > at:
+            continue
+        source = receipt["event_id"]
+        events.append(Event(session, source, proof["selection"]["candidate_id"],
+                            source + ":" + receipt["event_sha256"], receipt["event_sha256"],
+                            generation, revision, day, at, expires=at + 1))
+    return project(events, session=session, at=at, host_receipts={e.receipt() for e in events})

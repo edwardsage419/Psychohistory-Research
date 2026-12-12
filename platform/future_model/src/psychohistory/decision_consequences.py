@@ -266,6 +266,14 @@ def later_consequence_attribution(text, current, prior_text, prior):
             "attribution": source_anchor(text.strip(), leading, present["raw_sha256"]), "authority": "NONE"}
 
 
+def civil_day(token):
+    """Validate one complete date token without assigning an event or a source."""
+    if not re.fullmatch(_CIVIL_DATE, token):
+        raise ValueError("Expected an absolute civil date")
+    year, month, day_token = re.split(r"[-年月]", token.removesuffix("日"))
+    return date(int(_number(year)), int(_qualified_number(month)), int(_qualified_number(day_token)))
+
+
 def dated_consequence_sources(text, frames, digest, *, funding=False):
     if "截止日期" not in text and ("收到" if funding else "提交") not in text:
         return []
@@ -284,8 +292,7 @@ def dated_consequence_sources(text, frames, digest, *, funding=False):
         if due and (due["open"], due["close"]) not in {("(", ")"), ("（", "）")}:
             continue
         try:
-            year, month, day_token = re.split(r"[-年月]", match["date"].removesuffix("日"))
-            day = date(int(_number(year)), int(_qualified_number(month)), int(_qualified_number(day_token)))
+            day = civil_day(match["date"])
         except (TypeError, ValueError):
             continue
         role = "deadline" if due else "receipt" if funding else "submission"

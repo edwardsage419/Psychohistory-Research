@@ -3256,14 +3256,17 @@ class ConversationHub:
     def _query_preview(self, row):
         return replay_decision_query(self._query_sources(row), revision=row.revision)
 
-    def decision_query(self, session_id, revision, *, session_instance):
+    def decision_query(self, session_id, revision, *, session_instance, scenario_text=None):
+        from .decision_event_projection import funding_snapshot
+        from .decision_query import schedule_adjustment
+
         with self._lock:
             row = self._read(session_id, revision, session_instance, allow_query=True)
             if not self._is_query(row):
                 tracked = row.tracked_schedule
                 if not row.release or not (tracked or row.schedule_pause):
                     raise ValueError("请先提供试算条件或启动排程跟踪。")
-                result = {"scope": "TRACKED_LEDGER", "authority": "NONE", "revision": revision,
+                result = {"session_id": row.session_id, "scope": "TRACKED_LEDGER", "authority": "NONE", "revision": revision,
                           "session_instance": row.instance, "authority_generation": row.authority_generation}
                 if tracked is None:
                     return {**result, "status": "UNKNOWN", "reason": row.schedule_pause}
@@ -3272,12 +3275,32 @@ class ConversationHub:
                 if tracked.as_of != today or tracked.authority_generation != row.authority_generation:
                     return {**result, "status": "UNKNOWN", "reason": "DATE_OR_AUTHORITY_CHANGED"}
                 proofs = self._schedule_funding_proofs(row, deps, today)
-                snapshot = TrackedSchedule(tracked.request, deepcopy(tracked.proposal), today,
+                evidence = funding_snapshot(proofs, session=row.instance, revision=revision,
+                                            generation=row.authority_generation, today=today)
+                result.update(evidence=evidence, as_of=today.isoformat(), funding_count=len(deps))
+                if len(evidence["active"]) != len(deps):
+                    return {**result, "status": "UNKNOWN", "reason": "CURRENT_INDEPENDENT_RECEIPTS_REQUIRED"}
+                request = tracked.request
+                proposal = deepcopy(tracked.proposal)
+                if scenario_text is not None:
+                    delta = schedule_adjustment(scenario_text, request.currency, request.minor_unit_digits)
+                    if delta is None or request.committed_minor + delta > 10**12:
+                        return {**result, "status": "UNKNOWN", "reason": "EXACT_ADDITIONAL_EXPENSE_REQUIRED"}
+                    request = request.model_copy(update={"committed_minor": request.committed_minor + delta})
+                    result.update(scope="HYPOTHETICAL", additional_minor=delta,
+                                  parent_sha256=tracked.latest["dependency_sha256"], expires="QUERY_END")
+                    proposal = {"proposal_sha256": _sha([result, scenario_text]), "request": request.model_dump(mode="json")}
+                snapshot = TrackedSchedule(request, proposal, today,
                                            row.authority_generation, {}, funding_dependencies=deps)
                 snapshot.recompute(row.resources, funding_proofs=proofs, today=today)
                 reason = _tracking_reason(snapshot.latest["analysis"])
-                return {**result, **snapshot.latest, "as_of": today.isoformat(), "funding_count": len(deps),
+                if scenario_text is not None:
+                    snapshot.latest["status"] = "HYPOTHETICAL"
+                    snapshot.latest["analysis"]["scope"] = "HYPOTHETICAL"
+                return {**result, **snapshot.latest,
                         **({"status": "UNKNOWN", "reason": reason} if reason else {})}
+            if scenario_text is not None:
+                raise ValueError("请通过对话轮次修改试算。")
             return self._query_preview(row)
 
     def reserve_local_cash(self, session_id, revision, *, session_instance, label, amount_minor, currency,

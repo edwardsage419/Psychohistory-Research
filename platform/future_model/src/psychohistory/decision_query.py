@@ -5,6 +5,7 @@ from decimal import Decimal
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
+from typing import NamedTuple
 import re
 
 from .contracts import canonical
@@ -92,6 +93,26 @@ class World:
     values: dict
     lineage: tuple = ()
     score: float | None = None
+
+
+class ScenarioParent(NamedTuple):
+    worlds: tuple[World, ...]
+    issue: str | None
+    journal: list
+    guards: list[Source]
+    query: tuple | None
+    coverage: list
+    aliases: dict[str, set[str]]
+    limits: list
+    period: str | None
+    preferences: list
+    branch_id: int
+
+    def joint(self, names, limits, period):
+        if (self.issue or self.coverage or not self.worlds or limits != self.limits
+                or period != self.period or not all(name in self.aliases for name in names)):
+            return "UNKNOWN"
+        return _consensus([_evaluate(w, names, limits, period)[0] for w in self.worlds], True)
 
 
 def _metric(text):
@@ -345,22 +366,63 @@ def _schedule(raw_turns, revision):
                               "last_day": slot.end} for slot in witness.placements] if passes else None}}
 
 
+# Lexical roles compose with the same amount, interval and object grammar used
+# by the explicit entry. Preserve the complete source span for each rewrite.
+PERIOD_WORDS = {"这周": "本周", "这个月": "本月", "下个月": "下月", "这星期": "本周"}
+LIMIT_WORDS = {"最多": "最多", "上限是": "最多", "只有": "最多", "不超过": "不超过"}
+COST_WORDS = {"需要花": "费用", "要花": "费用", "花": "费用", "需要用时": "耗时"}
+JOINT_WORDS = ("能一起安排吗", "可以一起做吗", "能同时安排吗")
+COUNTED = re.compile(AMOUNT)
+
+
+def _opening(text):
+    text = text.removeprefix("我")
+    for word in (*PERIOD_WORDS, *PERIOD.split("|")):
+        if text.startswith(word):
+            return PERIOD_WORDS.get(word, word), text[len(word):].strip()
+    return None, text
+
+
+def _surface(text):
+    text = MONEY_PREFIX.sub(r"\1人民币", text)
+    for word in JOINT_WORDS:
+        if text.endswith(word):
+            return text[:-len(word)] + "能否一起做"
+    for role in ("预算", "时间"):
+        if text.startswith(role):
+            rest = text[len(role):]
+            for word, operator in LIMIT_WORDS.items():
+                if rest.startswith(word):
+                    return role + operator + rest[len(word):]
+            if COUNTED.fullmatch(rest):
+                return role + "最多" + rest
+    if not VALUE.fullmatch(text):
+        for word, metric in COST_WORDS.items():
+            subject, verb, amount = text.partition(word)
+            if verb and subject and COUNTED.fullmatch(amount):
+                return subject + metric + amount
+    return text
+
+
 def query_entry(text):
-    """Route only a bounded decision question. No implicit confirmation."""
+    """Only route a decision question. No implicit confirmation."""
     if INTRO.match(text):
         return True
     clauses = [m[0].strip() for m in PARTS.finditer(text)]
-    return bool(clauses and re.fullmatch(PERIOD, clauses[0]) and QUERY.fullmatch(clauses[-1])
-                and any(BOUND.fullmatch(MONEY_PREFIX.sub(r"\1人民币", c)) for c in clauses))
+    if not clauses or len(text.encode()) > MAX_BYTES:
+        return False
+    period, clauses[0] = _opening(clauses[0])
+    return bool(period and QUERY.fullmatch(_surface(clauses[-1]))
+                and any(BOUND.fullmatch(_surface(c)) for c in clauses))
 
 
 def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
     """Replay only an explicitly scoped what-if conversation from verified raw turns."""
     coverage, period, limits, aliases, query = [], None, [], {}, None
     guards = []
-    parents = []
+    parents: list[ScenarioParent] = []
+    preferences = []
     transitions = []
-    branch_ids = []
     diagnostics = []
     worlds = (World({}),)
     journal = []
@@ -369,6 +431,14 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
     source_issue = None
     if not raw_turns:
         return {"version": VERSION, "status": "UNKNOWN", "coverage": "CURRENT_SOURCE_REQUIRED", "authority": "NONE"}
+    if not legacy and any(
+        raw.session_instance != raw_turns[0].session_instance
+        or raw.authority_generation != raw_turns[0].authority_generation
+        or raw.turn_index != i or raw.revision > revision
+        or raw.revision <= (raw_turns[i - 1].revision if i else 0)
+        for i, raw in enumerate(raw_turns)
+    ):
+        return {"version": VERSION, "status": "UNKNOWN", "coverage": "SOURCE_MISMATCH", "authority": "NONE"}
     start = max((index for index, raw in enumerate(raw_turns) if INTRO.match(raw.text)), default=0)
     raw_turns = raw_turns[start:]
     if len(raw_turns) > MAX_QUERY_TURNS or sum(len(raw.text.encode()) for raw in raw_turns) > MAX_BYTES:
@@ -391,10 +461,15 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
                 coverage.append(Source(raw, 0, len(raw.text)).receipt())
                 continue
             depth = 0 if text == "返回原条件" else len(parents) - 1
-            worlds, source_issue, journal, guards, query, coverage, aliases, limits, period = parents[depth]
+            (worlds, source_issue, journal, guards, query, coverage, aliases, limits,
+             period, preferences, _) = parents[depth]
             del parents[depth:]
-            del branch_ids[depth:]
             transitions.append({"depth": depth, "exit": raw.describe()})
+            evidence.append(Source(raw, 0, len(raw.text)).receipt())
+            closed = False
+            continue
+        if parents and text == "沿用假设" and source_issue == "SCENARIO_SCOPE_REQUIRED":
+            source_issue = None
             evidence.append(Source(raw, 0, len(raw.text)).receipt())
             closed = False
             continue
@@ -408,7 +483,7 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
                 worlds = tuple(world for world in worlds if (world.lineage[-1] == name) == followup)
                 evidence.append(Source(raw, 0, len(raw.text)).receipt())
             continue
-        if RETRACT.fullmatch(text) and journal and (not parents or len(journal) > len(parents[-1][2])):
+        if RETRACT.fullmatch(text) and journal and (not parents or len(journal) > len(parents[-1].journal) + 1):
             worlds, source_issue, checkpoint, guard_count = journal.pop()
             del evidence[checkpoint:]
             del guards[guard_count:]
@@ -430,23 +505,42 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
             previous_end = source.end
             text = MONEY_PREFIX.sub(r"\1人民币", source.text)
             evidence.append(source.receipt())
+            if not legacy:
+                if not period and not aliases and not limits:
+                    anchor, tail = _opening(text)
+                    if anchor and tail and BOUND.fullmatch(_surface(tail)):
+                        period, text = anchor, tail
+                    elif anchor and not tail:
+                        text = anchor
+                text = _surface(text)
+                if text.startswith("我更喜欢") and text[4:] in aliases:
+                    preferences.append({"option": text[4:], "source": source.receipt(), "authority": "NONE"})
+                    continue
             conditional = text.startswith(("如果", "假如") if legacy else ("如果", "假如", "假设"))
             if conditional and not legacy:
-                parents.append((worlds, source_issue, journal.copy(), guards.copy(), query, coverage.copy(),
-                                {k: v.copy() for k, v in aliases.items()}, limits.copy(), period))
+                parent_id = parents[-1].branch_id if parents else 0
+                parents.append(ScenarioParent(
+                    worlds, source_issue, journal.copy(), guards.copy(), query, coverage.copy(),
+                    {k: v.copy() for k, v in aliases.items()}, limits.copy(), period, preferences.copy(),
+                    len(transitions) + 1,
+                ))
                 transitions.append({"depth": len(parents), "condition": source.receipt(),
-                                    "parent": branch_ids[-1] if branch_ids else 0,
+                                    "parent": parent_id,
                                     "id": len(transitions) + 1, "expires": "EXIT_OR_SESSION_END"})
-                branch_ids.append(len(transitions))
             if conditional:
                 text = text[2:]
-            if conditional and not legacy and not EDIT.fullmatch(text):
+            if not legacy and not EDIT.fullmatch(text):
                 # Infer a missing metric only from one unambiguous existing attribute.
                 for name in aliases:
                     metrics = {m for w in worlds for n, m in w.values if n == name}
                     if len(metrics) == 1 and text.startswith(name) and text[len(name):].startswith(("增加", "减少")):
                         text = name + next(iter(metrics)) + text[len(name):]
                         break
+            if not legacy and text.startswith(("它的", "它")) and worlds:
+                recent = {w.lineage[-1] for w in worlds if w.lineage}
+                target = subject or (next(iter(recent)) if len(recent) == 1 else None)
+                if target and EDIT.fullmatch(target + text[1:]):
+                    text = target + text[1:]
             scoped = bool(parents and text.startswith("情景内"))
             if scoped:
                 text = text[3:]
@@ -488,6 +582,13 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
                         raise ValueError("Unknown dimension")
                     domains = [_targets(match["target"], world, aliases) for world in worlds]
                     worlds, issue = _apply(worlds, domains, metric, match["op"], value)
+                    if conditional and not legacy:
+                        transitions[-1]["edit"] = {
+                            "targets": sorted({name for domain in domains for name in domain}),
+                            "metric": metric, "op": match["op"], "quantity": value.receipt(),
+                            "depends_on": [v.source.receipt() for w, domain in zip(parents[-1].worlds, domains)
+                                           for name in domain if (v := w.values.get((name, metric)))],
+                        }
                     source_issue = source_issue or issue
                     if worlds and model_diagnostics:
                         score, diagnostic = _rank(source, text, match)
@@ -497,6 +598,16 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
                     source_issue = source_issue or "UNSUPPORTED_EDIT"
             elif (match := VALUE.fullmatch(text)) and not journal:
                 subject = match["name"] or subject
+                if not legacy and subject:
+                    if subject.startswith(("不", "没有", "可能", "估计", "据说", "若", "预计")) or "说" in subject:
+                        coverage.append(source.receipt())
+                        continue
+                    owners = [n for n in aliases if subject == n or subject in aliases[n]]
+                    if len(owners) > 1:
+                        coverage.append(source.receipt())
+                        continue
+                    if owners:
+                        subject = owners[0]
                 try:
                     value = _amount(match, source)
                     metric = _metric(match["metric"])
@@ -508,12 +619,16 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
                 except ValueError:
                     coverage.append(source.receipt())
             elif match := QUERY.fullmatch(text):
-                if current_query or guarded_edit != consequent or (parents and not guarded_edit and not scoped):
+                if parents and not guarded_edit and not scoped and not coverage:
+                    source_issue = source_issue or "SCENARIO_SCOPE_REQUIRED"
+                if current_query or guarded_edit != consequent:
                     coverage.append(source.receipt())
                 current_query = True
                 query = (match["names"], match["kind"], source)
             else:
                 coverage.append(source.receipt())
+        if not count and not legacy:
+            source_issue = "UNSUPPORTED_ANSWER"
         if guarded_edit and not current_query and (legacy or not query):
             coverage.append(guards[-1].receipt())
     binding = {"session_instance": raw_turns[-1].session_instance, "revision": revision,
@@ -523,11 +638,16 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
               "admission": "NOT_ADMITTED", "binding": binding, "binding_sha256": _digest(binding),
               "method": {"id": METHOD.model_id, "version": METHOD.version},
               "unknown_sources": coverage, "coverage": source_issue or ("INCOMPLETE" if coverage else "DECLARED_PROFILE")}
+    if preferences:
+        result["preferences"] = preferences
     if transitions:
         result["scenario"] = {"depth": len(parents), "history": transitions}
     if diagnostics:
         result["model_proposals"] = diagnostics
     profile = period and limits and query and worlds and not coverage and not source_issue
+    if source_issue == "SCENARIO_SCOPE_REQUIRED":
+        return {**result, "status": "UNKNOWN", "question": {
+            "text": "要沿用假设还是返回原条件？请回复「沿用假设」或「返回原条件」。"}}
     if not profile:
         return {**result, "status": "UNKNOWN", "question": {"text": (
             "请把未识别的条件改写为明确的方案、数值、单位和时间范围。金额请写明币种。"
@@ -572,6 +692,10 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False):
                         check["required_increase"] = str(max(0, -slack))
     keys = tuple(rows[0]["outcomes"])
     outcomes = {key: _consensus([row["outcomes"][key] for row in rows], True) for key in keys}
+    if parents and kind in JOINT:
+        # Compare only qualified parents with the same explicit group and
+        # limits. This is an assumption comparison under the current readback.
+        result["scenario"]["ancestor_joint"] = [p.joint(names, limits, period) for p in parents]
     requested = ("@joint",) if kind in JOINT else ("@comparison",) if comparison else names
     invariant = all(outcomes[key] != "UNKNOWN" for key in requested)
     question = _question(rows, requested, bool(journal), True)
@@ -622,3 +746,21 @@ def replay_archive(audit, original_question):
         raise ValueError("Historical query receipt mismatch")
     return {"scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE", "status": "REPRODUCED",
             "outcomes": audit["outcomes"], "result_sha256": audit["result_sha256"]}
+
+
+def schedule_adjustment(text, currency, digits):
+    """Scoped additional expense only. Never add a hypothetical cash receipt."""
+    value = text.strip().rstrip("。？！!?")
+    if not value.startswith(("如果", "假设", "假如")):
+        return None
+    value = value[2:]
+    for prefix in ("另有支出", "多花", "增加支出"):
+        if value.startswith(prefix):
+            match = COUNTED.fullmatch(MONEY_PREFIX.sub(r"\1人民币", value[len(prefix):]))
+            if match and match["unit"] in UNITS and UNITS[match["unit"]][0] == currency and currency in MONEY:
+                amount = _qualified_number(match["low"])
+                if amount is not None and not match["high"]:
+                    minor = Decimal(amount).scaleb(digits)
+                    if minor == minor.to_integral_value() and 0 <= minor <= 10**12:
+                        return int(minor)
+    return None

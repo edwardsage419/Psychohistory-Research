@@ -43,6 +43,42 @@ function List({ items }: { items: string[] }) {
   return <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
 }
 
+function TrackedTrial({ api, view }: { api: Api; view: ConversationView }) {
+  const [text, setText] = useState('');
+  const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
+  async function preview() {
+    setPending(true);
+    setMessage('');
+    try {
+      const result = await api<{
+        session_instance: string; revision: number; status: string; authority: string;
+        analysis?: { status: string; budget_adjustment_minor?: number; currency: string; minor_unit_digits: number };
+      }>(endpoint('decision_query'), { ...mutationIdentity(view, 'v9'), ...(text ? { scenario_text: text } : {}) });
+      if (result.session_instance !== view.session_instance || result.revision !== view.revision
+          || result.authority !== 'NONE' || result.status === 'UNKNOWN' || !result.analysis) {
+        setMessage('无法确认。请核对当前到账、排程与支出币种。');
+        return;
+      }
+      const { status, budget_adjustment_minor: gap, currency, minor_unit_digits: digits } = result.analysis;
+      const finding = status === 'FEASIBLE' ? '可行' : status === 'INFEASIBLE' ? '不可行' : '待核实';
+      setMessage((text ? '假设下' : '当前排程') + finding +
+        (gap != null && Number.isSafeInteger(gap) ? `，缺口 ${(gap / 10 ** digits).toFixed(digits)} ${currency}` : ''));
+    } catch {
+      setMessage('未取得当前排程，请重新核对版本。');
+    } finally {
+      setPending(false);
+    }
+  }
+  return <section aria-label="排程试算">
+    <h3>核对共同预算</h3>
+    <label>额外支出（可选）<input disabled={pending} value={text} placeholder="假设多花50人民币"
+      onChange={e => { setText(e.target.value); setMessage(''); }}/></label>
+    <button type="button" disabled={pending} onClick={preview}>只读复算排程</button>
+    <p role="status">{message}</p>
+  </section>;
+}
+
 function WhatIfResult({ result }: { result: NonNullable<ConversationView['semantic']['decision_query']> }) {
   const readback = result.readback;
   if (!readback) return null;
@@ -50,9 +86,16 @@ function WhatIfResult({ result }: { result: NonNullable<ConversationView['semant
   return <section className="conversation-confirm" aria-label="试算结果">
     <h3>{readback.query}</h3>
     {result.scenario && <p>{result.scenario.depth ? `假设第 ${result.scenario.depth} 层 · 可回复「返回上一层」或「返回原条件」` : "已返回原条件"} · 不改变实际账本</p>}
+    {result.scenario?.ancestor_joint?.length ? <p>上层合做结论（从原条件起） · {result.scenario.ancestor_joint.map(v => labels[v]).join(' → ')}</p> : null}
+    {result.preferences?.map((p, i) => <p key={i}>偏好「{p.option}」只作说明，仍须满足底线。</p>)}
     <p>{result.period} · {readback.candidate_count} 种解释</p>
     {result.outcomes && <List items={Object.entries(result.outcomes).map(([key, value]) =>
       `${key === '@joint' ? '一起做' : key === '@comparison' ? '比较结果' : key} · ${labels[value] ?? value}`)}/>}
+    {result.candidates?.map((candidate, index) => <List key={index} items={(candidate.checks['@joint'] ?? []).map(check => {
+      const total = check.total ? [...new Set(check.total)].join(' 至 ') : '待核实';
+      const gap = check.required_increase && Number(check.required_increase) > 0 ? `，上限需增加 ${check.required_increase}` : '';
+      return `解释 ${index + 1} · ${check.metric}合计 ${total}${gap} ${displayUnits[check.unit] ?? check.unit}`;
+    })}/>)}
     {result.schedule?.minimum_budget_minor != null && <p>最低预算 {(result.schedule.minimum_budget_minor / 100).toFixed(2)} 人民币</p>}
     {result.schedule?.reason === 'TIME_OR_DEPENDENCY' && <p>给出的时间窗、已占用时段和前置任务无法同时满足。</p>}
     <List items={result.schedule?.witness?.map(slot => `${slot.task} · 第 ${slot.first_day} 至 ${slot.last_day} 天`) ?? []}/>
@@ -490,6 +533,8 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           {summary.question && <section className="conversation-followup" aria-label="待回答的问题" data-focus={summary.focus}><strong>{summary.question}</strong></section>}
         </div>}
         {current && view.semantic.decision_query && <WhatIfResult result={view.semantic.decision_query}/>}
+        {version === 'v9' && current && !busy && !dirty && view.tracked_schedule?.status === 'TRACKING' &&
+          <TrackedTrial api={api} view={view} key={view.session_instance + '/' + view.revision}/>}
         {partial.length > 0 && <section className="conversation-answer" aria-label="已核对的局部分析">
           <h3>已核对的局部分析</h3>
           <p>以下结果仅适用于已核对的条件。仍需补充信息才能比较完整方案。</p>

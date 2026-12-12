@@ -132,6 +132,7 @@ export type RouteMeasurementTarget = {
   options: { id: string; label: string; record: { id: string; lower: string; upper: string; source: string } | null }[];
 };
 export type ConversationView = SessionRevision & {
+  tracked_schedule?: { status: string };
   cancel_nonce?: string;
   temporary_analysis_withdrawn?: true;
   dialogue: { role: 'user' | 'assistant'; text: string }[];
@@ -164,7 +165,9 @@ export type ConversationView = SessionRevision & {
   } | null;
   semantic: {
     decision_query?: {
-      scenario?: { depth: number };
+      scenario?: { depth: number; ancestor_joint?: string[] };
+      preferences?: { option: string }[];
+      candidates?: { checks: { '@joint'?: { total: string[] | null; required_increase?: string; metric: string; unit: string }[] } }[];
       status: 'UNKNOWN' | 'NEEDS_CONFIRMATION' | 'INVARIANT' | 'PARTIAL' | 'WITHDRAWN';
       period?: string;
       binding_sha256?: string;
