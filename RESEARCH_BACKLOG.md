@@ -1,12 +1,20 @@
 # 持续研发任务队列
 
-## CG05 当前候选 · 2026-12-12
+## CG06 当前候选 · 2026-12-12
+
+[Draft #74](https://github.com/edwardsage419/Psychohistory-Research/pull/74) 基于 #73。工程冻结 292a5d2503ede155cbc5132619b1e23de440f73c。联合资源、任务依赖、目标、授权编号核对和非负可加分值试算已接入。NOT_ADMITTED。
+
+优先补齐无前缀语言、倒装及被动依赖，冻结跨周期身份与撤回义务；随后核对排程现金流、真实预测记录、来源更新和移动端。已有四例诊断只能作开发资料。
+
+[唯一当前交接](platform/future_model/reports/CG06_HANDOFF.md) · [复算](platform/future_model/reports/CG06_VERIFICATION.md)
+
+## CG05 历史候选 · 2026-12-12
 
 [Draft #73](https://github.com/edwardsage419/Psychohistory-Research/pull/73) 以 CG04 为基线。工程提交 24c78287239a3cd3f1e9ba1e8a3ac2dcd974e545。有限组合语义、区间推导和只读任务核对已接入。未取得冻结模型的额外收益。NOT_ADMITTED。
 
 下一项先独立固定跨计划任务身份与周期作用域义务。保留同名候选、拒答与错币种反例。通用知识关系、可信风险调度、真实长期反馈和 Apple 硬件验证仍开放。
 
-[唯一当前交接](platform/future_model/reports/CG05_HANDOFF.md) · [接口](platform/future_model/reports/CG05_INTEGRATION.md) · [复算](platform/future_model/reports/CG05_VERIFICATION.md)
+[历史交接](platform/future_model/reports/CG05_HANDOFF.md) · [接口](platform/future_model/reports/CG05_INTEGRATION.md) · [复算](platform/future_model/reports/CG05_VERIFICATION.md)
 
 ## CG04 历史候选 · 2026-12-12
 

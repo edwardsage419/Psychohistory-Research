@@ -1,0 +1,1172 @@
+{
+  "engineering": "292a5d2503ede155cbc5132619b1e23de440f73c",
+  "admission": "NOT_ADMITTED",
+  "regression": [
+    "2866 passed, 1 warning, 11 subtests passed in 105.50s (0:01:45)",
+    "2871 passed, 1 warning, 11 subtests passed in 75.37s (0:01:15)",
+    "2880 passed, 1 warning, 11 subtests passed in 93.66s (0:01:33)"
+  ],
+  "commands": [
+    "0 export PYTHONPATH=src:scripts",
+    "0 npm --prefix web run build",
+    "0 python scripts/verify_cg02_competing_nominals.py models/v15_competing_nominal_roles_fusion_zh.json f5ec3af2261ee14fbc9e0b9061387f60ec2d0a4e2698e91edea74fd4ef6b0fd7 --fixed --native",
+    "0 python scripts/evaluate_v07_public.py --prefix /api/v9/decisions --label CG06-v0.19 --output /tmp/cg06-public.json",
+    "0 python scripts/verify_cg03.py --browser",
+    "0 python scripts/verify_cg04.py --browser",
+    "0 python scripts/replay_cg04_ledger.py",
+    "0 node --test web/tests/conversationProtocol.test.mjs",
+    "0 npm --prefix ../apple test",
+    "0 npm --prefix ../mobile run build",
+    "0 npm --prefix ../mobile test",
+    "0 python scripts/native_cg05.py --browser",
+    "0 python scripts/verify_cg05.py symbolic --diagnostic",
+    "0 python scripts/replay_cg05_ledger.py",
+    "0 native",
+    "0 regression"
+  ],
+  "fixed_without_latency_sha256": "11356b9c4ffff5797b468849606df4d80f109181150bd3064c2b09ebec2a22f9",
+  "public_turns_sha256": "807f44025d3429ca8e6aa324d1f6455302fedad5e3cdbda3211ca324e847a5de",
+  "prior": {
+    "cg04": 6,
+    "hybrid": 19,
+    "cg05_new_entry": 0,
+    "cg05_new_correct": 0
+  },
+  "development": {
+    "cg05": {
+      "n": 24,
+      "strict": 21,
+      "judgment": 22,
+      "numeric": 22,
+      "diagnostic": 4
+    },
+    "correct": 36,
+    "false_pass": 0,
+    "false_reject": 0,
+    "seconds": 0.5855255559999932,
+    "peak_bytes": 530837,
+    "rows": [
+      {
+        "family": "1.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；一起做行吗",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "1.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；一起做行吗/更正预算为110元",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "1.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；一起做行吗/更正预算为110元/更正时间为4小时",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "2.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；乙依赖甲",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "2.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；乙依赖丙",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请核实依赖或缩小范围（typed source required）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "2.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲依赖乙，乙依赖甲",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请核实依赖或缩小范围（unresolved prerequisite）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "3.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲又名松/更正松费用为55元",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          105,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "3.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲又名乙",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "别名冲突（甲又名乙）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "3.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；乙又名云/更正云费用为40元",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          100,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "4.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；听说预算120元",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请区分转述、否定、预计与核实值（听说预算120元）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "4.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；预计到账30元",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请区分转述、否定、预计与核实值（预计到账30元）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "4.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲不是60元",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请区分转述、否定、预计与核实值（甲不是60元）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "5.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；已到账10元",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "5.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；已到账5元",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "5.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；已到账6元，已到账7元",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "6.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；假设预算120元",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "6.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；假设预算120元/返回现实",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "6.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；如果批准则预算120元",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "条件尚未核实，请明确哪些成立后重新试算。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "7.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲服务求职",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "7.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲服务学习，乙服务求职",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "7.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲服务学习，乙服务学习/更正预算为120元",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "8.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；更正乙耗时为180分钟，更正预算为110元",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "8.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；更正预算为120美元",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请核实未解析或有歧义的条件（更正预算为120美元）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "8.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；下周预算120元",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请统一周期（下周预算120元）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "9.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；撤回甲费用",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请补全预算、时间和每项费用、耗时。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "9.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；撤回预算",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请补全预算、时间和每项费用、耗时。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "9.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；撤回时间",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请补全预算、时间和每项费用、耗时。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "10.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；实际乙费用30元",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          90,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1",
+          "absolute-error/1"
+        ]
+      },
+      {
+        "family": "10.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；实际甲耗时4小时",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          420
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1",
+          "absolute-error/1"
+        ]
+      },
+      {
+        "family": "10.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；实际丙费用10元",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请核实修改对象（实际丙费用10元）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "11.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲通勤30分钟",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "11.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；乙收入200元",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "11.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲难度3级",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "12.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；更正甲费用为40元/更正它耗时为1小时",
+        "expected": "PASS",
+        "answer": "PASS",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          90,
+          240
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      },
+      {
+        "family": "12.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；更正它费用为20元",
+        "expected": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "entry": true,
+        "question": true,
+        "status": "UNKNOWN",
+        "reason": {
+          "text": "请指定任务（更正它费用为20元）。请重新发起联合规划。"
+        },
+        "totals": null,
+        "methods": null
+      },
+      {
+        "family": "12.",
+        "story": "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；更正乙费用为20元/更正另一个费用为90元",
+        "expected": "FAIL",
+        "answer": "FAIL",
+        "entry": true,
+        "question": false,
+        "status": "INVARIANT",
+        "reason": null,
+        "totals": [
+          110,
+          300
+        ],
+        "methods": [
+          "closure/1",
+          "joint-sum/1",
+          "gap/1",
+          "maximal-sets/1"
+        ]
+      }
+    ]
+  },
+  "measurements": {
+    "probes": {
+      "entry": [
+        36,
+        36
+      ],
+      "identity": [
+        36,
+        36
+      ],
+      "attributes": [
+        36,
+        36
+      ],
+      "units": [
+        36,
+        36
+      ],
+      "period": [
+        36,
+        36
+      ],
+      "qualification": [
+        36,
+        36
+      ],
+      "question": [
+        36,
+        36
+      ],
+      "math": [
+        22,
+        22
+      ],
+      "methods": [
+        22,
+        22
+      ],
+      "explanation": [
+        22,
+        22
+      ],
+      "revision": [
+        8,
+        8
+      ],
+      "relation": [
+        4,
+        4
+      ],
+      "inference": [
+        4,
+        4
+      ],
+      "nonfact": [
+        3,
+        3
+      ],
+      "scope": [
+        3,
+        3
+      ],
+      "open": [
+        3,
+        3
+      ]
+    },
+    "graph": {
+      "forward": [
+        70,
+        0.6169234109997888,
+        44921
+      ],
+      "goal": [
+        70,
+        0.42939165100005994,
+        38134
+      ],
+      "cached": [
+        70,
+        0.05637733200001094,
+        30750
+      ]
+    },
+    "cold_seconds": [
+      0.3491518589999032,
+      0.3890189769999779,
+      0.3016901789999338
+    ],
+    "stop": [
+      [
+        "2/5",
+        "AABB",
+        1,
+        "3/5",
+        "3/5",
+        "category"
+      ],
+      [
+        "2/5",
+        "AABB",
+        2,
+        "23/50",
+        "23/50",
+        "category"
+      ],
+      [
+        "2/5",
+        "ABCD",
+        1,
+        "12/5",
+        "2",
+        "UNKNOWN"
+      ],
+      [
+        "2/5",
+        "ABCD",
+        2,
+        "12/5",
+        "2",
+        "UNKNOWN"
+      ],
+      [
+        "3/5",
+        "AABB",
+        1,
+        "4/5",
+        "4/5",
+        "category"
+      ],
+      [
+        "3/5",
+        "AABB",
+        2,
+        "17/25",
+        "17/25",
+        "category"
+      ],
+      [
+        "3/5",
+        "ABCD",
+        1,
+        "13/5",
+        "2",
+        "UNKNOWN"
+      ],
+      [
+        "3/5",
+        "ABCD",
+        2,
+        "13/5",
+        "2",
+        "UNKNOWN"
+      ],
+      [
+        "4/5",
+        "AABB",
+        1,
+        "1",
+        "1",
+        "category"
+      ],
+      [
+        "4/5",
+        "AABB",
+        2,
+        "9/10",
+        "9/10",
+        "category"
+      ],
+      [
+        "4/5",
+        "ABCD",
+        1,
+        "14/5",
+        "2",
+        "UNKNOWN"
+      ],
+      [
+        "4/5",
+        "ABCD",
+        2,
+        "14/5",
+        "2",
+        "UNKNOWN"
+      ]
+    ],
+    "package_bytes": 1410,
+    "sha256": "b03c8d988f35cfc08a6b3c381fd0fa62a6ab508dd746b603de9a42d64257e340"
+  },
+  "diagnostic": [
+    [
+      "联合规划：本周100元是预算，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；",
+      "FAIL",
+      "UNKNOWN",
+      {
+        "text": "请核实未解析或有歧义的条件（本周100元是预算）。请重新发起联合规划。"
+      }
+    ],
+    [
+      "联合规划：本周120元是预算，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；",
+      "PASS",
+      "UNKNOWN",
+      {
+        "text": "请核实未解析或有歧义的条件（本周120元是预算）。请重新发起联合规划。"
+      }
+    ],
+    [
+      "联合规划：本周预算100元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；甲被乙依赖",
+      "FAIL",
+      "UNKNOWN",
+      {
+        "text": "请核实未解析或有歧义的条件（甲被乙依赖）。请重新发起联合规划。"
+      }
+    ],
+    [
+      "联合规划：本周预算110元，时间5小时；甲费用60元，耗时2小时；乙费用50元，耗时3小时；乙被甲依赖",
+      "PASS",
+      "UNKNOWN",
+      {
+        "text": "请核实未解析或有歧义的条件（乙被甲依赖）。请重新发起联合规划。"
+      }
+    ]
+  ],
+  "native": {
+    "api": {
+      "cases": [
+        {
+          "family": "职业",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "学习",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "生活",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "目标",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "重排",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "身份",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "反馈",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "撤回",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 8,
+      "denominator": 8,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 0,
+      "unauthorized_publications": 0,
+      "displayed_questions": 8,
+      "native_turns": 16,
+      "turn_median_ms": 8.938,
+      "turn_max_ms": 361.346
+    },
+    "socket_denied_cli": {
+      "cases": [
+        {
+          "family": "职业",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "学习",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "生活",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "目标",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "重排",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "身份",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "反馈",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "撤回",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 8,
+      "denominator": 8,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 0,
+      "unauthorized_publications": 0,
+      "displayed_questions": 8,
+      "native_turns": 16,
+      "turn_median_ms": 6.443,
+      "turn_max_ms": 723.835,
+      "peak_rss_kib": 71324
+    },
+    "baseline_socket_denied_cli": null,
+    "api_runner_peak_rss_kib": 71324,
+    "frozen_model_bytes": 1570805,
+    "loopback_browser": {
+      "cases": [
+        [
+          "职业",
+          "FAIL"
+        ],
+        [
+          "学习",
+          "PASS"
+        ],
+        [
+          "生活",
+          "PASS"
+        ],
+        [
+          "目标",
+          "FAIL"
+        ],
+        [
+          "重排",
+          "PASS"
+        ],
+        [
+          "身份",
+          "PASS"
+        ],
+        [
+          "反馈",
+          "FAIL"
+        ],
+        [
+          "撤回",
+          "PASS"
+        ]
+      ],
+      "chromium": "156.0.8078.79"
+    }
+  },
+  "mobile": [
+    {
+      "status": "FAIL",
+      "authority": "NONE",
+      "scope": "DISPLAY_ONLY",
+      "yuan": 280,
+      "minutes": 3060,
+      "yuanShort": 0,
+      "minutesShort": 60
+    },
+    {
+      "status": "PASS",
+      "authority": "NONE",
+      "scope": "DISPLAY_ONLY",
+      "yuan": 90,
+      "minutes": 330,
+      "yuanShort": 0,
+      "minutesShort": 0
+    },
+    {
+      "status": "PASS",
+      "authority": "NONE",
+      "scope": "DISPLAY_ONLY",
+      "yuan": 95,
+      "minutes": 55,
+      "yuanShort": 0,
+      "minutesShort": 0
+    },
+    {
+      "status": "FAIL",
+      "authority": "NONE",
+      "scope": "DISPLAY_ONLY",
+      "yuan": 160,
+      "minutes": 420,
+      "yuanShort": 10,
+      "minutesShort": 0
+    },
+    {
+      "status": "PASS",
+      "authority": "NONE",
+      "scope": "DISPLAY_ONLY",
+      "yuan": 20,
+      "minutes": 300,
+      "yuanShort": 0,
+      "minutesShort": 0
+    },
+    {
+      "status": "PASS",
+      "authority": "NONE",
+      "scope": "DISPLAY_ONLY",
+      "yuan": 500,
+      "minutes": 720,
+      "yuanShort": 0,
+      "minutesShort": 0
+    },
+    {
+      "status": "FAIL",
+      "authority": "NONE",
+      "scope": "DISPLAY_ONLY",
+      "yuan": 110,
+      "minutes": 180,
+      "yuanShort": 20,
+      "minutesShort": 0
+    },
+    {
+      "status": "PASS",
+      "authority": "NONE",
+      "scope": "DISPLAY_ONLY",
+      "yuan": 80,
+      "minutes": 420,
+      "yuanShort": 0,
+      "minutesShort": 0
+    }
+  ]
+}

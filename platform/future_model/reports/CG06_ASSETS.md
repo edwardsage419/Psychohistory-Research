@@ -18,3 +18,9 @@
 |CG04|decision_event_projection.py、decision_records.py|真实账本保持原门控，不混入假设|
 |CG05|cognition.py、decision_query.py|原单周期 C028 与新多对象共同筛选分流，模型无已证增益|
 |R 系列及方法库|decision_knowledge.py MANIFEST_PATH|检索命中不代表计算许可，未引入待准入经验系数|
+
+## 手动研究接口
+按 CG03_INTEGRATION 来源表追踪。f31a1d0e 的局部不变量用于分离未知情景与现实，d6ef5111 启发修订定位，ea33c53f 对应名称、词汇和属性候选，d711039b 对应原生主机授权分离。ba060490 和 6b7f92d9 对应模型格及上下文基线，仍保留旧评分入口，无新增权重。以上为契约复用，并非六份代码另行移植。CG03 移植历史为 848df93c、8ee82f82、8c90b77c、212f000f、eec7b88b、385feb17。
+
+## 实际调用图
+v9 decision_conversation → decision_query.replay → joint_plan.evaluate → plan_language.readings、CG04 decision_event_projection.project、plan_rules.derive 与 calculate。CG05 的 cognitive_rules.CARDS 沿用旧入口，C028 判断闭区间，不能当成任务子集优化。新卡用字段标识生产者，旧卡按关键词检索，未自动互换。真实付款、预留、滚动排程与长期偏好仍经原主机。CR 的 JSON 是回执而非库。CR11、CR12 报告在 reports，Python 文件在 src/psychohistory。对 R 系列没有逐项审计，未接入经验参数或改变 R073、PESEN 结论。
