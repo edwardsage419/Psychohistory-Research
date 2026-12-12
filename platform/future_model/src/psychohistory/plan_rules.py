@@ -109,6 +109,10 @@ METHODS = (
     Method("maximal-sets/1", ("costs", "limits", "closure"), "bundles",
            "maximal_by_inclusion(S: needs(S)<=S and sum(S)<=limits)",
            "最多10项，依赖无环", "不能据此判断分日可行或偏好最优"),
+    Method("opportunity/1", ("bundles", "scores"), "opportunity",
+           "max_S sum(v) - max_{S contains x} sum(v)",
+           "同一用户明确给出可加非负分值，仅限当前时间窗", "缺值、相互作用或强制选择不可行",
+           units=("points",)),
     Method("absolute-error/1", ("feedback",), "errors", "abs(observed-original)",
            "同一任务、单位及初值", "无已知观察或反事实"),
 )
@@ -136,6 +140,17 @@ def calculate(inputs, goals, available=METHODS):
             out = [max(0, t-l) for l, t in zip(*args)]
         elif key == "bundles":
             out = portfolios(*args)
+        elif key == "opportunity":
+            bundles, scores = args
+            if any(type(v) is not int or v < 0 for v in scores.values()):
+                raise ValueError("invalid scores")
+            ranked = [(sum(scores[t] for t in b["tasks"]), b["tasks"]) for b in bundles]
+            optimum = max(value for value, _ in ranked)
+            losses = {}
+            for task in scores:
+                forced = [v for v, tasks in ranked if task in tasks]
+                losses[task] = optimum-max(forced) if forced else None
+            out = dict(best=optimum, witnesses=[s for v, s in ranked if v == optimum], losses=losses)
         else:
             out = [abs(f["observed"] - f["original"]) for f in args[0]]
         visiting.remove(key)
@@ -146,3 +161,43 @@ def calculate(inputs, goals, available=METHODS):
     for goal in goals:
         resolve(goal)
     return values, plan
+
+
+def package_bytes(cards=METHODS):
+    """Canonical offline content. A digest authenticates nothing without a trusted local pin."""
+    import json
+    from dataclasses import asdict
+    return json.dumps({"schema": "cg06-methods/1", "cards": [asdict(m) for m in cards]},
+                      sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+
+
+@dataclass(frozen=True)
+class Catalog:
+    revision: int = 0
+    cards: tuple = METHODS
+    denied: frozenset = frozenset()
+
+    def update(self, raw, pin, revision, *, now, expires, revoke=()):
+        """Local simulation only. A rollback is a fresh revision retaining old revocations."""
+        from hashlib import sha256
+        from json import loads
+        if (type(raw) is not bytes or len(raw) > 16384 or sha256(raw).hexdigest() != pin
+                or type(revision) is not int or revision != self.revision + 1
+                or type(now) is not int or type(expires) is not int or not 0 <= now < expires):
+            raise ValueError("stale or unpinned package")
+        catalog = {m.key: m for m in METHODS}
+        try:
+            cards = tuple(catalog[item["key"]] for item in loads(raw)["cards"])
+        except (KeyError, TypeError, UnicodeError) as exc:
+            raise ValueError("unknown method") from exc
+        if (len(set(cards)) != len(cards) or package_bytes(cards) != raw or
+                not set(revoke).issubset(catalog)):
+            raise ValueError("incompatible package")
+        return Catalog(revision, cards, self.denied.union(revoke), expires)
+
+    expires: int | None = None
+
+    def active(self, now):
+        if type(now) is not int or now < 0 or self.expires is not None and now >= self.expires:
+            return ()
+        return tuple(m for m in self.cards if m.key not in self.denied)

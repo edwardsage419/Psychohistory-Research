@@ -171,3 +171,18 @@ function analyzeNormalized(state, input_hash) {
   const status = methods.some(method => ![gateId, 'comparability'].includes(method.model_id) && method.status === 'EXECUTED') ? 'ANALYZED' : 'UNRESOLVED';
   return finish(state, { ...base, status, feasibility, methods, temporal_scope: Object.fromEntries(temporal), conditional_scope, advice, risks, gaps });
 }
+
+// CG06 historical display only. Never import a trial as a decision or action.
+export function readJointTrial(query) {
+  const invalid = Object.freeze({ status: 'UNKNOWN', authority: 'NONE', scope: 'DISPLAY_ONLY' });
+  if (!query || query.version !== '1.3.0' || query.scope !== 'HYPOTHETICAL'
+    || query.authority !== 'NONE' || query.status !== 'INVARIANT'
+    || query.semantic_ir?.version !== 'cg06/1' || query.semantic_ir.qualification !== 'trial'
+    || ![query.totals, query.limits, query.deficit].every(pair => Array.isArray(pair)
+      && pair.length === 2 && [0, 1].every(i => Number.isSafeInteger(pair[i]) && pair[i] >= 0))) return invalid;
+  const shortage = query.totals.map((value, i) => Math.max(0, value - query.limits[i]));
+  const status = shortage.some(Boolean) ? 'FAIL' : 'PASS';
+  if (query.outcomes?.['@joint'] !== status || shortage.some((value, i) => value !== query.deficit[i])) return invalid;
+  return Object.freeze({ ...invalid, status, yuan: query.totals[0], minutes: query.totals[1],
+    yuanShort: shortage[0], minutesShort: shortage[1] });
+}

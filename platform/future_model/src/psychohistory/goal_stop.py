@@ -1,0 +1,44 @@
+"""Finite known likelihoods only. No defaults for people or learned preferences."""
+from collections import defaultdict
+from fractions import Fraction as Q
+from functools import lru_cache
+
+
+def policy(prior, labels, questions, wrong, unknown, depth):
+    """Questions are (name, cost, likelihood rows by state). Stop wins ties."""
+    if (not 1 <= len(prior) == len(labels) <= 8 or not 0 <= depth <= 3
+            or len(questions) > 4 or sum(prior) != 1):
+        raise ValueError("scope")
+    numbers = [*prior, wrong, unknown]
+    names = {"UNKNOWN", "decide"}
+    for name, cost, rows in questions:
+        if (name in names or len(rows) != len(prior) or not 1 <= len(rows[0]) <= 6 or
+                any(sum(row) != 1 or len(row) != len(rows[0]) for row in rows)):
+            raise ValueError("likelihood")
+        names.add(name)
+        numbers.extend([cost, *(x for row in rows for x in row)])
+    if any(type(x) not in (int, Q) or x < 0 for x in numbers):
+        raise ValueError("nonnegative exact inputs only")
+
+    @lru_cache(None)
+    def solve(p, horizon):
+        mass = defaultdict(Q)
+        for label, weight in zip(labels, p):
+            mass[label] += weight
+        winner = max(mass, key=mass.get)
+        risk = wrong * (1-mass[winner])
+        best = (unknown, "UNKNOWN", {}) if unknown <= risk else (risk, "decide", {"label": winner})
+        if horizon:
+            for name, cost, rows in questions:
+                children = {}
+                for answer, likelihood in enumerate(zip(*rows)):
+                    joint = tuple(a*b for a, b in zip(p, likelihood))
+                    if prob := sum(joint):
+                        child = solve(tuple(Q(x, prob) for x in joint), horizon-1)
+                        cost += prob * child[0]
+                        children[answer] = child
+                if cost < best[0]:
+                    best = cost, name, children
+        return best
+
+    return solve(tuple(prior), depth)
