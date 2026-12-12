@@ -418,7 +418,8 @@ def original_entry(text):
 
 def query_entry(text):
     from .cognition import compose
-    return original_entry(text) or compose(RawTurn(text, "0"*32, 1, 0, 0)) is not None
+    from .joint_plan import ENTRY
+    return bool(ENTRY.match(text)) or original_entry(text) or compose(RawTurn(text, "0"*32, 1, 0, 0)) is not None
 
 
 def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=False):
@@ -444,13 +445,19 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=
         for i, raw in enumerate(raw_turns)
     ):
         return {"version": VERSION, "status": "UNKNOWN", "coverage": "SOURCE_MISMATCH", "authority": "NONE"}
-    start = max((index for index, raw in enumerate(raw_turns) if INTRO.match(raw.text)), default=0)
+    from .joint_plan import ENTRY, evaluate
+    joint = not legacy and ENTRY.match(raw_turns[0].text)
+    start = 0 if joint else max((index for index, raw in enumerate(raw_turns) if INTRO.match(raw.text)), default=0)
     raw_turns = raw_turns[start:]
     if len(raw_turns) > MAX_QUERY_TURNS or sum(len(raw.text.encode()) for raw in raw_turns) > MAX_BYTES:
         return {"version": VERSION, "status": "UNKNOWN", "coverage": "SEARCH_LIMIT", "authority": "NONE",
                 "question": {"text": "试算内容已达上限，请缩小本次试算范围。"}}
     if any(raw.text.strip().rstrip("。！!") in {"停止试算", "撤回试算"} for raw in raw_turns):
         return {"version": VERSION, "status": "WITHDRAWN", "authority": "NONE"}
+    if joint:
+        result = evaluate(raw_turns, CONFIRM)
+        result["binding_sha256"] = _digest([revision, [raw.describe() for raw in raw_turns], result])
+        return result
     if SCHEDULE_INTRO.match(raw_turns[0].text):
         return _schedule(raw_turns, revision)
     from .cognition import compose
@@ -742,14 +749,14 @@ def archive_query(raw_turns, revision, *, legacy=False):
     result = replay(raw_turns, revision=revision, model_diagnostics=False, legacy=legacy)
     if result["status"] not in {"INVARIANT", "PARTIAL"}:
         raise ValueError("请先核对并完成本次试算。")
-    return {"version": VERSION if legacy else "1.2.0" if "semantic_ir" in result else "1.1.0", "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE",
+    return {"version": VERSION if legacy else "1.3.0" if result["version"] == "1.3.0" else "1.2.0" if "semantic_ir" in result else "1.1.0", "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE",
             "context": {"revision": revision, "turns": [
                 {"text": raw.text, **raw.describe()} for raw in raw_turns]},
             "result_sha256": _digest(result), "outcomes": result["outcomes"]}
 
 
 def replay_archive(audit, original_question):
-    if not isinstance(audit, dict) or audit.get("version") not in (VERSION, "1.1.0", "1.2.0"):
+    if not isinstance(audit, dict) or audit.get("version") not in (VERSION, "1.1.0", "1.2.0", "1.3.0"):
         raise ValueError("Unsupported historical query version")
     context = audit.get("context")
     if not isinstance(context, dict) or set(context) != {"revision", "turns"}:

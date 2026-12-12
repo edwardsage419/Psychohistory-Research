@@ -227,6 +227,20 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
       </li>)}</ul>}
       {record && latest && <section className="decision-record" aria-label="决策记录详情">
         <h3>{latest.state.question}</h3>
+        {sharedResource && latest.decision_query_audit?.version === '1.3.0' && <details>
+          <summary>核对跨计划任务</summary>
+          <p>仅比较两份历史试算的最新版本。相同编号视为同一任务，名称相同不足以关联。不会合并或改写记录。</p>
+          {history.filter(item => item.decision_id !== record.decision_id && item.question.startsWith('联合规划')).map(item =>
+            <button key={item.decision_id} disabled={busy} type="button" onClick={() => void run(async () => {
+              type Side = { name: string; goals: string[] };
+              const comparison = await api<{shared: { code: string; before: Side; after: Side }[]}>(
+                'decisions/compare_plan_history', { epoch, decision_id: record.decision_id, revision: latest.revision,
+                  other_id: item.decision_id, other_revision: item.revision, confirmed: true }, 'v9');
+              const describe = (x: Side) => [x.name, ...x.goals].join(' · ');
+              setNotice({ text: comparison.shared.map(x => x.code + ' ' + describe(x.before) + ' ↔ ' + describe(x.after)).join('；')
+                || '没有共同任务编号。' });
+            })}>确认编号通用并比较「{item.question}」修订 {item.revision}</button>)}
+        </details>}
         <div className="decision-actions">
           {onLoad && !latest.decision_query_audit && <button type="button" className="quiet" disabled={busy} onClick={() => onLoad(latest.state)}>载入最新修订</button>}
           <button type="button" className="quiet decision-danger" disabled={busy || confirmation === 'delete'} onClick={() => setConfirmation('delete')}>删除此决策</button>

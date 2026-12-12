@@ -711,6 +711,12 @@ class AuditDecisionQuery(LocalRecordLookup):
     revision: int = Field(ge=1, le=1_000_000, strict=True)
 
 
+class ComparePlanHistory(AuditDecisionQuery):
+    other_id: Identity
+    other_revision: int = Field(ge=1, le=1_000_000, strict=True)
+    confirmed: bool = Field(strict=True)
+
+
 RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeInput,
                       "confirm_option_replacement": OptionReplacementConfirmation,
                       "confirm_obligation_softening": ObligationSourceConfirmation,
@@ -738,6 +744,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
                       "decision_query": DecisionQueryInput,
                       "audit_decision_query": AuditDecisionQuery,
+                      "compare_plan_history": ComparePlanHistory,
                       "reserve_local_cash": ReserveLocalCash,
                       "list_local_cash": LocalRecordLookup,
                       "release_local_cash": ReleaseLocalCash,

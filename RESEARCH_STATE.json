@@ -3,30 +3,30 @@
   "updated_date": "2026-12-12",
   "status": "candidate_pending_independent_acceptance",
   "repository": "edwardsage419/Psychohistory-Research",
-  "delivery_branch": "codex/psychohistory-v0.18-cg05",
+  "delivery_branch": "cg06-v019",
   "formal_main_at_preparation": "6b7f92d93601041a60c8a62cc905e8c3be35a682",
   "last_development_checkpoint": {
-    "version": "v0.18",
-    "draft_pr": 73,
-    "commit": "24c78287239a3cd3f1e9ba1e8a3ac2dcd974e545",
-    "report": "platform/future_model/reports/CG05_INTEGRATION.md",
+    "version": "v0.19",
+    "draft_pr": 74,
+    "commit": "292a5d2503ede155cbc5132619b1e23de440f73c",
+    "report": "platform/future_model/reports/CG06_INTEGRATION.md",
     "admission": "NOT_ADMITTED",
     "independent_evaluation": "NOT_RUN",
     "apple_hardware": "NOT_RUN",
     "evidence_status": "engineering_reproduced_public_development"
   },
   "execution": {
-    "goal_id": "CG05",
-    "checkout_at_resume": "a1fcffd31f529e08f7138cdaa7ff00dda2843a8f",
+    "goal_id": "CG06",
+    "checkout_at_resume": "1f993fe59fcb23c246e610f52aef8ae5348cd06c",
     "mode": "owner_authorized_complete_version_candidate",
     "session_started": true,
     "automatic_resume_configured": false,
     "active_task": "engineering_candidate_review",
-    "next_task": "Freeze independent task identity and horizon scope obligations.",
+    "next_task": "Freeze independent free-form identity and relation obligations.",
     "next_actions": [
-      "Verify CG05 evidence, trial and audit with isolated data.",
-      "Check real corrections between assumptions, refusals and stale cross-plan bindings.",
-      "Run Apple hardware, Swift and SDK checks when available."
+      "Check unprefixed and passive role binding against CG06.",
+      "Verify cross-period identity, corrections and historical consent.",
+      "Run Apple SDK and hardware checks when available."
     ],
     "quota_balance_observable": false
   },
@@ -895,14 +895,14 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "goal_id": "CG05",
-    "engineering_head": "24c78287239a3cd3f1e9ba1e8a3ac2dcd974e545",
-    "delivery_head_ref": "refs/heads/codex/psychohistory-v0.18-cg05",
-    "draft_pr": 73,
-    "handoff": "platform/future_model/reports/CG05_HANDOFF.md",
-    "verification": "platform/future_model/reports/CG05_VERIFICATION.md"
+    "goal_id": "CG06",
+    "engineering_head": "292a5d2503ede155cbc5132619b1e23de440f73c",
+    "delivery_head_ref": "refs/heads/cg06-v019",
+    "draft_pr": 74,
+    "handoff": "platform/future_model/reports/CG06_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG06_VERIFICATION.md"
   },
-  "recent_handoff": "platform/future_model/reports/CG05_HANDOFF.md",
+  "recent_handoff": "platform/future_model/reports/CG06_HANDOFF.md",
   "previous_execution": {
     "goal_id": "CG02",
     "checkout_at_resume": "df9b8dfbe8a31b2b02145eed0df9a4fd34d2476e",
@@ -1402,6 +1402,20 @@
       "symbolic": 21,
       "hybrid": 19
     },
+    "new_fees": 0
+  },
+  "cg06_checkpoint": {
+    "goal_id": "CG06",
+    "engineering_head": "292a5d2503ede155cbc5132619b1e23de440f73c",
+    "delivery_head_ref": "refs/heads/cg06-v019",
+    "draft_pr": 74,
+    "handoff": "platform/future_model/reports/CG06_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG06_VERIFICATION.md",
+    "base": "1f993fe59fcb23c246e610f52aef8ae5348cd06c",
+    "protocol": "e5887b775dff67db3bd7a8ceab5e1702184a8e66",
+    "admission": "NOT_ADMITTED",
+    "independent_evaluation": "NOT_RUN",
+    "author_replay": "platform/future_model/reports/CG06_DEV_REPLAY.json",
     "new_fees": 0
   }
 }
