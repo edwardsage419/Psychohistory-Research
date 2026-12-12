@@ -53,11 +53,15 @@ function TrackedTrial({ api, view }: { api: Api; view: ConversationView }) {
     try {
       const result = await api<{
         session_instance: string; revision: number; status: string; authority: string;
+        identity?: { candidates: string[][] }; question?: string;
         analysis?: { status: string; budget_adjustment_minor?: number; currency: string; minor_unit_digits: number };
       }>(endpoint('decision_query'), { ...mutationIdentity(view, 'v9'), ...(text ? { scenario_text: text } : {}) });
       if (result.session_instance !== view.session_instance || result.revision !== view.revision
           || result.authority !== 'NONE' || result.status === 'UNKNOWN' || !result.analysis) {
-        setMessage('无法确认。请核对当前到账、排程与支出币种。');
+        if (result.session_instance === view.session_instance && result.revision === view.revision &&
+            result.authority === 'NONE' && result.identity && result.question) {
+          setMessage(result.question + result.identity.candidates.map(c => c.join(' 或 ') || '未找到').join('、'));
+        } else setMessage('无法确认。请核对当前到账、排程与支出币种。');
         return;
       }
       const { status, budget_adjustment_minor: gap, currency, minor_unit_digits: digits } = result.analysis;
@@ -72,6 +76,7 @@ function TrackedTrial({ api, view }: { api: Api; view: ConversationView }) {
   }
   return <section aria-label="排程试算">
     <h3>核对共同预算</h3>
+    <p>可先用付款名称核对任务，再输入「编号一、编号二，假设另有支出50人民币」。整份排程只扣一次。</p>
     <label>额外支出（可选）<input disabled={pending} value={text} placeholder="假设多花50人民币"
       onChange={e => { setText(e.target.value); setMessage(''); }}/></label>
     <button type="button" disabled={pending} onClick={preview}>只读复算排程</button>
@@ -85,6 +90,7 @@ function WhatIfResult({ result }: { result: NonNullable<ConversationView['semant
   const labels: Record<string, string> = { PASS: '符合底线', FAIL: '违反底线', UNKNOWN: '待核实', TIE: '相同' };
   return <section className="conversation-confirm" aria-label="试算结果">
     <h3>{readback.query}</h3>
+    {result.explanations && <List items={result.explanations}/>}
     {result.scenario && <p>{result.scenario.depth ? `假设第 ${result.scenario.depth} 层 · 可回复「返回上一层」或「返回原条件」` : "已返回原条件"} · 不改变实际账本</p>}
     {result.scenario?.ancestor_joint?.length ? <p>上层合做结论（从原条件起） · {result.scenario.ancestor_joint.map(v => labels[v]).join(' → ')}</p> : null}
     {result.preferences?.map((p, i) => <p key={i}>偏好「{p.option}」只作说明，仍须满足底线。</p>)}

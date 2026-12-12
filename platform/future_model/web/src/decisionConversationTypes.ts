@@ -165,6 +165,7 @@ export type ConversationView = SessionRevision & {
   } | null;
   semantic: {
     decision_query?: {
+      explanations?: string[];
       scenario?: { depth: number; ancestor_joint?: string[] };
       preferences?: { option: string }[];
       candidates?: { checks: { '@joint'?: { total: string[] | null; required_increase?: string; metric: string; unit: string }[] } }[];
