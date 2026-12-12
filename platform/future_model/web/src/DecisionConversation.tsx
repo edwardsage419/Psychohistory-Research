@@ -91,6 +91,11 @@ function WhatIfResult({ result }: { result: NonNullable<ConversationView['semant
   return <section className="conversation-confirm" aria-label="试算结果">
     <h3>{readback.query}</h3>
     {result.explanations && <List items={result.explanations}/>}
+    {result.totals?.map((amount, i) => {
+      const limit = result.limits?.[i] ?? 0;
+      return <p key={i}><label>{i ? "分钟" : "元"} <meter min={0} max={Math.max(1, amount, limit)} value={amount} high={limit} /> {amount} / {limit}</label></p>;
+    })}
+    {result.totals && <details><summary>任务依赖和目标</summary><List items={(result.derivations ?? []).flatMap(({ atom }) => atom && ["needs", "supports"].includes(atom[0]) ? [atom[1] + (atom[0] === "needs" ? " 依赖 " : " 支持 ") + atom[2]] : [])}/></details>}
     {result.scenario && <p>{result.scenario.depth ? `假设第 ${result.scenario.depth} 层 · 可回复「返回上一层」或「返回原条件」` : "已返回原条件"} · 不改变实际账本</p>}
     {result.scenario?.ancestor_joint?.length ? <p>上层合做结论（从原条件起） · {result.scenario.ancestor_joint.map(v => labels[v]).join(' → ')}</p> : null}
     {result.preferences?.map((p, i) => <p key={i}>偏好「{p.option}」只作说明，仍须满足底线。</p>)}

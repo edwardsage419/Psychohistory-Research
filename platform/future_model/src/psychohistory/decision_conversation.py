@@ -3333,6 +3333,9 @@ class ConversationHub:
     def release_local_cash(self, epoch, decision_id, reservation_id, *, confirmed):
         return self.records.release_cash_reservation(epoch, decision_id, reservation_id, confirmed=confirmed)
 
+    def compare_plan_history(self, epoch, decision_id, revision, other_id, other_revision, confirmed):
+        return self.records.compare_plans(epoch, decision_id, revision, other_id, other_revision, confirmed)
+
     def audit_decision_query(self, epoch, decision_id, revision):
         return self.records.query_replay(epoch, decision_id, revision)
 

@@ -1332,6 +1332,28 @@ class DecisionRecords:
                         (_digest(decision_id),),
                     )]
 
+    def compare_plans(self, epoch, decision_id, revision, other_id, other_revision, confirmed):
+        """One transaction. Caller confirms that codes share a namespace for this comparison only."""
+        from .joint_plan import history_index
+        if confirmed is not True or decision_id == other_id:
+            raise ValueError("请确认两个不同记录使用同一套任务编号")
+        with self._authorized(epoch) as (db, _):
+            indexes = []
+            for key, rev in ((decision_id, revision), (other_id, other_revision)):
+                snapshots = self._get_record(db, key)["snapshots"]
+                if type(rev) is not int or rev != len(snapshots):
+                    raise ValueError("请重新核对最新版本")
+                item = snapshots[-1]
+                audit = item.get("decision_query_audit", {})
+                if audit.get("version") != "1.3.0":
+                    raise ValueError("仅支持联合规划记录")
+                replay_archive(audit, item["state"]["question"])
+                indexes.append(history_index(audit))
+            left, right = indexes
+            return dict(scope="HISTORICAL_AUDIT_ONLY", authority="NONE",
+                        shared=[dict(code=k, before=left[k], after=right[k])
+                                for k in sorted(left.keys() & right.keys())])
+
     def query_replay(self, epoch, decision_id, revision):
         with self._authorized(epoch) as (db, _):
             record = self._get_record(db, decision_id)
