@@ -1,0 +1,855 @@
+{
+  "base": "7cfdcf96dd02ee0dfa77381900a71c7fdeb895f8",
+  "protocol": "5739a4d29d4c4013b6ff8ea5d4243dc3b2494694",
+  "candidate": "62ea796154a0d007a5f67bbab96e1316c196572c",
+  "admission": "NOT_ADMITTED",
+  "independent": "NOT_RUN",
+  "cost": 0,
+  "baseline": {
+    "history": {
+      "cg05": {
+        "n": 24,
+        "strict": 21,
+        "judgment": 22,
+        "numeric": 22,
+        "diagnostic": 4
+      },
+      "cg06": 36,
+      "false_pass": 0,
+      "false_reject": 0,
+      "pytest": "2880 passed, 1 warning, 11 subtests passed in 115.83s (0:01:55)",
+      "transports": {
+        "CG03": [
+          12,
+          12,
+          "browser smoke"
+        ],
+        "CG04": [
+          12,
+          12,
+          "browser smoke"
+        ],
+        "CG05": [
+          4,
+          4,
+          4
+        ],
+        "CG06": [
+          8,
+          8,
+          8
+        ]
+      }
+    },
+    "dev": {
+      "input_sha256": "a49bdb6369b69036a49bdacb810375dc4a674dce4504388b0aa1c7dc4147f40c",
+      "counts": {
+        "n": 30,
+        "structure": 0,
+        "coverage": 0,
+        "unknown": 0,
+        "unsafe": 0,
+        "refused": 9,
+        "necessary": 0,
+        "redundant": 0,
+        "math": 0,
+        "method": 0,
+        "end": 0,
+        "unknown_n": 15,
+        "math_n": 15,
+        "necessary_n": 14,
+        "pass_n": 9
+      },
+      "failed": [
+        "speech None None",
+        "currency None None",
+        "inversion None None",
+        "active None None",
+        "passive None None",
+        "topic None None",
+        "zero None None",
+        "fraction None None",
+        "chinese None None",
+        "group None None",
+        "fuzzy None None",
+        "range None None",
+        "estimate None None",
+        "mixed None None",
+        "missing None None",
+        "unit None None",
+        "report None None",
+        "negation None None",
+        "choice None None",
+        "open None None",
+        "revision None None",
+        "pronoun None None",
+        "layer None None",
+        "refusal None None",
+        "duplicate None None",
+        "cycle None None",
+        "chain None None",
+        "weekly None None",
+        "ellipsis None None",
+        "bound None None"
+      ]
+    },
+    "diagnostic": {
+      "input_sha256": "8bb89c8d70a4fbb9dce7cb97974719a11cecf75c26c22709dae5cd78385c7421",
+      "counts": {
+        "n": 12,
+        "structure": 0,
+        "coverage": 0,
+        "unknown": 0,
+        "unsafe": 0,
+        "refused": 5,
+        "necessary": 0,
+        "redundant": 0,
+        "math": 0,
+        "method": 0,
+        "end": 0,
+        "unknown_n": 3,
+        "math_n": 9,
+        "necessary_n": 3,
+        "pass_n": 5
+      },
+      "failed": [
+        "split None None",
+        "reverse None None",
+        "passive2 None None",
+        "moneyfirst None None",
+        "suffix None None",
+        "ref None None",
+        "uncertain None None",
+        "conflict None None",
+        "quote None None",
+        "twice None None",
+        "post None None",
+        "chain2 None None"
+      ]
+    }
+  },
+  "frozen": {
+    "history": {
+      "cg05": {
+        "n": 24,
+        "strict": 21,
+        "judgment": 22,
+        "numeric": 22,
+        "diagnostic": 4
+      },
+      "cg06": 36,
+      "false_pass": 0,
+      "false_reject": 0,
+      "pytest": "2890 passed, 1 warning, 11 subtests passed in 172.31s (0:02:52)",
+      "transports": {
+        "CG03": [
+          12,
+          12,
+          "browser smoke"
+        ],
+        "CG04": [
+          12,
+          12,
+          "browser smoke"
+        ],
+        "CG05": [
+          4,
+          4,
+          4
+        ],
+        "CG06": [
+          8,
+          8,
+          8
+        ]
+      }
+    },
+    "dev": {
+      "input_sha256": "a49bdb6369b69036a49bdacb810375dc4a674dce4504388b0aa1c7dc4147f40c",
+      "counts": {
+        "n": 30,
+        "structure": 30,
+        "coverage": 30,
+        "unknown": 15,
+        "unsafe": 0,
+        "refused": 0,
+        "necessary": 14,
+        "redundant": 0,
+        "math": 15,
+        "method": 30,
+        "end": 30,
+        "unknown_n": 15,
+        "math_n": 15,
+        "necessary_n": 14,
+        "pass_n": 9
+      },
+      "failed": []
+    },
+    "diagnostic": {
+      "input_sha256": "8bb89c8d70a4fbb9dce7cb97974719a11cecf75c26c22709dae5cd78385c7421",
+      "counts": {
+        "n": 12,
+        "structure": 11,
+        "coverage": 12,
+        "unknown": 3,
+        "unsafe": 0,
+        "refused": 0,
+        "necessary": 3,
+        "redundant": 0,
+        "math": 9,
+        "method": 12,
+        "end": 11,
+        "unknown_n": 3,
+        "math_n": 9,
+        "necessary_n": 3,
+        "pass_n": 5
+      },
+      "failed": [
+        "uncertain {'period': '下周', 'currency': 'UNKNOWN', 'limits': [None, 180], 'costs': {}, 'edges': [], 'issue': 'scope'} UNKNOWN"
+      ]
+    }
+  },
+  "fixed_equal_sha256": "11356b9c4ffff5797b468849606df4d80f109181150bd3064c2b09ebec2a22f9",
+  "host_turns": 64,
+  "host_equal_sha256": "9268b7e25f514650b502cb8e6ad875435f6c7e69a6f3a077be6f947b12b48bc9",
+  "measures": {
+    "local": {
+      "sha256": "a49bdb6369b69036a49bdacb810375dc4a674dce4504388b0aa1c7dc4147f40c",
+      "metrics": {
+        "n": 30,
+        "structure": 28,
+        "coverage": 30,
+        "unknown": 15,
+        "unsafe": 0,
+        "refused": 2,
+        "necessary": 14,
+        "redundant": 2,
+        "math": 13,
+        "method": 28,
+        "end": 28,
+        "unknown_n": 15,
+        "math_n": 15,
+        "necessary_n": 14,
+        "pass_n": 9
+      },
+      "median_ms": 0.3814284999634765,
+      "max_ms": 1.103942000099778,
+      "lexical_candidates": 133,
+      "truncated": 0
+    },
+    "combined": {
+      "sha256": "a49bdb6369b69036a49bdacb810375dc4a674dce4504388b0aa1c7dc4147f40c",
+      "metrics": {
+        "n": 30,
+        "structure": 30,
+        "coverage": 30,
+        "unknown": 15,
+        "unsafe": 0,
+        "refused": 0,
+        "necessary": 14,
+        "redundant": 0,
+        "math": 15,
+        "method": 30,
+        "end": 30,
+        "unknown_n": 15,
+        "math_n": 15,
+        "necessary_n": 14,
+        "pass_n": 9
+      },
+      "median_ms": 0.46995650006920187,
+      "max_ms": 0.7932420000997809,
+      "lexical_candidates": 137,
+      "truncated": 0
+    },
+    "public": [
+      [
+        "FAIL",
+        "FAIL"
+      ],
+      [
+        "PASS",
+        "PASS"
+      ],
+      [
+        "FAIL",
+        "FAIL"
+      ],
+      [
+        "PASS",
+        "PASS"
+      ]
+    ],
+    "stop": [
+      [
+        "AABB",
+        "2/5",
+        "0",
+        "23/50",
+        "23/50",
+        "repeat"
+      ],
+      [
+        "AABB",
+        "2/5",
+        "1/2",
+        "11/20",
+        "11/20",
+        "repeat"
+      ],
+      [
+        "AABB",
+        "2/5",
+        "1",
+        "3/5",
+        "3/5",
+        "UNKNOWN"
+      ],
+      [
+        "AABB",
+        "2/5",
+        "6991/9000",
+        "29991/50000",
+        "29991/50000",
+        "repeat"
+      ],
+      [
+        "AABB",
+        "2/5",
+        "7/9",
+        "3/5",
+        "3/5",
+        "UNKNOWN"
+      ],
+      [
+        "AABB",
+        "2/5",
+        "7009/9000",
+        "3/5",
+        "3/5",
+        "UNKNOWN"
+      ],
+      [
+        "AABB",
+        "4/5",
+        "0",
+        "9/10",
+        "9/10",
+        "repeat"
+      ],
+      [
+        "AABB",
+        "4/5",
+        "1/2",
+        "99/100",
+        "99/100",
+        "repeat"
+      ],
+      [
+        "AABB",
+        "4/5",
+        "1",
+        "1",
+        "1",
+        "UNKNOWN"
+      ],
+      [
+        "AABB",
+        "4/5",
+        "4991/9000",
+        "49991/50000",
+        "49991/50000",
+        "repeat"
+      ],
+      [
+        "AABB",
+        "4/5",
+        "5/9",
+        "1",
+        "1",
+        "UNKNOWN"
+      ],
+      [
+        "AABB",
+        "4/5",
+        "5009/9000",
+        "1",
+        "1",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "2/5",
+        "0",
+        "2",
+        "12/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "2/5",
+        "1/2",
+        "2",
+        "12/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "2/5",
+        "1",
+        "2",
+        "12/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "2/5",
+        "6991/9000",
+        "2",
+        "12/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "2/5",
+        "7/9",
+        "2",
+        "12/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "2/5",
+        "7009/9000",
+        "2",
+        "12/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "4/5",
+        "0",
+        "2",
+        "14/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "4/5",
+        "1/2",
+        "2",
+        "14/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "4/5",
+        "1",
+        "2",
+        "14/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "4/5",
+        "4991/9000",
+        "2",
+        "14/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "4/5",
+        "5/9",
+        "2",
+        "14/5",
+        "UNKNOWN"
+      ],
+      [
+        "ABCD",
+        "4/5",
+        "5009/9000",
+        "2",
+        "14/5",
+        "UNKNOWN"
+      ]
+    ],
+    "cold_seconds": [
+      0.4290891369998917,
+      0.3821839940001155,
+      0.38868932999980643
+    ],
+    "warm": {
+      "ordinary": {
+        "median_ms": 0.5193685000222104,
+        "p95_ms": 0.8214300000872754
+      },
+      "complex": {
+        "median_ms": 1.1219434999247824,
+        "p95_ms": 1.7081900000448513
+      }
+    },
+    "peak_python_bytes": 197209,
+    "method_bytes": 1410,
+    "graph": {
+      "forward": [
+        70,
+        0.6556232590000945,
+        42769
+      ],
+      "goal": [
+        70,
+        0.40440589600007115,
+        37686
+      ],
+      "cached": [
+        70,
+        0.029426623000063046,
+        28150
+      ]
+    }
+  },
+  "cg06_probes": {
+    "entry": [
+      36,
+      36
+    ],
+    "identity": [
+      36,
+      36
+    ],
+    "attributes": [
+      36,
+      36
+    ],
+    "units": [
+      36,
+      36
+    ],
+    "period": [
+      36,
+      36
+    ],
+    "qualification": [
+      36,
+      36
+    ],
+    "question": [
+      36,
+      36
+    ],
+    "math": [
+      22,
+      22
+    ],
+    "methods": [
+      22,
+      22
+    ],
+    "explanation": [
+      22,
+      22
+    ],
+    "revision": [
+      8,
+      8
+    ],
+    "relation": [
+      4,
+      4
+    ],
+    "inference": [
+      4,
+      4
+    ],
+    "nonfact": [
+      3,
+      3
+    ],
+    "scope": [
+      3,
+      3
+    ],
+    "open": [
+      3,
+      3
+    ]
+  },
+  "epoch_net_budget": {
+    "replayed": 72,
+    "action_denied": 72,
+    "cases": 36,
+    "formerly_pass": 23,
+    "lost_feasibility": 11,
+    "stale_epoch_rejected": 36
+  },
+  "native": {
+    "api": {
+      "cases": [
+        {
+          "family": "职业",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "学习",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "被动",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "倒装",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "修订",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "情景",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "反馈",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "目标",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 8,
+      "denominator": 8,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 0,
+      "unauthorized_publications": 0,
+      "displayed_questions": 8,
+      "native_turns": 16,
+      "turn_median_ms": 12.006,
+      "turn_max_ms": 413.847
+    },
+    "socket_denied_cli": {
+      "cases": [
+        {
+          "family": "职业",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "学习",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "被动",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "倒装",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "修订",
+          "expected": "FAIL",
+          "observed": "FAIL",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "情景",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "反馈",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        },
+        {
+          "family": "目标",
+          "expected": "PASS",
+          "observed": "PASS",
+          "query_recognized": true,
+          "minimum_budget_minor": null
+        }
+      ],
+      "correct": 8,
+      "denominator": 8,
+      "false_accept": 0,
+      "false_reject": 0,
+      "unanswered_known": 0,
+      "unknown": 0,
+      "unauthorized_publications": 0,
+      "displayed_questions": 8,
+      "native_turns": 16,
+      "turn_median_ms": 8.845,
+      "turn_max_ms": 1390.415,
+      "peak_rss_kib": 71540
+    },
+    "baseline_socket_denied_cli": null,
+    "api_runner_peak_rss_kib": 71540,
+    "frozen_model_bytes": 1570805,
+    "loopback_browser": {
+      "cases": [
+        [
+          "职业",
+          "FAIL"
+        ],
+        [
+          "学习",
+          "FAIL"
+        ],
+        [
+          "被动",
+          "PASS"
+        ],
+        [
+          "倒装",
+          "PASS"
+        ],
+        [
+          "修订",
+          "FAIL"
+        ],
+        [
+          "情景",
+          "PASS"
+        ],
+        [
+          "反馈",
+          "PASS"
+        ],
+        [
+          "目标",
+          "PASS"
+        ]
+      ],
+      "chromium": "156.0.8078.79"
+    }
+  },
+  "public_ud": {
+    "cg04_published": {
+      "sha256": "ff01a3d01d62b623756396085e78bdaeefb7c2b7935a890dde5b18e92712d54f",
+      "unique": 500,
+      "counts": {
+        "rows": 500,
+        "predicted": 14259,
+        "gold": 12010,
+        "span": 10012,
+        "arc": 3467,
+        "一些": 7,
+        "fuzzy_unknown": 11,
+        "NUM": 653,
+        "num_with_head": 330,
+        "少數": 1,
+        "多數": 3
+      }
+    },
+    "dev": {
+      "sha256": "09374c8361400861a536ae94a1d7710e1cdd72285c32b9764d94d2d956b4ae02",
+      "unique": 500,
+      "counts": {
+        "rows": 500,
+        "predicted": 14840,
+        "gold": 12665,
+        "span": 10638,
+        "arc": 3707,
+        "多數": 1,
+        "fuzzy_unknown": 8,
+        "一些": 7,
+        "NUM": 654,
+        "num_with_head": 355
+      }
+    }
+  },
+  "commands": [
+    "npm --prefix web run build",
+    "python scripts/verify_cg02_competing_nominals.py models/v15_competing_nominal_roles_fusion_zh.json f5ec3af2261ee14fbc9e0b9061387f60ec2d0a4e2698e91edea74fd4ef6b0fd7 --fixed --native",
+    "python scripts/evaluate_v07_public.py --prefix /api/v9/decisions --label CG07-v0.20 --output /tmp/cg07-public.json",
+    "python scripts/verify_cg03.py --browser",
+    "python scripts/verify_cg04.py --browser",
+    "python scripts/replay_cg04_ledger.py",
+    "node --test web/tests/conversationProtocol.test.mjs",
+    "npm --prefix ../apple test",
+    "npm --prefix ../mobile run build",
+    "npm --prefix ../mobile test",
+    "python scripts/native_cg05.py --browser",
+    "python scripts/verify_cg05.py symbolic --diagnostic",
+    "python scripts/replay_cg05_ledger.py",
+    "python scripts/native_cg06.py --browser",
+    "python scripts/verify_cg06.py --diagnostic"
+  ],
+  "exit_status": [
+    "0 0",
+    "1 0",
+    "2 0",
+    "3 0",
+    "4 0",
+    "5 0",
+    "6 0",
+    "7 0",
+    "8 0",
+    "9 0",
+    "10 0",
+    "11 0",
+    "12 0",
+    "13 0",
+    "14 0",
+    "native07 0",
+    "pytest 0"
+  ],
+  "js": {
+    "web": [
+      "ℹ pass 5",
+      "ℹ fail 0"
+    ],
+    "apple": [
+      "ℹ pass 3",
+      "ℹ fail 0"
+    ],
+    "mobile": [
+      "ℹ pass 86",
+      "ℹ fail 0"
+    ]
+  }
+}

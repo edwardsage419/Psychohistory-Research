@@ -1,12 +1,20 @@
 # 持续研发任务队列
 
-## CG06 当前候选 · 2026-12-12
+## CG07 当前候选 · 2026-12-13
+
+[Draft #75](https://github.com/edwardsage419/Psychohistory-Research/pull/75) 以 #74 的 7cfdcf96 为基线。评分协议 5739a4d2，工程冻结 62ea7961。NOT_ADMITTED。新增无前缀开发 30/30，冻结后作者诊断 11/12，旧严格 21/24。旧题与本轮诊断均为公开数据。
+
+下一开发线优先区分实体内部的「约」与数量估计，冻结最小语义差异参照。继续检验同名任务、跨周期结转、未知前件与身份撤销。独立验收、Apple 真机和 T/M 原始脚本复算仍待完成。
+
+[唯一当前交接](platform/future_model/reports/CG07_HANDOFF.md) · [验证](platform/future_model/reports/CG07_VERIFICATION.md)
+
+## CG06 历史候选 · 2026-12-12
 
 [Draft #74](https://github.com/edwardsage419/Psychohistory-Research/pull/74) 基于 #73。工程冻结 292a5d2503ede155cbc5132619b1e23de440f73c。联合资源、任务依赖、目标、授权编号核对和非负可加分值试算已接入。NOT_ADMITTED。
 
 优先补齐无前缀语言、倒装及被动依赖，冻结跨周期身份与撤回义务；随后核对排程现金流、真实预测记录、来源更新和移动端。已有四例诊断只能作开发资料。
 
-[唯一当前交接](platform/future_model/reports/CG06_HANDOFF.md) · [复算](platform/future_model/reports/CG06_VERIFICATION.md)
+[历史交接](platform/future_model/reports/CG06_HANDOFF.md) · [复算](platform/future_model/reports/CG06_VERIFICATION.md)
 
 ## CG05 历史候选 · 2026-12-12
 

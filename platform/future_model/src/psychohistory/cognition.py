@@ -14,6 +14,23 @@ class Reading:
     edges: int
 
 
+def attribute_joins(cells, *, inverse=False):
+    """Index adjacent chart cells once. Yield span, predicate and typed argument."""
+    by_start = defaultdict(list)
+    for (start,end),items in cells.items():
+        for item in items:
+            by_start[start].append((end,item))
+    for start, left_edges in by_start.items():
+        for middle, left in left_edges:
+            for end,right in by_start.get(middle,()):
+                predicate,amount = left,right
+                if inverse and left[0] == 'amount':
+                    predicate,amount = right,left
+                if (predicate[0] == 'predicate' and amount[0] == 'amount'
+                        and predicate[1] in ('*',amount[1])):
+                    yield start,end,predicate,amount
+
+
 def chart(source, names, proposals):
     """Bottom-up span joins. A model lattice restricts quantity and modal edges."""
     s = source.text
@@ -36,14 +53,8 @@ def chart(source, names, proposals):
         dimension = '费用' if unit in q.MONEY else '耗时' if unit == 'minute' else None
         if dimension:
             cells[match.span()].add(('amount', dimension, match[0]))
-    for left, split in tuple(cells):
-        for edge, end in tuple(cells):
-            if edge != split:
-                continue
-            for a in cells[left, split].copy():
-                for b in cells[edge, end].copy():
-                    if a[0] == 'predicate' and b[0] == 'amount' and a[1] in ('*', b[1]):
-                        cells[left, end].add(('attribute', b[1], b[2]))
+    for left,end,_,amount in attribute_joins(cells):
+        cells[left,end].add(('attribute', amount[1], amount[2]))
     return {a[1] + b[1] + b[2] for (start, mid), items in cells.items() if start == 0
             for a in items if a[0] == 'entity'
             for b in cells.get((mid, len(s)), ()) if b[0] == 'attribute'}

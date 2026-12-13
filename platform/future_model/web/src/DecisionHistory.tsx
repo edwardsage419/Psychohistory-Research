@@ -227,7 +227,7 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
       </li>)}</ul>}
       {record && latest && <section className="decision-record" aria-label="决策记录详情">
         <h3>{latest.state.question}</h3>
-        {sharedResource && latest.decision_query_audit?.version === '1.3.0' && <details>
+        {sharedResource && ['1.3.0', '1.4.0'].includes(latest.decision_query_audit?.version ?? '') && <details>
           <summary>核对跨计划任务</summary>
           <p>仅比较两份历史试算的最新版本。相同编号视为同一任务，名称相同不足以关联。不会合并或改写记录。</p>
           {history.filter(item => item.decision_id !== record.decision_id && item.question.startsWith('联合规划')).map(item =>

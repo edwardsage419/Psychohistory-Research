@@ -86,6 +86,8 @@ function TrackedTrial({ api, view }: { api: Api; view: ConversationView }) {
 
 function WhatIfResult({ result }: { result: NonNullable<ConversationView['semantic']['decision_query']> }) {
   const readback = result.readback;
+  const frame = result.semantic_ir?.frame;
+  const localNames: Record<string, string> = { time: '时间', money: '费用' };
   if (!readback) return null;
   const labels: Record<string, string> = { PASS: '符合底线', FAIL: '违反底线', UNKNOWN: '待核实', TIE: '相同' };
   return <section className="conversation-confirm" aria-label="试算结果">
@@ -93,13 +95,17 @@ function WhatIfResult({ result }: { result: NonNullable<ConversationView['semant
     {result.explanations && <List items={result.explanations}/>}
     {result.totals?.map((amount, i) => {
       const limit = result.limits?.[i] ?? 0;
-      return <p key={i}><label>{i ? "分钟" : "元"} <meter min={0} max={Math.max(1, amount, limit)} value={amount} high={limit} /> {amount} / {limit}</label></p>;
+      const scale = i ? 1 : (frame?.money_scale ?? 1);
+      const unit = i ? "分钟" : frame?.currency === "UNKNOWN" ? "同口径金额" : (frame?.currency ?? "元");
+      return <p key={i}><label>{unit} <meter min={0} max={Math.max(1, amount, limit)} value={amount} high={limit} /> {amount / scale} / {limit / scale}</label></p>;
     })}
     {result.totals && <details><summary>任务依赖和目标</summary><List items={(result.derivations ?? []).flatMap(({ atom }) => atom && ["needs", "supports"].includes(atom[0]) ? [atom[1] + (atom[0] === "needs" ? " 依赖 " : " 支持 ") + atom[2]] : [])}/></details>}
     {result.scenario && <p>{result.scenario.depth ? `假设第 ${result.scenario.depth} 层 · 可回复「返回上一层」或「返回原条件」` : "已返回原条件"} · 不改变实际账本</p>}
     {result.scenario?.ancestor_joint?.length ? <p>上层合做结论（从原条件起） · {result.scenario.ancestor_joint.map(v => labels[v]).join(' → ')}</p> : null}
     {result.preferences?.map((p, i) => <p key={i}>偏好「{p.option}」只作说明，仍须满足底线。</p>)}
-    <p>{result.period} · {readback.candidate_count} 种解释</p>
+    {result.local && <List items={Object.entries(result.local).map(([key, value]) =>
+      (localNames[key] ?? key) + ' · ' + (labels[value] ?? value))}/>}
+    <p>{result.period ?? frame?.period ?? '本次试算'} · {readback.candidate_count} 种解释</p>
     {result.outcomes && <List items={Object.entries(result.outcomes).map(([key, value]) =>
       `${key === '@joint' ? '一起做' : key === '@comparison' ? '比较结果' : key} · ${labels[value] ?? value}`)}/>}
     {result.candidates?.map((candidate, index) => <List key={index} items={(candidate.checks['@joint'] ?? []).map(check => {

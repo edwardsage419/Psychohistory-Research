@@ -165,6 +165,8 @@ export type ConversationView = SessionRevision & {
   } | null;
   semantic: {
     decision_query?: {
+      semantic_ir?: { frame?: { currency: string; money_scale?: number; period?: string } };
+      local?: Record<string, string>;
       totals?: number[]; limits?: number[]; deficit?: number[];
       derivations?: { atom?: string[] }[];
       explanations?: string[];
