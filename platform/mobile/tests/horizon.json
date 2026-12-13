@@ -42,6 +42,7 @@
       "merged": 0,
       "optimal": false,
       "witness": null,
+      "allocations": null,
       "alternatives": [],
       "upper": null,
       "authority": "NONE"
@@ -96,7 +97,8 @@
         "needs": [],
         "mandatory": true,
         "value": null,
-        "pay_by": null
+        "pay_by": null,
+        "split_unit": null
       }
     ]
   },
@@ -151,9 +153,28 @@
       ]
     }
   ],
+  "method_contracts": [
+    {
+      "key": "prefix-balance/1",
+      "inputs": [
+        "initial",
+        "windows",
+        "jobs"
+      ],
+      "output": "ledger",
+      "formula": "closing = opening + early - due - spend + late",
+      "condition": "同一账户按月结转，先付款后到账的款项不计入付款余额",
+      "failure": "仅按期末总额会漏掉付款缺口",
+      "source": "CG08/horizon/1",
+      "units": [
+        "account currency",
+        "min"
+      ]
+    }
+  ],
   "explanations": [
     "第1月末余额20人民币，付款时缺口0人民币，未计预计到账0人民币，用时0/120分钟。",
     "第2月末余额10人民币，付款时缺口40人民币，未计预计到账0人民币，用时60/60分钟。"
   ],
-  "binding_sha256": "bd60615784087f3ce67b71ac177141be9fc8ab013512a8e8e6f6014b271c528a"
+  "binding_sha256": "0ae7a42c1f40700aedd9aa726a6dfdea06900215b3e43a53d8591a24102e6ae6"
 }

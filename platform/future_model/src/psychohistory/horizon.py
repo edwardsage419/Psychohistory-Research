@@ -1,6 +1,6 @@
 """One explicitly scoped account, integer money and minutes. No spending authority."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import chain
 import re
 
@@ -90,7 +90,9 @@ def ledger(initial, windows, spend, used, carry=True):
     )
 
 
-def solve(scope, initial, windows, jobs, *, carry, limit=50000, memo=True):
+def solve(
+    scope, initial, windows, jobs, *, carry, limit=50000, memo=True, retain=False
+):
     """DAG DP. Earlier jobs' periods are retained only for live edges.
     Equal resource states may be merged only for explicit additive utility.
     """
@@ -109,7 +111,7 @@ def solve(scope, initial, windows, jobs, *, carry, limit=50000, memo=True):
         not 1 <= n <= 6
         or len(jobs) > 12
         or len(by_name) != len(jobs)
-        or type(carry) != bool
+        or type(carry) is not bool
     ):
         raise ValueError("scope")
     for w in windows:
@@ -127,7 +129,7 @@ def solve(scope, initial, windows, jobs, *, carry, limit=50000, memo=True):
             check(j.pay_by)
             if j.pay_by >= n:
                 raise ValueError("payment window")
-        if not j.name or not j.first <= j.last < n or type(j.mandatory) != bool:
+        if not j.name or not j.first <= j.last < n or type(j.mandatory) is not bool:
             raise ValueError("job")
         facts.extend((("depends", j.name, p), True, j.name) for p in j.needs)
     proof = derive(dict.fromkeys(by_name, "task"), facts, "needs").proof
@@ -204,6 +206,7 @@ def solve(scope, initial, windows, jobs, *, carry, limit=50000, memo=True):
         merged=merged,
         optimal=bool(best and scored and complete),
         witness=witness,
+        allocations=[x["chunks"] for x in candidates] if retain else None,
         alternatives=[] if scored and memo else [x["at"] for x in candidates],
         upper=sum(j.value for j in jobs) if scored else None,
         authority="NONE",
@@ -289,6 +292,65 @@ TASK = re.compile(
 )
 
 
+MONTHS = ("本月", "下月", "第三个月", "第四个月", "第五个月", "第六个月")
+ATTRIBUTE = re.compile(r"(.+?)(最晚完成于|最晚付款于|依赖|可加价值|可选|每段)(.*)")
+
+
+def schedule_answer(out, plan, scope, initial, periods, jobs, optimizing):
+    ir = out["semantic_ir"]
+    ir.update(
+        plan=plan,
+        jobs=[vars(j) for j in jobs],
+        periods=[vars(w) for w in periods],
+        initial=initial,
+    )
+    witness = plan["witness"]
+    out["readback"].update(
+        options=[j.name for j in jobs],
+        candidate_count=1,
+        query="如何安排可加价值最高？" if optimizing else "能安排完所有任务吗？",
+    )
+    if not plan["complete"]:
+        return dict(
+            out,
+            question=dict(text="搜索达到上限，请缩短周期或减少任务。"),
+            explanations=["已保留搜索边界，没有最优性证明。"],
+        )
+    if not witness:
+        return dict(
+            out,
+            status="INVARIANT",
+            outcomes={"@joint": "FAIL"},
+            explanations=["已枚举允许的安排，没有同时满足时间、资金及依赖的计划。"],
+        )
+    lines = []
+    for name, chunks in witness["chunks"].items():
+        lines.append(
+            name
+            + "安排在"
+            + "、".join(f"{MONTHS[t]} {minutes}分钟" for t, minutes in chunks)
+        )
+    if optimizing:
+        losses = opportunity(scope, initial, periods, jobs, carry=True, limit=5000)
+        ir["comparison"] = losses
+        lines.append(f"按给出的可加价值，最优为{witness['value']}分。")
+        if losses["opportunity"]:
+            for name, v in losses["opportunity"]["losses"].items():
+                lines.append(f"必选{name}时" + ("不可行" if v is None else f"少{v}分"))
+    lines.extend(
+        f"{MONTHS[r['period']]}期末余额{r['closing']} {scope[2]}，占用{r['minutes']}/{r['available']}分钟。"
+        for r in witness["rows"]
+    )
+    return dict(
+        out,
+        status="INVARIANT",
+        outcomes={"@joint": "PASS"},
+        explanations=lines,
+        derivations=[dict(method=BALANCE.key, rows=witness["rows"])],
+        method_contracts=[vars(BALANCE)],
+    )
+
+
 def conversation(turns):
     """Closed clauses. No carry assumptions, no ignored suffixes."""
     from .joint_plan import valid
@@ -324,7 +386,10 @@ def conversation(turns):
     windows, jobs = [], {}
     try:
         fragments = text[intro.end() :].strip("，？。").split("，")
-        if fragments.pop() not in ("够吗", "能一起做吗"):
+        query = fragments.pop()
+        optimizing = query == "怎样安排价值最高"
+        attributes = []
+        if not optimizing and query not in ("够吗", "能一起做吗"):
             raise ValueError
         for part in fragments:
             if m := WINDOW.fullmatch(part):
@@ -356,8 +421,35 @@ def conversation(turns):
             ):
                 i = len(windows) - 1
                 jobs[m[1]] = Job(valid(m[1]), i, i, int(m[4]), int(m[2]))
+            elif m := ATTRIBUTE.fullmatch(part):
+                attributes.append(m.groups())
             else:
                 raise ValueError
+        seen = set()
+        for name, attr, raw in attributes:
+            if name not in jobs or (name, attr) in seen:
+                raise ValueError
+            seen.add((name, attr))
+            job = jobs[name]
+            if attr == "依赖" and raw in jobs:
+                job = replace(job, needs=(raw,))
+            elif attr == "可选" and not raw and optimizing:
+                job = replace(job, mandatory=False)
+            elif attr == "最晚完成于":
+                job = replace(job, last=MONTHS.index(raw))
+            elif attr == "最晚付款于":
+                job = replace(job, pay_by=MONTHS.index(raw))
+            elif (
+                attr == "可加价值" and optimizing and re.fullmatch("[0-9]{1,7}分", raw)
+            ):
+                job = replace(job, value=int(raw[:-1]))
+            elif attr == "每段" and re.fullmatch("[0-9]{1,6}分钟", raw):
+                job = replace(job, split_unit=int(raw[:-2]))
+            else:
+                raise ValueError
+            jobs[name] = job
+        if optimizing and any(j.value is None for j in jobs.values()):
+            raise ValueError
         if len(windows) < 2 or not jobs:
             raise ValueError
         for turn in turns[1:]:
@@ -367,7 +459,7 @@ def conversation(turns):
                 del jobs[turn.text[2:]]
             else:
                 raise ValueError
-        periods = list(map(lambda w: Window(**w), windows))
+        periods = [Window(**w) for w in windows]
         plan = solve(
             ("我", account, currency),
             int(amount),
@@ -375,6 +467,18 @@ def conversation(turns):
             list(jobs.values()),
             carry=True,
         )
+        if attributes or optimizing:
+            if not jobs:
+                raise ValueError
+            return schedule_answer(
+                out,
+                plan,
+                ("我", account, currency),
+                int(amount),
+                periods,
+                list(jobs.values()),
+                optimizing,
+            )
         spend = [
             sum(j.price for j in jobs.values() if j.first == i)
             for i in range(len(periods))
@@ -404,4 +508,53 @@ def conversation(turns):
             f"未计预计到账{r['excluded']}{unit}，用时{r['minutes']}/{r['available']}分钟。"
             for r in book["rows"]
         ],
+    )
+
+
+def robust(scope, scenarios, jobs, *, carry, limit=5000):
+    """Here-and-now schedules. Each scenario supplies exact additive job scores.
+    Compare against a clairvoyant optimum, with identical tasks and horizons.
+    """
+    if not 1 <= len(scenarios) <= 8 or len({len(w) for _, w, _ in scenarios}) != 1:
+        raise ValueError("aligned scenarios required")
+    if len({j.name for j in jobs}) != len(jobs):
+        raise ValueError("duplicate job")
+    maps = []
+    for initial, windows, values in scenarios:
+        if set(values) != {j.name for j in jobs}:
+            raise ValueError("scenario scores")
+        scored = [replace(j, value=values[j.name]) for j in jobs]
+        result = solve(
+            scope,
+            initial,
+            windows,
+            scored,
+            carry=carry,
+            limit=limit,
+            memo=False,
+            retain=True,
+        )
+        if not result["complete"]:
+            return dict(complete=False, authority="NONE", plans=None)
+        feasible = {
+            tuple(sorted(s.items())): sum(values[name] for name in s)
+            for s in result["allocations"]
+        }
+        if not feasible:
+            return dict(
+                complete=True, authority="NONE", plans=[], infeasible_scenario=len(maps)
+            )
+        maps.append(feasible)
+    optimum = [max(v.values()) for v in maps]
+    common = set.intersection(*(set(v) for v in maps))
+    regrets = {
+        key: max(opt - v[key] for opt, v in zip(optimum, maps)) for key in common
+    }
+    bound = min(regrets.values(), default=None)
+    return dict(
+        complete=True,
+        authority="NONE",
+        optimum=optimum,
+        worst_regret=bound,
+        plans=[dict(k) for k in sorted(common) if regrets[k] == bound],
     )

@@ -42,11 +42,22 @@ def project(events, *, occurred=None, known=None):
                 item["plans"].pop(value, None)
             elif op == "alias":
                 item["aliases"].append(value)
+            elif op == "baseline":
+                item["baseline"] = value
             elif op == "observe" and "act" in item and "predict" in item:
                 item.update(
                     observed=value,
                     error=value - item["predict"],
                     absolute_error=abs(value - item["predict"]),
+                )
+                if "baseline" in item:
+                    item["baseline_error"] = abs(value - item["baseline"])
+                    item["absolute_gain"] = (
+                        item["baseline_error"] - item["absolute_error"]
+                    )
+                item["candidate"] = dict(
+                    kind="review_method" if item["absolute_error"] else "none",
+                    automatic_update=False,
                 )
             elif op in ("predict", "act", "complete"):
                 item[op] = value
@@ -109,14 +120,17 @@ def journal(
         events = json.loads(row[0]) if row else []
         current = project(events)
         if operation not in ("read", "restore", "export"):
-            if type(revision) != int or revision != len(events) or revision >= 1000:
+            if type(revision) is not int or revision != len(events) or revision >= 1000:
                 raise ValueError("stale version or event limit")
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", ref):
                 raise ValueError("identity")
             if operation == "bind":
                 if any(e["ref"] == ref for e in events):
                     raise ValueError("retired or duplicate id")
-            elif ref not in current:
+            elif ref not in current and not (
+                operation == "delete"
+                and any(e["operation"] == "bind" and e["ref"] == ref for e in events)
+            ):
                 raise ValueError("unknown id")
             if operation in ("bind", "correct", "alias"):
                 if not isinstance(value, str) or not value.strip() or len(value) > 64:
@@ -128,7 +142,7 @@ def journal(
                 audit = snapshot.get("decision_query_audit")
                 if (
                     not audit
-                    or type(plan_revision) != int
+                    or type(plan_revision) is not int
                     or snapshot["revision"] != plan_revision
                 ):
                     raise ValueError("current trial revision required")
@@ -150,9 +164,15 @@ def journal(
                     or (value in current[ref]["links"]) != (operation == "unlink")
                 ):
                     raise ValueError("invalid link")
-            elif operation in ("predict", "act", "observe", "complete"):
+            elif operation in ("predict", "act", "observe", "complete", "baseline"):
                 item = current[ref]
-                if type(value) != int or not 0 <= value <= 10**12 or operation in item:
+                if operation == "baseline" and "act" in item:
+                    raise ValueError("baseline must precede action")
+                if (
+                    type(value) is not int
+                    or not 0 <= value <= 10**12
+                    or operation in item
+                ):
                     raise ValueError("measurement")
                 if (
                     operation == "act"
@@ -172,6 +192,8 @@ def journal(
             elif operation != "withdraw" or value is not None:
                 raise ValueError("operation")
             now = datetime.now(UTC).isoformat()
+            if occurred is not None and operation in ("predict", "baseline"):
+                raise ValueError("predictions must be prospective")
             if occurred is not None and datetime.fromisoformat(occurred).tzinfo is None:
                 raise ValueError("timezone required")
             effective = (
@@ -184,7 +206,7 @@ def journal(
                 or operation in ("predict", "act", "observe")
                 and any(
                     e["ref"] == ref
-                    and e["operation"] in ("predict", "act")
+                    and e["operation"] in ("predict", "act", "baseline")
                     and e["occurred"] > effective
                     for e in events
                 )

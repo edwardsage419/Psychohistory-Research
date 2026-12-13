@@ -292,3 +292,63 @@ def test_packed_edits():
     assert forest["invariants"]["exists"] is True
     packed = edit_forest(turns(TEXT, *["更正它费用为30美元"] * 6), "")
     assert packed["paths"] == 64 and len(packed["worlds"]) == 2
+
+
+def test_plan_language():
+    source = "我的学习账户有100人民币，余额结转，本月有60分钟，阅读要40人民币和60分钟，运动要20人民币和60分钟，下月有30分钟，写作要60人民币和30分钟，写作依赖阅读，运动可选，阅读可选，写作可选，运动可加价值3分，阅读可加价值2分，写作可加价值6分，怎样安排价值最高？"
+    r = replay(turns(source), revision=1)
+    ir = r["semantic_ir"]
+    assert ir["plan"]["witness"]["value"] == 8
+    assert ir["comparison"]["opportunity"]["losses"]["运动"] == 5
+    incomplete = source.replace("运动可加价值3分，", "")
+    assert replay(turns(incomplete), revision=1)["status"] == "UNKNOWN"
+    split = STORY.replace("必须支付80人民币", "编程要20人民币和180分钟").replace(
+        "学习要60人民币和60分钟", "编程最晚完成于下月，编程每段60分钟"
+    )
+    assert replay(turns(split), revision=1)["semantic_ir"]["plan"]["witness"]["chunks"][
+        "编程"
+    ] == ((0, 120), (1, 60))
+
+
+def test_regret_with_timing():
+    from psychohistory.horizon import robust
+
+    jobs = [Job(name, 0, 1, 1, 1, mandatory=False) for name in ("a", "b")]
+    scenarios = [
+        (0, [Window(1, early=1), Window(1)], {"a": 8, "b": 1}),
+        (0, [Window(1, late=1), Window(1)], {"a": 3, "b": 7}),
+    ]
+    r = robust(SCOPE, scenarios, jobs, carry=True)
+    assert r["optimum"] == [8, 7] and r["worst_regret"] == 4
+    assert r["plans"] == [{"a": ((1, 1),)}]
+    assert robust(SCOPE, scenarios, jobs, carry=True, limit=1)["plans"] is None
+
+
+def test_baseline_and_concurrency(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    db = DecisionRecords(tmp_path)
+    epoch = db.grant()["epoch"]
+
+    def append(n, op, x):
+        return journal(db, epoch, n, op, "a", x, confirmed=True)
+
+    append(0, "bind", "x")
+
+    def attempt(x):
+        try:
+            append(1, "predict", x)
+            return x
+        except ValueError:
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        success = [v for v in pool.map(attempt, (30, 31)) if v is not None]
+    assert len(success) == 1
+    append(2, "baseline", 45)
+    append(3, "act", 0)
+    entry = append(4, "observe", 28)["entities"]["a"]
+    assert entry["absolute_gain"] == 17 - abs(28 - success[0])
+    assert not entry["candidate"]["automatic_update"]
+    with pytest.raises(ValueError):
+        append(5, "baseline", 28)

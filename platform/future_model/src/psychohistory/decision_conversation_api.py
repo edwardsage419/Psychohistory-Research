@@ -714,7 +714,7 @@ class AuditDecisionQuery(LocalRecordLookup):
 class EntityEvent(InputModel):
     epoch: EpochToken
     revision: int = Field(strict=True, ge=0, le=1000)
-    operation: Literal["read","bind","alias","link","unlink","correct","withdraw","predict","act","observe","complete","export","delete","attach","detach"]
+    operation: Literal["read","bind","alias","link","unlink","correct","withdraw","predict","baseline","act","observe","complete","export","delete","attach","detach"]
     kind: str = Field(default="task",max_length=20)
     plan_id: Identity | None = None
     plan_revision: int | None = Field(default=None,strict=True,ge=1)
