@@ -175,14 +175,30 @@ function analyzeNormalized(state, input_hash) {
 // CG06 historical display only. Never import a trial as a decision or action.
 export function readJointTrial(query) {
   const invalid = Object.freeze({ status: 'UNKNOWN', authority: 'NONE', scope: 'DISPLAY_ONLY' });
-  if (!query || query.version !== '1.3.0' || query.scope !== 'HYPOTHETICAL'
+  const current = query?.version === '1.4.0' && query.semantic_ir?.version === 'cg07/1';
+  const previous = query?.version === '1.3.0' && query.semantic_ir?.version === 'cg06/1';
+  if ((!current && !previous) || query.scope !== 'HYPOTHETICAL'
     || query.authority !== 'NONE' || query.status !== 'INVARIANT'
-    || query.semantic_ir?.version !== 'cg06/1' || query.semantic_ir.qualification !== 'trial'
+    || query.semantic_ir.qualification !== 'trial'
     || ![query.totals, query.limits, query.deficit].every(pair => Array.isArray(pair)
       && pair.length === 2 && [0, 1].every(i => Number.isSafeInteger(pair[i]) && pair[i] >= 0))) return invalid;
   const shortage = query.totals.map((value, i) => Math.max(0, value - query.limits[i]));
   const status = shortage.some(Boolean) ? 'FAIL' : 'PASS';
   if (query.outcomes?.['@joint'] !== status || shortage.some((value, i) => value !== query.deficit[i])) return invalid;
+  if (current) {
+    const frame = query.semantic_ir.frame;
+    const scale = frame?.money_scale ?? 1;
+    if (!frame || frame.issue !== '' || query.semantic_ir.authority !== 'NONE'
+        || !['USD','EUR','CNY','GBP','JPY','HKD','CAD','TWD','KRW','AUD'].includes(frame.currency)
+        || ![1,100].includes(scale) || !Array.isArray(frame.limits) || frame.limits.length !== 2
+        || frame.limits[0] !== query.limits[0] || frame.limits[1] !== query.limits[1]) return invalid;
+    const costs = Object.values(frame.costs ?? {});
+    if (!costs.length || costs.length > 10 || !costs.every(pair => Array.isArray(pair) && pair.length === 2
+        && [0,1].every(i => Number.isSafeInteger(pair[i]) && pair[i] >= 0))
+        || ![0,1].every(i => costs.reduce((sum,pair) => sum + pair[i], 0) === query.totals[i])) return invalid;
+    return Object.freeze({ ...invalid, status, currency: frame.currency, scale, money: query.totals[0],
+      moneyShort: shortage[0], minutes: query.totals[1], minutesShort: shortage[1] });
+  }
   return Object.freeze({ ...invalid, status, yuan: query.totals[0], minutes: query.totals[1],
     yuanShort: shortage[0], minutesShort: shortage[1] });
 }
