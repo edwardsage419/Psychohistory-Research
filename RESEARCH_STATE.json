@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "updated_date": "2026-12-12",
+  "updated_date": "2026-12-13",
   "status": "candidate_pending_independent_acceptance",
   "repository": "edwardsage419/Psychohistory-Research",
-  "delivery_branch": "cg06-v019",
+  "delivery_branch": "cg07-v020",
   "formal_main_at_preparation": "6b7f92d93601041a60c8a62cc905e8c3be35a682",
   "last_development_checkpoint": {
-    "version": "v0.19",
-    "draft_pr": 74,
-    "commit": "292a5d2503ede155cbc5132619b1e23de440f73c",
-    "report": "platform/future_model/reports/CG06_INTEGRATION.md",
+    "version": "v0.20",
+    "draft_pr": 75,
+    "commit": "62ea796154a0d007a5f67bbab96e1316c196572c",
+    "report": "platform/future_model/reports/CG07_INTEGRATION.md",
     "admission": "NOT_ADMITTED",
     "independent_evaluation": "NOT_RUN",
     "apple_hardware": "NOT_RUN",
     "evidence_status": "engineering_reproduced_public_development"
   },
   "execution": {
-    "goal_id": "CG06",
-    "checkout_at_resume": "1f993fe59fcb23c246e610f52aef8ae5348cd06c",
+    "goal_id": "CG07",
+    "checkout_at_resume": "7cfdcf96dd02ee0dfa77381900a71c7fdeb895f8",
     "mode": "owner_authorized_complete_version_candidate",
     "session_started": true,
     "automatic_resume_configured": false,
-    "active_task": "engineering_candidate_review",
-    "next_task": "Freeze independent free-form identity and relation obligations.",
+    "active_task": "frozen_candidate_pending_independent_review",
+    "next_task": "On the next development line, distinguish name-internal modifiers from quantity operators.",
     "next_actions": [
-      "Check unprefixed and passive role binding against CG06.",
-      "Verify cross-period identity, corrections and historical consent.",
-      "Run Apple SDK and hardware checks when available."
+      "Keep #75 frozen for separate acceptance. Never reuse its diagnostic as unseen.",
+      "Test same-name identities, window carryover and semantic ambiguity against new independent references.",
+      "Verify native Apple and concurrent permission changes on supported hosts."
     ],
     "quota_balance_observable": false
   },
@@ -895,14 +895,14 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "goal_id": "CG06",
-    "engineering_head": "292a5d2503ede155cbc5132619b1e23de440f73c",
-    "delivery_head_ref": "refs/heads/cg06-v019",
-    "draft_pr": 74,
-    "handoff": "platform/future_model/reports/CG06_HANDOFF.md",
-    "verification": "platform/future_model/reports/CG06_VERIFICATION.md"
+    "goal_id": "CG07",
+    "engineering_head": "62ea796154a0d007a5f67bbab96e1316c196572c",
+    "delivery_head_ref": "refs/heads/cg07-v020",
+    "draft_pr": 75,
+    "handoff": "platform/future_model/reports/CG07_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG07_VERIFICATION.md"
   },
-  "recent_handoff": "platform/future_model/reports/CG06_HANDOFF.md",
+  "recent_handoff": "platform/future_model/reports/CG07_HANDOFF.md",
   "previous_execution": {
     "goal_id": "CG02",
     "checkout_at_resume": "df9b8dfbe8a31b2b02145eed0df9a4fd34d2476e",
@@ -1417,5 +1417,33 @@
     "independent_evaluation": "NOT_RUN",
     "author_replay": "platform/future_model/reports/CG06_DEV_REPLAY.json",
     "new_fees": 0
+  },
+  "cg07_checkpoint": {
+    "goal_id": "CG07",
+    "engineering_head": "62ea796154a0d007a5f67bbab96e1316c196572c",
+    "delivery_head_ref": "refs/heads/cg07-v020",
+    "draft_pr": 75,
+    "handoff": "platform/future_model/reports/CG07_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG07_VERIFICATION.md",
+    "base": "7cfdcf96dd02ee0dfa77381900a71c7fdeb895f8",
+    "protocol": "5739a4d29d4c4013b6ff8ea5d4243dc3b2494694",
+    "admission": "NOT_ADMITTED",
+    "independent_evaluation": "NOT_RUN",
+    "author_replay": "platform/future_model/reports/CG07_DEV_REPLAY.json",
+    "new_fees": 0,
+    "development": [
+      30,
+      30
+    ],
+    "author_diagnostic": [
+      11,
+      12
+    ],
+    "remaining": [
+      "name-internal 约",
+      "cross-window carryover",
+      "persistent identity binding",
+      "external acceptance"
+    ]
   }
 }
