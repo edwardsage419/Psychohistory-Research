@@ -86,3 +86,35 @@ def test_cold_history(tmp_path):
             cold.records.compare_plans(**(params | bad))
     cold.records.delete(epoch,b)
     assert not cold.records.restore(epoch,backup)['eligible']
+
+
+def test_unresolved_worlds():
+    r = trial(TWO,'更正它费用为60美元')
+    assert r['local'] == {'money':'UNKNOWN','time':'PASS'}
+    assert len(r['semantic_ir']['alternatives']) == 2 and r['status'] == 'UNKNOWN'
+    assert trial(Q,'更正练琴费用为120美元','撤回更正')['totals'] == [30,120]
+    worlds = trial(Q,'如果加班且非休息则时间为1小时')['worlds']
+    assert [w['facts'] for w in worlds if w['status']=='FAIL'] == [{'加班':True,'休息':False}]
+    assert trial(Q,'如果加班则时间为1小时','如果加班则时间为2小时')['worlds'][1]['status'] == 'CONFLICT'
+    assert trial(Q.replace('本周','2028-02-29'))['outcomes']['@joint'] == 'PASS'
+    assert trial(Q.replace('本周','2027-02-29'))['status'] == 'UNKNOWN'
+
+
+def test_time_pools():
+    r = trial(Q.replace('，够吗','；') + Q.replace('本周','下周').replace('30美元','120美元'))
+    assert r['local'] == {'本周':'PASS','下周':'FAIL'}
+    left,right = r['semantic_ir']['windows']
+    assert left['objects'][0]['id'] != right['objects'][0]['id']
+    assert r['status'] == 'UNKNOWN'
+
+
+def test_schedule_without_prefix():
+    from psychohistory.decision_query import query_entry,archive_query
+    text = ('预算最多300人民币。未来5天安排。第3天已占用。'
+            '资料准备在第1到第2天安排，耗时2天，花费120人民币。'
+            '面试在第3到第5天安排，耗时2天，花费105.50人民币，必须先完成资料准备。'
+            '必须完成面试。另有未入账承诺支出20人民币。')
+    assert query_entry(text)
+    assert trial(text,CONFIRM)['schedule']['minimum_budget_minor'] == 24550
+    audit = archive_query([RawTurn(t,'a'*32,i+1,i,0) for i,t in enumerate((text,CONFIRM))],2)
+    assert replay_archive(audit,text)['status'] == 'REPRODUCED'

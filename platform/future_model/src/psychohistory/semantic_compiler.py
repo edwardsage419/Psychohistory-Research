@@ -5,11 +5,11 @@ from hashlib import sha256
 import re
 
 from .decision_language import _number
-from .joint_plan import valid, ENTRY
-from .plan_language import LEXICON
+from .joint_plan import valid, ENTRY, branches
+from .plan_language import LEXICON, condition
 from .plan_rules import Catalog, calculate, derive
 
-WINDOW = re.compile('本周|这周|本月|这个月|下个月|下周|下月|每周|每月|今天|明天')
+WINDOW = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}|一次性|本周|这周|本月|这个月|下个月|下周|下月|每周|每月|今天|明天')
 QUESTION = re.compile(r'(?:这两件事|这些事|资源|时间和钱)?(?:能不能一起做|能一起做吗|一起做行吗|够吗|够不够|可以一起做吗)')
 MONEY = {'人民币': 'CNY', '人民币元': 'CNY', '美元': 'USD', '欧元': 'EUR', '元': None, '块钱': None, '块': None}
 TIME = {'小时': 60, '分钟': 1, '个小时': 60}
@@ -120,7 +120,35 @@ def check_dimensions(turns, frame, events, sources, dimensions):
     return dispatch(World(values), list(frame['costs']), limits, frame['period'], 'joint', 'trial')
 
 
+CLAUSE = re.compile(r'(?:[^，。；;？?\n,]|(?<=\d),(?=\d))+')
+WINDOW_GROUP = re.compile(r'(?:^|(?<=[；;。]))(?=本周|下周|本月|下月|今天|明天|[0-9]{4}-)')
+
+
 def compile_trial(turns, confirm, *, global_search=True):
+    # Split only complete, explicitly separated resource pools. Never sum windows
+    # or infer a rollover. Child spans remain offsets into the original RawTurn.
+    text = turns[0].text
+    starts = [m.start() for m in WINDOW_GROUP.finditer(text)]
+    if len(turns)==1 and 2 <= len(starts) <= 4 and starts[0]==0:
+        windows = [_compile(turns,confirm,global_search,a,b)
+                   for a,b in zip(starts,starts[1:]+[len(text)])]
+        if all(w['status']=='INVARIANT' for w in windows):
+            periods = [w['semantic_ir']['frame']['period'] for w in windows]
+            if len(set(periods))==len(periods):
+                local = {p:w['outcomes']['@joint'] for p,w in zip(periods,windows)}
+                return dict(version='1.4.0', authority='NONE', scope='HYPOTHETICAL', admission='NOT_ADMITTED',
+                            status='UNKNOWN', outcomes={'@joint':'UNKNOWN'},local=local,
+                            semantic_ir=dict(version='cg07/1',qualification='separate_windows',
+                                             windows=[w['semantic_ir'] for w in windows]),
+                            readback=dict(query='各周期分别够用吗？',options=[],limits=periods,
+                                          candidates=[],candidate_count=1),
+                            explanations=[w['explanations'][0]+('足够。' if local[p]=='PASS' else '不足。')
+                                          for p,w in zip(periods,windows)],
+                            question=dict(text='各周期已分别计算。请核对是否有重叠或结转。'))
+    return _compile(turns,confirm,global_search)
+
+
+def _compile(turns,confirm,global_search,start=0,end=None):
     period = last = None
     frame = dict(period=None, currency='UNKNOWN', limits=[None,None], costs={}, edges=[], issue='')
     codes, goals, scores, feedback = {}, {}, {}, []
@@ -129,11 +157,12 @@ def compile_trial(turns, confirm, *, global_search=True):
     refused = False
     declaration = generic = False
     modified = None
+    guards, edits, alternatives = [], [], []
     explicit = bool(ENTRY.match(turns[0].text))
     truncated = None
     for turn in turns:
         subject = None
-        for part in re.finditer(r'(?:[^，。；;？?\n,]|(?<=\d),(?=\d))+', turn.text):
+        for part in CLAUSE.finditer(turn.text,start,end if end is not None else len(turn.text)):
             if len(events) >= 64:
                 truncated = [turn.revision, part.start()]
                 problems.append('limit')
@@ -162,7 +191,40 @@ def compile_trial(turns, confirm, *, global_search=True):
                     subject = None
                 else:
                     problems.append('scope')
+                edits = [entry for entry in edits if entry[0] <= len(layers)]
                 event['kind'] = 'restore'
+                continue
+            if s in ('撤回上次更正','撤回更正'):
+                if edits and edits[-1][0] == len(layers):
+                    _, event['withdraws'], state = edits.pop()
+                    frame,last,sources,units,modified,generic,declaration = state
+                    subject = None
+                    event['kind'] = 'withdrawal'
+                else:
+                    problems.append('identity')
+                continue
+            if guard := re.fullmatch('如果(.+?)则(.+)',s):
+                try:
+                    if layers or len(guards) >= 4:
+                        raise ValueError
+                    tree = condition(guard[1])
+                    term = guard[2]
+                    m, = AMOUNT.finditer(term)
+                    q = scalar(m)
+                    d = q['dimension']
+                    reading, = candidates(term[:m.start()],term[m.end():],d,global_search)
+                    if reading[0] != '@pool' or q['amount'] is None:
+                        raise ValueError
+                    if not d:
+                        if q['currency']:
+                            units.add(q['currency'])
+                        else:
+                            generic = True
+                    event.update(kind='conditional',condition=tree,attribute=('预算','时间')[d],
+                                 amount=q['amount'],evidence='UNKNOWN',quantity=q)
+                    guards.append(event)
+                except ValueError:
+                    problems.append('scope')
                 continue
             if CONTROL.search(s):
                 problems.append('scope')
@@ -172,10 +234,18 @@ def compile_trial(turns, confirm, *, global_search=True):
             if edit:
                 if s.startswith('假设'):
                     layers.append(deepcopy((frame,last,sources,units,modified,generic,declaration)))
+                else:
+                    edits.append((len(layers),event['id'],deepcopy((frame,last,sources,units,modified,generic,declaration))))
                 event['kind'] = s[:2]
                 s = s[2:]
             if m := WINDOW.search(s):
                 w = {'这周':'本周','这个月':'本月','下个月':'下月'}.get(m[0],m[0])
+                if '-' in w:
+                    from datetime import date
+                    try:
+                        date.fromisoformat(w)
+                    except ValueError:
+                        problems.append('period')
                 if period and period != w:
                     problems.append('period')
                 period = period or w
@@ -247,6 +317,8 @@ def compile_trial(turns, confirm, *, global_search=True):
                                 name = pool[0]
                             else:
                                 event['referents'] = pool
+                                if edit and not layers and not guards and turn is turns[-1] and part.end() == len(turn.text):
+                                    alternatives = [(name,d,q) for name in pool]
                                 raise ValueError('identity')
                         if name or subject and (role == 'inherit' or subject != '@pool'):
                             resolved.add(name or subject)
@@ -324,9 +396,46 @@ def compile_trial(turns, confirm, *, global_search=True):
                   status='UNKNOWN', outcomes={'@joint':'UNKNOWN'}, semantic_ir=ir,
                   readback=dict(query='共同资源够用吗？', options=list(costs), limits=[e['text'] for e in events],
                                 candidates=[], candidate_count=int(not problems)))
+    if guards and not problems:
+        try:
+            worlds = branches(guards,dict(costs=costs,limits=frame['limits'],closure=closure),0,Catalog().active(0))
+        except ValueError:
+            ir['unexplored_from'] = ['conditions',0]
+            problems.append('limit')
+            ir['issues'].append('limit')
+            frame['issue'] = 'limit'
+        else:
+            result['worlds'] = worlds
+            ir['qualification'] = 'conditional'
+            result['explanations'] = ['、'.join(k + ('成立' if v else '不成立') for k,v in w['facts'].items()) +
+                                      '时，' + {'PASS':'足够','FAIL':'不足','CONFLICT':'条件冲突'}[w['status']]
+                                      for w in worlds]
+            if not refused:
+                result['question'] = dict(text='请核对哪些条件成立。')
+            return result
     if problems:
+        if problems == ['identity'] and alternatives and len(alternatives) == len(costs) and units:
+            evaluations = []
+            for name,d,q in alternatives:
+                if q['amount'] is None or not d and q['currency'] != frame['currency']:
+                    break
+                changed = deepcopy(costs)
+                changed[name][d] = q['amount']
+                out,_ = calculate(dict(costs=changed,limits=frame['limits']),['deficit'],Catalog().active(0))
+                evaluations.append(dict(subject=name, deficit=out['deficit'],totals=out['totals']))
+            if evaluations and len(evaluations) == len(alternatives):
+                ir['alternatives'] = evaluations
+                result['readback']['candidate_count'] = len(evaluations)
+                result['local'] = {}
+                for i,metric in enumerate(('money','time')):
+                    outcomes = {'FAIL' if e['deficit'][i] else 'PASS' for e in evaluations}
+                    result['local'][metric] = next(iter(outcomes)) if len(outcomes)==1 else 'UNKNOWN'
+                result['explanations'] = ['仅比较不同指代下的资源，不确认更正对象。']
         if not refused:
             result['question'] = dict(text=PROMPT[problems[0]])
+            if len(turns)>1 and turns[-1].text.strip() in {t.text.strip() for t in turns[1:-1]}:
+                result.pop('question')
+                ir['repeat'] = 'same session and identical answer'
         if set(problems) <= {'currency','refused','mixed'}:
             minutes = sum(pair[1] for pair in costs.values())
             status, checks, proofs = check_dimensions(turns,frame,events,sources,[1])

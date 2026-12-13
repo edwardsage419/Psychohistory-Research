@@ -303,10 +303,17 @@ def _digest(value):
     return sha256(canonical(value).encode()).hexdigest()
 
 
+def schedule_request(text):
+    # Existing compiler still verifies the entire text, including commitments.
+    return (text.startswith("预算") and "未来" in text and "天安排" in text
+            and "必须完成" in text and "未入账" in text)
+
+
 def _schedule(raw_turns, revision):
     first, *followups = raw_turns
     prefix = SCHEDULE_INTRO.match(first.text)
-    budget_end = re.search(r"[。；;\n]", first.text[prefix.end():])
+    offset = prefix.end() if prefix else 0
+    budget_end = re.search(r"[。；;\n]", first.text[offset:])
     result = {"version": VERSION, "authority": "NONE", "scope": "HYPOTHETICAL", "admission": "NOT_ADMITTED",
               "method": {"id": "joint_schedule", "profile": "relative_day_integer_minor"},
               "binding": {"session_instance": first.session_instance, "revision": revision,
@@ -316,9 +323,9 @@ def _schedule(raw_turns, revision):
     try:
         if not budget_end:
             raise ValueError
-        end = prefix.end() + budget_end.start()
-        clause = first.text[prefix.end():end]
-        budget_source = Source(first, prefix.end(), end)
+        end = offset + budget_end.start()
+        clause = first.text[offset:end]
+        budget_source = Source(first, offset, end)
         match = BOUND.fullmatch(MONEY_PREFIX.sub(r"\1人民币", clause.strip()))
         if not match or match["metric"] != "预算" or OP[match["op"]] != "<=":
             raise ValueError
@@ -422,7 +429,7 @@ def query_entry(text):
     from .semantic_compiler import accepts
     return (bool(ENTRY.match(text)) or original_entry(text)
             or compose(RawTurn(text, "0"*32, 1, 0, 0)) is not None
-            or len(text.encode()) <= MAX_BYTES and accepts(text))
+            or len(text.encode()) <= MAX_BYTES and (accepts(text) or schedule_request(text)))
 
 
 def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=False, historical=False):
@@ -475,7 +482,7 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=
                 result = alternative
         result["binding_sha256"] = _digest([revision, [raw.describe() for raw in raw_turns], result])
         return result
-    if SCHEDULE_INTRO.match(raw_turns[0].text):
+    if SCHEDULE_INTRO.match(raw_turns[0].text) or not legacy and schedule_request(raw_turns[0].text):
         return _schedule(raw_turns, revision)
     from .cognition import compose
     reading = None

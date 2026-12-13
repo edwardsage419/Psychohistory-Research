@@ -42,3 +42,25 @@ def policy(prior, labels, questions, wrong, unknown, depth):
         return best
 
     return solve(tuple(prior), depth)
+
+
+def correlated_repeat(prior, labels, rows, wrong, unknown, cost, rho):
+    """Two readings of one source. Second channel copies with probability rho.
+
+    Synthetic exact inputs only. No default likelihoods for a real conversation.
+    """
+    if type(rho) not in (int,Q) or not 0 <= rho <= 1:
+        raise ValueError("correlation")
+    baseline = policy(prior,labels,[("read",cost,rows)],wrong,unknown,0)
+    risk = cost
+    children = {}
+    for a,column in enumerate(zip(*rows)):
+        joint = [x*y for x,y in zip(prior,column)]
+        prob = sum(joint)
+        if not prob:
+            continue
+        conditional = [[rho*(a==b)+(1-rho)*p for b,p in enumerate(row)] for row in rows]
+        child = policy([Q(x,prob) for x in joint],labels,[("repeat",cost,conditional)],wrong,unknown,1)
+        children[a] = child[1]
+        risk += prob*child[0]
+    return min(risk,baseline[0]), risk, children
