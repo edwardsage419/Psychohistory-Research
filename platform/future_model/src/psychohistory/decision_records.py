@@ -951,6 +951,8 @@ class DecisionRecords:
         with self._authorized(epoch, write=True) as (db, _):
             if self._content(db, write=True):
                 db.execute('DELETE FROM personal.records')
+                db.execute('DROP TABLE IF EXISTS personal.entity_log')
+            db.execute('DROP TABLE IF EXISTS main.entity_head')
             db.execute('UPDATE main.history SET revision=0, events=0, deleted=1, content_hash=NULL')
             if self._resource_reuse_exists(db):
                 db.execute('DELETE FROM main.resource_reuse')
@@ -1345,7 +1347,7 @@ class DecisionRecords:
                     raise ValueError("请重新核对最新版本")
                 item = snapshots[-1]
                 audit = item.get("decision_query_audit", {})
-                if audit.get("version") not in ("1.3.0", "1.4.0"):
+                if audit.get("version") not in ("1.3.0", "1.4.0", "1.5.0"):
                     raise ValueError("仅支持联合规划记录")
                 replay_archive(audit, item["state"]["question"])
                 indexes.append(history_index(audit))

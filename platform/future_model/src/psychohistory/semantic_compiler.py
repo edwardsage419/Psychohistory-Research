@@ -9,7 +9,7 @@ import re
 from .decision_language import _number, _parts, _lexical_candidates
 from .cognition import attribute_joins
 from .decision_quantities import currency_unit, unit_scale
-from .joint_plan import valid, ENTRY, branches
+from .joint_plan import valid, ENTRY, branches, NAME, UNSAFE
 from .plan_language import LEXICON, condition
 from .plan_rules import Catalog, calculate, derive
 
@@ -126,11 +126,20 @@ def candidates(left, right, dim, global_search=True):
             name = "@pool"
         elif name and name not in REFS:
             try:
-                valid(name)
+                # A qualifier is attached inside AMOUNT. A distinct typed
+                # predicate between a noun and that span excludes that reading.
+                bounded = global_search == "forest" and len(cells)>1 and role=="task"
+                if bounded and len(name) > 1 and "约" in name:
+                    if not re.fullmatch(NAME, name) or any(
+                        token[0] != "约" for token in UNSAFE.finditer(name)
+                    ):
+                        continue
+                else:
+                    valid(name)
             except ValueError:
                 continue
-            if re.search(
-                "被|需要|想|花费|只有|依靠|还要|大约|有$|要$|需$|^我|[0-9]|至多|少于|多于|低于|高于|剩下|只剩|应当|尚欠|无需|花$|为$|是$|的$|共计|总共|还剩|约$",
+            if (name.endswith("约") and not bounded) or re.search(
+                "被|需要|想|花费|只有|依靠|还要|大约|有$|要$|需$|^我|[0-9]|至多|少于|多于|低于|高于|剩下|只剩|应当|尚欠|无需|花$|为$|是$|的$|共计|总共|还剩",
                 name,
             ):
                 continue
@@ -188,10 +197,12 @@ def check_dimensions(turns, frame, events, sources, dimensions):
 WINDOW_GROUP = re.compile(r"(?:^|(?<=[；;。]))(?=本周|下周|本月|下月|今天|明天|[0-9]{4}-)")
 
 
-def compile_trial(turns, confirm, *, global_search=True):
+def compile_trial(turns, confirm, *, global_search="forest", frontier=None):
     # Split only complete, explicitly separated resource pools. Never sum windows
     # or infer a rollover. Child spans remain offsets into the original RawTurn.
     text = turns[0].text
+    if frontier is not None:
+        frontier.begin(turns)
     starts = [m.start() for m in WINDOW_GROUP.finditer(text)]
     if len(turns) == 1 and 2 <= len(starts) <= 4 and starts[0] == 0:
         windows = [_compile(turns, confirm, global_search, a, b) for a, b in zip(starts, starts[1:] + [len(text)])]
@@ -221,10 +232,10 @@ def compile_trial(turns, confirm, *, global_search=True):
                     ],
                     question=dict(text="各周期已分别计算。请核对是否有重叠或结转。"),
                 )
-    return _compile(turns, confirm, global_search)
+    return _compile(turns, confirm, global_search, frontier=frontier)
 
 
-def _compile(turns, confirm, global_search, start=0, end=None):
+def _compile(turns, confirm, global_search, start=0, end=None, frontier=None):
     # A single exact integer basis per frame, including scenarios and corrections.
     scale = (
         100 if any("." in m["num"] and m["unit"] in MONEY for t in turns for m in AMOUNT.finditer(t.text)) else 1
@@ -419,7 +430,9 @@ def _compile(turns, confirm, global_search, start=0, end=None):
                     (m,) = matches
                     q = scalar(m, scale)
                     d = q["dimension"]
-                    options = list(candidates(term[: m.start()], term[m.end() :], d, global_search))
+                    args = (term[:m.start()], term[m.end():], d, global_search)
+                    options = (list(candidates(*args)) if frontier is None
+                               else frontier.read(turn, args, candidates))
                     event.setdefault("candidates", []).append([list(x) for x in options])
                     resolved = set()
                     for name, role in options:
@@ -588,9 +601,13 @@ def _compile(turns, confirm, global_search, start=0, end=None):
             candidate_count=int(not problems),
         ),
     )
-    return _resolve(
+    result = _resolve(
         result, turns, confirm, explicit, guards, problems, refused, alternatives, sources, closure, scores
     )
+    if global_search == "forest":
+        from .semantic_proof import annotate
+        return annotate(result, sources)
+    return result
 
 
 def _resolve(result, turns, confirm, explicit, guards, problems, refused, alternatives, sources, closure, scores):

@@ -3254,7 +3254,10 @@ class ConversationHub:
                      for index, (turn, text) in enumerate(verified))
 
     def _query_preview(self, row):
-        return replay_decision_query(self._query_sources(row), revision=row.revision)
+        from .frontier import Frontier
+        if not hasattr(row, "_frontier"):
+            row._frontier = Frontier()
+        return replay_decision_query(self._query_sources(row), revision=row.revision, frontier=row._frontier)
 
     def decision_query(self, session_id, revision, *, session_instance, scenario_text=None):
         from .decision_event_projection import funding_snapshot
@@ -3332,6 +3335,12 @@ class ConversationHub:
 
     def release_local_cash(self, epoch, decision_id, reservation_id, *, confirmed):
         return self.records.release_cash_reservation(epoch, decision_id, reservation_id, confirmed=confirmed)
+
+    def entity_event(self, **request):
+        from .continuity import journal
+        if self.records is None:
+            raise PermissionError("personal storage unavailable")
+        return journal(self.records, **request)
 
     def compare_plan_history(self, epoch, decision_id, revision, other_id, other_revision, confirmed):
         return self.records.compare_plans(epoch, decision_id, revision, other_id, other_revision, confirmed)
