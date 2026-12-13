@@ -31,6 +31,7 @@ AMOUNT = re.compile(
     rf"(?P<num>{NUM}|若干|一些|多数|少数|多數|少數)(?:[到至~](?P<end>{NUM}))?"
     rf"(?P<unit>{UNIT})"
 )
+BOUNDED = re.compile(AMOUNT.pattern.replace("至少|至多", "超过|少于|至少|至多"))
 PRED = {word: field for field, words in LEXICON.items() for word in words}
 PRED.update(dict.fromkeys(("要", "需要", "需", "消耗"), "task"))
 PRED.update(dict.fromkeys(("只有", "有", "可用", "另有", "上限"), "pool"))
@@ -79,9 +80,9 @@ def scalar(m, scale):
             amount = int(n)
     lower = upper = None
     if value is not None and m["qual"] not in ("约", "大约"):
-        if m["qual"] not in ("至多", "不超过"):
+        if m["qual"] not in ("至多", "不超过","少于"):
             lower = value
-        if m["qual"] != "至少":
+        if m["qual"] not in ("至少","超过"):
             upper = _number(m["end"]) if m["end"] else value
     return dict(
         dimension=dimension,
@@ -120,6 +121,11 @@ def candidates(left, right, dim, global_search=True):
     if global_search and left and len(cells) == 1 and not right:
         edges.add((left, "task"))
     for name, role in sorted(edges):
+        # A marked title is an explicit nominal span. Its internal tokens
+        # cannot supply a predicate or change polarity outside the title.
+        if global_search=="forest" and role=="task" and len(cells)>1 and re.fullmatch("「"+NAME+"」",name):
+            yield name[1:-1],role
+            continue
         if role == "pool":
             if name not in ("", "我"):
                 continue
@@ -160,7 +166,7 @@ def property_candidates(value):
     ]
 
 
-def relation(s):
+def relation(s, known=()):
     """Dependency voice changes which argument occupies the subject position."""
     for m in re.finditer("依赖|依靠|依存于", s):
         a, b = s[: m.start()], s[m.end() :]
@@ -169,7 +175,7 @@ def relation(s):
             a, b = agent.removesuffix("所"), patient
         if "被" in a + b:
             raise ValueError("identity")
-        yield [valid(a), valid(b)]
+        yield [x if x in known else valid(x) for x in (a,b)]
 
 
 def check_dimensions(turns, frame, events, sources, dimensions):
@@ -399,7 +405,7 @@ def _compile(turns, confirm, global_search, start=0, end=None, frontier=None):
                         scores[task] = int(arg[:-1])
                     event.update(predicate=role, args=[task, arg])
                     continue
-                if links := list(relation(s)):
+                if links := list(relation(s, frame["costs"] if global_search=="forest" else ())):
                     if len(links) != 1 or edit or layers:
                         raise ValueError("scope")
                     (edge,) = links
@@ -424,7 +430,7 @@ def _compile(turns, confirm, global_search, start=0, end=None, frontier=None):
                         raise ValueError("scope")
                     s = s[2:]
                 for term in re.split("以及|和|及", s):
-                    matches = list(AMOUNT.finditer(term))
+                    matches = list((BOUNDED if global_search=="forest" else AMOUNT).finditer(term))
                     if len(matches) != 1:
                         raise ValueError("scope")
                     (m,) = matches
@@ -606,7 +612,7 @@ def _compile(turns, confirm, global_search, start=0, end=None, frontier=None):
     )
     if global_search == "forest":
         from .semantic_proof import annotate
-        return annotate(result, sources)
+        return annotate(result, sources, turns, confirm)
     return result
 
 

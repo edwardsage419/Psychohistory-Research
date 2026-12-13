@@ -195,7 +195,7 @@ export function DecisionHistory({ api, version, state, analysis, savedRevision, 
       setNotice({ text: '已授权本地保存' });
     })}>授权本地保存</button>}
     {epoch && <>
-      {sharedResource && <EntityJournal key={epoch} api={api} epoch={epoch}/>}
+      {sharedResource && <EntityJournal key={epoch} api={api} epoch={epoch} latest={latest}/>}
       {canSave && (saveConfirmed ? <label className="decision-check"><input type="checkbox" checked={approvedSave === saveIdentity} disabled={busy} onChange={event => setApprovedSave(event.target.checked ? saveIdentity : '')}/>我确认保存本次已核对的决策</label> : <p className="muted">选择「保存当前决策」即确认本修订的底线、方案、目标、权重及依据，并保存事前分析。</p>)}
       <div className="decision-actions">
         <button type="button" disabled={busy || !canSave || (!!saveConfirmed && approvedSave !== saveIdentity)} onClick={save}>保存当前决策</button>

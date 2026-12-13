@@ -202,3 +202,33 @@ export function readJointTrial(query) {
   return Object.freeze({ ...invalid, status, yuan: query.totals[0], minutes: query.totals[1],
     yuanShort: shortage[0], minutesShort: shortage[1] });
 }
+
+// Read-only projection. Recompute every period before showing any conclusion.
+export function readHorizon(query) {
+  const invalid = { authority: 'NONE', status: 'UNKNOWN', scope: 'DISPLAY_ONLY' };
+  const ir = query?.semantic_ir;
+  const rows = ir?.ledger?.rows;
+  if (query?.version !== '1.4.0' || ir?.version !== 'cg08/1' || query.authority !== 'NONE'
+      || ir.authority !== 'NONE' || ir.ledger?.authority !== 'NONE' || query.scope !== 'HYPOTHETICAL'
+      || query.status !== 'INVARIANT' || !['CNY','USD','EUR'].includes(ir.currency)
+      || !Array.isArray(rows) || rows.length < 2 || rows.length > 6 || !Array.isArray(ir.jobs)
+      || ir.jobs.length > 12 || !ir.plan?.carry || ir.plan.authority !== 'NONE'
+      || ir.plan.scope?.[2] !== ir.currency || ir.plan.scope[1] !== ir.account) return invalid;
+  const amount = n => Number.isSafeInteger(n) && n >= 0 && n <= 1e12;
+  if (!ir.jobs.every(j => j && amount(j.first) && j.first < rows.length && j.first === j.last
+    && amount(j.price) && amount(j.minutes))) return invalid;
+  let status = 'PASS';
+  for (const [i,r] of rows.entries()) {
+    if (!r || r.period !== i || (i === 0 ? !amount(r.opening) : r.opening !== rows[i-1].closing)
+        || ![r.early,r.late,r.reserve,r.minimum,r.due,r.available,r.excluded].every(amount)) return invalid;
+    const jobs = ir.jobs.filter(j => j.first === i);
+    const low = r.opening + r.early - r.due - r.spend;
+    if (r.spend !== jobs.reduce((s,j) => s+j.price,0) || r.minutes !== jobs.reduce((s,j) => s+j.minutes,0)
+        || r.closing !== low+r.late || r.gap !== Math.max(0,r.reserve+r.minimum-low)
+        || r.overtime !== Math.max(0,r.minutes-r.available)) return invalid;
+    if (r.gap || r.overtime) status = 'FAIL';
+  }
+  if (status !== query.outcomes?.['@joint'] || ir.ledger.feasible !== (status === 'PASS')
+      || ir.ledger.closing !== rows.at(-1).closing || ir.ledger.gap !== Math.max(...rows.map(r => r.gap))) return invalid;
+  return { ...invalid, status, currency: ir.currency, closing: ir.ledger.closing, gap: ir.ledger.gap };
+}

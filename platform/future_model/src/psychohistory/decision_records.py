@@ -51,6 +51,7 @@ _FUNDING_SCHEDULE_BACKUP_VERSION = '1.13.0'
 _SHARED_FUNDING_BACKUP_VERSION = '1.14.0'
 _INDEPENDENT_FUNDING_BACKUP_VERSION = '1.15.0'
 _QUERY_BACKUP_VERSION = '1.16.0'
+_ENTITY_BACKUP_VERSION = '1.17.0'
 _OPEN_QUANTITY_FIELDS = ('id', 'subject', 'field', 'value', 'unit', 'source', 'confirmed_at', 'source_revision')
 _TARDINESS_HISTORY_FIELDS = ('id', 'subject', 'value', 'unit', 'source', 'confirmed_at', 'source_revision', 'status', 'supersedes')
 _ROUTE_SOURCE_FIELDS = ('id', 'field', 'subject', 'value', 'unit', 'source')
@@ -1568,6 +1569,11 @@ class DecisionRecords:
                        (_digest(decision_id),))
         return {'decision_id': decision_id, 'deleted': True, 'external_backups': _EXTERNAL_BACKUPS}
 
+    @staticmethod
+    def _entity_head(db):
+        if db.execute("SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='entity_head'").fetchone():
+            return db.execute("SELECT signature FROM main.entity_head WHERE id=1").fetchone()
+
     def export(self, epoch):
         with self._authorized(epoch) as (db, key):
             records = [self._render(record, include_source_audits=True) for record in self._all(db)]
@@ -1613,6 +1619,17 @@ class DecisionRecords:
                 'coverage': coverage,
                 'external_backups': _EXTERNAL_BACKUPS,
             }
+            if head := self._entity_head(db):
+                if not self._content(db) or not db.execute(
+                    "SELECT 1 FROM personal.sqlite_master WHERE type='table' AND name='entity_log'"
+                ).fetchone():
+                    raise ValueError("Missing authorized entity history")
+                row = db.execute("SELECT payload FROM personal.entity_log WHERE id=1").fetchone()
+                if not row or not hmac.compare_digest(head[0], _signature(row[0], key)):
+                    raise ValueError("Entity history integrity")
+                version = _ENTITY_BACKUP_VERSION
+                data.update(backup_version=version, entity_log=row[0])
+                coverage["entity_log"] = True
             # Sign the text rather than a JSON object whose numbers a browser
             # may reserialize differently (for example, 0.0 as 0).
             payload = canonical(data)
@@ -1625,7 +1642,7 @@ class DecisionRecords:
             _NUMERIC_QUALIFICATION_BACKUP_VERSION, _SCOPED_REPLACEMENT_BACKUP_VERSION, _OBSERVATION_REPLACEMENT_BACKUP_VERSION,
             _CALENDAR_SOURCE_BACKUP_VERSION, _ROUTE_REPLACEMENT_BACKUP_VERSION, _PHASE_PROVENANCE_BACKUP_VERSION,
             _FUNDING_SCHEDULE_BACKUP_VERSION, _SHARED_FUNDING_BACKUP_VERSION, _INDEPENDENT_FUNDING_BACKUP_VERSION,
-            _QUERY_BACKUP_VERSION,
+            _QUERY_BACKUP_VERSION, _ENTITY_BACKUP_VERSION,
         ):
             raise ValueError('Unrecognized personal export format')
         version = backup['backup_version']
@@ -1658,7 +1675,13 @@ class DecisionRecords:
             if history is None or history[2] or decision_id in current_history:
                 raise ValueError('The export contains deleted or unrecognized decisions')
             current_history[decision_id] = history
-        if _backup_version(records) != version:
+        head = self._entity_head(db)
+        entity_log = data.get("entity_log")
+        if head:
+            if (version != _ENTITY_BACKUP_VERSION or not isinstance(entity_log, str)
+                    or not hmac.compare_digest(head[0], _signature(entity_log, key))):
+                raise ValueError("Backup does not cover the latest entity revision")
+        elif entity_log is not None or _backup_version(records) != version:
             raise ValueError('The export version does not match its decision records')
         for record in records:
             history = current_history[record['decision_id']]
@@ -1669,14 +1692,14 @@ class DecisionRecords:
             # A retry of the same signed export may match the checkpoint after recovery.
             if not legacy_match:
                 self._verify_record(record, history)
-        return records
+        return records, entity_log
 
     def restore(self, epoch, backup, confirm=False):
         if type(confirm) is not bool:
             raise ValueError('Restore requires an explicit confirmation')
         with self._authorized(epoch, write=confirm) as (db, key):
             try:
-                records = self._restore_records(db, epoch, key, backup)
+                records, entity_log = self._restore_records(db, epoch, key, backup)
             except ValueError as error:
                 if confirm:
                     raise
@@ -1684,6 +1707,10 @@ class DecisionRecords:
             if not confirm:
                 return {'mode': 'preview', 'isolated': True, 'eligible': True, 'decision_count': len(records), 'reason': None}
             restored = 0
+            if entity_log is not None:
+                self._content(db, write=True, create=True)
+                db.execute("CREATE TABLE IF NOT EXISTS personal.entity_log (id INTEGER PRIMARY KEY, payload TEXT)")
+                db.execute("INSERT OR REPLACE INTO personal.entity_log VALUES(1,?)", (entity_log,))
             if records:
                 self._content(db, write=True, create=True)
                 for record in records:
