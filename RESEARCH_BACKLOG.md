@@ -1,12 +1,20 @@
 # 持续研发任务队列
 
-## CG07 当前候选 · 2026-12-13
+## CG08 当前候选 · 2026-12-13
+
+[Draft #76](https://github.com/edwardsage419/Psychohistory-Research/pull/76) 基于 CG07 44f57931。协议 733ae4d9，工程冻结 77ec5446。NOT_ADMITTED。新增语义12/12，约会回归1/1，单次作者诊断20/20。上述样例已公开。独立验收未执行。
+
+下一项优先冻结多主体转述、否定、账户所有权和跨轮更正的独立义务参照。继续验证跨账户资源隔离、连续修订、长期实体关联后的自动重算和恢复中断边界。未取得 N/T 原脚本，保留现有独立实验与缓存未加速记录。真机验证和真实长期反馈仍开放。
+
+[唯一当前交接](platform/future_model/reports/CG08_HANDOFF.md) · [验证](platform/future_model/reports/CG08_VERIFICATION.md)
+
+## CG07 历史候选 · 2026-12-13
 
 [Draft #75](https://github.com/edwardsage419/Psychohistory-Research/pull/75) 以 #74 的 7cfdcf96 为基线。评分协议 5739a4d2，工程冻结 62ea7961。NOT_ADMITTED。新增无前缀开发 30/30，冻结后作者诊断 11/12，旧严格 21/24。旧题与本轮诊断均为公开数据。
 
 下一开发线优先区分实体内部的「约」与数量估计，冻结最小语义差异参照。继续检验同名任务、跨周期结转、未知前件与身份撤销。独立验收、Apple 真机和 T/M 原始脚本复算仍待完成。
 
-[唯一当前交接](platform/future_model/reports/CG07_HANDOFF.md) · [验证](platform/future_model/reports/CG07_VERIFICATION.md)
+[历史交接](platform/future_model/reports/CG07_HANDOFF.md) · [验证](platform/future_model/reports/CG07_VERIFICATION.md)
 
 ## CG06 历史候选 · 2026-12-12
 

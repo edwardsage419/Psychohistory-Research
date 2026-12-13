@@ -303,13 +303,13 @@ def history_index(audit):
     from .decision_query import CONFIRM, RawTurn
     turns = [RawTurn(t["text"], t["session_instance"], t["revision"], i, t["authority_generation"])
              for i, t in enumerate(audit["context"]["turns"])]
-    if audit["version"] == "1.4.0":
+    if audit["version"] in ("1.4.0","1.5.0"):
         from .decision_query import replay
         result = replay(turns, revision=audit["context"]["revision"], model_diagnostics=False)
     else:
         result = evaluate(turns, CONFIRM)
     ir = result["semantic_ir"]
-    if ir["depth"]:
+    if "codes" not in ir or ir["depth"]:
         raise ValueError("请先退出假设再比较")
     return {code: dict(name=name, period=ir.get("frame", ir)["period"],
                        goals=[a["atom"][2] for a in result["derivations"]

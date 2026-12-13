@@ -21,7 +21,8 @@ var PsychohistoryOffline = (() => {
   // scripts/native-bridge.mjs
   var native_bridge_exports = {};
   __export(native_bridge_exports, {
-    createOfflineWorkspace: () => createOfflineWorkspace
+    createOfflineWorkspace: () => createOfflineWorkspace,
+    readHorizon: () => readHorizon
   });
 
   // ../mobile/src/platform-contract.generated.mjs
@@ -5048,6 +5049,24 @@ var PsychohistoryOffline = (() => {
     if (!advice.length) advice.push(!feasible.length ? "请核实底线及其来源。" : !current.length ? "请核对期限或补充替代方案。" : "请参照各方法的条件性比较与待补信息。");
     const status = methods.some((method) => ![gateId, "comparability"].includes(method.model_id) && method.status === "EXECUTED") ? "ANALYZED" : "UNRESOLVED";
     return finish(state, { ...base, status, feasibility: feasibility2, methods, temporal_scope: Object.fromEntries(temporal), conditional_scope, advice, risks, gaps });
+  }
+  function readHorizon(query) {
+    const invalid2 = { authority: "NONE", status: "UNKNOWN", scope: "DISPLAY_ONLY" };
+    const ir = query?.semantic_ir;
+    const rows = ir?.ledger?.rows;
+    if (query?.version !== "1.4.0" || ir?.version !== "cg08/1" || query.authority !== "NONE" || ir.authority !== "NONE" || ir.ledger?.authority !== "NONE" || query.scope !== "HYPOTHETICAL" || query.status !== "INVARIANT" || !["CNY", "USD", "EUR"].includes(ir.currency) || !Array.isArray(rows) || rows.length < 2 || rows.length > 6 || !Array.isArray(ir.jobs) || ir.jobs.length > 12 || !ir.plan?.carry || ir.plan.authority !== "NONE" || ir.plan.scope?.[2] !== ir.currency || ir.plan.scope[1] !== ir.account) return invalid2;
+    const amount = (n) => Number.isSafeInteger(n) && n >= 0 && n <= 1e12;
+    if (!ir.jobs.every((j) => j && amount(j.first) && j.first < rows.length && j.first === j.last && amount(j.price) && amount(j.minutes))) return invalid2;
+    let status = "PASS";
+    for (const [i, r] of rows.entries()) {
+      if (!r || r.period !== i || (i === 0 ? !amount(r.opening) : r.opening !== rows[i - 1].closing) || ![r.early, r.late, r.reserve, r.minimum, r.due, r.available, r.excluded].every(amount)) return invalid2;
+      const jobs = ir.jobs.filter((j) => j.first === i);
+      const low = r.opening + r.early - r.due - r.spend;
+      if (r.spend !== jobs.reduce((s, j) => s + j.price, 0) || r.minutes !== jobs.reduce((s, j) => s + j.minutes, 0) || r.closing !== low + r.late || r.gap !== Math.max(0, r.reserve + r.minimum - low) || r.overtime !== Math.max(0, r.minutes - r.available)) return invalid2;
+      if (r.gap || r.overtime) status = "FAIL";
+    }
+    if (status !== query.outcomes?.["@joint"] || ir.ledger.feasible !== (status === "PASS") || ir.ledger.closing !== rows.at(-1).closing || ir.ledger.gap !== Math.max(...rows.map((r) => r.gap))) return invalid2;
+    return { ...invalid2, status, currency: ir.currency, closing: ir.ledger.closing, gap: ir.ledger.gap };
   }
 
   // scripts/native-bridge.mjs

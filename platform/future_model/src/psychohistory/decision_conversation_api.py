@@ -711,6 +711,19 @@ class AuditDecisionQuery(LocalRecordLookup):
     revision: int = Field(ge=1, le=1_000_000, strict=True)
 
 
+class EntityEvent(InputModel):
+    epoch: EpochToken
+    revision: int = Field(strict=True, ge=0, le=1000)
+    operation: Literal["read","bind","alias","link","unlink","correct","withdraw","predict","baseline","act","observe","complete","export","delete","attach","detach"]
+    kind: str = Field(default="task",max_length=20)
+    plan_id: Identity | None = None
+    plan_revision: int | None = Field(default=None,strict=True,ge=1)
+    occurred: str | None = Field(default=None,max_length=40)
+    ref: str = Field(max_length=64)
+    value: str | int | None = None
+    confirmed: bool = Field(strict=True)
+
+
 class ComparePlanHistory(AuditDecisionQuery):
     other_id: Identity
     other_revision: int = Field(ge=1, le=1_000_000, strict=True)
@@ -744,7 +757,7 @@ RELEASE_OPERATIONS = {**CURRENT_OPERATIONS, "withdraw_evidence": EvidenceChangeI
                       "ledger_schedule_language": LedgerScheduleLanguageRequest,
                       "decision_query": DecisionQueryInput,
                       "audit_decision_query": AuditDecisionQuery,
-                      "compare_plan_history": ComparePlanHistory,
+                      "compare_plan_history": ComparePlanHistory, "entity_event": EntityEvent,
                       "reserve_local_cash": ReserveLocalCash,
                       "list_local_cash": LocalRecordLookup,
                       "release_local_cash": ReleaseLocalCash,

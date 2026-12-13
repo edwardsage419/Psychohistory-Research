@@ -1,0 +1,180 @@
+{
+  "version": "1.4.0",
+  "authority": "NONE",
+  "status": "INVARIANT",
+  "scope": "HYPOTHETICAL",
+  "admission": "NOT_ADMITTED",
+  "semantic_ir": {
+    "version": "cg08/1",
+    "qualification": "unconfirmed",
+    "authority": "NONE",
+    "sources": [
+      {
+        "contract": "1.0.0",
+        "raw_sha256": "df5940560f5df80c8f0532a7a512858fdda23ff2c2930325b7e1bcd7e83101ec",
+        "encoding": "unicode_code_points",
+        "session_instance": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "turn_index": 0,
+        "revision": 1,
+        "authority_generation": 0
+      },
+      {
+        "contract": "1.0.0",
+        "raw_sha256": "d0037d6b5208a43f188a3f2b4e01ce44c0c178b067797fd173a60073ad13101b",
+        "encoding": "unicode_code_points",
+        "session_instance": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "turn_index": 1,
+        "revision": 2,
+        "authority_generation": 0
+      }
+    ],
+    "account": "生活",
+    "currency": "CNY",
+    "plan": {
+      "scope": [
+        "我",
+        "生活",
+        "CNY"
+      ],
+      "carry": true,
+      "complete": true,
+      "explored": 1,
+      "merged": 0,
+      "optimal": false,
+      "witness": null,
+      "allocations": null,
+      "alternatives": [],
+      "upper": null,
+      "authority": "NONE"
+    },
+    "ledger": {
+      "rows": [
+        {
+          "period": 0,
+          "opening": 100,
+          "early": 0,
+          "due": 80,
+          "spend": 0,
+          "reserve": 0,
+          "minimum": 0,
+          "late": 0,
+          "closing": 20,
+          "excluded": 0,
+          "gap": 0,
+          "minutes": 0,
+          "available": 120,
+          "overtime": 0
+        },
+        {
+          "period": 1,
+          "opening": 20,
+          "early": 0,
+          "due": 0,
+          "spend": 60,
+          "reserve": 0,
+          "minimum": 0,
+          "late": 50,
+          "closing": 10,
+          "excluded": 0,
+          "gap": 40,
+          "minutes": 60,
+          "available": 60,
+          "overtime": 0
+        }
+      ],
+      "gap": 40,
+      "closing": 10,
+      "feasible": false,
+      "authority": "NONE"
+    },
+    "jobs": [
+      {
+        "name": "学习",
+        "first": 1,
+        "last": 1,
+        "minutes": 60,
+        "price": 60,
+        "needs": [],
+        "mandatory": true,
+        "value": null,
+        "pay_by": null,
+        "split_unit": null
+      }
+    ]
+  },
+  "outcomes": {
+    "@joint": "FAIL"
+  },
+  "readback": {
+    "query": "跨月资金和时间够吗？",
+    "options": [
+      "学习"
+    ],
+    "limits": [],
+    "candidates": [],
+    "candidate_count": 1
+  },
+  "derivations": [
+    {
+      "method": "prefix-balance/1",
+      "rows": [
+        {
+          "period": 0,
+          "opening": 100,
+          "early": 0,
+          "due": 80,
+          "spend": 0,
+          "reserve": 0,
+          "minimum": 0,
+          "late": 0,
+          "closing": 20,
+          "excluded": 0,
+          "gap": 0,
+          "minutes": 0,
+          "available": 120,
+          "overtime": 0
+        },
+        {
+          "period": 1,
+          "opening": 20,
+          "early": 0,
+          "due": 0,
+          "spend": 60,
+          "reserve": 0,
+          "minimum": 0,
+          "late": 50,
+          "closing": 10,
+          "excluded": 0,
+          "gap": 40,
+          "minutes": 60,
+          "available": 60,
+          "overtime": 0
+        }
+      ]
+    }
+  ],
+  "method_contracts": [
+    {
+      "key": "prefix-balance/1",
+      "inputs": [
+        "initial",
+        "windows",
+        "jobs"
+      ],
+      "output": "ledger",
+      "formula": "closing = opening + early - due - spend + late",
+      "condition": "同一账户按月结转，先付款后到账的款项不计入付款余额",
+      "failure": "仅按期末总额会漏掉付款缺口",
+      "source": "CG08/horizon/1",
+      "units": [
+        "account currency",
+        "min"
+      ]
+    }
+  ],
+  "explanations": [
+    "第1月末余额20人民币，付款时缺口0人民币，未计预计到账0人民币，用时0/120分钟。",
+    "第2月末余额10人民币，付款时缺口40人民币，未计预计到账0人民币，用时60/60分钟。"
+  ],
+  "binding_sha256": "0ae7a42c1f40700aedd9aa726a6dfdea06900215b3e43a53d8591a24102e6ae6"
+}

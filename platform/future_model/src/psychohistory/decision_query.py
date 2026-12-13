@@ -427,12 +427,13 @@ def query_entry(text):
     from .cognition import compose
     from .joint_plan import ENTRY
     from .semantic_compiler import accepts
-    return (bool(ENTRY.match(text)) or original_entry(text)
+    from .horizon import INTRO as horizon_intro
+    return (bool(horizon_intro.match(text)) or bool(ENTRY.match(text)) or original_entry(text)
             or compose(RawTurn(text, "0"*32, 1, 0, 0)) is not None
             or len(text.encode()) <= MAX_BYTES and (accepts(text) or schedule_request(text)))
 
 
-def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=False, historical=False):
+def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=False, historical=False, frontier=None):
     """Replay only an explicitly scoped what-if conversation from verified raw turns."""
     coverage, period, limits, aliases, query = [], None, [], {}, None
     guards = []
@@ -465,6 +466,11 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=
     if any(raw.text.strip().rstrip("。！!") in {"停止试算", "撤回试算"} for raw in raw_turns):
         return {"version": VERSION, "status": "WITHDRAWN", "authority": "NONE"}
     from .semantic_compiler import accepts, compile_trial
+    from .horizon import INTRO as horizon_intro, conversation
+    if not legacy and not historical and horizon_intro.match(raw_turns[0].text):
+        result = conversation(raw_turns)
+        result["binding_sha256"] = _digest([revision, [raw.describe() for raw in raw_turns], result])
+        return result
     if joint:
         result = evaluate(raw_turns, CONFIRM)
         # Legacy receipts hashed the original catalogue defaults. Live trial units
@@ -477,7 +483,7 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=
         if result["status"] == "UNKNOWN" and not result.get("worlds") and any(
             e.get("candidates") == [] for e in result["semantic_ir"]["events"]
         ):
-            alternative = compile_trial(raw_turns, CONFIRM)
+            alternative = compile_trial(raw_turns, CONFIRM, global_search=True)
             if alternative["status"] != "UNKNOWN":
                 result = alternative
         result["binding_sha256"] = _digest([revision, [raw.describe() for raw in raw_turns], result])
@@ -489,7 +495,12 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=
     if not legacy and not INTRO.match(raw_turns[0].text):
         reading = compose(raw_turns[0], hybrid)
         if not reading and not original_entry(raw_turns[0].text) and accepts(raw_turns[0].text):
-            result = compile_trial(raw_turns, CONFIRM)
+            if historical:
+                result = compile_trial(raw_turns, CONFIRM, global_search=True)
+            elif frontier is None:
+                result = compile_trial(raw_turns, CONFIRM)
+            else:
+                result = compile_trial(raw_turns, CONFIRM, frontier=frontier)
             result["binding_sha256"] = _digest([revision, [raw.describe() for raw in raw_turns], result])
             return result
         if reading:
@@ -772,25 +783,30 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=
             "outcomes": outcomes, "candidates": rows, "question": question}
 
 
-def archive_query(raw_turns, revision, *, legacy=False):
+def archive_query(raw_turns, revision, *, legacy=False, prior=False):
     """Recalculate a stored snapshot without loading models or minting authority."""
     result = replay(raw_turns, revision=revision, model_diagnostics=False, legacy=legacy, historical=True)
+    if not legacy and not prior:
+        current = replay(raw_turns, revision=revision, model_diagnostics=False)
+        ir = current.get("semantic_ir", {})
+        if "cg08" in ir or ir.get("version") == "cg08/1":
+            result = dict(current, version="1.5.0")
     if result["status"] not in {"INVARIANT", "PARTIAL"}:
         raise ValueError("请先核对并完成本次试算。")
-    return {"version": VERSION if legacy else result["version"] if result["version"] in ("1.3.0", "1.4.0") else "1.2.0" if "semantic_ir" in result else "1.1.0", "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE",
+    return {"version": VERSION if legacy else result["version"] if result["version"] in ("1.3.0", "1.4.0", "1.5.0") else "1.2.0" if "semantic_ir" in result else "1.1.0", "scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE",
             "context": {"revision": revision, "turns": [
                 {"text": raw.text, **raw.describe()} for raw in raw_turns]},
             "result_sha256": _digest(result), "outcomes": result["outcomes"]}
 
 
 def replay_archive(audit, original_question):
-    if not isinstance(audit, dict) or audit.get("version") not in (VERSION, "1.1.0", "1.2.0", "1.3.0", "1.4.0"):
+    if not isinstance(audit, dict) or audit.get("version") not in (VERSION, "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0"):
         raise ValueError("Unsupported historical query version")
     context = audit.get("context")
     if not isinstance(context, dict) or set(context) != {"revision", "turns"}:
         raise ValueError("Invalid historical query context")
     revision, rows = context["revision"], context["turns"]
-    if (not isinstance(rows, list) or not (1 if audit["version"] == "1.4.0" else 2) <= len(rows) <= MAX_QUERY_TURNS
+    if (not isinstance(rows, list) or not (1 if audit["version"] in ("1.4.0", "1.5.0") else 2) <= len(rows) <= MAX_QUERY_TURNS
             or type(revision) is not int or not 1 <= revision <= 1_000_000):
         raise ValueError("Invalid historical query source count")
     raw_turns = []
@@ -809,7 +825,7 @@ def replay_archive(audit, original_question):
         raw_turns.append(raw)
     if (raw_turns[0].text != original_question or not query_entry(original_question)
             or sum(len(raw.text.encode()) for raw in raw_turns) > MAX_BYTES
-            or canonical(audit) != canonical(archive_query(raw_turns, revision, legacy=audit["version"] == VERSION))):
+            or canonical(audit) != canonical(archive_query(raw_turns, revision, legacy=audit["version"] == VERSION, prior=audit["version"] != "1.5.0"))):
         raise ValueError("Historical query receipt mismatch")
     return {"scope": "HISTORICAL_AUDIT_ONLY", "authority": "NONE", "status": "REPRODUCED",
             "outcomes": audit["outcomes"], "result_sha256": audit["result_sha256"]}
