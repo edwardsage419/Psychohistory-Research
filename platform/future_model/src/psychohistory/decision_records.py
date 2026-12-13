@@ -1345,7 +1345,7 @@ class DecisionRecords:
                     raise ValueError("请重新核对最新版本")
                 item = snapshots[-1]
                 audit = item.get("decision_query_audit", {})
-                if audit.get("version") != "1.3.0":
+                if audit.get("version") not in ("1.3.0", "1.4.0"):
                     raise ValueError("仅支持联合规划记录")
                 replay_archive(audit, item["state"]["question"])
                 indexes.append(history_index(audit))

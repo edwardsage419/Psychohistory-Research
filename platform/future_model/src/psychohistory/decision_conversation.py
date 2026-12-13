@@ -407,13 +407,13 @@ def _verified_proposal_replacements(row, claims):
     pairs = _provisional_revision_pairs(claims) if row.release else []
     if not pairs:
         return {}
-    turns = {}
-    messages = (item["text"] for item in row.dialogue if item["role"] == "user")
-    for turn, text in zip(row.semantic_turns, messages, strict=True):
-        raw = turn["raw_turn"]
-        if (raw["session_instance"] == row.instance and raw["authority_generation"] == row.authority_generation
-                and sha256(text.encode()).hexdigest() == raw["raw_sha256"]):
-            turns[raw["revision"]] = turn, text
+    revisions = [turn.get("raw_turn", {}).get("revision") for turn in row.semantic_turns]
+    if any(type(r) is not int for r in revisions):
+        raise ValueError("替换来源修订无效。")
+    verified = _current_dialogue_sources(row, *revisions)
+    if verified is None:
+        raise ValueError("替换来源顺序、原文或授权代次无法核对。")
+    turns = dict(zip(revisions, verified, strict=True))
     discarded = {(item.get("source_revision"), item["source"]) for item in claims if item["status"] == "DISMISSED"}
     scoped_priors = {item["metadata"]["scope_narrowing"]["prior_claim_id"] for item in _provisional_scope_edits(claims)}
     result = {}
