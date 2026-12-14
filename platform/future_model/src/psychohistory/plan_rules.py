@@ -185,7 +185,9 @@ class Catalog:
                 or type(revision) is not int or revision != self.revision + 1
                 or type(now) is not int or type(expires) is not int or not 0 <= now < expires):
             raise ValueError("stale or unpinned package")
-        catalog = {m.key: m for m in METHODS}
+        from .horizon import BALANCE
+        from .portfolio_language import CARD
+        catalog = {m.key: m for m in (*METHODS, BALANCE, CARD)}
         try:
             cards = tuple(catalog[item["key"]] for item in loads(raw)["cards"])
         except (KeyError, TypeError, UnicodeError) as exc:

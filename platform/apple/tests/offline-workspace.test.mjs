@@ -106,3 +106,12 @@ test('workspace import creates an unconfirmed draft and excludes remote receipts
   assert.equal(run('import', { text: JSON.stringify({ ...exported, conversation_version: '0.8.0' }) }).ok, false);
   assert.equal(success(run('view')).decision_id, imported.decision_id);
 });
+
+test('CG09 bundled read-only portfolio projection', () => {
+  const sandbox = {};
+  runInNewContext(readFileSync(bundle, 'utf8'), sandbox);
+  const cases = JSON.parse(readFileSync(new URL('../../mobile/tests/portfolio.json',import.meta.url)));
+  for (const [name,expected,q] of cases) {
+    assert.equal(sandbox.PsychohistoryOffline.readPortfolio(q).status,expected,name);
+  }
+});

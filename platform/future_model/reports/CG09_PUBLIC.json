@@ -1,0 +1,82 @@
+{
+  "summary": {
+    "episodes": 32,
+    "turns": 64,
+    "annotations": 167,
+    "turns_with_new_ledger_claims": 7,
+    "turns_with_unconfirmed_analysis": 0,
+    "turns_without_confirmation_or_selection": 64,
+    "new_ledger_candidates": 10,
+    "invalid_semantic_spans": 0,
+    "ungrounded_or_ambiguous_ledger_anchors": 3,
+    "annotation_ledger_anchor_coverage": 8,
+    "annotation_obligation_overlap": 48,
+    "hard_annotations": 27,
+    "hard_anchor_coverage": 26,
+    "explicit_unknown_annotations": 18,
+    "specific_unknown_annotations": 17,
+    "false_confirmed_certainty_matches": 0,
+    "provisional_fact_labels_on_uncertainty": 0,
+    "turns_with_unprompted_gate": 0,
+    "turns_with_local_knowledge_hits": 63,
+    "knowledge_status_counts": {
+      "AVAILABLE": 63,
+      "ABSENT": 1
+    },
+    "turns_with_retrieval_authority": 0,
+    "question_mark_counts": {
+      "0": 21,
+      "1": 43
+    },
+    "numeric_obligations": 28,
+    "ascii_baseline_value_matches": 0,
+    "lexical_value_matches": 25,
+    "numerics_with_annotated_units": 23,
+    "lexical_value_and_unit_matches": 12,
+    "native_field_value_matches": 0,
+    "native_field_value_and_unit_matches": 0,
+    "condition_retained_outcomes": {
+      "missing": 1,
+      "retained": 4
+    },
+    "comparison_retained_outcomes": {
+      "retained": 8,
+      "missing": 2
+    },
+    "other_subject_retained_outcomes": {
+      "retained": 4
+    },
+    "revision_link_present_outcomes": {
+      "missing": 6,
+      "retained": 4
+    }
+  },
+  "corpora": {
+    "2026-11-24-language-evidence-corpus/language_corpus.json": "be1cddcc80e78e3df9a35775279c4b4f7f3ae1bb",
+    "2026-11-24-semantic-proposal-contract/corpus.json": "05c239f3f3b1f46235fa2464d2945c21c6c08132"
+  },
+  "source_candidate_anchors": {
+    "literal_condition_anchor": {
+      "matched": 4,
+      "total": 4
+    },
+    "other_attribution_anchor": {
+      "matched": 4,
+      "total": 4
+    },
+    "edit_marker_anchor": {
+      "matched": 9,
+      "total": 10
+    }
+  },
+  "confirmation_outcomes": {
+    "CONSERVATIVE_UNKNOWN": 2,
+    "CORRECT": 9,
+    "CORRECT_REJECT": 1,
+    "CORRECT_UNKNOWN": 5,
+    "UNRESOLVED_SUPPORTED_REFERENCE": 2
+  },
+  "remaining_edits": [
+    "S12.2"
+  ]
+}

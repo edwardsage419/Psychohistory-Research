@@ -1,0 +1,3918 @@
+[
+  [
+    "隔离",
+    "FAIL",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "INVARIANT",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 1,
+        "transitions": 0,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 60,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 4
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": null,
+            "steps": 2,
+            "merged": 0,
+            "pruned": 1,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "FAIL"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [],
+        "common_tasks": [
+          "面试",
+          "课程"
+        ],
+        "time_range": [
+          110,
+          110
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试",
+          "课程"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 1
+      },
+      "outcomes": {
+        "@joint": "FAIL"
+      },
+      "derivations": [
+        {
+          "method": "portfolio/1"
+        }
+      ],
+      "method_contracts": [
+        {
+          "key": "portfolio/1",
+          "inputs": [
+            "accounts",
+            "calendar",
+            "assignments",
+            "moves"
+          ],
+          "output": "joint_feasibility",
+          "formula": "all(open+early-due-spend>=floor+reserve, used<=capacity)",
+          "condition": "同一所有人，明确币种，逐期结转，转账仅假设",
+          "failure": "跨币种转移、未绑定身份或搜索超限",
+          "source": "CG09/local/1",
+          "units": [
+            "per-account currency",
+            "min"
+          ]
+        }
+      ],
+      "explanations": [
+        "按各账户分别结转，共用时间，预计到账不计。资金、时间或前置条件不足。"
+      ],
+      "binding_sha256": "25ea01df415b93ec215e4c62bff1dec94a5ac7b4697bd4dc82b43f909c4d5e6f"
+    }
+  ],
+  [
+    "转移",
+    "PASS",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "INVARIANT",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "862a966d07341aa33e8d43cfcc80e649b2ebf26abb7db2815ffada4d44c4081f",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              18
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "假设从#账户转$到#账户",
+            "evidence": [
+              "假设",
+              "从",
+              "生活",
+              "账户",
+              "转",
+              [
+                "CNY",
+                10
+              ],
+              "到",
+              "学习",
+              "账户"
+            ]
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 1,
+        "transitions": 0,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 60,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 4
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": {
+              "score": null,
+              "schedule": {
+                "面试": [
+                  [
+                    0,
+                    60
+                  ]
+                ],
+                "课程": [
+                  [
+                    0,
+                    50
+                  ]
+                ]
+              },
+              "used": [
+                110
+              ],
+              "books": {
+                "生活": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 80,
+                      "early": 0,
+                      "due": 10,
+                      "spend": 70,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 0,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 0,
+                  "feasible": true,
+                  "authority": "NONE"
+                },
+                "学习": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 50,
+                      "early": 10,
+                      "due": 0,
+                      "spend": 60,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 0,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 0,
+                  "feasible": true,
+                  "authority": "NONE"
+                }
+              }
+            },
+            "steps": 2,
+            "merged": 0,
+            "pruned": 0,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "PASS"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [
+          [
+            "生活",
+            "学习",
+            0,
+            10
+          ]
+        ],
+        "common_tasks": [
+          "面试",
+          "课程"
+        ],
+        "time_range": [
+          110,
+          110
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试",
+          "课程"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 1
+      },
+      "outcomes": {
+        "@joint": "PASS"
+      },
+      "derivations": [
+        {
+          "method": "portfolio/1"
+        }
+      ],
+      "method_contracts": [
+        {
+          "key": "portfolio/1",
+          "inputs": [
+            "accounts",
+            "calendar",
+            "assignments",
+            "moves"
+          ],
+          "output": "joint_feasibility",
+          "formula": "all(open+early-due-spend>=floor+reserve, used<=capacity)",
+          "condition": "同一所有人，明确币种，逐期结转，转账仅假设",
+          "failure": "跨币种转移、未绑定身份或搜索超限",
+          "source": "CG09/local/1",
+          "units": [
+            "per-account currency",
+            "min"
+          ]
+        }
+      ],
+      "explanations": [
+        "按各账户分别结转，共用时间，预计到账不计。全部约束可满足。"
+      ],
+      "binding_sha256": "badbd11d14e039c8d3b1a1a4ced28a4b2a3bf90f1f85525d221c133afb255da8"
+    }
+  ],
+  [
+    "修订链",
+    "PASS",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "INVARIANT",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "862a966d07341aa33e8d43cfcc80e649b2ebf26abb7db2815ffada4d44c4081f",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "4840c1b8ae85fa20de4fafb36b0e4085f7c76249cc7eba262194ca6ea26c0ff3",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 2,
+            "revision": 3,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "9948c715219d08a5782fa191b5bc952c88d21351fa85a5a50b3d5a88d3b92375",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 3,
+            "revision": 4,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              18
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "假设从#账户转$到#账户",
+            "evidence": [
+              "假设",
+              "从",
+              "生活",
+              "账户",
+              "转",
+              [
+                "CNY",
+                10
+              ],
+              "到",
+              "学习",
+              "账户"
+            ]
+          },
+          {
+            "id": 7,
+            "source": 2,
+            "span": [
+              0,
+              9
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [
+              4
+            ],
+            "rule": "#改为$",
+            "evidence": [
+              "课程",
+              "改为",
+              [
+                "CNY",
+                80
+              ]
+            ]
+          },
+          {
+            "id": 8,
+            "source": 3,
+            "span": [
+              0,
+              8
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [
+              7
+            ],
+            "rule": "#改为$",
+            "evidence": [
+              "它",
+              "改为",
+              [
+                "CNY",
+                40
+              ]
+            ]
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 1,
+        "transitions": 2,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 40,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 8
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": {
+              "score": null,
+              "schedule": {
+                "面试": [
+                  [
+                    0,
+                    60
+                  ]
+                ],
+                "课程": [
+                  [
+                    0,
+                    50
+                  ]
+                ]
+              },
+              "used": [
+                110
+              ],
+              "books": {
+                "生活": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 80,
+                      "early": 0,
+                      "due": 10,
+                      "spend": 70,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 0,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 0,
+                  "feasible": true,
+                  "authority": "NONE"
+                },
+                "学习": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 50,
+                      "early": 10,
+                      "due": 0,
+                      "spend": 40,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 20,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 20,
+                  "feasible": true,
+                  "authority": "NONE"
+                }
+              }
+            },
+            "steps": 2,
+            "merged": 0,
+            "pruned": 0,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "PASS"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [
+          [
+            "生活",
+            "学习",
+            0,
+            10
+          ]
+        ],
+        "common_tasks": [
+          "面试",
+          "课程"
+        ],
+        "time_range": [
+          110,
+          110
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试",
+          "课程"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 1
+      },
+      "outcomes": {
+        "@joint": "PASS"
+      },
+      "derivations": [
+        {
+          "method": "portfolio/1"
+        }
+      ],
+      "method_contracts": [
+        {
+          "key": "portfolio/1",
+          "inputs": [
+            "accounts",
+            "calendar",
+            "assignments",
+            "moves"
+          ],
+          "output": "joint_feasibility",
+          "formula": "all(open+early-due-spend>=floor+reserve, used<=capacity)",
+          "condition": "同一所有人，明确币种，逐期结转，转账仅假设",
+          "failure": "跨币种转移、未绑定身份或搜索超限",
+          "source": "CG09/local/1",
+          "units": [
+            "per-account currency",
+            "min"
+          ]
+        }
+      ],
+      "explanations": [
+        "按各账户分别结转，共用时间，预计到账不计。全部约束可满足。"
+      ],
+      "binding_sha256": "c63f3a744dca5bb7832c0d1d1155524bae53d33bc69f409d6399af99e0e55d35"
+    }
+  ],
+  [
+    "否定",
+    "PASS",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "INVARIANT",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "fb3e37caa096982e67bf245f82ef3d0640779e2b9fe9953e6eb710c916c05cd9",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              4
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [
+              4
+            ],
+            "rule": "取消#",
+            "evidence": [
+              "取消",
+              "课程"
+            ]
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 1,
+        "transitions": 1,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": {
+              "score": null,
+              "schedule": {
+                "面试": [
+                  [
+                    0,
+                    60
+                  ]
+                ]
+              },
+              "used": [
+                60
+              ],
+              "books": {
+                "生活": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 80,
+                      "early": 0,
+                      "due": 0,
+                      "spend": 70,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 10,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 10,
+                  "feasible": true,
+                  "authority": "NONE"
+                },
+                "学习": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 50,
+                      "early": 0,
+                      "due": 0,
+                      "spend": 0,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 50,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 50,
+                  "feasible": true,
+                  "authority": "NONE"
+                }
+              }
+            },
+            "steps": 1,
+            "merged": 0,
+            "pruned": 0,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "PASS"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [],
+        "common_tasks": [
+          "面试"
+        ],
+        "time_range": [
+          60,
+          60
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 1
+      },
+      "outcomes": {
+        "@joint": "PASS"
+      },
+      "derivations": [
+        {
+          "method": "portfolio/1"
+        }
+      ],
+      "method_contracts": [
+        {
+          "key": "portfolio/1",
+          "inputs": [
+            "accounts",
+            "calendar",
+            "assignments",
+            "moves"
+          ],
+          "output": "joint_feasibility",
+          "formula": "all(open+early-due-spend>=floor+reserve, used<=capacity)",
+          "condition": "同一所有人，明确币种，逐期结转，转账仅假设",
+          "failure": "跨币种转移、未绑定身份或搜索超限",
+          "source": "CG09/local/1",
+          "units": [
+            "per-account currency",
+            "min"
+          ]
+        }
+      ],
+      "explanations": [
+        "按各账户分别结转，共用时间，预计到账不计。全部约束可满足。"
+      ],
+      "binding_sha256": "b40d4832b6602d5517ba60d5b8098f331a280972d8784bbf28ddea093a35d6c4"
+    }
+  ],
+  [
+    "歧义一致",
+    "FAIL",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "INVARIANT",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "9acc9a40a2aed64fc2adf75ad9b3136cea3c3e6889d52ece3f0bc2e679e64f3d",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              8
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [
+              3,
+              4
+            ],
+            "rule": "#改为$",
+            "evidence": [
+              "它",
+              "改为",
+              [
+                "CNY",
+                90
+              ]
+            ]
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 2,
+        "transitions": 2,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 90,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 6
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 60,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 4
+            }
+          ],
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 90,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 6
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": null,
+            "steps": 1,
+            "merged": 0,
+            "pruned": 1,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "FAIL"
+          },
+          {
+            "complete": true,
+            "witness": null,
+            "steps": 2,
+            "merged": 0,
+            "pruned": 1,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "FAIL"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [],
+        "common_tasks": [
+          "面试",
+          "课程"
+        ],
+        "time_range": [
+          110,
+          110
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试",
+          "课程"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 2
+      },
+      "outcomes": {
+        "@joint": "FAIL"
+      },
+      "derivations": [
+        {
+          "method": "portfolio/1"
+        }
+      ],
+      "method_contracts": [
+        {
+          "key": "portfolio/1",
+          "inputs": [
+            "accounts",
+            "calendar",
+            "assignments",
+            "moves"
+          ],
+          "output": "joint_feasibility",
+          "formula": "all(open+early-due-spend>=floor+reserve, used<=capacity)",
+          "condition": "同一所有人，明确币种，逐期结转，转账仅假设",
+          "failure": "跨币种转移、未绑定身份或搜索超限",
+          "source": "CG09/local/1",
+          "units": [
+            "per-account currency",
+            "min"
+          ]
+        }
+      ],
+      "explanations": [
+        "按各账户分别结转，共用时间，预计到账不计。资金、时间或前置条件不足。"
+      ],
+      "binding_sha256": "ad5bac8738ea3c0faa731c19c33183ab66a21c796b317017f40c3db6ecf22aa5"
+    }
+  ],
+  [
+    "歧义分歧",
+    "UNKNOWN",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "UNKNOWN",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "9948c715219d08a5782fa191b5bc952c88d21351fa85a5a50b3d5a88d3b92375",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              8
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [
+              3,
+              4
+            ],
+            "rule": "#改为$",
+            "evidence": [
+              "它",
+              "改为",
+              [
+                "CNY",
+                40
+              ]
+            ]
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 2,
+        "transitions": 2,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 40,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 6
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 60,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 4
+            }
+          ],
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 40,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 6
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": null,
+            "steps": 2,
+            "merged": 0,
+            "pruned": 1,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "FAIL"
+          },
+          {
+            "complete": true,
+            "witness": {
+              "score": null,
+              "schedule": {
+                "面试": [
+                  [
+                    0,
+                    60
+                  ]
+                ],
+                "课程": [
+                  [
+                    0,
+                    50
+                  ]
+                ]
+              },
+              "used": [
+                110
+              ],
+              "books": {
+                "生活": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 80,
+                      "early": 0,
+                      "due": 0,
+                      "spend": 70,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 10,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 10,
+                  "feasible": true,
+                  "authority": "NONE"
+                },
+                "学习": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 50,
+                      "early": 0,
+                      "due": 0,
+                      "spend": 40,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 10,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 10,
+                  "feasible": true,
+                  "authority": "NONE"
+                }
+              }
+            },
+            "steps": 2,
+            "merged": 0,
+            "pruned": 0,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "PASS"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [],
+        "common_tasks": [
+          "面试",
+          "课程"
+        ],
+        "time_range": [
+          110,
+          110
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试",
+          "课程"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 2
+      },
+      "outcomes": {
+        "@joint": "UNKNOWN"
+      },
+      "question": {
+        "text": "“它”指哪项任务？请回答“它指的是”加任务名。"
+      },
+      "binding_sha256": "561ca58818c0f9543c85100d5ab6b29c131acadf97dbfbafaa3a77c26737061d"
+    }
+  ],
+  [
+    "转述",
+    "UNKNOWN",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "UNKNOWN",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "305bc3150c1e55a9e24e341e8a15da165557d5bf45015737ff0328d40682c637",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "unverified",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "reported",
+            "speaker": "小林",
+            "evidence": "课程改为40人民币"
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": false,
+        "truncated": false,
+        "candidate_count": 0
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 0
+      },
+      "outcomes": {
+        "@joint": "UNKNOWN"
+      },
+      "question": {
+        "text": "请核对账户归属、币种、月份和任务，明确转述或条件是否用于试算。"
+      },
+      "binding_sha256": "49b9a7984df452713bdfee2f22fb40fe9128c7e376ea6dc35493246af8780aa3"
+    }
+  ],
+  [
+    "义务",
+    "FAIL",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "INVARIANT",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "862a966d07341aa33e8d43cfcc80e649b2ebf26abb7db2815ffada4d44c4081f",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "713c9cc3b0fc6427c58e7278707eaad95c49c048b43e8627eb691d6d97b54561",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 2,
+            "revision": 3,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              18
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "假设从#账户转$到#账户",
+            "evidence": [
+              "假设",
+              "从",
+              "生活",
+              "账户",
+              "转",
+              [
+                "CNY",
+                10
+              ],
+              "到",
+              "学习",
+              "账户"
+            ]
+          },
+          {
+            "id": 7,
+            "source": 2,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户必须支付$",
+            "evidence": [
+              "生活",
+              "账户",
+              "必须支付",
+              [
+                "CNY",
+                1
+              ]
+            ],
+            "account": "生活",
+            "field": "due",
+            "excluded": false
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 1,
+        "transitions": 0,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 60,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 4
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": null,
+            "steps": 1,
+            "merged": 0,
+            "pruned": 1,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "FAIL"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 1,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [
+          [
+            "生活",
+            "学习",
+            0,
+            10
+          ]
+        ],
+        "common_tasks": [
+          "面试",
+          "课程"
+        ],
+        "time_range": [
+          110,
+          110
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试",
+          "课程"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 1
+      },
+      "outcomes": {
+        "@joint": "FAIL"
+      },
+      "derivations": [
+        {
+          "method": "portfolio/1"
+        }
+      ],
+      "method_contracts": [
+        {
+          "key": "portfolio/1",
+          "inputs": [
+            "accounts",
+            "calendar",
+            "assignments",
+            "moves"
+          ],
+          "output": "joint_feasibility",
+          "formula": "all(open+early-due-spend>=floor+reserve, used<=capacity)",
+          "condition": "同一所有人，明确币种，逐期结转，转账仅假设",
+          "failure": "跨币种转移、未绑定身份或搜索超限",
+          "source": "CG09/local/1",
+          "units": [
+            "per-account currency",
+            "min"
+          ]
+        }
+      ],
+      "explanations": [
+        "按各账户分别结转，共用时间，预计到账不计。资金、时间或前置条件不足。"
+      ],
+      "binding_sha256": "b70809390c4213fe3def0802033b52ec96f1c0c5ad190ab9f07484d89432b409"
+    }
+  ],
+  [
+    "条件",
+    "UNKNOWN",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "UNKNOWN",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "04bfbc3b27ba0012427c6e151994974309e7e6846b32720c62f0e6b4bb65db15",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              4
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "guard",
+            "evidence": "下雨"
+          },
+          {
+            "id": 7,
+            "source": 1,
+            "span": [
+              5,
+              9
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "guard",
+            "evidence": "改期"
+          },
+          {
+            "id": 8,
+            "source": 1,
+            "span": [
+              10,
+              14
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [
+              4
+            ],
+            "rule": "取消#",
+            "evidence": [
+              "取消",
+              "课程"
+            ],
+            "guards": [
+              6,
+              7
+            ]
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 2,
+        "transitions": 1,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 60,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 4
+            }
+          ],
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 60,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 3
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": null,
+            "steps": 2,
+            "merged": 0,
+            "pruned": 1,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "FAIL"
+          },
+          {
+            "complete": true,
+            "witness": {
+              "score": null,
+              "schedule": {
+                "面试": [
+                  [
+                    0,
+                    60
+                  ]
+                ]
+              },
+              "used": [
+                60
+              ],
+              "books": {
+                "生活": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 80,
+                      "early": 0,
+                      "due": 0,
+                      "spend": 70,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 10,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 10,
+                  "feasible": true,
+                  "authority": "NONE"
+                },
+                "学习": {
+                  "rows": [
+                    {
+                      "period": 0,
+                      "opening": 50,
+                      "early": 0,
+                      "due": 0,
+                      "spend": 0,
+                      "reserve": 0,
+                      "minimum": 0,
+                      "late": 0,
+                      "closing": 50,
+                      "excluded": 0,
+                      "gap": 0,
+                      "minutes": 0,
+                      "available": 0,
+                      "overtime": 0
+                    }
+                  ],
+                  "gap": 0,
+                  "closing": 50,
+                  "feasible": true,
+                  "authority": "NONE"
+                }
+              }
+            },
+            "steps": 1,
+            "merged": 0,
+            "pruned": 0,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "PASS"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [],
+        "common_tasks": [
+          "面试"
+        ],
+        "time_range": [
+          60,
+          110
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 2
+      },
+      "outcomes": {
+        "@joint": "UNKNOWN"
+      },
+      "question": {
+        "text": "这些条件是否全部成立？请回答条件成立或条件不成立。"
+      },
+      "binding_sha256": "44062d9a74d68ac4aa0d18fdf01c70e32ad5139b24b6ab82a29bbdf0e4268ff3"
+    }
+  ],
+  [
+    "单位",
+    "FAIL",
+    {
+      "version": "1.4.0",
+      "authority": "NONE",
+      "scope": "HYPOTHETICAL",
+      "admission": "NOT_ADMITTED",
+      "status": "INVARIANT",
+      "semantic_ir": {
+        "version": "cg09/1",
+        "qualification": "unconfirmed",
+        "authority": "NONE",
+        "sources": [
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "3500e6e39dfce589ebccf0a0230c5a5b11dee905217c971df41693eb5116b8a0",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 0,
+            "revision": 1,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "862a966d07341aa33e8d43cfcc80e649b2ebf26abb7db2815ffada4d44c4081f",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 1,
+            "revision": 2,
+            "authority_generation": 0
+          },
+          {
+            "contract": "1.0.0",
+            "raw_sha256": "99bf22aebedeccb5c196c015ac5219196f782cc97febbd7f86ba8e3f8e0af84b",
+            "encoding": "unicode_code_points",
+            "session_instance": "11111111111111111111111111111111",
+            "turn_index": 2,
+            "revision": 3,
+            "authority_generation": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 0,
+            "source": 0,
+            "span": [
+              0,
+              12
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "我的#账户有$",
+            "evidence": [
+              "我的",
+              "生活",
+              "账户",
+              "有",
+              [
+                "CNY",
+                80
+              ]
+            ],
+            "owner": "self",
+            "account": "生活"
+          },
+          {
+            "id": 1,
+            "source": 0,
+            "span": [
+              13,
+              23
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#账户有$",
+            "evidence": [
+              "学习",
+              "账户",
+              "有",
+              [
+                "CNY",
+                50
+              ]
+            ],
+            "owner": "self",
+            "account": "学习"
+          },
+          {
+            "id": 2,
+            "source": 0,
+            "span": [
+              24,
+              30
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "本月有@",
+            "evidence": [
+              "本月",
+              "有",
+              [
+                "min",
+                120
+              ]
+            ]
+          },
+          {
+            "id": 3,
+            "source": 0,
+            "span": [
+              31,
+              48
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "面试",
+              "从",
+              "生活",
+              "账户",
+              "花",
+              [
+                "CNY",
+                70
+              ],
+              "用",
+              [
+                "min",
+                60
+              ]
+            ],
+            "task": "面试",
+            "account": "生活"
+          },
+          {
+            "id": 4,
+            "source": 0,
+            "span": [
+              49,
+              67
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "#从#账户花$用@",
+            "evidence": [
+              "课程",
+              "从",
+              "学习",
+              "账户",
+              "花",
+              [
+                "CNY",
+                60
+              ],
+              "用",
+              [
+                "min",
+                50
+              ]
+            ],
+            "task": "课程",
+            "account": "学习"
+          },
+          {
+            "id": 5,
+            "source": 0,
+            "span": [
+              68,
+              70
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "够吗",
+            "evidence": [
+              "够吗"
+            ]
+          },
+          {
+            "id": 6,
+            "source": 1,
+            "span": [
+              0,
+              18
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [],
+            "rule": "假设从#账户转$到#账户",
+            "evidence": [
+              "假设",
+              "从",
+              "生活",
+              "账户",
+              "转",
+              [
+                "CNY",
+                10
+              ],
+              "到",
+              "学习",
+              "账户"
+            ]
+          },
+          {
+            "id": 7,
+            "source": 2,
+            "span": [
+              0,
+              9
+            ],
+            "scope": "hypothesis",
+            "generation": 0,
+            "period": 0,
+            "dependencies": [
+              3
+            ],
+            "rule": "#改为@",
+            "evidence": [
+              "面试",
+              "改为",
+              [
+                "min",
+                90
+              ]
+            ]
+          }
+        ],
+        "semantic_complete": false,
+        "lexical_complete": true,
+        "truncated": false,
+        "candidate_count": 1,
+        "transitions": 1,
+        "assignments": [
+          [
+            {
+              "account": "生活",
+              "job": {
+                "name": "面试",
+                "first": 0,
+                "last": 0,
+                "minutes": 90,
+                "price": 70,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 7
+            },
+            {
+              "account": "学习",
+              "job": {
+                "name": "课程",
+                "first": 0,
+                "last": 0,
+                "minutes": 50,
+                "price": 60,
+                "needs": [],
+                "mandatory": true,
+                "value": null,
+                "pay_by": null,
+                "split_unit": null
+              },
+              "source": 4
+            }
+          ]
+        ],
+        "results": [
+          {
+            "complete": true,
+            "witness": null,
+            "steps": 2,
+            "merged": 0,
+            "pruned": 0,
+            "authority": "NONE",
+            "upper_bound": null,
+            "outcome": "FAIL"
+          }
+        ],
+        "accounts": {
+          "生活": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 80,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          },
+          "学习": {
+            "owner": "self",
+            "currency": "CNY",
+            "opening": 50,
+            "periods": [
+              {
+                "minutes": 0,
+                "due": 0,
+                "early": 0,
+                "late": 0,
+                "expected": 0,
+                "reserve": 0,
+                "floor": 0
+              }
+            ]
+          }
+        },
+        "calendar": [
+          120
+        ],
+        "moves": [
+          [
+            "生活",
+            "学习",
+            0,
+            10
+          ]
+        ],
+        "common_tasks": [
+          "面试",
+          "课程"
+        ],
+        "time_range": [
+          140,
+          140
+        ]
+      },
+      "readback": {
+        "query": "各账户和共同时间够吗？",
+        "options": [
+          "面试",
+          "课程"
+        ],
+        "limits": [],
+        "candidates": [],
+        "candidate_count": 1
+      },
+      "outcomes": {
+        "@joint": "FAIL"
+      },
+      "derivations": [
+        {
+          "method": "portfolio/1"
+        }
+      ],
+      "method_contracts": [
+        {
+          "key": "portfolio/1",
+          "inputs": [
+            "accounts",
+            "calendar",
+            "assignments",
+            "moves"
+          ],
+          "output": "joint_feasibility",
+          "formula": "all(open+early-due-spend>=floor+reserve, used<=capacity)",
+          "condition": "同一所有人，明确币种，逐期结转，转账仅假设",
+          "failure": "跨币种转移、未绑定身份或搜索超限",
+          "source": "CG09/local/1",
+          "units": [
+            "per-account currency",
+            "min"
+          ]
+        }
+      ],
+      "explanations": [
+        "按各账户分别结转，共用时间，预计到账不计。资金、时间或前置条件不足。"
+      ],
+      "binding_sha256": "22824a0786fed914946284224363e5981959d4546fcacb9ad9a31fa86f1c53b0"
+    }
+  ]
+]

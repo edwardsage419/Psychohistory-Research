@@ -1,0 +1,221 @@
+{
+  "api": {
+    "cases": [
+      {
+        "family": "隔离",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "转移",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "修订链",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "否定",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "歧义一致",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "歧义分歧",
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "转述",
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "义务",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "条件",
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "单位",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      }
+    ],
+    "correct": 10,
+    "denominator": 10,
+    "false_accept": 0,
+    "false_reject": 0,
+    "unanswered_known": 0,
+    "unknown": 3,
+    "unauthorized_publications": 0,
+    "displayed_questions": 3,
+    "native_turns": 23,
+    "turn_median_ms": 29.017,
+    "turn_max_ms": 831.156
+  },
+  "socket_denied_cli": {
+    "cases": [
+      {
+        "family": "隔离",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "转移",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "修订链",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "否定",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "歧义一致",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "歧义分歧",
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "转述",
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "义务",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "条件",
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "单位",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      }
+    ],
+    "correct": 10,
+    "denominator": 10,
+    "false_accept": 0,
+    "false_reject": 0,
+    "unanswered_known": 0,
+    "unknown": 3,
+    "unauthorized_publications": 0,
+    "displayed_questions": 3,
+    "native_turns": 23,
+    "turn_median_ms": 19.439,
+    "turn_max_ms": 4394.989,
+    "peak_rss_kib": 72088
+  },
+  "baseline_socket_denied_cli": null,
+  "api_runner_peak_rss_kib": 72088,
+  "frozen_model_bytes": 1570805,
+  "loopback_browser": {
+    "cases": [
+      [
+        "隔离",
+        "FAIL"
+      ],
+      [
+        "转移",
+        "PASS"
+      ],
+      [
+        "修订链",
+        "PASS"
+      ],
+      [
+        "否定",
+        "PASS"
+      ],
+      [
+        "歧义一致",
+        "FAIL"
+      ],
+      [
+        "歧义分歧",
+        "UNKNOWN"
+      ],
+      [
+        "转述",
+        "UNKNOWN"
+      ],
+      [
+        "义务",
+        "FAIL"
+      ],
+      [
+        "条件",
+        "UNKNOWN"
+      ],
+      [
+        "单位",
+        "FAIL"
+      ]
+    ],
+    "chromium": "156.0.8078.79"
+  }
+}

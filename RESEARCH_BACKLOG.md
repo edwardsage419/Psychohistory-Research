@@ -1,5 +1,25 @@
 # 持续研发任务队列
 
+## CG09 · CG09_HANDOFF.md
+
+Draft #77，工程 af88af24，2911+11 通过。三入口开发各10/10，作者诊断4/4。PARTIAL。下一入口为 CG09_HANDOFF.md 的未闭合项与独立验收清单。
+
+## CG09 · CG09_HOST.json
+
+工程冻结。2911 项和 11 子测试通过，移动88，Apple JS 4，跨端开发10/10，独立数学288及补充768组无差。接续一次诊断和交接。
+
+## CG09 · CG09_HOST.json
+
+条件分支、知识包、反馈、更正失效、帕累托和跨端投影。Python定向8项，Apple JS 4项，公开修订标记9/10。接续完整回归及工程冻结。
+
+## CG09 · CG09_HOST.json
+
+CG09_MATH.json 288/288，三入口各10/10，定向3项通过。接续事件、追问、移动和反馈。
+
+## CG09 · CG09_FREEZE.md
+
+冻结协议与 CG09_BASE.json。接续多账户语义图和穷举。
+
 ## CG08 当前候选 · 2026-12-13
 
 [Draft #76](https://github.com/edwardsage419/Psychohistory-Research/pull/76) 基于 CG07 44f57931。协议 733ae4d9，工程冻结 77ec5446。NOT_ADMITTED。新增语义12/12，约会回归1/1，单次作者诊断20/20。上述样例已公开。独立验收未执行。

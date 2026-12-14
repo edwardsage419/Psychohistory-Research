@@ -486,6 +486,8 @@ def link_edits(turn, prior_turns, inactive):
     by_anchor = {(frame["span"]["start"], frame["span"]["end"]): frame for frame in turn["frames"]}
     conditioned = {condition["target"]["id"] for condition in turn.get("walk_revision_conditions", ())}
     for edit in turn["edits"]:
+        if edit.get("review_only"):
+            continue
         target = edit["target"]
         if target["id"] in conditioned:
             continue
