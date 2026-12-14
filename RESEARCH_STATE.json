@@ -7,12 +7,15 @@
   "formal_main_at_preparation": "6b7f92d93601041a60c8a62cc905e8c3be35a682",
   "last_development_checkpoint": {
     "version": "v0.22",
-    "parent": "41de5d1cb9a85cbb09d89bf2caa1692198e04d94",
+    "parent": "af88af24a542a1aeafdf20d1fc0d966da2549d40",
     "commit_locator": "git log -1 --format=%H -- RESEARCH_STATE.json",
-    "report": "platform/future_model/reports/CG09_HOST.json",
-    "summary": "工程冻结。2911 项和 11 子测试通过，移动88，Apple JS 4，跨端开发10/10，独立数学288及补充768组无差。接续一次诊断和交接。",
+    "report": "platform/future_model/reports/CG09_HANDOFF.md",
+    "summary": "Draft #77，工程 af88af24，2911+11 通过。三入口开发各10/10，作者诊断4/4。PARTIAL。下一入口为 CG09_HANDOFF.md 的未闭合项与独立验收清单。",
     "admission": "NOT_ADMITTED",
-    "independent_evaluation": "NOT_RUN"
+    "independent_evaluation": "NOT_RUN",
+    "commit": "af88af24a542a1aeafdf20d1fc0d966da2549d40",
+    "draft_pr": 77,
+    "apple_hardware": "NOT_RUN"
   },
   "execution": {
     "goal_id": "CG09",
@@ -20,10 +23,10 @@
     "mode": "owner_authorized_complete_version_candidate",
     "session_started": true,
     "automatic_resume_configured": false,
-    "active_task": "工程冻结。2911 项和 11 子测试通过，移动88，Apple JS 4，跨端开发10/10，独立数学288及补充768组无差。接续一次诊断和交接。",
-    "next_task": "工程冻结。2911 项和 11 子测试通过，移动88，Apple JS 4，跨端开发10/10，独立数学288及补充768组无差。接续一次诊断和交接。",
+    "active_task": "frozen_candidate_pending_independent_review",
+    "next_task": "See CG09_HANDOFF.md for remaining scope and independent checklist",
     "next_actions": [
-      "工程冻结。2911 项和 11 子测试通过，移动88，Apple JS 4，跨端开发10/10，独立数学288及补充768组无差。接续一次诊断和交接。"
+      "Keep Draft #77 unmerged. No automatic next release."
     ],
     "quota_balance_observable": false
   },
@@ -892,14 +895,23 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "goal_id": "CG08",
-    "engineering_head": "77ec544653744fada9a4472b873f1252b6723531",
-    "delivery_head_ref": "refs/heads/cg08-v021",
-    "draft_pr": 76,
-    "handoff": "platform/future_model/reports/CG08_HANDOFF.md",
-    "verification": "platform/future_model/reports/CG08_VERIFICATION.md"
+    "goal_id": "CG09",
+    "engineering_head": "af88af24a542a1aeafdf20d1fc0d966da2549d40",
+    "delivery_head_ref": "refs/heads/cg09-v022",
+    "draft_pr": 77,
+    "base": "624ba06c9ec0ac77d9b13ae04477174ef9ed7f93",
+    "protocol": "b277e5b78ba36ad24c60c123a86dd6d81880a8be",
+    "handoff": "platform/future_model/reports/CG09_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG09_VERIFICATION.md",
+    "admission": "NOT_ADMITTED",
+    "status": "PARTIAL",
+    "independent_evaluation": "NOT_RUN",
+    "author_replay": "platform/future_model/reports/CG09_RESULTS.json",
+    "new_fees": 0,
+    "pytest": 2911,
+    "subtests": 11
   },
-  "recent_handoff": "platform/future_model/reports/CG08_HANDOFF.md",
+  "recent_handoff": "platform/future_model/reports/CG09_HANDOFF.md",
   "previous_execution": {
     "goal_id": "CG02",
     "checkout_at_resume": "df9b8dfbe8a31b2b02145eed0df9a4fd34d2476e",
@@ -1444,13 +1456,54 @@
     ]
   },
   "cg08_checkpoint": {
-    "version": "v0.21",
+    "goal_id": "CG08",
+    "engineering_head": "77ec544653744fada9a4472b873f1252b6723531",
+    "delivery_head_ref": "refs/heads/cg08-v021",
     "draft_pr": 76,
-    "commit": "77ec544653744fada9a4472b873f1252b6723531",
-    "report": "platform/future_model/reports/CG08_INTEGRATION.md",
+    "handoff": "platform/future_model/reports/CG08_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG08_VERIFICATION.md",
+    "base": "44f5793115ed92f7ec2da76b8d21d513a556a5b8",
+    "protocol": "733ae4d95b6a90ad193bd0c9bded7f95f93920d8",
     "admission": "NOT_ADMITTED",
     "independent_evaluation": "NOT_RUN",
-    "apple_hardware": "NOT_RUN",
-    "evidence_status": "partial_author_engineering_public_only"
+    "author_replay": "platform/future_model/reports/CG08_DEV_REPLAY.json",
+    "new_fees": 0,
+    "development_semantic": [
+      12,
+      12
+    ],
+    "published_failure_regression": [
+      1,
+      1
+    ],
+    "author_diagnostic": [
+      20,
+      20
+    ],
+    "pytest": 2903,
+    "subtests": 11,
+    "remaining": [
+      "global scope and obligation completeness",
+      "joint multi-account resource constraints",
+      "unified evidence projection",
+      "real long-term feedback and native device evaluation"
+    ]
+  },
+  "cg09_checkpoint": {
+    "goal_id": "CG09",
+    "engineering_head": "af88af24a542a1aeafdf20d1fc0d966da2549d40",
+    "delivery_head_ref": "refs/heads/cg09-v022",
+    "draft_pr": 77,
+    "base": "624ba06c9ec0ac77d9b13ae04477174ef9ed7f93",
+    "protocol": "b277e5b78ba36ad24c60c123a86dd6d81880a8be",
+    "handoff": "platform/future_model/reports/CG09_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG09_VERIFICATION.md",
+    "admission": "NOT_ADMITTED",
+    "status": "PARTIAL",
+    "independent_evaluation": "NOT_RUN",
+    "author_replay": "platform/future_model/reports/CG09_RESULTS.json",
+    "new_fees": 0,
+    "pytest": 2911,
+    "subtests": 11
   }
 }
