@@ -424,6 +424,9 @@ def original_entry(text):
 
 
 def query_entry(text):
+    from .portfolio_language import accepts as portfolio_entry
+    if portfolio_entry(text):
+        return True
     from .cognition import compose
     from .joint_plan import ENTRY
     from .semantic_compiler import accepts
@@ -467,6 +470,11 @@ def replay(raw_turns, *, revision, model_diagnostics=True, legacy=False, hybrid=
         return {"version": VERSION, "status": "WITHDRAWN", "authority": "NONE"}
     from .semantic_compiler import accepts, compile_trial
     from .horizon import INTRO as horizon_intro, conversation
+    from . import portfolio_language
+    if not legacy and not historical and portfolio_language.accepts(raw_turns[0].text):
+        result = portfolio_language.conversation(raw_turns, frontier=frontier)
+        result["binding_sha256"] = _digest([revision, [raw.describe() for raw in raw_turns], result])
+        return result
     if not legacy and not historical and horizon_intro.match(raw_turns[0].text):
         result = conversation(raw_turns)
         result["binding_sha256"] = _digest([revision, [raw.describe() for raw in raw_turns], result])
@@ -789,7 +797,7 @@ def archive_query(raw_turns, revision, *, legacy=False, prior=False):
     if not legacy and not prior:
         current = replay(raw_turns, revision=revision, model_diagnostics=False)
         ir = current.get("semantic_ir", {})
-        if "cg08" in ir or ir.get("version") == "cg08/1":
+        if "cg08" in ir or ir.get("version") in ("cg08/1", "cg09/1"):
             result = dict(current, version="1.5.0")
     if result["status"] not in {"INVARIANT", "PARTIAL"}:
         raise ValueError("请先核对并完成本次试算。")

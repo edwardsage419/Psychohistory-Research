@@ -1,0 +1,185 @@
+"""Typed clause reductions over immutable trial evidence. Never a reality ledger."""
+from dataclasses import asdict, replace
+from fractions import Fraction
+import re
+
+from .semantic_compiler import AMOUNT, MONEY, _number, CONTROL
+from .horizon import MONTHS, Window, Job
+from .portfolio import Account, solve
+from .plan_rules import Method, Catalog
+
+CARD = Method("portfolio/1", ("accounts", "calendar", "assignments", "moves"),
+              "joint_feasibility", "all(open+early-due-spend>=floor+reserve, used<=capacity)",
+              "同一所有人，明确币种，逐期结转，转账仅假设", "跨币种转移、未绑定身份或搜索超限",
+              "CG09/local/1", ("per-account currency", "min"))
+VOCAB = (*MONTHS, "我的", "账户", "有", "从", "花", "用", "假设", "转", "到",
+         "必须支付", "预计到账", "先到账", "付款后到账", "预留", "改为", "取消",
+         "够吗", "能一起做吗", "小时", "不是", "不", "需要", "依赖", "改成")
+TOKEN = re.compile("|".join(sorted(VOCAB, key=len, reverse=True)))
+
+
+def accepts(text):
+    return text.startswith("我的") and text.count("账户有") >= 2 and "余额结转" not in text
+
+
+def lex(text):
+    words, shape, pos = [], [], 0
+    while pos < len(text):
+        if m := AMOUNT.match(text, pos):
+            if m["qual"] or m["end"] or m["prefix"] or len(m["num"]) > 15:
+                raise ValueError
+            value = Fraction(_number(m["num"]) or "invalid")
+            unit = m["unit"]
+            if unit in MONEY and MONEY[unit]:
+                word = (MONEY[unit], value)
+                tag = "$"
+            elif unit in ("小时", "分钟", "个小时"):
+                word = ("min", value * (1 if unit == "分钟" else 60))
+                tag = "@"
+            else:
+                raise ValueError
+            if word[1].denominator != 1:
+                raise ValueError
+            word = word[0], int(word[1])
+        elif m := TOKEN.match(text, pos):
+            word = tag = m[0]
+        else:
+            end = pos + 1
+            while end < len(text) and not TOKEN.match(text, end) and not AMOUNT.match(text, end):
+                end += 1
+            word = text[pos:end]
+            if (not re.fullmatch("[一-鿿A-Za-z]{1,12}", word) or CONTROL.search(word)
+                    or re.search("的|说|若|没|未|撤回|并非|除|应该|可能|约|至少|最多|希望|别|禁止", word)):
+                raise ValueError
+            shape.append("#")
+            words.append(word)
+            pos = end
+            continue
+        pos = m.end()
+        shape.append(tag)
+        words.append(word)
+    return "".join(shape), words
+
+
+def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
+    if frontier is not None:
+        frontier.begin(turns)
+    events, accounts, calendar, moves = [], {}, [], []
+    ir = dict(version="cg09/1", qualification="unconfirmed", authority="NONE",
+              sources=[t.describe() for t in turns], events=events, semantic_complete=False,
+              lexical_complete=False, truncated=False, candidate_count=0)
+    read = dict(query="各账户和共同时间够吗？", options=[], limits=[], candidates=[], candidate_count=0)
+    out = dict(version="1.4.0", authority="NONE", scope="HYPOTHETICAL", admission="NOT_ADMITTED",
+               status="UNKNOWN", semantic_ir=ir, readback=read, outcomes={"@joint": "UNKNOWN"})
+    worlds = [({}, None)]
+    period = 0
+    asked = False
+    steps = 0
+
+    def money(key, amount):
+        if accounts[key].currency != amount[0]:
+            raise ValueError
+        return amount[1]
+
+    try:
+        for i, turn in enumerate(turns):
+            for m in re.finditer("[^，。！？；]+", turn.text):
+                part = m[0]
+                event = dict(id=len(events), source=i, span=m.span(), scope="hypothesis",
+                             generation=turn.authority_generation, period=period, dependencies=[])
+                events.append(event)
+                if len(events) > 80 or len(part) > 128:
+                    ir["truncated"] = True
+                    raise ValueError
+                shape, w = (lex(part) if frontier is None else
+                            frontier.read(turn, ("cg09", part), lambda _, text: lex(text)))
+                event.update(rule=shape, evidence=w)
+                if shape in ("够吗", "能一起做吗"):
+                    asked = True
+                elif shape in ("我的#账户有$", "#账户有$"):
+                    key = w[-4]
+                    if key in accounts or (not accounts and shape != "我的#账户有$"):
+                        raise ValueError
+                    accounts[key] = Account("self", *w[-1], (Window(0),)*6)
+                    event.update(owner="self", account=key)
+                elif w and w[0] in MONTHS and shape == w[0]+"有@":
+                    period = MONTHS.index(w[0])
+                    if period != len(calendar):
+                        raise ValueError
+                    calendar.append(w[-1][1])
+                    event.update(period=period)
+                elif shape == "#从#账户花$用@":
+                    name, key = w[0], w[2]
+                    if name == "它" or any(name in jobs for jobs, _ in worlds):
+                        raise ValueError
+                    job = Job(name, period, period, w[-1][1], money(key, w[5]))
+                    worlds = [({**jobs, name: (key, job, event["id"])}, None) for jobs, _ in worlds]
+                    event.update(task=name, account=key)
+                elif shape == "假设从#账户转$到#账户":
+                    moves.append((w[2], w[7], period, money(w[2], w[5])))
+                elif shape in ("#账户必须支付$", "#账户先到账$", "#账户付款后到账$", "#账户预计到账$", "#账户预留$"):
+                    key = w[0]
+                    a = accounts[key]
+                    periods = list(a.periods)
+                    field = {"必须支付":"due", "先到账":"early", "付款后到账":"late",
+                             "预计到账":"expected", "预留":"reserve"}[w[2]]
+                    periods[period] = replace(periods[period], **{
+                        field: getattr(periods[period], field)+money(key, w[-1])})
+                    accounts[key] = replace(a, periods=tuple(periods))
+                    event.update(account=key, field=field, excluded=field == "expected")
+                elif shape in ("#改为$", "#改为@", "#改成$", "#改成@", "取消#", "#依赖#",
+                               "不是不需要#"):
+                    target = w[-1] if shape in ("取消#", "不是不需要#") else w[0]
+                    states = {}
+                    for jobs, focus in worlds:
+                        refs = ([focus] if focus else list(jobs)) if target == "它" else [target]
+                        for name in refs:
+                            steps += 1
+                            if steps > 2048:
+                                ir["truncated"] = True
+                                raise ValueError
+                            key, job, parent = jobs[name]
+                            event["dependencies"].append(parent)
+                            updated = jobs.copy()
+                            if shape == "取消#":
+                                del updated[name]
+                            else:
+                                if shape == "#依赖#":
+                                    job = replace(job, needs=job.needs+(w[-1],))
+                                elif shape.endswith("$"):
+                                    job = replace(job, price=money(key, w[-1]))
+                                elif shape.endswith("@"):
+                                    job = replace(job, minutes=w[-1][1])
+                                updated[name] = key, job, event["id"]
+                            focus_next = name if name in updated else None
+                            states[tuple(updated.items()), focus_next] = updated, focus_next
+                            if len(states) > cap:
+                                ir["truncated"] = True
+                                raise ValueError
+                    worlds = list(states.values())
+                    if not worlds:
+                        raise ValueError
+                else:
+                    raise ValueError
+        ir.update(lexical_complete=True, candidate_count=len(worlds), transitions=steps)
+        if not asked or not calendar or len(accounts) < 2 or not any("task" in e for e in events):
+            raise ValueError
+        if CARD not in (catalog or Catalog(cards=(CARD,))).active(now):
+            raise ValueError
+        accounts = {k:replace(a, periods=a.periods[:len(calendar)]) for k,a in accounts.items()}
+        results = [solve(accounts, calendar, [(k,j) for k,j,_ in jobs.values()], moves)
+                   for jobs,_ in worlds]
+        ir.update(results=results, accounts={k:asdict(a) for k,a in accounts.items()},
+                  calendar=calendar, moves=moves, truncated=any(not r["complete"] for r in results))
+        read.update(options=list(worlds[0][0]), candidate_count=len(worlds))
+        answers = {r["outcome"] for r in results}
+        if len(answers) == 1 and "UNKNOWN" not in answers and not ir["truncated"]:
+            answer = answers.pop()
+            return dict(out, status="INVARIANT", outcomes={"@joint":answer},
+                        derivations=[dict(method=CARD.key)], method_contracts=[asdict(CARD)],
+                        explanations=["按各账户分别结转，共用时间，预计到账不计。"
+                                      + ("全部约束可满足。" if answer == "PASS" else "资金、时间或前置条件不足。")])
+        question = "“它”指哪项任务？请用任务名说明修改。"
+    except (ValueError, KeyError):
+        question = "请核对账户归属、币种、月份和任务，明确转述或条件是否用于试算。"
+    return dict(out, question=dict(text=question))
