@@ -1,5 +1,9 @@
 # 持续研发任务队列
 
+## CG09 · CG09_FREEZE.md
+
+冻结协议与 CG09_BASE.json。接续多账户语义图和穷举。
+
 ## CG08 当前候选 · 2026-12-13
 
 [Draft #76](https://github.com/edwardsage419/Psychohistory-Research/pull/76) 基于 CG07 44f57931。协议 733ae4d9，工程冻结 77ec5446。NOT_ADMITTED。新增语义12/12，约会回归1/1，单次作者诊断20/20。上述样例已公开。独立验收未执行。
