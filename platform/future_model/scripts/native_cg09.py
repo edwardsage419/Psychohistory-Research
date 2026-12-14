@@ -7,7 +7,7 @@ from verify_cg09 import DEV
 
 CASES = [(n, t, "@joint", v) for n, t, v in DEV]
 
-def browser():
+def browser(*, record_only=False):
     from browser_v06 import browser_session, connect
     from browser_v08 import button, post_ui
     from playwright.sync_api import sync_playwright, expect
@@ -21,11 +21,15 @@ def browser():
                     connect(page, url, token, version=None)
                     page.get_by_role('textbox', name='你的决策问题', exact=True).fill(turns[0])
                     view, _ = post_ui(page, runner.PREFIX, 'start', button(page, '开始对话').click)
-                    assert view['semantic']['decision_query']['semantic_ir']['qualification'] == 'unconfirmed'
+                    if not record_only:
+                        assert view['semantic']['decision_query']['semantic_ir']['qualification'] == 'unconfirmed'
                     for turn in turns[1:]:
                         page.get_by_role('textbox', name='补充或修正', exact=True).fill(turn)
                         view, _ = post_ui(page, runner.PREFIX, 'turn', button(page, '发送').click)
-                    query = view['semantic']['decision_query']
+                    query = view['semantic'].get('decision_query', {})
+                    if record_only:
+                        rows.append([name,query.get('outcomes',{}).get(key,'UNKNOWN')])
+                        continue
                     assert query['outcomes'][key] == expected and query['authority'] == 'NONE'
                     panel = page.get_by_role('region', name='试算结果')
                     if expected != 'UNKNOWN':
