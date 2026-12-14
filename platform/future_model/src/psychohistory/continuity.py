@@ -119,6 +119,9 @@ def journal(
             raise ValueError("missing or corrupted history")
         events = json.loads(row[0]) if row else []
         current = project(events)
+        if operation == "review":
+            from .decision_review import history
+            return dict(history(events), revision=len(events))
         if operation not in ("read", "restore", "export"):
             if type(revision) is not int or revision != len(events) or revision >= 1000:
                 raise ValueError("stale version or event limit")

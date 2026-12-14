@@ -14,7 +14,7 @@ CARD = Method("portfolio/1", ("accounts", "calendar", "assignments", "moves"),
               "CG09/local/1", ("per-account currency", "min"))
 VOCAB = (*MONTHS, "我的", "账户", "有", "从", "花", "用", "假设", "转", "到",
          "必须支付", "预计到账", "先到账", "付款后到账", "预留", "改为", "取消",
-         "够吗", "能一起做吗", "小时", "不是", "不", "需要", "依赖", "改成")
+         "够吗", "能一起做吗", "小时", "不是", "不", "需要", "依赖", "改成", "指的是")
 TOKEN = re.compile("|".join(sorted(VOCAB, key=len, reverse=True)))
 
 
@@ -73,6 +73,8 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
                status="UNKNOWN", semantic_ir=ir, readback=read, outcomes={"@joint": "UNKNOWN"})
     worlds = [({}, None)]
     period = 0
+    guards = []
+    branches = []
     asked = False
     steps = 0
 
@@ -83,6 +85,8 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
 
     try:
         for i, turn in enumerate(turns):
+            if not turn.text.strip("，。！？；"):
+                raise ValueError
             for m in re.finditer("[^，。！？；]+", turn.text):
                 part = m[0]
                 event = dict(id=len(events), source=i, span=m.span(), scope="hypothesis",
@@ -91,10 +95,28 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
                 if len(events) > 80 or len(part) > 128:
                     ir["truncated"] = True
                     raise ValueError
+                if part.startswith("如果") and len(part) > 2:
+                    guards.append(event["id"])
+                    event.update(rule="guard", evidence=part[2:])
+                    continue
+                if report := re.fullmatch(r"([一-鿿]{1,10})说(.+)", part):
+                    event.update(rule="reported", speaker=report[1], scope="unverified",
+                                 evidence=report[2])
+                    raise ValueError
                 shape, w = (lex(part) if frontier is None else
                             frontier.read(turn, ("cg09", part), lambda _, text: lex(text)))
                 event.update(rule=shape, evidence=w)
-                if shape in ("够吗", "能一起做吗"):
+                if guards and shape != "取消#":
+                    raise ValueError
+                if part in ("条件成立", "条件不成立"):
+                    if not branches or len(branches) != len(worlds):
+                        raise ValueError
+                    worlds = [world for world, active in zip(worlds, branches)
+                              if active == (part == "条件成立")]
+                    branches.clear()
+                elif branches:
+                    raise ValueError
+                elif shape in ("够吗", "能一起做吗"):
                     asked = True
                 elif shape in ("我的#账户有$", "#账户有$"):
                     key = w[-4]
@@ -127,6 +149,17 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
                         field: getattr(periods[period], field)+money(key, w[-1])})
                     accounts[key] = replace(a, periods=tuple(periods))
                     event.update(account=key, field=field, excluded=field == "expected")
+                elif shape == "#指的是#" and w[0] == "它":
+                    worlds = [(jobs, ref) for jobs, ref in worlds if ref == w[-1]]
+                    if not worlds:
+                        raise ValueError
+                    event["dependencies"] = [jobs[ref][2] for jobs, ref in worlds]
+                elif shape in ("#账户改为$", "#账户改成$"):
+                    key = w[0]
+                    accounts[key] = replace(accounts[key], opening=money(key, w[-1]))
+                    event.update(account=key, field="opening", dependencies=[
+                        e["id"] for e in events[:-1] if e.get("account") == key and
+                        ("owner" in e or e.get("field") == "opening")][-1:])
                 elif shape in ("#改为$", "#改为@", "#改成$", "#改成@", "取消#", "#依赖#",
                                "不是不需要#"):
                     target = w[-1] if shape in ("取消#", "不是不需要#") else w[0]
@@ -156,11 +189,22 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
                             if len(states) > cap:
                                 ir["truncated"] = True
                                 raise ValueError
-                    worlds = list(states.values())
+                    if guards:
+                        event["guards"] = guards
+                        guards = []
+                        branches = [False]*len(worlds) + [True]*len(states)
+                        worlds = worlds + list(states.values())
+                        if len(worlds) > cap:
+                            ir["truncated"] = True
+                            raise ValueError
+                    else:
+                        worlds = list(states.values())
                     if not worlds:
                         raise ValueError
                 else:
                     raise ValueError
+            if guards:
+                raise ValueError
         ir.update(lexical_complete=True, candidate_count=len(worlds), transitions=steps)
         if not asked or not calendar or len(accounts) < 2 or not any("task" in e for e in events):
             raise ValueError
@@ -169,9 +213,15 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
         accounts = {k:replace(a, periods=a.periods[:len(calendar)]) for k,a in accounts.items()}
         results = [solve(accounts, calendar, [(k,j) for k,j,_ in jobs.values()], moves)
                    for jobs,_ in worlds]
+        ir["assignments"] = [[dict(account=k, job=asdict(j), source=src)
+                              for k,j,src in jobs.values()] for jobs,_ in worlds]
         ir.update(results=results, accounts={k:asdict(a) for k,a in accounts.items()},
                   calendar=calendar, moves=moves, truncated=any(not r["complete"] for r in results))
-        read.update(options=list(worlds[0][0]), candidate_count=len(worlds))
+        common = set.intersection(*(set(jobs) for jobs,_ in worlds))
+        read.update(options=[k for k in worlds[0][0] if k in common], candidate_count=len(worlds))
+        ir["common_tasks"] = read["options"]
+        ir["time_range"] = [min(totals := [sum(j.minutes for _,j,_ in jobs.values())
+                                           for jobs,_ in worlds]), max(totals)]
         answers = {r["outcome"] for r in results}
         if len(answers) == 1 and "UNKNOWN" not in answers and not ir["truncated"]:
             answer = answers.pop()
@@ -179,7 +229,9 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
                         derivations=[dict(method=CARD.key)], method_contracts=[asdict(CARD)],
                         explanations=["按各账户分别结转，共用时间，预计到账不计。"
                                       + ("全部约束可满足。" if answer == "PASS" else "资金、时间或前置条件不足。")])
-        question = "“它”指哪项任务？请用任务名说明修改。"
+        question = ("请缩小试算范围。" if ir["truncated"] else
+                    "这些条件是否全部成立？请回答条件成立或条件不成立。" if branches else
+                    "“它”指哪项任务？请回答“它指的是”加任务名。")
     except (ValueError, KeyError):
         question = "请核对账户归属、币种、月份和任务，明确转述或条件是否用于试算。"
     return dict(out, question=dict(text=question))

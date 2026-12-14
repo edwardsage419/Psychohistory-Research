@@ -22,7 +22,8 @@ var PsychohistoryOffline = (() => {
   var native_bridge_exports = {};
   __export(native_bridge_exports, {
     createOfflineWorkspace: () => createOfflineWorkspace,
-    readHorizon: () => readHorizon
+    readHorizon: () => readHorizon,
+    readPortfolio: () => readPortfolio
   });
 
   // ../mobile/src/platform-contract.generated.mjs
@@ -5067,6 +5068,54 @@ var PsychohistoryOffline = (() => {
     }
     if (status !== query.outcomes?.["@joint"] || ir.ledger.feasible !== (status === "PASS") || ir.ledger.closing !== rows.at(-1).closing || ir.ledger.gap !== Math.max(...rows.map((r) => r.gap))) return invalid2;
     return { ...invalid2, status, currency: ir.currency, closing: ir.ledger.closing, gap: ir.ledger.gap };
+  }
+  function readPortfolio(query) {
+    const unknown = { authority: "NONE", status: "UNKNOWN", scope: "DISPLAY_ONLY" };
+    const ir = query?.semantic_ir;
+    const amount = (x) => Number.isSafeInteger(x) && x >= 0 && x <= 1e12;
+    if (query?.version !== "1.4.0" || query.authority !== "NONE" || query.scope !== "HYPOTHETICAL" || query.status !== "INVARIANT" || ir?.version !== "cg09/1" || ir.authority !== "NONE" || ir.truncated !== false || ir.lexical_complete !== true || ir.qualification !== "unconfirmed" || !Array.isArray(ir.calendar) || !ir.calendar.length || ir.calendar.length > 6 || !ir.calendar.every(amount) || !Array.isArray(ir.moves) || ir.moves.length > 80 || !Array.isArray(ir.assignments) || !Array.isArray(ir.results) || !ir.assignments.length || ir.assignments.length > 128 || ir.assignments.length !== ir.candidate_count || ir.results.length !== ir.candidate_count || !ir.accounts || Array.isArray(ir.accounts)) return unknown;
+    const accounts = Object.entries(ir.accounts);
+    if (accounts.length < 2 || accounts.length > 12) return unknown;
+    const n = ir.calendar.length;
+    const flows = /* @__PURE__ */ new Map();
+    for (const [name, a] of accounts) {
+      if (!name || a?.owner !== "self" || !/^[A-Z]{3}$/.test(a.currency) || !amount(a.opening) || !Array.isArray(a.periods) || a.periods.length !== n || !a.periods.every((w) => w && [w.early, w.late, w.expected, w.reserve, w.floor, w.due].every(amount))) return unknown;
+      flows.set(name, Array(n).fill(0));
+    }
+    for (const move of ir.moves) {
+      if (!Array.isArray(move) || move.length !== 4) return unknown;
+      const [a, b, t, value] = move;
+      if (!flows.has(a) || !flows.has(b) || a === b || !amount(t) || t >= n || !amount(value) || ir.accounts[a].currency !== ir.accounts[b].currency) return unknown;
+      flows.get(a)[t] -= value;
+      flows.get(b)[t] += value;
+    }
+    for (const [i, items] of ir.assignments.entries()) {
+      if (!Array.isArray(items) || items.length > 20) return unknown;
+      const costs = new Map([...flows].map(([key, row]) => [key, row.slice()]));
+      const left = ir.calendar.slice();
+      const done = /* @__PURE__ */ new Map();
+      let ok = true;
+      for (const item2 of items) {
+        const j = item2?.job;
+        if (!j || !costs.has(item2.account) || !j.name || done.has(j.name) || j.mandatory !== true || j.first !== j.last || !amount(j.first) || j.first >= n || j.split_unit !== null || j.pay_by !== null || !amount(j.minutes) || !amount(j.price) || !Array.isArray(j.needs) || !j.needs.every((k) => done.has(k))) return unknown;
+        if (j.needs.some((k) => done.get(k) >= j.first)) ok = false;
+        done.set(j.name, j.first);
+        left[j.first] -= j.minutes;
+        costs.get(item2.account)[j.first] -= j.price;
+      }
+      for (const [name, a] of accounts) {
+        let cash = a.opening;
+        for (const [t, w] of a.periods.entries()) {
+          cash += w.early + costs.get(name)[t] - w.due;
+          if (cash < w.floor + w.reserve) ok = false;
+          cash += w.late;
+        }
+      }
+      const status = ok && left.every((x) => x >= 0) ? "PASS" : "FAIL";
+      const r = ir.results[i];
+      if (r?.authority !== "NONE" || r.complete !== true || status !== r.outcome || query.outcomes?.["@joint"] !== status) return unknown;
+    }
+    return { ...unknown, status: query.outcomes["@joint"] };
   }
 
   // scripts/native-bridge.mjs

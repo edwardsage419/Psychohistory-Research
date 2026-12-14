@@ -1922,6 +1922,20 @@ def interpret(text: str, focus: str | None = None, *, known_options: Iterable[st
                               "target": clause_anchor, "authority": "NONE",
                               "status": "UNRESOLVED_TARGET"}
                 edits.append(edit)
+            elif compose and not actor and not question and not counterfactual:
+                # A restricted domain or a repudiated earlier assertion is evidence
+                # for review. Never infer a correction from a new quotation alone.
+                scope_marker = _SCOPE_ONLY.search(content)
+                discovery = re.match(r"(?:刚|新近)(?:发现|查明|确认)", content)
+                repudiated = any(
+                    re.search(r"(?:先前|前面|之前|原来).+(?:不对|有误|错了)$", rest)
+                    for rest in clauses[index+1:])
+                cue = scope_marker or (discovery if repudiated else None)
+                if cue and (not conditional or scope_marker and re.search("要求|约束|底线", content)):
+                    marker_text = cue[0] if not scope_marker else cue[0][:cue.start("scope")-cue.start()]
+                    edits.append(dict(operation="replace", status="UNRESOLVED_TARGET",
+                                      marker=source_anchor(marker_text, content_start+cue.start(), raw_sha256),
+                                      target=clause_anchor, authority="NONE", review_only=True))
             unresolved_reference = _OPTION_REFERENCE.match(content)
             if unresolved_reference and not explicit:
                 actual_subject = ""

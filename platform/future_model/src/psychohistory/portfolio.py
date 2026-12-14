@@ -127,3 +127,77 @@ def solve(accounts, minutes, assignments, moves=(), *, limit=20000, utility=Fals
                 pruned=pruned, authority="NONE", upper_bound=(
                     witness["score"] if complete and witness else upper if utility and not complete else None),
                 outcome="PASS" if witness else "FAIL" if complete else "UNKNOWN")
+
+
+def compare(scenarios, assignments, *, utility=False, limit=1024):
+    """Fixed dates, shared job identities. Each scenario specifies additive objectives.
+
+    A scenario is (accounts, minutes, moves, explicit nonnegative vectors).
+    No probabilities. Regret applies only to explicitly authorized scalar utility.
+    """
+    from itertools import product
+
+    check(limit)
+    if not 1 <= len(scenarios) <= 8 or len(assignments) > 12 or type(utility) is not bool:
+        raise ValueError("scope")
+    jobs = {j.name: j for _, j in assignments}
+    if len(jobs) != len(assignments) or not jobs:
+        raise ValueError("identity")
+    optional = [k for k,j in jobs.items() if not j.mandatory]
+    dims = len(scenarios[0][3][next(iter(jobs))])
+    if not 1 <= dims <= 6 or utility and dims != 1:
+        raise ValueError("objectives")
+    for accounts, minutes, moves, vectors in scenarios:
+        if len(minutes) != len(scenarios[0][1]) or set(vectors) != set(jobs):
+            raise ValueError("unaligned scenario")
+        for vec in vectors.values():
+            if len(vec) != dims:
+                raise ValueError("objectives")
+            check(*vec)
+        for key, j in assignments:
+            if (j.first != j.last or j.split_unit is not None or key not in accounts
+                    or (accounts[key].owner, accounts[key].currency) !=
+                    (scenarios[0][0][key].owner, scenarios[0][0][key].currency)):
+                raise ValueError("fixed common assignments required")
+        solve(accounts, minutes, assignments, moves, limit=0)
+    best = [None]*len(scenarios)
+    candidates = []
+    examined = 0
+    for flags in product((False, True), repeat=len(optional)):
+        if examined == limit:
+            break
+        examined += 1
+        chosen = set(jobs) - {k for k, take in zip(optional, flags) if not take}
+        if any(not set(jobs[k].needs) <= chosen for k in chosen):
+            continue
+        fixed = [(k, replace(j, mandatory=True)) for k,j in assignments if j.name in chosen]
+        totals = []
+        for idx, (accounts, minutes, moves, vectors) in enumerate(scenarios):
+            if not solve(accounts,minutes,fixed,moves)["witness"]:
+                continue
+            vector = tuple(sum(vectors[k][d] for k in chosen) for d in range(dims))
+            totals.append(vector)
+            if utility:
+                best[idx] = max(best[idx] or 0,vector[0])
+        if len(totals) == len(scenarios):
+            candidates.append(dict(tasks=sorted(chosen), objectives=totals))
+    complete = examined == 2**len(optional)
+    result = dict(complete=complete, examined=examined, authority="NONE",
+                  witness=candidates[0] if candidates else None, pareto=None, regret=None)
+    if not complete or not candidates:
+        return result
+
+    def dominates(a, b):
+        return a != b and all(x >= y for va,vb in zip(a,b) for x,y in zip(va,vb))
+
+    result["pareto"] = [r for r in candidates if not any(
+        dominates(s["objectives"],r["objectives"]) for s in candidates)]
+    if utility:
+        for row in candidates:
+            row["regret"] = max(v-s[0] for v,s in zip(best,row["objectives"]))
+        result["regret"] = min(r["regret"] for r in candidates)
+        result["opportunity"] = {k: [
+            v - max(scores) if (scores := [r["objectives"][i][0] for r in candidates
+                                           if k in r["tasks"]]) else None
+            for i,v in enumerate(best)] for k in jobs}
+    return result
