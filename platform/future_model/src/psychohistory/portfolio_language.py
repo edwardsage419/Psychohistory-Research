@@ -60,6 +60,10 @@ def lex(text):
             end = pos + 1
             while end < len(text) and not TOKEN.match(text, end) and not AMOUNT.match(text, end):
                 end += 1
+            # Inside an account name a transitive verb needs an argument.
+            # A bare verb immediately before the head noun can be nominal.
+            if text.startswith(("用账户", "花账户"), end):
+                end += 1
             word = text[pos:end]
             if (not re.fullmatch("[一-鿿A-Za-z]{1,12}", word) or CONTROL.search(word)
                     or re.search("的|说|若|没|未|撤回|并非|除|应该|可能|约|至少|最多|希望|别|禁止", word)):

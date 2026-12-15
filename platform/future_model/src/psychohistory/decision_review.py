@@ -12,7 +12,7 @@ def live_projection(events, *, session, generation, at, receipts, previous=None)
                   invalidated=sorted(set((previous or {}).values()) - current))
     from .event_graph import evidence_view
     result["dependency_view"] = evidence_view(
-        [e for e in eligible if e.session == session and e.receipt() in receipts and e.received <= at],
+        [e for e in eligible if e.session == session and e.kind == "fact" and e.receipt() in receipts and e.received <= at],
         current, generation)
     return result
 
@@ -49,7 +49,12 @@ def history(events, *, known=None):
                            baseline_absolute=base, counterfactual=None))
     errors.sort(key=lambda r:r["revision"])
     paired = [r for r in errors if r["baseline_absolute"] is not None]
-    return dict(version="cg09/event/1", events=stream, rolling=errors,
+    gain = 0
+    trajectory = []
+    for i, item in enumerate(paired, 1):
+        gain += item["baseline_absolute"] - item["absolute"]
+        trajectory.append(dict(revision=item["revision"], cumulative_gain=gain, pairs=i))
+    return dict(version="cg09/event/1", trajectory=trajectory, events=stream, rolling=errors,
                 forecasts=sum("predict" in row for row in by_ref.values()),
                 chosen=sum("act" in row for row in by_ref.values()),
                 observed=len(errors), paired=len(paired),

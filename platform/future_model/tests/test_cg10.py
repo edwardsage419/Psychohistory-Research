@@ -41,3 +41,39 @@ def test_incremental():
         sub.refresh(stream, 1, 4)
     with pytest.raises(ValueError):
         event("p", "proposal", branch="live")
+
+
+def test_dispatch():
+    from psychohistory.decision_query import RawTurn, replay as query
+    from psychohistory.trial_dispatch import dispatch, compare_plans, alternatives
+    from psychohistory.portfolio_language import CARD
+    from psychohistory.portfolio import Account
+    from psychohistory.horizon import BALANCE, Job, Window
+    from psychohistory.plan_rules import Catalog, METHODS
+
+    cat = Catalog(cards=(*METHODS, BALANCE, CARD), expires=10)
+    text = "本月有1小时，我的旅费账户80人民币，备用账户30人民币，租车从旅费账户花90人民币用40分钟，够吗"
+    q = query([RawTurn(text, "a"*32, 1, 0, 0)], revision=1)
+    report = dispatch(q, catalog=cat)
+    assert report["status"] == "FAIL" and not report["disagreement"]
+    assert report["trials"][0]["local_resource_path"][-1]["result"] == [10, 0]
+    assert dispatch(q, catalog=cat, now=10)["status"] == "UNKNOWN"
+    assert dispatch(q, catalog=replace(cat, denied={CARD.key}))["trials"] == []
+    windows = (Window(30),)
+    jobs = [Job(k, 0, 0, 30, 1, mandatory=False, value=i) for i, k in enumerate("AB", 1)]
+    accounts = {"a": Account("me", "CNY", 1, windows)}
+    cases = [(accounts, [30], [], {"A": (x,), "B": (y,)}) for x,y in [(1,2),(3,1)]]
+    r = compare_plans(cases, [("a", j) for j in jobs], catalog=cat, now=1, additive=True)
+    assert r["sensitive"] and len(r["pareto"]) == 2 and r["regret"] == 1
+    result = alternatives(("me","a","CNY"), 1, windows, jobs,
+                          [(1, windows, {"A":1,"B":2})], catalog=cat, now=1)
+    assert result["robust"]["worst_regret"] == 0
+
+
+def test_goal():
+    from psychohistory.goal_stop import necessary
+    partitions = {"price": [0,0,1,1], "person": [0,1,0,1]}
+    assert necessary(["P","P","F","F"], partitions, complete=True)["sufficient"] == [("price",)]
+    assert necessary(["P","F","F","P"], partitions, complete=True)["sufficient"] == [("person","price")]
+    assert necessary(["P","F"], {}, complete=True)["action"] == "conditional"
+    assert necessary(["P"], {}, complete=False)["action"] == "UNKNOWN"

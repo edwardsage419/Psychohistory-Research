@@ -94,6 +94,14 @@ class Subscriber:
         self.digest = None
         self.cells = {}
 
+    def __deepcopy__(self, memo):
+        # Conversation transactions copy their snapshot before applying edits.
+        with self.lock:
+            clone = Subscriber()
+            clone.watermark, clone.digest = self.watermark, self.digest
+            clone.cells = self.cells.copy() if isinstance(self.cells, dict) else {}
+            return clone
+
     def refresh(self, rows, generation, sequence, branch="trial"):
         with self.lock:
             rows = frozenset(rows)
@@ -153,8 +161,9 @@ def journal_view(events, generation):
 
 
 def evidence_view(events, active, generation):
+    earliest = {e.event_id: e for e in sorted(events, key=lambda e: -e.received)}
     records = [Record(e.event_id, e.source, e.kind, e.raw_sha256, generation, e.version,
                       e.occurred, e.received, e.occurred, e.received,
                       "verified_snapshot", e.dependencies)
-               for e in events if e.event_id in active]
+               for e in earliest.values() if e.event_id in active]
     return Subscriber().refresh(records, generation, 0, "verified_snapshot")
