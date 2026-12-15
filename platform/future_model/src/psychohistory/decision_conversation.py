@@ -3878,6 +3878,11 @@ class ConversationHub:
             texts = [m["text"] for m in row.dialogue if m["role"] == "user"]
             if len(texts) == len(row.semantic_turns):
                 derived["proposals"] = proposals(texts, row.semantic_turns)
+                from .trial_compiler import compile_trial as compile_fields
+                if not (row.dismissed or row.context_confirmed or row.overrides or any(
+                        e.confirmed_at or e.withdrawn_at for e in row.ledger.entries)):
+                    derived["trial"] = compile_fields(texts, row.authority_generation, row.revision,
+                                                     _sha([row.instance, texts]))
         if row.release:
             today = self._clock().astimezone(UTC).date()
             if any(turn.get("condition_rules") for turn in row.semantic_turns):

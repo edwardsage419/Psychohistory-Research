@@ -1,5 +1,7 @@
 # 持续研发任务队列
 
+- CG11 a75d952bfc → 受限试算及事件独立参照，下一步验证历史投影、比较及全回归
+
 - CG11 7e25cdb48d → 审计及评价冻结，下一步实现受限组合试算
 
 ## CG10 · [历史交接](platform/future_model/reports/CG10_HANDOFF.md)

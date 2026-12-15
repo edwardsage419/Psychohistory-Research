@@ -64,9 +64,33 @@ def select(rows, generation, branch):
     return active
 
 
+def reference_heads(rows, generation, branch):
+    """Independent forward chain check for full replay, never follows head pointers."""
+    by_uid = {}
+    groups = defaultdict(list)
+    for row in rows:
+        if (row.branch, row.generation) != (branch, generation):
+            continue
+        if row.uid in by_uid:
+            if row != by_uid[row.uid]:
+                raise ValueError("identity collision")
+            continue
+        by_uid[row.uid] = row
+        groups[row.entity].append(row)
+    heads = {}
+    for chain in groups.values():
+        chain.sort(key=lambda e: e.version)
+        if chain[0].replaces or any(e.kind in {"delete", "withdraw"} for e in chain):
+            continue
+        if all(a.version < b.version and b.replaces == a.uid
+               for a, b in zip(chain, chain[1:])):
+            heads[chain[-1].uid] = chain[-1]
+    return heads
+
+
 def replay(rows, generation, branch):
     """Full reference via monotone closure and direct per-plan scans."""
-    heads = select(rows, generation, branch)
+    heads = reference_heads(rows, generation, branch)
     live = {}
     for _ in heads:
         for e in heads.values():
