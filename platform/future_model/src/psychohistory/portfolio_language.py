@@ -19,7 +19,20 @@ TOKEN = re.compile("|".join(sorted(VOCAB, key=len, reverse=True)))
 
 
 def accepts(text):
-    return text.startswith("我的") and text.count("账户有") >= 2 and "余额结转" not in text
+    if "余额结转" in text or text.count("账户") < 2:
+        return False
+    if text.startswith("我的") and text.count("账户有") >= 2:
+        return True
+    # Recognise a set of typed declarations independent of clause position.
+    try:
+        shapes = [lex(c)[0] for c in re.findall("[^，。！？；]+", text) if "账户" in c]
+    except (ValueError, ArithmeticError):
+        return False
+    declarations = [s for s in shapes if s in OPENINGS]
+    return len(declarations) >= 2 and declarations[0].startswith("我的")
+
+
+OPENINGS = {"我的#账户有$", "#账户有$", "我的#账户$", "#账户$"}
 
 
 def lex(text):
@@ -118,9 +131,9 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
                     raise ValueError
                 elif shape in ("够吗", "能一起做吗"):
                     asked = True
-                elif shape in ("我的#账户有$", "#账户有$"):
-                    key = w[-4]
-                    if key in accounts or (not accounts and shape != "我的#账户有$"):
+                elif shape in OPENINGS:
+                    key = w[w.index("账户")-1]
+                    if key in accounts or (not accounts and not shape.startswith("我的")):
                         raise ValueError
                     accounts[key] = Account("self", *w[-1], (Window(0),)*6)
                     event.update(owner="self", account=key)

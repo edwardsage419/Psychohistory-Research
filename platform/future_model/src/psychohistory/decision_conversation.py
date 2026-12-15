@@ -3873,6 +3873,11 @@ class ConversationHub:
                     if row.schedule_pause else None)
         state = row.state if row.analysis is not None else self._project(row)
         derived = {}
+        if row.protocol == VERSION and not row.temporary_analysis_withdrawn:
+            from .evidence_graph import proposals
+            texts = [m["text"] for m in row.dialogue if m["role"] == "user"]
+            if len(texts) == len(row.semantic_turns):
+                derived["proposals"] = proposals(texts, row.semantic_turns)
         if row.release:
             today = self._clock().astimezone(UTC).date()
             if any(turn.get("condition_rules") for turn in row.semantic_turns):

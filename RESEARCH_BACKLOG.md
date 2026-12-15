@@ -2,6 +2,8 @@
 
 - CG10 c6b43ca148 → 冻结完成，下一步检查单位、修订及图投影 · CG10_FREEZE.md
 
+- CG10 83e1507922 → v9 证据提议及跨账户入口，下一步事件订阅与调度 · CG10_PROPOSALS.json
+
 ## CG09 · CG09_HANDOFF.md
 
 Draft #77，工程 af88af24，2911+11 通过。三入口开发各10/10，作者诊断4/4。PARTIAL。下一入口为 CG09_HANDOFF.md 的未闭合项与独立验收清单。
