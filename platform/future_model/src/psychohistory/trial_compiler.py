@@ -1,8 +1,10 @@
 """Closed fragment for unconfirmed, single-owner, single-window calculations."""
 from dataclasses import dataclass, replace
 import re
+from hashlib import sha256
 
 from .decision_language import _number
+from .decision_quantities import unit_scale
 from .event_graph import Record, replay
 
 UNITS = {"人民币": ("CNY", 1), "分钟": ("min", 1), "小时": ("min", 60)}
@@ -118,11 +120,57 @@ def solve(history, active, question, generation):
     return answer, {"method":"sum-capacity","gap":bounds,"unit":cap.unit}
 
 
-def compile_trial(texts, generation, revision, digest):
+def bind_evidence(history, texts, graph):
+    """Join by occurrence, not amount. Reject unexplained or incompatible proposals."""
+    if graph["truncated"] or graph["qualification"] != "unconfirmed":
+        return
+    index = {(n["turn"], tuple(n["span"])): n for n in graph["nodes"]}
+    digests = [sha256(text.encode()).hexdigest() for text in texts]
+    evidence = []
+    for t in history:
+        node = index.get((t.turn, t.span))
+        raw = texts[t.turn][slice(*t.span)]
+        if not node or raw != node["source"] or node["guards"] or node["digest"] != digests[t.turn]:
+            return
+        amounts = []
+        anchors = []
+        for field in node["fields"]:
+            a = field["anchor"]
+            token = texts[t.turn][a["start"]:a["end"]]
+            if not (t.span[0] <= a["start"] < a["end"] <= t.span[1]):
+                return
+            if not token or not str(field["value"]).isdecimal() or _number(token) != field["value"]:
+                return
+            if field["unit"] is None:
+                if not t.parent or any(raw.endswith(u) for u in UNITS):
+                    return
+            else:
+                basis, scale = unit_scale(field["unit"])
+                if basis != ("minute" if t.unit == "min" else t.unit) or scale != t.scale:
+                    return
+            unit = field["unit_anchor"]
+            if unit:
+                start, end = unit["span"]["start"], unit["span"]["end"]
+                if not (a["end"] <= start < end <= t.span[1] and
+                        texts[t.turn][start:end] == unit["source"]):
+                    return
+            amounts.append(int(field["value"]) * t.scale)
+            anchors.append(dict(span=a, unit=field["unit_anchor"]))
+        if raw.endswith("全免") and not amounts:
+            amounts.append(0)
+        if amounts != [t.low, t.high] and not (t.low == t.high and amounts == [t.low]):
+            return
+        evidence.append(dict(id=t.uid, node=node["id"], digest=node["digest"],
+                             span=t.span, field=t.field(), scale=t.scale, anchors=anchors,
+                             source=t.parent if t.parent and not node["fields"][0]["unit"] else None))
+    return evidence
+
+
+def compile_trial(texts, generation, revision, digest, graph=None):
     complete = dict(lexical=None, grammar=None, obligations=None, candidates=None,
                     parameters=False, fact=False, action=False)
     out = dict(version="cg11/1", authority="NONE", qualification="unconfirmed",
-               owner="self", period="single_window", scope="trial", complete=complete,
+               scope="trial", complete=complete,
                dependency=[generation, revision, digest], answer="UNKNOWN",
                fields=[], spans=[], alternatives=[], links=[], reason="outside_fragment")
     if not texts or len(texts) > 8 or len(texts[0]) > 512:
@@ -144,7 +192,10 @@ def compile_trial(texts, generation, revision, digest):
         active[t.name] = t
         pos += len(clause) + 1
     history = list(active.values())
+    resolved = set()
     for i, text in enumerate(texts[1:], 1):
+        if i in resolved:
+            continue
         name, sep, raw = text.partition("改为")
         if not sep or len(text) > 64:
             return out
@@ -157,6 +208,12 @@ def compile_trial(texts, generation, revision, digest):
             if q and q[2] == t.unit:
                 choices.append(replace(t, low=q[0], high=q[1], scale=q[3], parent=t.uid,
                                        turn=i, clause=0, span=(0, len(text))))
+        if len(choices) > 1 and i + 1 < len(texts):
+            reference = texts[i+1]
+            narrowed = [t for t in choices if reference == "它指的是" + t.name]
+            if len(narrowed) == 1:
+                choices = narrowed
+                resolved.add(i+1)
         if len(choices) != 1:
             if choices and i == len(texts)-1:
                 out.update(reason="ambiguous", possible_edges=[[t.parent,t.uid] for t in choices])
@@ -167,13 +224,21 @@ def compile_trial(texts, generation, revision, digest):
         active[t.name] = t
         history.append(t)
     terms = list(active.values())
+    if graph is not None:
+        evidence = bind_evidence(history, texts, graph)
+        if not evidence:
+            out["reason"] = "evidence_mismatch"
+            return out
+    else:
+        evidence = [dict(id=t.uid, span=t.span, field=t.field(), scale=t.scale) for t in history]
     result = solve(history, terms, question, generation)
     if result is None:
         return out
     fields = [t.field() for t in terms]
     complete.update(lexical=True, grammar=True, obligations=True, candidates=True, parameters=True)
-    out.update(fields=fields, spans=[t.span for t in terms], alternatives=[fields],
+    out.update(owner="self", period="single_window", fields=fields, spans=[t.span for t in terms], alternatives=[fields],
                links=[[t.parent,t.uid] for t in history if t.parent],
-               evidence=[dict(id=t.uid, span=t.span, field=t.field(), scale=t.scale) for t in history],
+               evidence=evidence, resolutions=[dict(turn=i, edit=i-1, span=[0,len(texts[i])])
+                                               for i in sorted(resolved)],
                answer=result[0], proof=result[1], reason="interval" if result[0]=="UNKNOWN" else None)
     return out

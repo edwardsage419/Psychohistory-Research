@@ -3874,15 +3874,16 @@ class ConversationHub:
         state = row.state if row.analysis is not None else self._project(row)
         derived = {}
         if row.protocol == VERSION and not row.temporary_analysis_withdrawn:
-            from .evidence_graph import proposals
+            from .evidence_graph import proposals, revision_edges
             texts = [m["text"] for m in row.dialogue if m["role"] == "user"]
             if len(texts) == len(row.semantic_turns):
                 derived["proposals"] = proposals(texts, row.semantic_turns)
+                derived["revision_edges"] = revision_edges(derived["proposals"])
                 from .trial_compiler import compile_trial as compile_fields
                 if not (row.dismissed or row.context_confirmed or row.overrides or any(
                         e.confirmed_at or e.withdrawn_at for e in row.ledger.entries)):
                     derived["trial"] = compile_fields(texts, row.authority_generation, row.revision,
-                                                     _sha([row.instance, texts]))
+                                                     _sha([row.instance, texts]), derived["proposals"])
         if row.release:
             today = self._clock().astimezone(UTC).date()
             if any(turn.get("condition_rules") for turn in row.semantic_turns):

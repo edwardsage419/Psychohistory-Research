@@ -60,3 +60,34 @@ def test_forward_reference():
     for choose in (reference_heads, select):
         with pytest.raises(ValueError):
             choose([a, replace(a,source="changed")],1,"trial")
+
+
+def test_host_evidence_and_confirmation():
+    from psychohistory.decision_conversation import ConversationHub
+    raw = "预算100人民币，车费40人民币，够吗"
+    for key in ("claim_ids","dismiss_claim_ids"):
+        host = ConversationHub()
+        view = host.start(raw, release=True)
+        sem = view["semantic"]
+        assert sem["trial"]["answer"] == "PASS"
+        assert sem["trial"]["evidence"][1]["node"] == sem["proposals"]["nodes"][1]["id"]
+        assert view["claims"][0]["status"] == "PROVISIONAL"
+        args = {k:view[k] for k in ("session_id","session_instance","revision")}
+        after = host.confirm(**args, **{key:[view["claims"][0]["id"]]})
+        assert "trial" not in after["semantic"]
+        assert after["claims"][0]["status"] == ("USER_CONFIRMED" if key=="claim_ids" else "DISMISSED")
+        for changed in (raw.replace("40","50"),raw.replace("车费","书费")):
+            assert compile_trial([changed],0,1,"x",sem["proposals"])["reason"] == "evidence_mismatch"
+
+
+def test_host_pronoun():
+    from psychohistory.decision_conversation import ConversationHub
+    host = ConversationHub()
+    view = host.start("预算100人民币，车费40人民币，书费50人民币，够吗", release=True)
+    for text, expected in (("它改为70人民币","UNKNOWN"),("它指的是车费","FAIL"),("撤回车费","UNKNOWN")):
+        args = {k:view[k] for k in ("session_id","session_instance","revision")}
+        view = host.turn(**args, text=text)
+        t = view["semantic"]["trial"]
+        assert t["answer"] == expected
+        if expected == "FAIL":
+            assert t["links"] == [["0.1","1.0"]] and t["resolutions"][0]["turn"] == 2
