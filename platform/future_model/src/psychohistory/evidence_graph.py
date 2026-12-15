@@ -79,3 +79,51 @@ def proposals(texts, turns):
 def envelope(nodes, truncated):
     return dict(version="cg10/proposal/1", authority="NONE", complete=False,
                 qualification="unconfirmed", truncated=truncated, nodes=nodes)
+
+
+def trial_bindings(query, turns):
+    """Join normalized arguments to exact raw spans without changing historical digests."""
+    from .semantic_compiler import AMOUNT
+    from .portfolio_language import lex
+    ir = query["semantic_ir"]
+    result = []
+    if [turn.describe() for turn in turns] != ir["sources"]:
+        return []
+    for event in ir["events"]:
+        rule = event.get("rule")
+        if rule in (None, "guard", "reported"):
+            continue
+        turn = turns[event["source"]]
+        start, end = event["span"]
+        clause = turn.text[start:end]
+        arguments = [w for w in event["evidence"] if isinstance(w, tuple)]
+        bindings = []
+        for m in AMOUNT.finditer(clause):
+            try:
+                _, tokens = lex(m[0])
+            except (ValueError, ArithmeticError):
+                return []
+            if len(tokens) != 1 or tokens[0] not in arguments:
+                return []
+            unit, value = tokens[0]
+            arguments.remove(tokens[0])
+            field = event.get("field")
+            if rule == "#从#账户花$用@":
+                field = "minutes" if unit == "min" else "price"
+            elif "owner" in event:
+                field = "opening"
+            elif rule.startswith("假设"):
+                field = "transfer"
+            elif rule.endswith("有@"):
+                field = "capacity"
+            elif event["dependencies"]:
+                field = field or ("minutes" if unit == "min" else "price")
+            bindings.append(dict(field=field, value=value, unit=unit, source=m[0],
+                                 span=[start+m.start(), start+m.end()]))
+        if arguments:
+            return []
+        result.append(dict(id=event["id"], turn=event["source"], scope=event["scope"],
+                           digest=turn.describe()["raw_sha256"], account=event.get("account"),
+                           task=event.get("task"), period=event["period"], owner=event.get("owner"),
+                           dependencies=event["dependencies"], quantities=bindings))
+    return result

@@ -3901,6 +3901,9 @@ class ConversationHub:
             derived["decision_query"] = query
             if query.get("semantic_ir", {}).get("version") == "cg09/1":
                 from .trial_dispatch import dispatch
+                from .evidence_graph import trial_bindings
+                if query["semantic_ir"].get("lexical_complete"):
+                    derived["trial_bindings"] = trial_bindings(query, self._query_sources(row))
                 from .event_graph import Subscriber
                 if not hasattr(row, "_resources"):
                     row._resources = Subscriber()

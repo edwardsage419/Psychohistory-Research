@@ -77,3 +77,22 @@ def test_goal():
     assert necessary(["P","F","F","P"], partitions, complete=True)["sufficient"] == [("person","price")]
     assert necessary(["P","F"], {}, complete=True)["action"] == "conditional"
     assert necessary(["P"], {}, complete=False)["action"] == "UNKNOWN"
+
+
+def test_arguments():
+    from psychohistory.decision_query import RawTurn, replay as query
+    from psychohistory.evidence_graph import trial_bindings
+    intro = "本月有1小时，我的旅行账户30美元，办公账户50人民币，"
+    for parts in permutations(["用半小时","花20美元","从旅行账户"]):
+        text = intro+"会谈"+"".join(parts)+"，够吗"
+        raw = RawTurn(text, "a"*32, 1, 0, 0)
+        q = query([raw], revision=1)
+        assert q["outcomes"]["@joint"] == "PASS"
+        fields = trial_bindings(q, [raw])[3]["quantities"]
+        assert {(f["field"], f["unit"], f["value"]) for f in fields} == {
+            ("minutes","min",30), ("price","USD",20)}
+        assert all(text[slice(*f["span"])] == f["source"] for f in fields)
+        assert not trial_bindings(q, [replace(raw,text=text+"。")])
+    for args in ["用半小时用10分钟从旅行账户", "花20美元从办公账户用半小时", "用1美元花20分钟从旅行账户"]:
+        raw = RawTurn(intro+"会谈"+args+"，够吗", "a"*32, 1, 0, 0)
+        assert query([raw], revision=1)["status"] == "UNKNOWN"

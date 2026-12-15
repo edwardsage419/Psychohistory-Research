@@ -1,0 +1,238 @@
+{
+  "historical": {
+    "rows": [
+      {
+        "family": "隔离",
+        "model_hits": 7,
+        "model_extra": 0,
+        "gold": 7,
+        "symbolic": "FAIL",
+        "expected": "FAIL",
+        "hybrid": "FAIL",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "转移",
+        "model_hits": 8,
+        "model_extra": 0,
+        "gold": 8,
+        "symbolic": "PASS",
+        "expected": "PASS",
+        "hybrid": "PASS",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "修订链",
+        "model_hits": 10,
+        "model_extra": 0,
+        "gold": 10,
+        "symbolic": "PASS",
+        "expected": "PASS",
+        "hybrid": "PASS",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "否定",
+        "model_hits": 7,
+        "model_extra": 0,
+        "gold": 7,
+        "symbolic": "PASS",
+        "expected": "PASS",
+        "hybrid": "PASS",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "歧义一致",
+        "model_hits": 8,
+        "model_extra": 0,
+        "gold": 8,
+        "symbolic": "FAIL",
+        "expected": "FAIL",
+        "hybrid": "FAIL",
+        "always_unknown": "UNKNOWN",
+        "candidates": 2,
+        "asked": false
+      },
+      {
+        "family": "歧义分歧",
+        "model_hits": 8,
+        "model_extra": 0,
+        "gold": 8,
+        "symbolic": "UNKNOWN",
+        "expected": "UNKNOWN",
+        "hybrid": "UNKNOWN",
+        "always_unknown": "UNKNOWN",
+        "candidates": 2,
+        "asked": true
+      },
+      {
+        "family": "转述",
+        "model_hits": 8,
+        "model_extra": 0,
+        "gold": 8,
+        "symbolic": "UNKNOWN",
+        "expected": "UNKNOWN",
+        "hybrid": "UNKNOWN",
+        "always_unknown": "UNKNOWN",
+        "candidates": 0,
+        "asked": true
+      },
+      {
+        "family": "义务",
+        "model_hits": 9,
+        "model_extra": 0,
+        "gold": 9,
+        "symbolic": "FAIL",
+        "expected": "FAIL",
+        "hybrid": "FAIL",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "条件",
+        "model_hits": 7,
+        "model_extra": 0,
+        "gold": 7,
+        "symbolic": "UNKNOWN",
+        "expected": "UNKNOWN",
+        "hybrid": "UNKNOWN",
+        "always_unknown": "UNKNOWN",
+        "candidates": 2,
+        "asked": true
+      },
+      {
+        "family": "单位",
+        "model_hits": 9,
+        "model_extra": 0,
+        "gold": 9,
+        "symbolic": "FAIL",
+        "expected": "FAIL",
+        "hybrid": "FAIL",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      }
+    ],
+    "seconds": {
+      "model": 0.09993525100003353,
+      "symbolic": 0.025246215999914057,
+      "cached_twice": 0.010093581999853996
+    },
+    "hits": 72,
+    "misses": 72,
+    "correct": {
+      "symbolic": 10,
+      "always_unknown": 3,
+      "hybrid": 10
+    }
+  },
+  "development": {
+    "rows": [
+      {
+        "family": "职业",
+        "model_hits": 6,
+        "model_extra": 0,
+        "gold": 6,
+        "symbolic": "PASS",
+        "expected": "PASS",
+        "hybrid": "PASS",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "学习",
+        "model_hits": 9,
+        "model_extra": 0,
+        "gold": 9,
+        "symbolic": "FAIL",
+        "expected": "FAIL",
+        "hybrid": "FAIL",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "生活",
+        "model_hits": 6,
+        "model_extra": 0,
+        "gold": 6,
+        "symbolic": "FAIL",
+        "expected": "FAIL",
+        "hybrid": "FAIL",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "跨期",
+        "model_hits": 8,
+        "model_extra": 0,
+        "gold": 8,
+        "symbolic": "PASS",
+        "expected": "PASS",
+        "hybrid": "PASS",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "预算归属分歧",
+        "model_hits": 8,
+        "model_extra": 0,
+        "gold": 8,
+        "symbolic": "UNKNOWN",
+        "expected": "UNKNOWN",
+        "hybrid": "UNKNOWN",
+        "always_unknown": "UNKNOWN",
+        "candidates": 2,
+        "asked": true
+      },
+      {
+        "family": "明确预算归属",
+        "model_hits": 8,
+        "model_extra": 0,
+        "gold": 8,
+        "symbolic": "FAIL",
+        "expected": "FAIL",
+        "hybrid": "FAIL",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      },
+      {
+        "family": "明确共享时间",
+        "model_hits": 8,
+        "model_extra": 0,
+        "gold": 8,
+        "symbolic": "PASS",
+        "expected": "PASS",
+        "hybrid": "PASS",
+        "always_unknown": "UNKNOWN",
+        "candidates": 1,
+        "asked": false
+      }
+    ],
+    "seconds": {
+      "model": 0.05306948000009015,
+      "symbolic": 0.0031615489999694546,
+      "cached_twice": 0.012482706000241706
+    },
+    "hits": 53,
+    "misses": 53,
+    "correct": {
+      "symbolic": 7,
+      "always_unknown": 1,
+      "hybrid": 7
+    }
+  }
+}

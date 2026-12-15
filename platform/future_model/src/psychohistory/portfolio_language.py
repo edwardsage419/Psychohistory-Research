@@ -75,6 +75,22 @@ def lex(text):
         pos = m.end()
         shape.append(tag)
         words.append(word)
+    # Reduce argument phrases by type. Each slot must have exactly one
+    # producer. Keep the original token ordering for all other grammars.
+    if shape[:1] == ["#"] and len(shape) == 8:
+        slots = {}
+        cursor = 1
+        while cursor < len(shape):
+            width = 3 if shape[cursor] == "从" else 2
+            phrase = tuple(shape[cursor:cursor+width])
+            role = {("从", "#", "账户"): "account", ("用", "@"): "time",
+                    ("花", "$"): "cost"}.get(phrase)
+            if role is None or role in slots:
+                break
+            slots[role] = words[cursor:cursor+width]
+            cursor += width
+        if cursor == len(shape) and len(slots) == 3:
+            return "#从#账户花$用@", [words[0], *slots["account"], *slots["cost"], *slots["time"]]
     return "".join(shape), words
 
 

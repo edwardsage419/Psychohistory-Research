@@ -1,0 +1,95 @@
+{
+  "api": {
+    "cases": [
+      {
+        "family": "预算归属分歧",
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "明确预算归属",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "明确共享时间",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      }
+    ],
+    "correct": 3,
+    "denominator": 3,
+    "false_accept": 0,
+    "false_reject": 0,
+    "unanswered_known": 0,
+    "unknown": 1,
+    "unauthorized_publications": 0,
+    "displayed_questions": 2,
+    "native_turns": 9,
+    "turn_median_ms": 9.343,
+    "turn_max_ms": 331.967
+  },
+  "socket_denied_cli": {
+    "cases": [
+      {
+        "family": "预算归属分歧",
+        "expected": "UNKNOWN",
+        "observed": "UNKNOWN",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "明确预算归属",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "明确共享时间",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      }
+    ],
+    "correct": 3,
+    "denominator": 3,
+    "false_accept": 0,
+    "false_reject": 0,
+    "unanswered_known": 0,
+    "unknown": 1,
+    "unauthorized_publications": 0,
+    "displayed_questions": 2,
+    "native_turns": 9,
+    "turn_median_ms": 7.636,
+    "turn_max_ms": 886.323,
+    "peak_rss_kib": 71940
+  },
+  "baseline_socket_denied_cli": null,
+  "api_runner_peak_rss_kib": 72068,
+  "frozen_model_bytes": 1570805,
+  "loopback_browser": {
+    "cases": [
+      [
+        "预算归属分歧",
+        "UNKNOWN"
+      ],
+      [
+        "明确预算归属",
+        "FAIL"
+      ],
+      [
+        "明确共享时间",
+        "PASS"
+      ]
+    ],
+    "chromium": "156.0.8078.79"
+  }
+}
