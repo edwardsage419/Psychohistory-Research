@@ -297,3 +297,44 @@ export function readPortfolio(query) {
   }
   return {...unknown, status:query.outcomes['@joint']};
 }
+
+// Current, resolved trial heads only. The host owns replay, consent and expiry.
+export function resourceGaps(snapshot) {
+  const unknown = { authority: 'NONE', status: 'UNKNOWN' };
+  const rows = snapshot?.events;
+  const tick = n => Number.isSafeInteger(n) && n >= 0;
+  const label = s => typeof s === 'string' && s.length > 0 && s.length <= 256;
+  if (snapshot?.schema !== 'cg10/events/1' || snapshot.authority !== 'NONE'
+      || !tick(snapshot.generation) || !Array.isArray(rows) || !rows.length || rows.length > 256) return unknown;
+  const ids = new Set(), entities = new Set(), caps = new Map(), used = new Map();
+  for (const e of rows) {
+    if (e?.branch !== 'trial' || e.generation !== snapshot.generation || !label(e.source)
+        || !label(e.uid) || ids.has(e.uid) || !label(e.entity) || entities.has(e.entity)
+        || ![e.occurred,e.valid,e.known,e.recorded].every(tick)
+        || !tick(e.version) || !e.version || e.replaces !== null
+        || !['capacity','plan'].includes(e.kind) || !Array.isArray(e.dependencies)
+        || e.dependencies.length || !Array.isArray(e.quantities)
+        || !e.quantities.length || e.quantities.length > 128) return unknown;
+    ids.add(e.uid);
+    entities.add(e.entity);
+    const seen = new Set();
+    for (const pair of e.quantities) {
+      if (!Array.isArray(pair) || pair.length !== 2) return unknown;
+      const [key, n] = pair;
+      if (!label(key) || !tick(n) || seen.has(key)) return unknown;
+      seen.add(key);
+      if (e.kind === 'capacity') {
+        if (caps.has(key)) return unknown;
+        caps.set(key, n);
+      } else {
+        const total = (used.get(key) ?? 0) + n;
+        if (!tick(total)) return unknown;
+        used.set(key, total);
+      }
+    }
+  }
+  if (!used.size || [...used.keys()].some(k => !caps.has(k))) return unknown;
+  const plans = Object.fromEntries(rows.filter(e => e.kind === 'plan').map(e =>
+    [e.uid, Object.fromEntries(e.quantities.map(([k]) => [k, used.get(k) - caps.get(k)]))]));
+  return { authority: 'NONE', status: 'COMPUTED', plans };
+}

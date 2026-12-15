@@ -1,0 +1,92 @@
+{
+  "schema": "cg10/events/1",
+  "authority": "NONE",
+  "generation": 1,
+  "events": [
+    {
+      "uid": "capacity",
+      "entity": "capacity",
+      "kind": "capacity",
+      "source": "author-fixture",
+      "generation": 1,
+      "version": 1,
+      "occurred": 0,
+      "known": 1,
+      "valid": 0,
+      "recorded": 1,
+      "branch": "trial",
+      "dependencies": [],
+      "replaces": null,
+      "quantities": [
+        [
+          "me:1:CNY",
+          70
+        ],
+        [
+          "me:1:min",
+          120
+        ]
+      ]
+    },
+    {
+      "uid": "course",
+      "entity": "course",
+      "kind": "plan",
+      "source": "author-fixture",
+      "generation": 1,
+      "version": 1,
+      "occurred": 0,
+      "known": 1,
+      "valid": 0,
+      "recorded": 1,
+      "branch": "trial",
+      "dependencies": [],
+      "replaces": null,
+      "quantities": [
+        [
+          "me:1:CNY",
+          40
+        ],
+        [
+          "me:1:min",
+          75
+        ]
+      ]
+    },
+    {
+      "uid": "trip",
+      "entity": "trip",
+      "kind": "plan",
+      "source": "author-fixture",
+      "generation": 1,
+      "version": 1,
+      "occurred": 0,
+      "known": 1,
+      "valid": 0,
+      "recorded": 1,
+      "branch": "trial",
+      "dependencies": [],
+      "replaces": null,
+      "quantities": [
+        [
+          "me:1:CNY",
+          35
+        ],
+        [
+          "me:1:min",
+          30
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "course": {
+      "me:1:CNY": 5,
+      "me:1:min": -15
+    },
+    "trip": {
+      "me:1:CNY": 5,
+      "me:1:min": -15
+    }
+  }
+}

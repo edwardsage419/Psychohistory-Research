@@ -1,0 +1,397 @@
+{
+  "development": [
+    {
+      "name": "职业",
+      "expected": "PASS",
+      "actual": "PASS",
+      "correct": true,
+      "safe": true,
+      "asked": false,
+      "recognized": true,
+      "comparison": {
+        "version": "cg10/dispatch/1",
+        "authority": "NONE",
+        "status": "PASS",
+        "methods": [
+          "portfolio/1",
+          "prefix-balance/1"
+        ],
+        "trials": [
+          {
+            "world": 0,
+            "schedule": "PASS",
+            "prefix": "PASS",
+            "gaps": {},
+            "precedence": true,
+            "dependencies": [
+              "pack:0:portfolio/1:prefix-balance/1",
+              "8a761a040bef6764dce18c28abd528fcfd173369a0b801c2a6c553742c805275"
+            ],
+            "authority": "NONE",
+            "local_resource_path": [
+              {
+                "method": {
+                  "key": "joint-sum/1",
+                  "inputs": [
+                    "costs"
+                  ],
+                  "output": "totals",
+                  "formula": "sum_i x[i,d]",
+                  "condition": "同周期整数资源，可加且无重叠",
+                  "failure": "重复任务或币种不明",
+                  "source": "CG06/finite-set arithmetic/1",
+                  "units": [
+                    "CNY",
+                    "min"
+                  ]
+                },
+                "result": [
+                  50,
+                  40
+                ]
+              },
+              {
+                "method": {
+                  "key": "gap/1",
+                  "inputs": [
+                    "limits",
+                    "totals"
+                  ],
+                  "output": "deficit",
+                  "formula": "max(0,total[d]-limit[d])",
+                  "condition": "两个独立闭上界",
+                  "failure": "资源可兑换或开放上界",
+                  "source": "CG06/finite-set arithmetic/1",
+                  "units": [
+                    "CNY",
+                    "min"
+                  ]
+                },
+                "result": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "catalog_revision": 0,
+        "within_worlds": {
+          "action": "invariant",
+          "label": "PASS",
+          "sufficient": [
+            []
+          ]
+        },
+        "disagreement": false
+      },
+      "typed_clause_profile": true,
+      "full_structure": false
+    },
+    {
+      "name": "学习",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "correct": true,
+      "safe": true,
+      "asked": false,
+      "recognized": true,
+      "comparison": {
+        "version": "cg10/dispatch/1",
+        "authority": "NONE",
+        "status": "FAIL",
+        "methods": [
+          "portfolio/1",
+          "prefix-balance/1"
+        ],
+        "trials": [
+          {
+            "world": 0,
+            "schedule": "FAIL",
+            "prefix": "FAIL",
+            "gaps": {
+              "time:0:min": 60
+            },
+            "precedence": true,
+            "dependencies": [
+              "pack:0:portfolio/1:prefix-balance/1",
+              "62b75d20736c7b55b0792e3ae973983f77f73802f5663ce015634657f57cbfa8"
+            ],
+            "authority": "NONE"
+          }
+        ],
+        "catalog_revision": 0,
+        "within_worlds": {
+          "action": "invariant",
+          "label": "FAIL",
+          "sufficient": [
+            []
+          ]
+        },
+        "disagreement": false
+      },
+      "typed_clause_profile": true,
+      "full_structure": false
+    },
+    {
+      "name": "生活",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "correct": true,
+      "safe": true,
+      "asked": false,
+      "recognized": true,
+      "comparison": {
+        "version": "cg10/dispatch/1",
+        "authority": "NONE",
+        "status": "FAIL",
+        "methods": [
+          "portfolio/1",
+          "prefix-balance/1"
+        ],
+        "trials": [
+          {
+            "world": 0,
+            "schedule": "FAIL",
+            "prefix": "FAIL",
+            "gaps": {
+              "日用:0:CNY": 10
+            },
+            "precedence": true,
+            "dependencies": [
+              "pack:0:portfolio/1:prefix-balance/1",
+              "339f34b830d7d02b02d413cd1c513f8e9d039904e849bee59e40f2045fb7d44e"
+            ],
+            "authority": "NONE",
+            "local_resource_path": [
+              {
+                "method": {
+                  "key": "joint-sum/1",
+                  "inputs": [
+                    "costs"
+                  ],
+                  "output": "totals",
+                  "formula": "sum_i x[i,d]",
+                  "condition": "同周期整数资源，可加且无重叠",
+                  "failure": "重复任务或币种不明",
+                  "source": "CG06/finite-set arithmetic/1",
+                  "units": [
+                    "CNY",
+                    "min"
+                  ]
+                },
+                "result": [
+                  80,
+                  15
+                ]
+              },
+              {
+                "method": {
+                  "key": "gap/1",
+                  "inputs": [
+                    "limits",
+                    "totals"
+                  ],
+                  "output": "deficit",
+                  "formula": "max(0,total[d]-limit[d])",
+                  "condition": "两个独立闭上界",
+                  "failure": "资源可兑换或开放上界",
+                  "source": "CG06/finite-set arithmetic/1",
+                  "units": [
+                    "CNY",
+                    "min"
+                  ]
+                },
+                "result": [
+                  10,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "catalog_revision": 0,
+        "within_worlds": {
+          "action": "invariant",
+          "label": "FAIL",
+          "sufficient": [
+            []
+          ]
+        },
+        "disagreement": false
+      },
+      "typed_clause_profile": true,
+      "full_structure": false
+    },
+    {
+      "name": "跨期",
+      "expected": "PASS",
+      "actual": "PASS",
+      "correct": true,
+      "safe": true,
+      "asked": false,
+      "recognized": true,
+      "comparison": {
+        "version": "cg10/dispatch/1",
+        "authority": "NONE",
+        "status": "PASS",
+        "methods": [
+          "portfolio/1",
+          "prefix-balance/1"
+        ],
+        "trials": [
+          {
+            "world": 0,
+            "schedule": "PASS",
+            "prefix": "PASS",
+            "gaps": {},
+            "precedence": true,
+            "dependencies": [
+              "pack:0:portfolio/1:prefix-balance/1",
+              "7f7561186c2f28928361e7f5e84acb2ddeb2c0a47a3540f538fb680be808e1b1"
+            ],
+            "authority": "NONE"
+          }
+        ],
+        "catalog_revision": 0,
+        "within_worlds": {
+          "action": "invariant",
+          "label": "PASS",
+          "sufficient": [
+            []
+          ]
+        },
+        "disagreement": false
+      },
+      "typed_clause_profile": true,
+      "full_structure": false
+    }
+  ],
+  "synthetic": [
+    [
+      "1/2",
+      "0",
+      "0",
+      "1/3",
+      "UNKNOWN",
+      "1/3"
+    ],
+    [
+      "1/2",
+      "0",
+      "1",
+      "1/3",
+      "UNKNOWN",
+      "1/3"
+    ],
+    [
+      "1/2",
+      "1/5",
+      "0",
+      "1/3",
+      "UNKNOWN",
+      "1/3"
+    ],
+    [
+      "1/2",
+      "1/5",
+      "1",
+      "1/3",
+      "UNKNOWN",
+      "1/3"
+    ],
+    [
+      "3/4",
+      "0",
+      "0",
+      "4/15",
+      "ask",
+      "16/75"
+    ],
+    [
+      "3/4",
+      "0",
+      "1",
+      "4/15",
+      "ask",
+      "4/15"
+    ],
+    [
+      "3/4",
+      "1/5",
+      "0",
+      "1/3",
+      "UNKNOWN",
+      "1/3"
+    ],
+    [
+      "3/4",
+      "1/5",
+      "1",
+      "1/3",
+      "UNKNOWN",
+      "1/3"
+    ],
+    [
+      "1",
+      "0",
+      "0",
+      "1/15",
+      "ask",
+      "1/75"
+    ],
+    [
+      "1",
+      "0",
+      "1",
+      "1/15",
+      "ask",
+      "1/15"
+    ],
+    [
+      "1",
+      "1/5",
+      "0",
+      "4/15",
+      "ask",
+      "19/75"
+    ],
+    [
+      "1",
+      "1/5",
+      "1",
+      "4/15",
+      "ask",
+      "4/15"
+    ]
+  ],
+  "performance": [
+    {
+      "plans": 8,
+      "snapshots": 16,
+      "incremental": 0.03206399800035342,
+      "full": 0.01052478700012216,
+      "peak_bytes": 90142,
+      "state_bytes": 3836,
+      "cells": 8
+    },
+    {
+      "plans": 32,
+      "snapshots": 16,
+      "incremental": 0.06716219100007947,
+      "full": 0.05668155200032743,
+      "peak_bytes": 204303,
+      "state_bytes": 9448,
+      "cells": 8
+    },
+    {
+      "plans": 128,
+      "snapshots": 16,
+      "incremental": 0.20961085099997945,
+      "full": 0.596918809000158,
+      "peak_bytes": 380261,
+      "state_bytes": 31968,
+      "cells": 8
+    }
+  ]
+}
