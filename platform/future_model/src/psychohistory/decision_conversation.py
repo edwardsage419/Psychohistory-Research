@@ -3873,6 +3873,11 @@ class ConversationHub:
                     if row.schedule_pause else None)
         state = row.state if row.analysis is not None else self._project(row)
         derived = {}
+        if row.protocol == VERSION and not row.temporary_analysis_withdrawn:
+            from .evidence_graph import proposals
+            texts = [m["text"] for m in row.dialogue if m["role"] == "user"]
+            if len(texts) == len(row.semantic_turns):
+                derived["proposals"] = proposals(texts, row.semantic_turns)
         if row.release:
             today = self._clock().astimezone(UTC).date()
             if any(turn.get("condition_rules") for turn in row.semantic_turns):
@@ -3894,6 +3899,19 @@ class ConversationHub:
         if self._is_query(row):
             query = self._query_preview(row)
             derived["decision_query"] = query
+            if query.get("semantic_ir", {}).get("version") == "cg09/1":
+                from .trial_dispatch import dispatch
+                from .evidence_graph import trial_bindings
+                if query["semantic_ir"].get("lexical_complete"):
+                    derived["trial_bindings"] = trial_bindings(query, self._query_sources(row))
+                from .event_graph import Subscriber
+                if not hasattr(row, "_resources"):
+                    row._resources = Subscriber()
+                derived["method_comparison"] = dispatch(
+                    query, sequence=row.revision, subscriber=row._resources,
+                    generation=row.authority_generation)
+            elif hasattr(row, "_resources"):
+                del row._resources
             labels = {"NEEDS_CONFIRMATION": "已提取试算条件。", "UNKNOWN": "本次试算仍缺少依据。",
                       "INVARIANT": "已按核对的情景完成试算。", "PARTIAL": "已算出能确定的部分。",
                       "WITHDRAWN": "已停止本次试算。"}

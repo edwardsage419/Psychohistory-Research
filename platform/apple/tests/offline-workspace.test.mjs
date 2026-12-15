@@ -115,3 +115,13 @@ test('CG09 bundled read-only portfolio projection', () => {
     assert.equal(sandbox.PsychohistoryOffline.readPortfolio(q).status,expected,name);
   }
 });
+
+test('CG10 bundle computes resolved trial gaps only', () => {
+  const sandbox = {};
+  runInNewContext(readFileSync(bundle, 'utf8'), sandbox);
+  const s = JSON.parse(readFileSync(new URL('../../mobile/tests/cg10.json', import.meta.url)));
+  const result = sandbox.PsychohistoryOffline.resourceGaps(s);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.plans)), s.expected);
+  s.events[1].kind = 'withdraw';
+  assert.equal(sandbox.PsychohistoryOffline.resourceGaps(s).status, 'UNKNOWN');
+});

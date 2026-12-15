@@ -142,3 +142,4 @@ export function createOfflineWorkspace(sha256, freshId) {
 }
 export { readHorizon } from '../../mobile/src/decision.mjs';
 export { readPortfolio } from '../../mobile/src/decision.mjs';
+export { resourceGaps } from '../../mobile/src/decision.mjs';

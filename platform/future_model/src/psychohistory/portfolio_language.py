@@ -19,7 +19,20 @@ TOKEN = re.compile("|".join(sorted(VOCAB, key=len, reverse=True)))
 
 
 def accepts(text):
-    return text.startswith("我的") and text.count("账户有") >= 2 and "余额结转" not in text
+    if "余额结转" in text or text.count("账户") < 2:
+        return False
+    if text.startswith("我的") and text.count("账户有") >= 2:
+        return True
+    # Recognise a set of typed declarations independent of clause position.
+    try:
+        shapes = [lex(c)[0] for c in re.findall("[^，。！？；]+", text) if "账户" in c]
+    except (ValueError, ArithmeticError):
+        return False
+    declarations = [s for s in shapes if s in OPENINGS]
+    return len(declarations) >= 2 and declarations[0].startswith("我的")
+
+
+OPENINGS = {"我的#账户有$", "#账户有$", "我的#账户$", "#账户$"}
 
 
 def lex(text):
@@ -47,6 +60,10 @@ def lex(text):
             end = pos + 1
             while end < len(text) and not TOKEN.match(text, end) and not AMOUNT.match(text, end):
                 end += 1
+            # Inside an account name a transitive verb needs an argument.
+            # A bare verb immediately before the head noun can be nominal.
+            if text.startswith(("用账户", "花账户"), end):
+                end += 1
             word = text[pos:end]
             if (not re.fullmatch("[一-鿿A-Za-z]{1,12}", word) or CONTROL.search(word)
                     or re.search("的|说|若|没|未|撤回|并非|除|应该|可能|约|至少|最多|希望|别|禁止", word)):
@@ -58,6 +75,22 @@ def lex(text):
         pos = m.end()
         shape.append(tag)
         words.append(word)
+    # Reduce argument phrases by type. Each slot must have exactly one
+    # producer. Keep the original token ordering for all other grammars.
+    if shape[:1] == ["#"] and len(shape) == 8:
+        slots = {}
+        cursor = 1
+        while cursor < len(shape):
+            width = 3 if shape[cursor] == "从" else 2
+            phrase = tuple(shape[cursor:cursor+width])
+            role = {("从", "#", "账户"): "account", ("用", "@"): "time",
+                    ("花", "$"): "cost"}.get(phrase)
+            if role is None or role in slots:
+                break
+            slots[role] = words[cursor:cursor+width]
+            cursor += width
+        if cursor == len(shape) and len(slots) == 3:
+            return "#从#账户花$用@", [words[0], *slots["account"], *slots["cost"], *slots["time"]]
     return "".join(shape), words
 
 
@@ -118,9 +151,9 @@ def conversation(turns, *, cap=128, catalog=None, now=0, frontier=None):
                     raise ValueError
                 elif shape in ("够吗", "能一起做吗"):
                     asked = True
-                elif shape in ("我的#账户有$", "#账户有$"):
-                    key = w[-4]
-                    if key in accounts or (not accounts and shape != "我的#账户有$"):
+                elif shape in OPENINGS:
+                    key = w[w.index("账户")-1]
+                    if key in accounts or (not accounts and not shape.startswith("我的")):
                         raise ValueError
                     accounts[key] = Account("self", *w[-1], (Window(0),)*6)
                     event.update(owner="self", account=key)

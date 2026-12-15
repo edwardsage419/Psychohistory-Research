@@ -64,3 +64,28 @@ def correlated_repeat(prior, labels, rows, wrong, unknown, cost, rho):
         children[a] = child[1]
         risk += prob*child[0]
     return min(risk,baseline[0]), risk, children
+
+
+def necessary(labels, partitions, *, complete, limit=12):
+    """Enumerate inclusion-minimal sufficient subsets over finite possible worlds."""
+    from itertools import combinations
+
+    unknown = dict(action="UNKNOWN", sufficient=[])
+    if not complete or not labels or len(labels) > 128 or len(partitions) > limit:
+        return unknown
+    if any(len(values) != len(labels) for values in partitions.values()):
+        raise ValueError("unaligned answers")
+    if "UNKNOWN" in labels:
+        return unknown
+    edges = [{name for name, values in partitions.items() if values[i] != values[j]}
+             for i, a in enumerate(labels) for j, b in enumerate(labels[:i]) if a != b]
+    if not edges:
+        return dict(action="invariant", label=labels[0], sufficient=[()])
+    if not all(edges):
+        return dict(action="conditional", sufficient=[], outcomes=list(labels))
+    sets = []
+    for size in range(1, len(partitions)+1):
+        for group in combinations(sorted(partitions), size):
+            if not any(set(s) <= set(group) for s in sets) and all(e.intersection(group) for e in edges):
+                sets.append(group)
+    return dict(action="ask", sufficient=sets, first=sets[0][0])

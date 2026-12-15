@@ -121,7 +121,11 @@ def journal(
         current = project(events)
         if operation == "review":
             from .decision_review import history
-            return dict(history(events), revision=len(events))
+            from .event_graph import journal_view
+            from hashlib import sha256
+            report = history(events)
+            generation = int(sha256(epoch.encode()).hexdigest(), 16)
+            return dict(report, revision=len(events), dependency_view=journal_view(report["events"], generation))
         if operation not in ("read", "restore", "export"):
             if type(revision) is not int or revision != len(events) or revision >= 1000:
                 raise ValueError("stale version or event limit")

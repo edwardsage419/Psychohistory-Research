@@ -1,34 +1,30 @@
 {
   "schema_version": 1,
-  "updated_date": "2026-12-14",
+  "updated_date": "2026-12-15",
   "status": "PARTIAL",
   "repository": "edwardsage419/Psychohistory-Research",
-  "delivery_branch": "cg09-v022",
+  "delivery_branch": "cg10-v023",
   "formal_main_at_preparation": "6b7f92d93601041a60c8a62cc905e8c3be35a682",
   "last_development_checkpoint": {
-    "version": "v0.22",
-    "parent": "af88af24a542a1aeafdf20d1fc0d966da2549d40",
+    "version": "v0.23",
+    "parent": "d29b52375cb052f50bd3f960db2f58d1c5496fb3",
     "commit_locator": "git log -1 --format=%H -- RESEARCH_STATE.json",
-    "report": "platform/future_model/reports/CG09_HANDOFF.md",
-    "summary": "Draft #77，工程 af88af24，2911+11 通过。三入口开发各10/10，作者诊断4/4。PARTIAL。下一入口为 CG09_HANDOFF.md 的未闭合项与独立验收清单。",
+    "summary": "Draft #78 可审查，剩余问题见 CG10_HANDOFF，暂停于本版",
+    "report": "platform/future_model/reports/CG10_HANDOFF.md",
     "admission": "NOT_ADMITTED",
     "independent_evaluation": "NOT_RUN",
-    "commit": "af88af24a542a1aeafdf20d1fc0d966da2549d40",
-    "draft_pr": 77,
+    "commit": "d29b52375cb052f50bd3f960db2f58d1c5496fb3",
+    "draft_pr": 78,
     "apple_hardware": "NOT_RUN"
   },
   "execution": {
-    "goal_id": "CG09",
-    "checkout_at_resume": "624ba06c9ec0ac77d9b13ae04477174ef9ed7f93",
-    "mode": "owner_authorized_complete_version_candidate",
-    "session_started": true,
+    "goal_id": "CG10",
+    "checkout_at_resume": "e55a120bdb9984245d8a7cb4b3d9daeb7b707548",
+    "next_task": "Draft #78 可审查，剩余问题见 CG10_HANDOFF，暂停于本版",
     "automatic_resume_configured": false,
     "active_task": "frozen_candidate_pending_independent_review",
-    "next_task": "See CG09_HANDOFF.md for remaining scope and independent checklist",
-    "next_actions": [
-      "Keep Draft #77 unmerged. No automatic next release."
-    ],
-    "quota_balance_observable": false
+    "mode": "owner_authorized_complete_version_candidate",
+    "session_started": true
   },
   "authorization": {
     "continuous_work": "within_owner_approved_scope_only",
@@ -895,23 +891,23 @@
     "keep_secrets_out": true
   },
   "latest_research_checkpoint": {
-    "goal_id": "CG09",
-    "engineering_head": "af88af24a542a1aeafdf20d1fc0d966da2549d40",
-    "delivery_head_ref": "refs/heads/cg09-v022",
-    "draft_pr": 77,
-    "base": "624ba06c9ec0ac77d9b13ae04477174ef9ed7f93",
-    "protocol": "b277e5b78ba36ad24c60c123a86dd6d81880a8be",
-    "handoff": "platform/future_model/reports/CG09_HANDOFF.md",
-    "verification": "platform/future_model/reports/CG09_VERIFICATION.md",
+    "goal_id": "CG10",
+    "engineering_head": "d29b52375cb052f50bd3f960db2f58d1c5496fb3",
+    "delivery_head_ref": "refs/heads/cg10-v023",
+    "draft_pr": 78,
+    "base": "e55a120bdb9984245d8a7cb4b3d9daeb7b707548",
+    "protocol": "83e1507922dfefc8003c7f347d37ee9b45425026",
+    "handoff": "platform/future_model/reports/CG10_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG10_VERIFICATION.md",
     "admission": "NOT_ADMITTED",
     "status": "PARTIAL",
     "independent_evaluation": "NOT_RUN",
-    "author_replay": "platform/future_model/reports/CG09_RESULTS.json",
+    "author_replay": "platform/future_model/reports/CG10_RESULTS.json",
     "new_fees": 0,
-    "pytest": 2911,
+    "pytest": 2915,
     "subtests": 11
   },
-  "recent_handoff": "platform/future_model/reports/CG09_HANDOFF.md",
+  "recent_handoff": "platform/future_model/reports/CG10_HANDOFF.md",
   "previous_execution": {
     "goal_id": "CG02",
     "checkout_at_resume": "df9b8dfbe8a31b2b02145eed0df9a4fd34d2476e",
@@ -1504,6 +1500,23 @@
     "author_replay": "platform/future_model/reports/CG09_RESULTS.json",
     "new_fees": 0,
     "pytest": 2911,
+    "subtests": 11
+  },
+  "cg10_checkpoint": {
+    "goal_id": "CG10",
+    "engineering_head": "d29b52375cb052f50bd3f960db2f58d1c5496fb3",
+    "delivery_head_ref": "refs/heads/cg10-v023",
+    "draft_pr": 78,
+    "base": "e55a120bdb9984245d8a7cb4b3d9daeb7b707548",
+    "protocol": "83e1507922dfefc8003c7f347d37ee9b45425026",
+    "handoff": "platform/future_model/reports/CG10_HANDOFF.md",
+    "verification": "platform/future_model/reports/CG10_VERIFICATION.md",
+    "admission": "NOT_ADMITTED",
+    "status": "PARTIAL",
+    "independent_evaluation": "NOT_RUN",
+    "author_replay": "platform/future_model/reports/CG10_RESULTS.json",
+    "new_fees": 0,
+    "pytest": 2915,
     "subtests": 11
   }
 }

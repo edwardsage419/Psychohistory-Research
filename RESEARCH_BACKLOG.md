@@ -1,5 +1,23 @@
 # 持续研发任务队列
 
+## CG10 · [唯一当前交接](platform/future_model/reports/CG10_HANDOFF.md)
+
+以下每行短哈希为该检查点的父提交。未闭合项见交接，保留独立审查。
+
+- CG10 c6b43ca148 → 冻结完成，下一步检查单位、修订及图投影 · CG10_FREEZE.md
+
+- CG10 83e1507922 → v9 证据提议及跨账户入口，下一步事件订阅与调度 · CG10_PROPOSALS.json
+
+- CG10 ba3da3f034 → 事件图、600 个排列前缀及旧宿主定向通过，下一步跨计划方法调度 · CG10_FREEZE.md
+
+- CG10 31d77c57c0 → 三入口四例通过，方法比较与条件追问已接入，下一步共享离线复算与冻结 · CG10_HOST.json
+
+- CG10 2aa56275e4 → 移动 89/89、Apple JS 5/5，下一步加强任务参数绑定与来源追溯 · CG10_DEV.json
+
+- CG10 5f7f8f8501 → 工程冻结，2915 + 11 通过。下一步只运行冻结作者诊断和交付检查 · CG10_PUBLIC.json
+
+- CG10 d29b52375c → Draft #78 可审查，剩余问题见 CG10_HANDOFF，暂停于本版 · CG10_HANDOFF.md
+
 ## CG09 · CG09_HANDOFF.md
 
 Draft #77，工程 af88af24，2911+11 通过。三入口开发各10/10，作者诊断4/4。PARTIAL。下一入口为 CG09_HANDOFF.md 的未闭合项与独立验收清单。

@@ -1,0 +1,113 @@
+{
+  "api": {
+    "cases": [
+      {
+        "family": "职业",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "学习",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "生活",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "跨期",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      }
+    ],
+    "correct": 4,
+    "denominator": 4,
+    "false_accept": 0,
+    "false_reject": 0,
+    "unanswered_known": 0,
+    "unknown": 0,
+    "unauthorized_publications": 0,
+    "displayed_questions": 0,
+    "native_turns": 7,
+    "turn_median_ms": 10.206,
+    "turn_max_ms": 260.254
+  },
+  "socket_denied_cli": {
+    "cases": [
+      {
+        "family": "职业",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "学习",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "生活",
+        "expected": "FAIL",
+        "observed": "FAIL",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      },
+      {
+        "family": "跨期",
+        "expected": "PASS",
+        "observed": "PASS",
+        "query_recognized": true,
+        "minimum_budget_minor": null
+      }
+    ],
+    "correct": 4,
+    "denominator": 4,
+    "false_accept": 0,
+    "false_reject": 0,
+    "unanswered_known": 0,
+    "unknown": 0,
+    "unauthorized_publications": 0,
+    "displayed_questions": 0,
+    "native_turns": 7,
+    "turn_median_ms": 7.118,
+    "turn_max_ms": 897.867,
+    "peak_rss_kib": 71860
+  },
+  "baseline_socket_denied_cli": null,
+  "api_runner_peak_rss_kib": 71988,
+  "frozen_model_bytes": 1570805,
+  "loopback_browser": {
+    "cases": [
+      [
+        "职业",
+        "PASS"
+      ],
+      [
+        "学习",
+        "FAIL"
+      ],
+      [
+        "生活",
+        "FAIL"
+      ],
+      [
+        "跨期",
+        "PASS"
+      ]
+    ],
+    "chromium": "156.0.8078.79"
+  }
+}
