@@ -1,0 +1,10 @@
+# CG10 评价冻结
+main 6b7f92d93601041a60c8a62cc905e8c3be35a682 + #77 e55a120bdb9984245d8a7cb4b3d9daeb7b707548。沿用 CG09_FREEZE、CG09_PUBLIC 全部数据、evaluate_v07_public.py v9、verify_cg09 DEV、compare、measure、stress 与旧严格评分，旧诊断不作新证据。原生只计新 claims 包含原文且字段值相等。附加提议另计同一 coverage_row，不补币种。
+新增作者开发以时间先行的预算、依赖任务、先付后收、余额跨期为族。结构全等按各数量原文跨度、类型值、主体、作用域和链接联合核对，终局 @joint 与权限 NONE 分开。缺项算错。工程冻结后一次作者诊断（跨币种转移与未核实替付），不调参。
+事件逐步比较全部输出与从空重放，检查分支、代次、重复、撤回、更正、缓存与并发。未测项 NOT_RUN，未获 NOT_OBTAINED。独立验收隔离，NOT_ADMITTED。
+6651e07b893ab5ecc481371d07a884aec1cd68aa6ceb04135a85ab216ec7b6c4  scripts/evaluate_v07_public.py
+40c0891fa4dcf2a00633abb7e9f4f67bcc898e655f5603a4448f8da8789418e6  scripts/verify_cg09.py
+489e818d7604c7a87768f6860fafea217ccfddea4939bc823db906093a535a4c  scripts/measure_cg09.py
+c4685e3c21864a50142d584c932e3ddf6dc5b7d91adf6ea5aca4428d40680c56  scripts/stress_cg09.py
+ceb36a040de9b77bf6997d642222878169730b72ee38fcc013683121982f1312  scripts/compare_cg09.py
+a543593dd848939dee9aad4a0b580e2a712fb63a147c76c57fb478b13f3d36ec  reports/CG09_PUBLIC.json
