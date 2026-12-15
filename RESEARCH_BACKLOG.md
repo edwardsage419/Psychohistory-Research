@@ -1,6 +1,8 @@
 # 持续研发任务队列
 
-## CG10 · [唯一当前交接](platform/future_model/reports/CG10_HANDOFF.md)
+- CG11 7e25cdb48d → 审计及评价冻结，下一步实现受限组合试算
+
+## CG10 · [历史交接](platform/future_model/reports/CG10_HANDOFF.md)
 
 以下每行短哈希为该检查点的父提交。未闭合项见交接，保留独立审查。
 
