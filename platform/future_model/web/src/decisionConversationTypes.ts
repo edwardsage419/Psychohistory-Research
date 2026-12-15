@@ -164,6 +164,7 @@ export type ConversationView = SessionRevision & {
     reused: boolean;
   } | null;
   semantic: {
+    trial?: { answer: string | number; fields: (string | number)[][]; proof?: { gap?: number[]; unit?: string }; reason?: string };
     decision_query?: {
       semantic_ir?: { frame?: { currency: string; money_scale?: number; period?: string } };
       local?: Record<string, string>;

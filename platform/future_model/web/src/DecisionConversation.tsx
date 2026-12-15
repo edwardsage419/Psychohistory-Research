@@ -717,6 +717,12 @@ export function DecisionConversation({ version, api: appApi, startConversation, 
           <AnalysisPurpose status={status}/>
         </form>
       </section>
+      {current && view.semantic.trial?.fields.length ? <section className="card" aria-label="只读试算">
+        <h3>只读试算 · 未确认</h3>
+        <p>{view.semantic.trial.answer === "PASS" ? "足够" : view.semantic.trial.answer === "FAIL" ? "不足" : view.semantic.trial.answer === "UNKNOWN" ? "区间跨越上限，暂无法判断" : `净支出 ${view.semantic.trial.answer} CNY`}</p>
+        <ul>{view.semantic.trial.fields.map(([name,,lo,hi,unit,turn]) => <li key={name}>{name} {lo}{lo !== hi ? `–${hi}` : ""} {unit}（第 {Number(turn)+1} 轮）</li>)}</ul>
+        {view.semantic.trial.proof?.gap && <p>总需求减上限 {view.semantic.trial.proof.gap.join(" 至 ")} {view.semantic.trial.proof.unit}</p>}
+      </section> : null}
       {state && !view.semantic.decision_query && <section className="card conversation-context" aria-label="方案与硬约束">
         <h2>方案与硬约束</h2>
         {state.constraints.length > 0 ? <ul className="conversation-constraints">{state.constraints.map(item => <li key={item.id}><strong>{item.label}</strong><span>{operators[item.operator]} {item.threshold} {item.unit}</span></li>)}</ul> : <p className="muted">{state.constraints_confirmed ? '已确认没有硬约束。' : '硬约束清单待确认。'}</p>}

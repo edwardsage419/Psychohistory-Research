@@ -127,3 +127,40 @@ def trial_bindings(query, turns):
                            task=event.get("task"), period=event["period"], owner=event.get("owner"),
                            dependencies=event["dependencies"], quantities=bindings))
     return result
+
+
+def revision_edges(graph):
+    """Open-grammar evidence only. Preserve competitors and guard dependencies."""
+    from .decision_quantities import unit_scale
+
+    def dimensions(node):
+        return {unit_scale(f["unit"])[0] for f in node["fields"] if f["unit"]}
+
+    edges = []
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    previous = None
+    for n in nodes.values():
+        context = previous if previous and previous["turn"] == n["turn"] else None
+        previous = n
+        if not n["prior_ids"]:
+            continue
+        target = n["source"]
+        if context and ("edit" in context["scopes"] or "这项" in context["source"]):
+            target = context["source"] + "，" + target
+        # Attribute-bearing common terms have more support than bare counts.
+        for key in n["prior_ids"]:
+            old = nodes[key]
+            shared = sorted(shared_terms(target, old["source"]))
+            if not shared:
+                continue
+            before, after = dimensions(old), dimensions(n)
+            if before and after and not before.intersection(after):
+                continue
+            roles = {f["field"] for f in old["fields"] if f["field"]}
+            binding = roles.intersection(f["field"] for f in n["fields"])
+            edges.append(dict(prior=key, successor=n["id"], common=shared,
+                              roles=sorted(binding), dimensions=sorted(before & after),
+                              scopes=n["scopes"], guards=n["guards"],
+                              prior_scope=old["scopes"], qualification="candidate",
+                              sources=[old["digest"], n["digest"]]))
+    return edges
