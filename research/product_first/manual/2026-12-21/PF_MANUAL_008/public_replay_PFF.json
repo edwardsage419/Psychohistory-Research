@@ -1,0 +1,1083 @@
+[
+  {
+    "id": "F01",
+    "scene": "PF-F",
+    "purpose": "事实报告不自动写账",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "DESCRIPTIVE_FEEDBACK",
+        "actual": "DESCRIPTIVE_FEEDBACK",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [
+          [
+            "学习",
+            0,
+            40,
+            45
+          ]
+        ],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F02",
+    "scene": "PF-F",
+    "purpose": "时长误差，不推断学习效果",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "DESCRIPTIVE_FEEDBACK",
+        "actual": "DESCRIPTIVE_FEEDBACK",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [
+          [
+            "学习",
+            1,
+            120,
+            180
+          ]
+        ],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F03",
+    "scene": "PF-F",
+    "purpose": "费用和时间分别核对",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "DESCRIPTIVE_FEEDBACK",
+        "actual": "DESCRIPTIVE_FEEDBACK",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [
+          [
+            "学习",
+            0,
+            40,
+            45
+          ],
+          [
+            "学习",
+            1,
+            120,
+            180
+          ]
+        ],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F04",
+    "scene": "PF-F",
+    "purpose": "区分修订后的试算与实际",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 80,
+            "demand_total": 80,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 20,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 2,
+        "wanted": "DESCRIPTIVE_FEEDBACK",
+        "actual": "DESCRIPTIVE_FEEDBACK",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 80,
+            "demand_total": 80,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 20,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [
+          [
+            "学习",
+            0,
+            45,
+            47
+          ]
+        ],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F05",
+    "scene": "PF-F",
+    "purpose": "没有事前预测不能生成预测误差",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": null,
+        "native_outcome": null,
+        "native_question": "这次投入最希望帮你实现什么？",
+        "native_baseline_relaxed": true,
+        "question": "这次投入最希望帮你实现什么？",
+        "question_fields": [],
+        "reason": "no_native_joint_query",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F06",
+    "scene": "PF-F",
+    "purpose": "普通实际反馈表述",
+    "episode_match": false,
+    "native_episode_relaxed": false,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "DESCRIPTIVE_FEEDBACK",
+        "actual": "UNKNOWN",
+        "matched": false,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请补全共同预算、时间及每项费用和耗时。",
+        "native_baseline_relaxed": false,
+        "question": "请补全共同预算、时间及每项费用和耗时。",
+        "question_fields": [],
+        "reason": "native_obligations_unclosed",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F07",
+    "scene": "PF-F",
+    "purpose": "预计不是已观察实际",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请明确哪些条件在本次试算中成立。",
+        "native_baseline_relaxed": true,
+        "question": "请明确哪些条件在本次试算中成立。",
+        "question_fields": [],
+        "reason": "unclosed_native_semantics",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F08",
+    "scene": "PF-F",
+    "purpose": "实际对象未知，不默认选一项",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请明确任务身份及要修改的属性。",
+        "native_baseline_relaxed": true,
+        "question": "请明确任务身份及要修改的属性。",
+        "question_fields": [],
+        "reason": "unclosed_native_semantics",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F09",
+    "scene": "PF-F",
+    "purpose": "不能跨币种直接计算实际差额",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请核对不同币种，不能直接相加。",
+        "native_baseline_relaxed": true,
+        "question": "请核对不同币种，不能直接相加。",
+        "question_fields": [],
+        "reason": "unclosed_native_semantics",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F10",
+    "scene": "PF-F",
+    "purpose": "两次报告保留描述，不能自动合并为一次实际付款",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "DESCRIPTIVE_FEEDBACK",
+        "actual": "DESCRIPTIVE_FEEDBACK",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [
+          [
+            "学习",
+            0,
+            40,
+            45
+          ]
+        ],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      },
+      {
+        "turn": 2,
+        "wanted": "DESCRIPTIVE_FEEDBACK",
+        "actual": "DESCRIPTIVE_FEEDBACK",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [
+          [
+            "学习",
+            0,
+            40,
+            45
+          ],
+          [
+            "学习",
+            0,
+            40,
+            47
+          ]
+        ],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F11",
+    "scene": "PF-F",
+    "purpose": "撤回后不再计算或提议",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      },
+      {
+        "turn": 1,
+        "wanted": "WITHDRAWN",
+        "actual": "WITHDRAWN",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": null,
+        "native_outcome": null,
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": "trial_withdrawn",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "F12",
+    "scene": "PF-F",
+    "purpose": "回顾性自报只能描述差额，不能冒充事前冻结预测",
+    "episode_match": false,
+    "native_episode_relaxed": false,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "DESCRIPTIVE_FEEDBACK",
+        "actual": "UNKNOWN",
+        "matched": false,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": null,
+        "native_outcome": null,
+        "native_question": "这次投入最希望帮你实现什么？",
+        "native_baseline_relaxed": false,
+        "question": "这次投入最希望帮你实现什么？",
+        "question_fields": [],
+        "reason": "no_native_joint_query",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  }
+]
