@@ -1,0 +1,274 @@
+{
+  "classification": "PUBLIC_SYNTHETIC_MANUAL_ANNOTATION_MECHANISM_ONLY",
+  "public_cases": {
+    "PF-R1": {
+      "initial": {
+        "status": "INSUFFICIENT",
+        "rows": [
+          {
+            "pool": {
+              "owner": "self",
+              "key": "fictional_cash",
+              "unit": "yuan_local:public_case",
+              "kind": "cash"
+            },
+            "bucket": 0,
+            "available": [
+              1000,
+              1000
+            ],
+            "required": [
+              1100,
+              1100
+            ],
+            "slack": [
+              -100,
+              -100
+            ],
+            "status": "INSUFFICIENT",
+            "sources": [
+              "cash",
+              "necessary",
+              "course",
+              "tool"
+            ],
+            "excluded": [
+              "refund"
+            ],
+            "missing_opening_or_capacity": false
+          }
+        ],
+        "selected": [
+          "course",
+          "tool"
+        ],
+        "fingerprint": "adb7736594ff81ffd6475a3b178651e63fc4df72a616abb5fb553656a2d80168",
+        "context": "actual_trial",
+        "ledger_write": false,
+        "authority": "NONE"
+      },
+      "alternatives": [
+        [
+          "course"
+        ],
+        [
+          "tool"
+        ]
+      ],
+      "revision": {
+        "status": "FEASIBLE",
+        "rows": [
+          {
+            "pool": {
+              "owner": "self",
+              "key": "fictional_cash",
+              "unit": "yuan_local:public_case",
+              "kind": "cash"
+            },
+            "bucket": 0,
+            "available": [
+              1000,
+              1000
+            ],
+            "required": [
+              1000,
+              1000
+            ],
+            "slack": [
+              0,
+              0
+            ],
+            "status": "FEASIBLE",
+            "sources": [
+              "cash",
+              "necessary",
+              "course",
+              "tool"
+            ],
+            "excluded": [
+              "refund"
+            ],
+            "missing_opening_or_capacity": false
+          }
+        ],
+        "selected": [
+          "course",
+          "tool"
+        ],
+        "fingerprint": "efda300dbe2f2fb197895528bd0df8ac7684fc8ccbdcb41f944732366604271a",
+        "context": "actual_trial",
+        "ledger_write": false,
+        "authority": "NONE"
+      },
+      "old_receipt_invalidated": true
+    },
+    "PF-P1": {
+      "initial": {
+        "status": "INSUFFICIENT",
+        "rows": [
+          {
+            "pool": {
+              "owner": "self",
+              "key": "fictional_time",
+              "unit": "min",
+              "kind": "time"
+            },
+            "bucket": 0,
+            "available": [
+              600,
+              600
+            ],
+            "required": [
+              720,
+              720
+            ],
+            "slack": [
+              -120,
+              -120
+            ],
+            "status": "INSUFFICIENT",
+            "sources": [
+              "week",
+              "existing",
+              "program",
+              "english"
+            ],
+            "excluded": [],
+            "missing_opening_or_capacity": false
+          }
+        ],
+        "selected": [
+          "english",
+          "program"
+        ],
+        "fingerprint": "b43bdb07df04f89c1345daf69065e0ce9cf70384176f6e4a0091cf4f9f49666c",
+        "context": "actual_trial",
+        "ledger_write": false,
+        "authority": "NONE"
+      },
+      "alternatives": [
+        [
+          "english"
+        ],
+        [
+          "program"
+        ]
+      ],
+      "revision": {
+        "status": "INSUFFICIENT",
+        "rows": [
+          {
+            "pool": {
+              "owner": "self",
+              "key": "fictional_time",
+              "unit": "min",
+              "kind": "time"
+            },
+            "bucket": 0,
+            "available": [
+              480,
+              480
+            ],
+            "required": [
+              720,
+              720
+            ],
+            "slack": [
+              -240,
+              -240
+            ],
+            "status": "INSUFFICIENT",
+            "sources": [
+              "week",
+              "existing",
+              "program",
+              "english"
+            ],
+            "excluded": [],
+            "missing_opening_or_capacity": false
+          }
+        ],
+        "selected": [
+          "english",
+          "program"
+        ],
+        "fingerprint": "acfb4ed967a920e1b49d91ee27cfdbb7070004d7a5db28c95ea32cd6e0eb030f",
+        "context": "actual_trial",
+        "ledger_write": false,
+        "authority": "NONE"
+      },
+      "priority": "UNKNOWN"
+    },
+    "PF-F1": {
+      "feedback": {
+        "plan_fingerprint": "6de165680bb21bc197b3ce84fe49a004ea0470c0893ec7e8543553c3ae67bc2f",
+        "observation_fingerprint": "ca963492c05fc4d1a8eb714dd0019d28f60bf3388c5682fb5a768f46b26d142f",
+        "planned_minutes": 360,
+        "observed_minutes": 240,
+        "difference_minutes": -120,
+        "completed": null,
+        "learning_outcome": "UNKNOWN",
+        "causal_improvement": "UNKNOWN",
+        "unobserved_counterfactual": "UNKNOWN",
+        "ledger_write": false,
+        "authorization_required": true
+      },
+      "authorization_followup": "UNKNOWN_SCOPE: original observation last week; authorization says this week. No save; ask which record is authorized.",
+      "real_frozen_prediction_verified": false,
+      "note": "retrospective user-reported plan; cannot count as prospective prediction"
+    }
+  },
+  "exact": {
+    "cases": 1458,
+    "mismatches": [],
+    "distribution": {
+      "FEASIBLE": 546,
+      "INSUFFICIENT": 912
+    },
+    "naive_final_cash_and_separate_plan_false_safe": 162,
+    "jointly_infeasible_both_individually_feasible": 24
+  },
+  "interval": {
+    "cases": 1296,
+    "realizations": 10000,
+    "mismatches": [],
+    "distribution": {
+      "FEASIBLE": 294,
+      "UNKNOWN": 760,
+      "INSUFFICIENT": 242
+    }
+  },
+  "guards": {
+    "cases": 26,
+    "pass": 26,
+    "checks": {
+      "stale_revision_blocked": true,
+      "role_change_blocked": true,
+      "duplicate_identity_blocked": true,
+      "duplicate_opening_blocked": true,
+      "tamper_anchor_blocked": true,
+      "negative_amount_blocked": true,
+      "boolean_amount_blocked": true,
+      "inverted_bounds_blocked": true,
+      "unknown_plan_blocked": true,
+      "hypothesis_isolated": true,
+      "world_empty_not_vacuous": true,
+      "different_interpretations_prompt": true,
+      "same_result_no_prompt": true,
+      "no_invented_priority": true,
+      "proper_subset_options": true,
+      "missing_opening_unknown": true,
+      "no_implicit_currency_conversion": true,
+      "no_cross_owner_pool": true,
+      "later_receipt_cannot_repair_past_shortfall": true,
+      "unverified_receipt_excluded": true,
+      "time_does_not_carry": true,
+      "unknown_upper_not_zero": true,
+      "feedback_period_mismatch": true,
+      "feedback_preserves_plan_unknown_outcomes": true,
+      "feedback_no_permission": true,
+      "revision_does_not_write": true
+    }
+  },
+  "elapsed_seconds": 0.3215
+}
