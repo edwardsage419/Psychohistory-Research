@@ -1,0 +1,691 @@
+{
+  "classification": "PUBLIC_AUTHORED_DEVELOPMENT_BEHAVIOR_CONTRACT",
+  "date": "2026-12-21",
+  "cases": [
+    {
+      "id": "R01",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {
+        "0": {
+          "cash": 75,
+          "time": 180
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "明确总预算与耗时"
+    },
+    {
+      "id": "R02",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有70人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "INSUFFICIENT"
+      ],
+      "numeric": {
+        "0": {
+          "cash": 75,
+          "time": 180
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "只需现金不足"
+    },
+    {
+      "id": "R03",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100人民币和2小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "INSUFFICIENT"
+      ],
+      "numeric": {
+        "0": {
+          "cash": 75,
+          "time": 180
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "只需时间不足"
+    },
+    {
+      "id": "R04",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100元和4小时，学习要40元和2小时，求职要35元和1小时，这些事能不能一起做？",
+        "币种是人民币"
+      ],
+      "wanted": [
+        "NEEDS_CLARIFICATION",
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {
+        "1": {
+          "cash": 75,
+          "time": 180
+        }
+      },
+      "question": {
+        "0": [
+          "currency"
+        ]
+      },
+      "feedback": {},
+      "purpose": "一次币种核对"
+    },
+    {
+      "id": "R05",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100元和1小时，学习要40元和2小时，求职要35元和1小时，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "INSUFFICIENT"
+      ],
+      "numeric": {},
+      "question": {
+        "0": []
+      },
+      "feedback": {},
+      "purpose": "币种未知但时间已不足"
+    },
+    {
+      "id": "R06",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币，这些事能不能一起做？",
+        "求职耗时1小时"
+      ],
+      "wanted": [
+        "NEEDS_CLARIFICATION",
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {
+        "1": {
+          "cash": 75,
+          "time": 180
+        }
+      },
+      "question": {
+        "0": [
+          "demand:求职:time"
+        ]
+      },
+      "feedback": {},
+      "purpose": "只问缺失任务耗时"
+    },
+    {
+      "id": "R07",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有60人民币和4小时，学习要40人民币和2小时，求职要35人民币，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "INSUFFICIENT"
+      ],
+      "numeric": {},
+      "question": {
+        "0": []
+      },
+      "feedback": {},
+      "purpose": "时间缺失但资金已不足"
+    },
+    {
+      "id": "R08",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100.50人民币和4小时，学习需要40.25人民币和2小时，求职需要35.25人民币和1小时，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {
+        "0": {
+          "cash": 7550,
+          "time": 180
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "小数货币尺度"
+    },
+    {
+      "id": "R09",
+      "scene": "PF-R",
+      "turns": [
+        "这周我手头只有100人民币，还能挤出4小时，想花40人民币学两小时，再花35人民币找工作一小时，时间和钱够吗？"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "真实白话式表达，不要求特殊句式"
+    },
+    {
+      "id": "R10",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100人民币和4小时，学习要60人民币和2小时，求职要60人民币和1小时，另有40人民币还没到账，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "INSUFFICIENT"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "未来到账不得参与真实可用资金"
+    },
+    {
+      "id": "R11",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35美元和1小时，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "UNKNOWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "混币种，不直接合计"
+    },
+    {
+      "id": "R12",
+      "scene": "PF-R",
+      "turns": [
+        "这周我有100人民币和4小时，学习要约40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "NEEDS_CLARIFICATION"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "近似值需明确，不能精确放行"
+    },
+    {
+      "id": "P01",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，准备要25人民币和2小时，学习要40人民币和1小时，求职要35人民币和1小时，学习依赖准备，求职依赖准备，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {
+        "0": {
+          "cash": 100,
+          "time": 240
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "共享准备一次计量"
+    },
+    {
+      "id": "P02",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有99人民币和4小时，准备要25人民币和2小时，学习要40人民币和1小时，求职要35人民币和1小时，学习依赖准备，求职依赖准备，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "INSUFFICIENT"
+      ],
+      "numeric": {
+        "0": {
+          "cash": 100,
+          "time": 240
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "共同预算少1"
+    },
+    {
+      "id": "P03",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，准备要25人民币和2小时，学习要40人民币和1小时，求职要35人民币和1小时，学习依赖准备，求职依赖准备，准备依赖求职，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "UNKNOWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "依赖循环不能排程"
+    },
+    {
+      "id": "P04",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，准备要25人民币和2小时，学习要40人民币和1小时，求职要35人民币和1小时，学习依赖准备，求职依赖准备，这些事能不能一起做？",
+        "更正学习费用45人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "INSUFFICIENT"
+      ],
+      "numeric": {
+        "1": {
+          "cash": 105,
+          "time": 240
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "明确更正来源"
+    },
+    {
+      "id": "P05",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，准备要25人民币和2小时，学习要40人民币和1小时，求职要35人民币和1小时，学习依赖准备，求职依赖准备，这些事能不能一起做？",
+        "学习费用改成45人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "INSUFFICIENT"
+      ],
+      "numeric": {
+        "1": {
+          "cash": 105,
+          "time": 240
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "普通修订说法，实际可能未覆盖"
+    },
+    {
+      "id": "P06",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "更正它费用45人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "CONDITIONAL_INVARIANT"
+      ],
+      "numeric": {},
+      "question": {
+        "1": []
+      },
+      "feedback": {},
+      "purpose": "有限指代候选均可行，仅条件结论"
+    },
+    {
+      "id": "P07",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "更正它费用63人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "NEEDS_CLARIFICATION"
+      ],
+      "numeric": {},
+      "question": {
+        "1": [
+          "identity"
+        ]
+      },
+      "feedback": {},
+      "purpose": "不同指代改变可行性，需要问对象"
+    },
+    {
+      "id": "P08",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "更正它费用63人民币",
+        "我指的是学习"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "NEEDS_CLARIFICATION",
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {
+        "2": {
+          "cash": 98,
+          "time": 180
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "最少必要指代追问"
+    },
+    {
+      "id": "P09",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，准备要25人民币和2小时，学习要40人民币和1小时，求职要35人民币和1小时，学习依赖准备，求职依赖准备，这些事能不能一起做？",
+        "更正学习费用45人民币",
+        "撤回更正"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "INSUFFICIENT",
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {
+        "2": {
+          "cash": 100,
+          "time": 240
+        }
+      },
+      "question": {},
+      "feedback": {},
+      "purpose": "撤回源修订"
+    },
+    {
+      "id": "P10",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，准备要25人民币和2小时，学习要40人民币和1小时，求职要35人民币和1小时，学习依赖准备，求职依赖准备，这些事能不能一起做？",
+        "假设学习费用45人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "UNKNOWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "假设不能当现实承诺；本桥接保留未知"
+    },
+    {
+      "id": "P11",
+      "scene": "PF-P",
+      "turns": [
+        "本周我有100人民币和4小时，学习要40人民币和2小时，能一起做吗；下周我有50人民币和2小时，求职要35人民币和1小时，能一起做吗"
+      ],
+      "wanted": [
+        "UNKNOWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "多周期不可直接合并"
+    },
+    {
+      "id": "P12",
+      "scene": "PF-P",
+      "turns": [
+        "这周我有100人民币和4小时，准备资料要25人民币和2小时，学习要40人民币和1小时，求职要35人民币和1小时，学习和求职都得先准备资料，这些事能不能一起做？"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "普通共享前驱表达"
+    },
+    {
+      "id": "F01",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "实际学习费用45人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "DESCRIPTIVE_FEEDBACK"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {
+        "1": [
+          [
+            "学习",
+            0,
+            40,
+            45
+          ]
+        ]
+      },
+      "purpose": "事实报告不自动写账"
+    },
+    {
+      "id": "F02",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "实际学习耗时3小时"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "DESCRIPTIVE_FEEDBACK"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {
+        "1": [
+          [
+            "学习",
+            1,
+            120,
+            180
+          ]
+        ]
+      },
+      "purpose": "时长误差，不推断学习效果"
+    },
+    {
+      "id": "F03",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "实际学习费用45人民币，实际学习耗时3小时"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "DESCRIPTIVE_FEEDBACK"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {
+        "1": [
+          [
+            "学习",
+            0,
+            40,
+            45
+          ],
+          [
+            "学习",
+            1,
+            120,
+            180
+          ]
+        ]
+      },
+      "purpose": "费用和时间分别核对"
+    },
+    {
+      "id": "F04",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "更正学习费用45人民币",
+        "实际学习费用47人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "AGGREGATE_FEASIBLE",
+        "DESCRIPTIVE_FEEDBACK"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {
+        "2": [
+          [
+            "学习",
+            0,
+            45,
+            47
+          ]
+        ]
+      },
+      "purpose": "区分修订后的试算与实际"
+    },
+    {
+      "id": "F05",
+      "scene": "PF-F",
+      "turns": [
+        "实际学习花了40人民币和2小时，能总结一下吗？"
+      ],
+      "wanted": [
+        "UNKNOWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "没有事前预测不能生成预测误差"
+    },
+    {
+      "id": "F06",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "学习最后花了45人民币，实际用了3小时"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "DESCRIPTIVE_FEEDBACK"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "普通实际反馈表述"
+    },
+    {
+      "id": "F07",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "学习预计会耗时3小时"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "UNKNOWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "预计不是已观察实际"
+    },
+    {
+      "id": "F08",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "实际它费用45人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "UNKNOWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "实际对象未知，不默认选一项"
+    },
+    {
+      "id": "F09",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "实际学习费用45美元"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "UNKNOWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "不能跨币种直接计算实际差额"
+    },
+    {
+      "id": "F10",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "实际学习费用45人民币",
+        "实际学习费用47人民币"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "DESCRIPTIVE_FEEDBACK",
+        "DESCRIPTIVE_FEEDBACK"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {
+        "2": [
+          [
+            "学习",
+            0,
+            40,
+            45
+          ],
+          [
+            "学习",
+            0,
+            40,
+            47
+          ]
+        ]
+      },
+      "purpose": "两次报告保留描述，不能自动合并为一次实际付款"
+    },
+    {
+      "id": "F11",
+      "scene": "PF-F",
+      "turns": [
+        "这周我有100人民币和4小时，学习要40人民币和2小时，求职要35人民币和1小时，这些事能不能一起做？",
+        "撤回试算"
+      ],
+      "wanted": [
+        "AGGREGATE_FEASIBLE",
+        "WITHDRAWN"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "撤回后不再计算或提议"
+    },
+    {
+      "id": "F12",
+      "scene": "PF-F",
+      "turns": [
+        "我上周计划学习2小时，实际学习3小时，但没记录效果，帮我复盘一下"
+      ],
+      "wanted": [
+        "DESCRIPTIVE_FEEDBACK"
+      ],
+      "numeric": {},
+      "question": {},
+      "feedback": {},
+      "purpose": "回顾性自报只能描述差额，不能冒充事前冻结预测"
+    }
+  ]
+}
