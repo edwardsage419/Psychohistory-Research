@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-21",
+  "runtime": [
+    "v24.24.0",
+    "Python 3.12.16",
+    "3.55.0"
+  ],
+  "evidence_scope": "recovered author research scripts re-executed; not candidate product native tests or independent holdout",
+  "admission": "NOT_ADMITTED",
+  "receipts": [
+    {
+      "lane": "M",
+      "research_id": "M20261221_M4_JOINT_CAPACITY_06",
+      "name": "联合资源与现金预算可行性",
+      "metrics": {
+        "cases": 4032,
+        "mismatch": 0,
+        "feasible": 1472,
+        "capacity_repair": 832,
+        "capacity_only_impossible": 1728
+      },
+      "status": "REPLAYED_SYNTHETIC",
+      "consumer": "跨期联合规划、现金及资源约束",
+      "script": "M/replay.js",
+      "report": "M/report.md",
+      "exit_code": 0,
+      "stdout": "{ n: 4032, impossible: 1728, extra: 832, mismatch: 0 }\n",
+      "original_report_completed_utc": "2026-12-21T05:24:18.216802Z"
+    },
+    {
+      "lane": "T",
+      "research_id": "T.Preference.FeasibilityGuard.v0.1",
+      "name": "共同最优异常状态合同",
+      "metrics": {
+        "cases": 1024,
+        "conflict": 256,
+        "no_robust_feasible": 272,
+        "unresolved": 241,
+        "common": 255,
+        "naive_empty_set_false_safe": 256
+      },
+      "status": "REPLAYED_SYNTHETIC",
+      "consumer": "偏好、硬约束、必要追问",
+      "script": "T/replay.js",
+      "report": "T/report.md",
+      "exit_code": 0,
+      "stdout": "{\n  n: 1024,\n  counts: {\n    CONFLICT: 256,\n    NO_ROBUST_FEASIBLE: 272,\n    UNRESOLVED: 241,\n    COMMON: 255\n  },\n  falseSafe: 256\n}\n",
+      "original_report_completed_utc": "2026-12-21T06:14:01.093084Z"
+    },
+    {
+      "lane": "D",
+      "research_id": "D3_STATISTICAL_UNCERTAINTY_V01",
+      "name": "统计不确定性及GSD来源核验",
+      "metrics": {
+        "cases": 816,
+        "mismatch": 0,
+        "down": 45,
+        "up": 45,
+        "inside": 94,
+        "boundary": 20,
+        "unknown": 612,
+        "corpus_ids": 25,
+        "corpus_tokens": 643,
+        "corpus_num": 31,
+        "corpus_unicode_matches": 643,
+        "corpus_nonwhitespace_gaps": 0
+      },
+      "status": "REPLAYED_SYNTHETIC_AND_SCOPED_REAL_DATA",
+      "consumer": "统计证据版本、语料分组和语言语义",
+      "script": "D/replay.js",
+      "report": "D/report.md",
+      "exit_code": 0,
+      "stdout": "{\n  n: 816,\n  bad: 0,\n  counts: { DOWN: 45, UNKNOWN: 612, INSIDE: 94, UP: 45, BOUNDARY: 20 }\n}\n",
+      "original_report_completed_utc": "2026-12-21T06:05:45.256759Z"
+    },
+    {
+      "lane": "N",
+      "research_id": "N2 Global Candidate Search v0.4",
+      "name": "嵌套条件树作用域",
+      "metrics": {
+        "checks": 24,
+        "full_path_mismatch": 0,
+        "flat_baseline_mismatch": 6
+      },
+      "status": "REPLAYED_SYNTHETIC_AND_STATIC",
+      "consumer": "条件语义编译、可信参数",
+      "script": "N/replay.js",
+      "report": "N/report.md",
+      "exit_code": 0,
+      "stdout": "{ n: 24, tree: 0, flat: 6 }\n",
+      "original_report_completed_utc": "2026-12-21T05:47:33.564471Z"
+    },
+    {
+      "lane": "V",
+      "research_id": "V20261221_DUAL_STORE_ROLLBACK",
+      "name": "授权与内容存储历史回退机制",
+      "metrics": {
+        "synthetic_disk_trials": 8,
+        "integrity_pass": 8,
+        "single_file_rollback_blocked": 4,
+        "dual_file_old_state": 2,
+        "revoked_state_restored": 1
+      },
+      "status": "REPLAYED_MECHANISM_ONLY",
+      "consumer": "隐私、撤回、备份恢复",
+      "script": "V/replay.py",
+      "report": "V/report.md",
+      "exit_code": 0,
+      "stdout": "update 0 0 True v2\nupdate 0 1 True reject\nupdate 1 0 True reject\nupdate 1 1 True v1\nrevoke 0 0 True reject\nrevoke 0 1 True reject\nrevoke 1 0 True reject\nrevoke 1 1 True v1\n3.55.0\n",
+      "original_report_completed_utc": "2026-12-21T05:33:30.160041Z"
+    }
+  ],
+  "corpus_receipt": "D/corpus_aggregate.json"
+}

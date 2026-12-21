@@ -1,0 +1,149 @@
+{
+  "id": "PSYCHOHISTORY_RESEARCH_SNAPSHOT_20261221",
+  "state": "ARCHIVE_CANDIDATE_PARTIAL",
+  "repository": "edwardsage419/Psychohistory-Research",
+  "branch": "archive/project-snapshot-20261221",
+  "official_main": "6b7f92d93601041a60c8a62cc905e8c3be35a682",
+  "candidate": {
+    "version": "v0.24 CG11",
+    "head": "9b2695b698ad9a7ce69807cc0fb28f29a41bf28c",
+    "tree": "48611f0bd72232953cebe5fe6e6b9fc79d8529c7",
+    "draft_pr": 79,
+    "engineering_status": "PARTIAL",
+    "admission": "NOT_ADMITTED",
+    "author_tests": {
+      "pytest": 2921,
+      "subtests": 11
+    },
+    "public_host": {
+      "episodes": 32,
+      "turns": 64,
+      "annotations": 167,
+      "hard_anchor_coverage": [
+        26,
+        27
+      ],
+      "historical_native_fields": [
+        0,
+        28
+      ],
+      "revision_links": [
+        4,
+        10
+      ],
+      "value_and_unit": [
+        12,
+        23
+      ],
+      "strict": [
+        21,
+        24
+      ]
+    }
+  },
+  "source_tree_comparison": {
+    "main_blob_count": 10109,
+    "candidate_blob_count": 11276,
+    "added": 1167,
+    "changed": 25,
+    "removed": 0,
+    "main_ancestor_confirmed": true,
+    "main_groups": {
+      ".github": 565,
+      ".gitignore": 1,
+      "AGENTS.md": 1,
+      "README.md": 1,
+      "archives": 78,
+      "docs": 316,
+      "manifests": 9,
+      "platform": 204,
+      "protocols": 560,
+      "research": 8031,
+      "theory": 343
+    },
+    "candidate_groups": {
+      ".github": 565,
+      ".gitignore": 1,
+      "AGENTS.md": 1,
+      "README.md": 1,
+      "RESEARCH_BACKLOG.md": 1,
+      "RESEARCH_STATE.json": 1,
+      "archives": 78,
+      "docs": 316,
+      "manifests": 9,
+      "platform": 1369,
+      "protocols": 560,
+      "research": 8031,
+      "theory": 343
+    }
+  },
+  "research_replay": {
+    "latest_complete_workflow_reports": 5,
+    "synthetic_or_mechanism_checks": "M 4032; T 1024; D 816; N 24; V 8 (different denominators; do not aggregate accuracy)",
+    "scoped_real_corpus": "D1 25 sentence IDs, 643 tokens, 31 NUM, 643 matches, no gaps; no independent admission",
+    "receipts": "replay_receipts.json",
+    "historical_recovery_leads": 41,
+    "coverage": [
+      {
+        "title": "心理史学决策真实数据与跨环境验证",
+        "captured_recent_records": 25,
+        "has_more": true,
+        "latest_result_complete": true,
+        "latest_result_recovered": true,
+        "earlier_result_content": "NOT_OBTAINED",
+        "latest_completed_utc": "2026-12-21T06:05:45.256759Z"
+      },
+      {
+        "title": "心理史学个人决策理论研究",
+        "captured_recent_records": 25,
+        "has_more": true,
+        "latest_result_complete": true,
+        "latest_result_recovered": true,
+        "earlier_result_content": "NOT_OBTAINED",
+        "latest_completed_utc": "2026-12-21T06:14:01.093084Z"
+      },
+      {
+        "title": "心理史学决策系统独立验收与模型更新审查",
+        "captured_recent_records": 25,
+        "has_more": true,
+        "latest_result_complete": true,
+        "latest_result_recovered": true,
+        "earlier_result_content": "NOT_OBTAINED",
+        "latest_completed_utc": "2026-12-21T05:33:30.160041Z"
+      },
+      {
+        "title": "心理史学自主自然语言理解研究",
+        "captured_recent_records": 25,
+        "has_more": true,
+        "latest_result_complete": true,
+        "latest_result_recovered": true,
+        "earlier_result_content": "NOT_OBTAINED",
+        "latest_completed_utc": "2026-12-21T05:47:33.564471Z"
+      },
+      {
+        "title": "心理史学决策模型学习与接入",
+        "captured_recent_records": 25,
+        "has_more": true,
+        "latest_result_complete": true,
+        "latest_result_recovered": true,
+        "earlier_result_content": "NOT_OBTAINED",
+        "latest_completed_utc": "2026-12-21T05:24:18.216802Z"
+      }
+    ]
+  },
+  "archive_policy": {
+    "production_code_change": false,
+    "training": false,
+    "deployment": false,
+    "merge": false,
+    "holdout_access": false,
+    "private_data": false,
+    "additional_paid_cost": 0,
+    "scientific_admission": "NOT_ADMITTED",
+    "independent_candidate_native_evaluation": "NOT_RUN",
+    "device_validation": "NOT_RUN",
+    "long_term_real_use": "NOT_RUN"
+  },
+  "refs": "git_refs.json",
+  "historical_leads": "historical_recovery_leads.json"
+}
