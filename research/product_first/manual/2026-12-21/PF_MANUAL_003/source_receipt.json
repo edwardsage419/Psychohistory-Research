@@ -1,0 +1,35 @@
+{
+  "candidate_commit": "9b2695b698ad9a7ce69807cc0fb28f29a41bf28c",
+  "official_main": "5c72340f11930af54949be4b593030b5d42c6e51",
+  "previous_manual_commit": "14c22dd2722102b1eb6f96219d0e480e37aad58c",
+  "previous_source_manifest": {
+    "path": "research/product_first/manual/2026-12-21/PF_MANUAL_002/source_manifest.json",
+    "sha256": "3c73b8f976ff054b0edb20cdc0ebf0a84bf81328d2c6f7ef4bd726a57eb334cc"
+  },
+  "verified_native_source_count": 106,
+  "source_mismatches": [],
+  "runtime_contract": {
+    "python": "3.12.16",
+    "fastapi": "0.141.1",
+    "pydantic": "2.13.4"
+  },
+  "reused": [
+    {
+      "file": "pf_contract.py",
+      "sha256": "adb7af2f72681473dccb3ba7eb442cd3137de31956e4d19f1d48d04be2b5b08c",
+      "git_blob": "0bedfed8e753890a41ca030217885171481f1cfb"
+    },
+    {
+      "file": "bridge.py",
+      "sha256": "26a61f5f89b8edf0a826928c30c307b1fe563fd67626c71124ae2f4f76d53b02",
+      "git_blob": "fb1da7efc8c7768db21656c199c8d08f67f47fbf"
+    },
+    {
+      "file": "native_replay.py",
+      "sha256": "cd1e49ead44c6e0a51c27b74484fda160c5f95aa5c0c3949540bc9be8e8b464a",
+      "git_blob": "221144c859d008648d74bdbcc90a014dc0cdcc84"
+    }
+  ],
+  "local_development_contract_sha256": "9319d1dfbcc377f51ef3ca457939d31fca712827c4250b8cc13d25ce96bd1510",
+  "runtime_note": "same isolated partial native source checkout as PF2; no full native deployment, knowledge unavailable"
+}
