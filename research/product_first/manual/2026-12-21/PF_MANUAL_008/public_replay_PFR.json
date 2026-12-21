@@ -1,0 +1,683 @@
+[
+  {
+    "id": "R01",
+    "scene": "PF-R",
+    "purpose": "明确总预算与耗时",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      }
+    ]
+  },
+  {
+    "id": "R02",
+    "scene": "PF-R",
+    "purpose": "只需现金不足",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "INSUFFICIENT",
+        "actual": "INSUFFICIENT",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "FAIL",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "FAIL",
+            "limit": 70,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 5,
+            "slack": -5,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "R03",
+    "scene": "PF-R",
+    "purpose": "只需时间不足",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "INSUFFICIENT",
+        "actual": "INSUFFICIENT",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "FAIL",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "FAIL",
+            "limit": 120,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 60,
+            "slack": -60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "R04",
+    "scene": "PF-R",
+    "purpose": "一次币种核对",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "NEEDS_CLARIFICATION",
+        "actual": "NEEDS_CLARIFICATION",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请确认这些金额的共同币种，例如「币种是人民币」。",
+        "native_baseline_relaxed": true,
+        "question": "请补充：这些金额的共同币种。",
+        "question_fields": [
+          "currency"
+        ],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "UNKNOWN",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": null,
+            "slack": null,
+            "unit": "UNKNOWN",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      },
+      {
+        "turn": 1,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      }
+    ]
+  },
+  {
+    "id": "R05",
+    "scene": "PF-R",
+    "purpose": "币种未知但时间已不足",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "INSUFFICIENT",
+        "actual": "INSUFFICIENT",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请确认这些金额的共同币种，例如「币种是人民币」。",
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "UNKNOWN",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": null,
+            "slack": null,
+            "unit": "UNKNOWN",
+            "scale": 1
+          },
+          "time": {
+            "status": "FAIL",
+            "limit": 60,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 120,
+            "slack": -120,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "R06",
+    "scene": "PF-R",
+    "purpose": "只问缺失任务耗时",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "NEEDS_CLARIFICATION",
+        "actual": "NEEDS_CLARIFICATION",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请补全共同预算、时间及每项费用和耗时。",
+        "native_baseline_relaxed": true,
+        "question": "请补充：求职所需时间。",
+        "question_fields": [
+          "demand:求职:time"
+        ],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "UNKNOWN",
+            "limit": 240,
+            "known_lower_demand": 120,
+            "demand_total": null,
+            "unknown_tasks": [
+              "求职"
+            ],
+            "deficit_lower": 0,
+            "slack": null,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      },
+      {
+        "turn": 1,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 100,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 25,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      }
+    ]
+  },
+  {
+    "id": "R07",
+    "scene": "PF-R",
+    "purpose": "时间缺失但资金已不足",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "INSUFFICIENT",
+        "actual": "INSUFFICIENT",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请补全共同预算、时间及每项费用和耗时。",
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "FAIL",
+            "limit": 60,
+            "known_lower_demand": 75,
+            "demand_total": 75,
+            "unknown_tasks": [],
+            "deficit_lower": 15,
+            "slack": -15,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "UNKNOWN",
+            "limit": 240,
+            "known_lower_demand": 120,
+            "demand_total": null,
+            "unknown_tasks": [
+              "求职"
+            ],
+            "deficit_lower": 0,
+            "slack": null,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "R08",
+    "scene": "PF-R",
+    "purpose": "小数货币尺度",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "AGGREGATE_FEASIBLE",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "INVARIANT",
+        "native_outcome": "PASS",
+        "native_question": null,
+        "native_baseline_relaxed": true,
+        "question": null,
+        "question_fields": [],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "PASS",
+            "limit": 10050,
+            "known_lower_demand": 7550,
+            "demand_total": 7550,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 2500,
+            "unit": "CNY",
+            "scale": 100
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": true
+      }
+    ]
+  },
+  {
+    "id": "R09",
+    "scene": "PF-R",
+    "purpose": "真实白话式表达，不要求特殊句式",
+    "episode_match": false,
+    "native_episode_relaxed": false,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "AGGREGATE_FEASIBLE",
+        "actual": "UNKNOWN",
+        "matched": false,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请明确哪些条件在本次试算中成立。",
+        "native_baseline_relaxed": false,
+        "question": "请明确哪些条件在本次试算中成立。",
+        "question_fields": [],
+        "reason": "unclosed_native_semantics",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "R10",
+    "scene": "PF-R",
+    "purpose": "未来到账不得参与真实可用资金",
+    "episode_match": false,
+    "native_episode_relaxed": false,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "INSUFFICIENT",
+        "actual": "UNKNOWN",
+        "matched": false,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请明确哪些条件在本次试算中成立。",
+        "native_baseline_relaxed": false,
+        "question": "请明确哪些条件在本次试算中成立。",
+        "question_fields": [],
+        "reason": "unclosed_native_semantics",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "R11",
+    "scene": "PF-R",
+    "purpose": "混币种，不直接合计",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "UNKNOWN",
+        "actual": "UNKNOWN",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请核对不同币种，不能直接相加。",
+        "native_baseline_relaxed": true,
+        "question": "请核对不同币种，不能直接相加。",
+        "question_fields": [],
+        "reason": "unclosed_native_semantics",
+        "local": {},
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "R12",
+    "scene": "PF-R",
+    "purpose": "近似值需明确，不能精确放行",
+    "episode_match": true,
+    "native_episode_relaxed": true,
+    "turns": [
+      {
+        "turn": 0,
+        "wanted": "NEEDS_CLARIFICATION",
+        "actual": "NEEDS_CLARIFICATION",
+        "matched": true,
+        "numeric_match": true,
+        "question_match": true,
+        "feedback_match": true,
+        "native_status": "UNKNOWN",
+        "native_outcome": "UNKNOWN",
+        "native_question": "请确认区间、估计或不明确的数量。",
+        "native_baseline_relaxed": true,
+        "question": "请补充：学习所需金额。",
+        "question_fields": [
+          "demand:学习:cash"
+        ],
+        "reason": null,
+        "local": {
+          "cash": {
+            "status": "UNKNOWN",
+            "limit": 100,
+            "known_lower_demand": 35,
+            "demand_total": null,
+            "unknown_tasks": [
+              "学习"
+            ],
+            "deficit_lower": 0,
+            "slack": null,
+            "unit": "CNY",
+            "scale": 1
+          },
+          "time": {
+            "status": "PASS",
+            "limit": 240,
+            "known_lower_demand": 180,
+            "demand_total": 180,
+            "unknown_tasks": [],
+            "deficit_lower": 0,
+            "slack": 60,
+            "unit": "min",
+            "scale": 1
+          }
+        },
+        "observations": [],
+        "authority": "NONE",
+        "ledger_write": false,
+        "execution": false,
+        "handoff_eligible": false
+      }
+    ]
+  }
+]
