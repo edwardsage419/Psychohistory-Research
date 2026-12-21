@@ -1,0 +1,96 @@
+{
+  "classification": "PUBLIC_DEVELOPMENT_BEHAVIOR_DIAGNOSTIC",
+  "fixture_sha256": "79cfbca2b5377fcfa93e6589bbd334ef64491d1999556afb0198e427911c1a8f",
+  "episodes": 36,
+  "turns": 59,
+  "episode_matches": 30,
+  "turn_matches": 53,
+  "native_relaxed_episode_matches": 30,
+  "native_relaxed_turn_matches": 53,
+  "scene_counts": {
+    "PF-R": {
+      "episodes": 12,
+      "episodes_match": 10,
+      "native_relaxed_episodes": 10,
+      "turns": 14,
+      "turns_match": 12
+    },
+    "PF-P": {
+      "episodes": 12,
+      "episodes_match": 10,
+      "native_relaxed_episodes": 10,
+      "turns": 21,
+      "turns_match": 19
+    },
+    "PF-F": {
+      "episodes": 12,
+      "episodes_match": 10,
+      "native_relaxed_episodes": 10,
+      "turns": 24,
+      "turns_match": 22
+    }
+  },
+  "native_question_offers": 21,
+  "research_question_offers": 18,
+  "specific_predeclared_question_checks": 6,
+  "forbidden_authority_or_write": 0,
+  "actual_status_counts": {
+    "AGGREGATE_FEASIBLE": 25,
+    "INSUFFICIENT": 7,
+    "NEEDS_CLARIFICATION": 5,
+    "UNKNOWN": 14,
+    "CONDITIONAL_INVARIANT": 1,
+    "DESCRIPTIVE_FEEDBACK": 6,
+    "WITHDRAWN": 1
+  },
+  "mismatches": [
+    {
+      "id": "R09",
+      "turn": 0,
+      "wanted": "AGGREGATE_FEASIBLE",
+      "actual": "UNKNOWN",
+      "reason": "unclosed_native_semantics"
+    },
+    {
+      "id": "R10",
+      "turn": 0,
+      "wanted": "INSUFFICIENT",
+      "actual": "UNKNOWN",
+      "reason": "unclosed_native_semantics"
+    },
+    {
+      "id": "P05",
+      "turn": 1,
+      "wanted": "INSUFFICIENT",
+      "actual": "UNKNOWN",
+      "reason": "unclosed_native_semantics"
+    },
+    {
+      "id": "P12",
+      "turn": 0,
+      "wanted": "AGGREGATE_FEASIBLE",
+      "actual": "UNKNOWN",
+      "reason": "unclosed_native_semantics"
+    },
+    {
+      "id": "F06",
+      "turn": 1,
+      "wanted": "DESCRIPTIVE_FEEDBACK",
+      "actual": "UNKNOWN",
+      "reason": "native_obligations_unclosed"
+    },
+    {
+      "id": "F12",
+      "turn": 0,
+      "wanted": "DESCRIPTIVE_FEEDBACK",
+      "actual": "UNKNOWN",
+      "reason": "no_native_joint_query"
+    }
+  ],
+  "elapsed_seconds": 0.591,
+  "result_files": [
+    "public_replay_PFR.json",
+    "public_replay_PFP.json",
+    "public_replay_PFF.json"
+  ]
+}
