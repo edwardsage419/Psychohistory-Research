@@ -1,0 +1,97 @@
+{
+  "classification": "AUTHENTICATED_NATIVE_RECORD_RESEARCH_READ_ONLY_SYNTHETIC_FEEDBACK",
+  "checks": {
+    "no_action_unknown": true,
+    "no_observation_unknown": true,
+    "scope_missing_unknown": true,
+    "qualified_delta": true,
+    "wrong_period_unknown": true,
+    "wrong_currency_unknown": true,
+    "corrected_delta": true,
+    "forecast_immutable": true,
+    "no_learning_or_completion": true,
+    "competing_active_observation_unknown": true,
+    "withdraw_competing_restores_result": true,
+    "withdraw_current_no_old_resurrection": true,
+    "revoked_authorization": true
+  },
+  "passed": 13,
+  "count": 13,
+  "details": {
+    "qualified": {
+      "authority": "NONE",
+      "training_allowed": false,
+      "ledger_write": false,
+      "causal_improvement": "UNKNOWN",
+      "completion": "UNKNOWN",
+      "unobserved_counterfactual": "UNKNOWN",
+      "status": "DESCRIPTIVE_SYNTHETIC_ONLY",
+      "prediction_sha256": "545d45728ec3d2b397aab6f4130e2c929d57f5cda85e6dfb1ece1053bb914ba3",
+      "action_revision": 1,
+      "observation_index": 2,
+      "observation_sha256": "01773993560cc4fa1186659c370b7f4d57ae63eb8e63c7984b2fe2d57e2a31b9",
+      "option_id": "subset-fec339a3e2ff",
+      "scope": "2026-12-21/2026-12-27",
+      "units": [
+        "yuan_local",
+        "min"
+      ],
+      "predicted": [
+        1000,
+        600
+      ],
+      "observed": [
+        980,
+        360
+      ],
+      "difference": [
+        -20,
+        -240
+      ],
+      "observation_lineage": [
+        1,
+        2
+      ],
+      "assumption": "explicit synthetic closure; no remaining commitments; task completion unknown"
+    },
+    "corrected": {
+      "authority": "NONE",
+      "training_allowed": false,
+      "ledger_write": false,
+      "causal_improvement": "UNKNOWN",
+      "completion": "UNKNOWN",
+      "unobserved_counterfactual": "UNKNOWN",
+      "status": "DESCRIPTIVE_SYNTHETIC_ONLY",
+      "prediction_sha256": "545d45728ec3d2b397aab6f4130e2c929d57f5cda85e6dfb1ece1053bb914ba3",
+      "action_revision": 1,
+      "observation_index": 5,
+      "observation_sha256": "5baa60e20d960fe926acae395270f7958501186922f99c193494248ef73bab54",
+      "option_id": "subset-fec339a3e2ff",
+      "scope": "2026-12-21/2026-12-27",
+      "units": [
+        "yuan_local",
+        "min"
+      ],
+      "predicted": [
+        1000,
+        600
+      ],
+      "observed": [
+        990,
+        420
+      ],
+      "difference": [
+        -10,
+        -180
+      ],
+      "observation_lineage": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "assumption": "explicit synthetic closure; no remaining commitments; task completion unknown"
+    }
+  }
+}
