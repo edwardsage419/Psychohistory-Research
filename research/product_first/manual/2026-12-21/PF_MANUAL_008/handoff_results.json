@@ -1,0 +1,220 @@
+{
+  "classification": "ACTUAL_NATIVE_CG11_AND_PF7_READ_ONLY_CROSS_MODULE_PROBE",
+  "passed": 34,
+  "count": 34,
+  "checks": {
+    "native_aggregate_to_exact_schedule": true,
+    "shared_predecessor_one_placement": true,
+    "no_raw_offer_exposed": true,
+    "native_bridge_read_only": true,
+    "mapping_confirmation_required": true,
+    "source_revision_required": true,
+    "owner_scope_required": true,
+    "wrong_token_rejected": true,
+    "task_names_never_auto_mapped": true,
+    "same_label_not_proof_of_identity": true,
+    "wrong_canonical_mapping_rejected": true,
+    "plan_closure_mismatch_rejected": true,
+    "wrong_basis_rejected": true,
+    "wrong_calendar_rejected": true,
+    "updated_source_old_readback_rejected": true,
+    "insufficient_new_source_no_proposal": true,
+    "recomputed_source_fresh_readback": true,
+    "descriptive_actual_not_allocation": true,
+    "live_host_rejects_old_view_even_with_matching_old_mapping": true,
+    "no_write_from_all_language_requests": true,
+    "aggregate_feasible_calendar_insufficient": true,
+    "resource_generation_invalidates_language_readback": true,
+    "shared_task_existing_hold_blocks_duplicate": true,
+    "native_feedback_matches_frozen_prediction": true,
+    "feedback_does_not_record_actual": true,
+    "wrong_frozen_revision_rejected": true,
+    "verified_completed_predecessor_not_charged_twice": true,
+    "reported_actual_differs_from_verified_receipt_reconciliation": true,
+    "unconfirmed_feedback_conflict_does_not_change_actual": true,
+    "tamper_frame": true,
+    "tamper_receipt": true,
+    "tamper_raw": true,
+    "tamper_revision": true,
+    "tamper_source": true
+  },
+  "detail": {
+    "initial_proposal": {
+      "cash_minor": 10000,
+      "required_minutes": 240,
+      "placements": [
+        {
+          "task": "求职",
+          "cost": 3500,
+          "start": 2,
+          "end": 3,
+          "mode": "standard"
+        },
+        {
+          "task": "学习",
+          "cost": 4000,
+          "start": 3,
+          "end": 4,
+          "mode": "standard"
+        },
+        {
+          "task": "准备",
+          "cost": 2500,
+          "start": 0,
+          "end": 2,
+          "mode": "standard"
+        }
+      ],
+      "resource_binding": "2bf2e814c2368dc629267975b490400653238702464f2766d18c78f6e42ab88c",
+      "native_binding": "311acd2e748e07ee1aa325a1c175802403618dee97e198ed338f19f452d0776c",
+      "basis": "basisA",
+      "generation": 0,
+      "already_observed_tasks": []
+    },
+    "after_verified_completion": {
+      "cash_minor": 7500,
+      "required_minutes": 120,
+      "placements": [
+        {
+          "task": "求职",
+          "cost": 3500,
+          "start": 2,
+          "end": 3,
+          "mode": "standard"
+        },
+        {
+          "task": "学习",
+          "cost": 4000,
+          "start": 3,
+          "end": 4,
+          "mode": "standard"
+        }
+      ],
+      "resource_binding": "1081a0c5fe94fbba15eecf746f65949da783a76897ed6318a3cdc5299dc21462",
+      "native_binding": "f180e82562b68e2e4a85fdbb5db2fe1572deed5eab3640ce4f661ea64f770f15",
+      "basis": "basisA",
+      "generation": 3,
+      "already_observed_tasks": [
+        "准备"
+      ]
+    },
+    "feedback_read_only": {
+      "status": "DESCRIPTIVE_MATCH_ONLY",
+      "authority": "NONE",
+      "execution": false,
+      "ledger_write": false,
+      "rows": [
+        {
+          "task": "shared",
+          "dimension": "cash_minor",
+          "forecast": 2500,
+          "reported_actual": 3000,
+          "difference": 500,
+          "stored_actual": null,
+          "requires_reconciliation": false,
+          "source": {
+            "event": 7,
+            "revision": 2,
+            "span": [
+              6,
+              11
+            ],
+            "literal": "30人民币",
+            "value": 30,
+            "unit": "人民币",
+            "currency": "CNY",
+            "raw_sha256": "1cbba2d1a2807a5b8120d4540529d8dc9792e193baf6fff9d9d1f605fbe4d188"
+          }
+        },
+        {
+          "task": "shared",
+          "dimension": "min",
+          "forecast": 120,
+          "reported_actual": 120,
+          "difference": 0,
+          "stored_actual": null,
+          "requires_reconciliation": false,
+          "source": {
+            "event": 8,
+            "revision": 2,
+            "span": [
+              18,
+              21
+            ],
+            "literal": "2小时",
+            "value": 120,
+            "unit": "小时",
+            "currency": null,
+            "raw_sha256": "1cbba2d1a2807a5b8120d4540529d8dc9792e193baf6fff9d9d1f605fbe4d188"
+          }
+        }
+      ],
+      "required_before_actual_write": [
+        "explicit_receipt_and_observation_identity",
+        "verified_actual_time_and_completion_scope",
+        "resource_basis_reconciliation",
+        "separate_user_authorization_and_fresh_transaction"
+      ],
+      "qualification": "NO_AUTOMATIC_ACTUAL_OR_COMPLETION"
+    },
+    "source_conflict": {
+      "status": "DESCRIPTIVE_MATCH_ONLY",
+      "authority": "NONE",
+      "execution": false,
+      "ledger_write": false,
+      "rows": [
+        {
+          "task": "shared",
+          "dimension": "cash_minor",
+          "forecast": 2500,
+          "reported_actual": 3000,
+          "difference": 500,
+          "stored_actual": 2500,
+          "requires_reconciliation": true,
+          "source": {
+            "event": 7,
+            "revision": 2,
+            "span": [
+              6,
+              11
+            ],
+            "literal": "30人民币",
+            "value": 30,
+            "unit": "人民币",
+            "currency": "CNY",
+            "raw_sha256": "1cbba2d1a2807a5b8120d4540529d8dc9792e193baf6fff9d9d1f605fbe4d188"
+          }
+        },
+        {
+          "task": "shared",
+          "dimension": "min",
+          "forecast": 120,
+          "reported_actual": 120,
+          "difference": 0,
+          "stored_actual": 120,
+          "requires_reconciliation": false,
+          "source": {
+            "event": 8,
+            "revision": 2,
+            "span": [
+              18,
+              21
+            ],
+            "literal": "2小时",
+            "value": 120,
+            "unit": "小时",
+            "currency": null,
+            "raw_sha256": "1cbba2d1a2807a5b8120d4540529d8dc9792e193baf6fff9d9d1f605fbe4d188"
+          }
+        }
+      ],
+      "required_before_actual_write": [
+        "explicit_receipt_and_observation_identity",
+        "verified_actual_time_and_completion_scope",
+        "resource_basis_reconciliation",
+        "separate_user_authorization_and_fresh_transaction"
+      ],
+      "qualification": "NO_AUTOMATIC_ACTUAL_OR_COMPLETION"
+    }
+  }
+}
