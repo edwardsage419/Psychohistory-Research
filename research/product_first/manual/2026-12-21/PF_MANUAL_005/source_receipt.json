@@ -1,0 +1,35 @@
+{
+  "candidate_commit": "9b2695b698ad9a7ce69807cc0fb28f29a41bf28c",
+  "official_main": "5c72340f11930af54949be4b593030b5d42c6e51",
+  "previous_manual_commit": "6aa7fe068f23f83485d7e2dd1ae3b97688a83524",
+  "native_verified_count": 106,
+  "prior_sources": [
+    {
+      "path": "../../pf4/work/source_receipt.json",
+      "blob": "f15bf8381e8d92b60a254d306776e25a78cb0af8",
+      "sha256": "98f9046880ac1b2cab98657bc564c64928ac3867129a3613ed7018697355f502"
+    },
+    {
+      "path": "../../pf4/work/dated_plan.py",
+      "blob": "408d2618a3e04c7522a91c520f53954b1b1cb844",
+      "sha256": "2ffba6624c3781cb9e0671bfd063a6a7f1bb2e78369054daedb20c7278933dee"
+    },
+    {
+      "path": "../../pf4/prior/native_replay.py",
+      "blob": "221144c859d008648d74bdbcc90a014dc0cdcc84",
+      "sha256": "cd1e49ead44c6e0a51c27b74484fda160c5f95aa5c0c3949540bc9be8e8b464a"
+    },
+    {
+      "path": "../../pf4/prior/pf_contract.py",
+      "blob": "0bedfed8e753890a41ca030217885171481f1cfb",
+      "sha256": "adb7af2f72681473dccb3ba7eb442cd3137de31956e4d19f1d48d04be2b5b08c"
+    }
+  ],
+  "runtime": {
+    "python": "3.12.16",
+    "fastapi": "0.141.1",
+    "pydantic": "2.13.4",
+    "httpx": "0.28.1"
+  },
+  "qualification": "reverified fixed PF4 partial checkout; no production engineering, device, private holdout"
+}
