@@ -1,0 +1,1709 @@
+{
+  "classification": "STRUCTURED_SYNTHETIC_NATIVE_EDF_PLUS_INDEPENDENT_ENUMERATION",
+  "example": {
+    "problem": {
+      "as_of": "2026-12-21",
+      "through": "2027-01-04",
+      "currency": "CNY",
+      "balance_minor": 100000,
+      "reserve_minor": 20000,
+      "plans": [
+        "course",
+        "tool"
+      ],
+      "costs": [
+        {
+          "id": "existing",
+          "date": "2026-12-28",
+          "minor": 25000,
+          "plan": null
+        },
+        {
+          "id": "course-cost",
+          "date": "2026-12-30",
+          "minor": 45000,
+          "plan": "course"
+        },
+        {
+          "id": "tool-cost",
+          "date": "2027-01-04",
+          "minor": 22000,
+          "plan": "tool"
+        }
+      ],
+      "forecasts": [
+        {
+          "id": "pending",
+          "date": "2027-01-01",
+          "minor": 20000,
+          "kind": "ESTIMATED_RECEIPT"
+        }
+      ],
+      "capacity": {
+        "2026-12-21": 0,
+        "2026-12-22": 0,
+        "2026-12-23": 0,
+        "2026-12-24": 0,
+        "2026-12-25": 0,
+        "2026-12-26": 0,
+        "2026-12-27": 0,
+        "2026-12-28": 120,
+        "2026-12-29": 120,
+        "2026-12-30": 120,
+        "2026-12-31": 120,
+        "2027-01-01": 0,
+        "2027-01-02": 180,
+        "2027-01-03": 120,
+        "2027-01-04": 0
+      },
+      "tasks": [
+        {
+          "id": "existing-task",
+          "plan": null,
+          "release": "2026-12-28",
+          "deadline": "2026-12-29",
+          "minutes": 180
+        },
+        {
+          "id": "course-task",
+          "plan": "course",
+          "release": "2026-12-29",
+          "deadline": "2026-12-31",
+          "minutes": 240
+        },
+        {
+          "id": "tool-task",
+          "plan": "tool",
+          "release": "2027-01-01",
+          "deadline": "2027-01-04",
+          "minutes": 300
+        }
+      ]
+    },
+    "conservative": {
+      "maximal": [
+        [
+          "course"
+        ],
+        [
+          "tool"
+        ]
+      ],
+      "variants": [
+        {
+          "status": "FEASIBLE",
+          "selected": [],
+          "cash_status": "FEASIBLE",
+          "time": {
+            "status": "FEASIBLE",
+            "schedule": [
+              {
+                "date": "2026-12-28",
+                "task_id": "existing-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "existing-task",
+                "minutes": 60
+              }
+            ]
+          },
+          "cash_rows": [
+            {
+              "date": "2026-12-21",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-22",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-23",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-24",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-25",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-26",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-27",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-28",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 25000,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-29",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-30",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-31",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-01",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-02",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-03",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-04",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            }
+          ],
+          "minimum_reserve_margin_minor": 55000,
+          "qualification": "CONFIRMED_BALANCE_ONLY_CONSERVATIVE",
+          "authority": "NONE",
+          "ledger_write": false,
+          "dependency": "6596ddd29b9ef55beead04a79a69b7404e9871cc3f1c89b9888cbe1363fb075c"
+        },
+        {
+          "status": "FEASIBLE",
+          "selected": [
+            "course"
+          ],
+          "cash_status": "FEASIBLE",
+          "time": {
+            "status": "FEASIBLE",
+            "schedule": [
+              {
+                "date": "2026-12-28",
+                "task_id": "existing-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "existing-task",
+                "minutes": 60
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "course-task",
+                "minutes": 60
+              },
+              {
+                "date": "2026-12-30",
+                "task_id": "course-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-31",
+                "task_id": "course-task",
+                "minutes": 60
+              }
+            ]
+          },
+          "cash_rows": [
+            {
+              "date": "2026-12-21",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-22",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-23",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-24",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-25",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-26",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-27",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-28",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 25000,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-29",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-30",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 45000,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2026-12-31",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-01",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-02",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-03",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-04",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            }
+          ],
+          "minimum_reserve_margin_minor": 10000,
+          "qualification": "CONFIRMED_BALANCE_ONLY_CONSERVATIVE",
+          "authority": "NONE",
+          "ledger_write": false,
+          "dependency": "4b5e855e7f747fea70da683938d6041e776f999f3242860f8cc44ccdbb383d0d"
+        },
+        {
+          "status": "FEASIBLE",
+          "selected": [
+            "tool"
+          ],
+          "cash_status": "FEASIBLE",
+          "time": {
+            "status": "FEASIBLE",
+            "schedule": [
+              {
+                "date": "2026-12-28",
+                "task_id": "existing-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "existing-task",
+                "minutes": 60
+              },
+              {
+                "date": "2027-01-02",
+                "task_id": "tool-task",
+                "minutes": 180
+              },
+              {
+                "date": "2027-01-03",
+                "task_id": "tool-task",
+                "minutes": 120
+              }
+            ]
+          },
+          "cash_rows": [
+            {
+              "date": "2026-12-21",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-22",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-23",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-24",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-25",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-26",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-27",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-28",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 25000,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-29",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-30",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-31",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-01",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-02",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-03",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-04",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 22000,
+              "balance_minor": 53000,
+              "reserve_margin_minor": 33000
+            }
+          ],
+          "minimum_reserve_margin_minor": 33000,
+          "qualification": "CONFIRMED_BALANCE_ONLY_CONSERVATIVE",
+          "authority": "NONE",
+          "ledger_write": false,
+          "dependency": "a5d0da4c1c1e164e34ec6ef6ab207c070b1e14e0c6d2876b2f23246b72ed2fd5"
+        },
+        {
+          "status": "INSUFFICIENT",
+          "selected": [
+            "course",
+            "tool"
+          ],
+          "cash_status": "INSUFFICIENT",
+          "time": {
+            "status": "FEASIBLE",
+            "schedule": [
+              {
+                "date": "2026-12-28",
+                "task_id": "existing-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "existing-task",
+                "minutes": 60
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "course-task",
+                "minutes": 60
+              },
+              {
+                "date": "2026-12-30",
+                "task_id": "course-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-31",
+                "task_id": "course-task",
+                "minutes": 60
+              },
+              {
+                "date": "2027-01-02",
+                "task_id": "tool-task",
+                "minutes": 180
+              },
+              {
+                "date": "2027-01-03",
+                "task_id": "tool-task",
+                "minutes": 120
+              }
+            ]
+          },
+          "cash_rows": [
+            {
+              "date": "2026-12-21",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-22",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-23",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-24",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-25",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-26",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-27",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-28",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 25000,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-29",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-30",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 45000,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2026-12-31",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-01",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-02",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-03",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-04",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 22000,
+              "balance_minor": 8000,
+              "reserve_margin_minor": -12000
+            }
+          ],
+          "minimum_reserve_margin_minor": -12000,
+          "qualification": "CONFIRMED_BALANCE_ONLY_CONSERVATIVE",
+          "authority": "NONE",
+          "ledger_write": false,
+          "dependency": "32042a3470bb9a071d46065581ed482d846c79ecb44a9f55f59012a451a426ec"
+        }
+      ],
+      "hypothesis": false,
+      "chosen": null
+    },
+    "hypothesis": {
+      "maximal": [
+        [
+          "course",
+          "tool"
+        ]
+      ],
+      "variants": [
+        {
+          "status": "FEASIBLE",
+          "selected": [],
+          "cash_status": "FEASIBLE",
+          "time": {
+            "status": "FEASIBLE",
+            "schedule": [
+              {
+                "date": "2026-12-28",
+                "task_id": "existing-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "existing-task",
+                "minutes": 60
+              }
+            ]
+          },
+          "cash_rows": [
+            {
+              "date": "2026-12-21",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-22",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-23",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-24",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-25",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-26",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-27",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-28",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 25000,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-29",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-30",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-31",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-01",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-02",
+              "hypothetical_credit_minor": 20000,
+              "cost_minor": 0,
+              "balance_minor": 95000,
+              "reserve_margin_minor": 75000
+            },
+            {
+              "date": "2027-01-03",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 95000,
+              "reserve_margin_minor": 75000
+            },
+            {
+              "date": "2027-01-04",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 95000,
+              "reserve_margin_minor": 75000
+            }
+          ],
+          "minimum_reserve_margin_minor": 55000,
+          "qualification": "HYPOTHETICAL_RECEIPTS_NOT_AVAILABLE_CASH",
+          "authority": "NONE",
+          "ledger_write": false,
+          "dependency": "37b69915d1bcdf85f4905ade55d0559bdaa5920d01871d444376b71cbffb68b2"
+        },
+        {
+          "status": "FEASIBLE",
+          "selected": [
+            "course"
+          ],
+          "cash_status": "FEASIBLE",
+          "time": {
+            "status": "FEASIBLE",
+            "schedule": [
+              {
+                "date": "2026-12-28",
+                "task_id": "existing-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "existing-task",
+                "minutes": 60
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "course-task",
+                "minutes": 60
+              },
+              {
+                "date": "2026-12-30",
+                "task_id": "course-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-31",
+                "task_id": "course-task",
+                "minutes": 60
+              }
+            ]
+          },
+          "cash_rows": [
+            {
+              "date": "2026-12-21",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-22",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-23",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-24",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-25",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-26",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-27",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-28",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 25000,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-29",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-30",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 45000,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2026-12-31",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-01",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-02",
+              "hypothetical_credit_minor": 20000,
+              "cost_minor": 0,
+              "balance_minor": 50000,
+              "reserve_margin_minor": 30000
+            },
+            {
+              "date": "2027-01-03",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 50000,
+              "reserve_margin_minor": 30000
+            },
+            {
+              "date": "2027-01-04",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 50000,
+              "reserve_margin_minor": 30000
+            }
+          ],
+          "minimum_reserve_margin_minor": 10000,
+          "qualification": "HYPOTHETICAL_RECEIPTS_NOT_AVAILABLE_CASH",
+          "authority": "NONE",
+          "ledger_write": false,
+          "dependency": "4c045db9f172df7aee2645bf3de0118c49fc591272493ab48d518fdd478105ae"
+        },
+        {
+          "status": "FEASIBLE",
+          "selected": [
+            "tool"
+          ],
+          "cash_status": "FEASIBLE",
+          "time": {
+            "status": "FEASIBLE",
+            "schedule": [
+              {
+                "date": "2026-12-28",
+                "task_id": "existing-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "existing-task",
+                "minutes": 60
+              },
+              {
+                "date": "2027-01-02",
+                "task_id": "tool-task",
+                "minutes": 180
+              },
+              {
+                "date": "2027-01-03",
+                "task_id": "tool-task",
+                "minutes": 120
+              }
+            ]
+          },
+          "cash_rows": [
+            {
+              "date": "2026-12-21",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-22",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-23",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-24",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-25",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-26",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-27",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-28",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 25000,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-29",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-30",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-31",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-01",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2027-01-02",
+              "hypothetical_credit_minor": 20000,
+              "cost_minor": 0,
+              "balance_minor": 95000,
+              "reserve_margin_minor": 75000
+            },
+            {
+              "date": "2027-01-03",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 95000,
+              "reserve_margin_minor": 75000
+            },
+            {
+              "date": "2027-01-04",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 22000,
+              "balance_minor": 73000,
+              "reserve_margin_minor": 53000
+            }
+          ],
+          "minimum_reserve_margin_minor": 53000,
+          "qualification": "HYPOTHETICAL_RECEIPTS_NOT_AVAILABLE_CASH",
+          "authority": "NONE",
+          "ledger_write": false,
+          "dependency": "2173905aa725ff08eabd6a411721f1dbc880842ac33846b7b33530af578047ca"
+        },
+        {
+          "status": "FEASIBLE",
+          "selected": [
+            "course",
+            "tool"
+          ],
+          "cash_status": "FEASIBLE",
+          "time": {
+            "status": "FEASIBLE",
+            "schedule": [
+              {
+                "date": "2026-12-28",
+                "task_id": "existing-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "existing-task",
+                "minutes": 60
+              },
+              {
+                "date": "2026-12-29",
+                "task_id": "course-task",
+                "minutes": 60
+              },
+              {
+                "date": "2026-12-30",
+                "task_id": "course-task",
+                "minutes": 120
+              },
+              {
+                "date": "2026-12-31",
+                "task_id": "course-task",
+                "minutes": 60
+              },
+              {
+                "date": "2027-01-02",
+                "task_id": "tool-task",
+                "minutes": 180
+              },
+              {
+                "date": "2027-01-03",
+                "task_id": "tool-task",
+                "minutes": 120
+              }
+            ]
+          },
+          "cash_rows": [
+            {
+              "date": "2026-12-21",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-22",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-23",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-24",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-25",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-26",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-27",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 100000,
+              "reserve_margin_minor": 80000
+            },
+            {
+              "date": "2026-12-28",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 25000,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-29",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 75000,
+              "reserve_margin_minor": 55000
+            },
+            {
+              "date": "2026-12-30",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 45000,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2026-12-31",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-01",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 30000,
+              "reserve_margin_minor": 10000
+            },
+            {
+              "date": "2027-01-02",
+              "hypothetical_credit_minor": 20000,
+              "cost_minor": 0,
+              "balance_minor": 50000,
+              "reserve_margin_minor": 30000
+            },
+            {
+              "date": "2027-01-03",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 0,
+              "balance_minor": 50000,
+              "reserve_margin_minor": 30000
+            },
+            {
+              "date": "2027-01-04",
+              "hypothetical_credit_minor": 0,
+              "cost_minor": 22000,
+              "balance_minor": 28000,
+              "reserve_margin_minor": 8000
+            }
+          ],
+          "minimum_reserve_margin_minor": 8000,
+          "qualification": "HYPOTHETICAL_RECEIPTS_NOT_AVAILABLE_CASH",
+          "authority": "NONE",
+          "ledger_write": false,
+          "dependency": "65a933dad7cf0208cf1812297ccee6a77a49a10f9663e842dbb300e19099cd05"
+        }
+      ],
+      "hypothesis": true,
+      "chosen": null
+    },
+    "early_deficit": {
+      "status": "INSUFFICIENT",
+      "selected": [
+        "course",
+        "tool"
+      ],
+      "cash_status": "INSUFFICIENT",
+      "time": {
+        "status": "FEASIBLE",
+        "schedule": [
+          {
+            "date": "2026-12-28",
+            "task_id": "existing-task",
+            "minutes": 120
+          },
+          {
+            "date": "2026-12-29",
+            "task_id": "existing-task",
+            "minutes": 60
+          },
+          {
+            "date": "2026-12-29",
+            "task_id": "course-task",
+            "minutes": 60
+          },
+          {
+            "date": "2026-12-30",
+            "task_id": "course-task",
+            "minutes": 120
+          },
+          {
+            "date": "2026-12-31",
+            "task_id": "course-task",
+            "minutes": 60
+          },
+          {
+            "date": "2027-01-02",
+            "task_id": "tool-task",
+            "minutes": 180
+          },
+          {
+            "date": "2027-01-03",
+            "task_id": "tool-task",
+            "minutes": 120
+          }
+        ]
+      },
+      "cash_rows": [
+        {
+          "date": "2026-12-21",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-22",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-23",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-24",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-25",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-26",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-27",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-28",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 25000,
+          "balance_minor": 75000,
+          "reserve_margin_minor": 55000
+        },
+        {
+          "date": "2026-12-29",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 75000,
+          "reserve_margin_minor": 55000
+        },
+        {
+          "date": "2026-12-30",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 67000,
+          "balance_minor": 8000,
+          "reserve_margin_minor": -12000
+        },
+        {
+          "date": "2026-12-31",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 8000,
+          "reserve_margin_minor": -12000
+        },
+        {
+          "date": "2027-01-01",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 8000,
+          "reserve_margin_minor": -12000
+        },
+        {
+          "date": "2027-01-02",
+          "hypothetical_credit_minor": 20000,
+          "cost_minor": 0,
+          "balance_minor": 28000,
+          "reserve_margin_minor": 8000
+        },
+        {
+          "date": "2027-01-03",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 28000,
+          "reserve_margin_minor": 8000
+        },
+        {
+          "date": "2027-01-04",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 28000,
+          "reserve_margin_minor": 8000
+        }
+      ],
+      "minimum_reserve_margin_minor": -12000,
+      "qualification": "HYPOTHETICAL_RECEIPTS_NOT_AVAILABLE_CASH",
+      "authority": "NONE",
+      "ledger_write": false,
+      "dependency": "83c8fe26483755b598e35d369ca5ae11363e828749fb0586090b6bd1fe82116e"
+    },
+    "unknown_capacity": {
+      "status": "UNKNOWN",
+      "selected": [
+        "course",
+        "tool"
+      ],
+      "cash_status": "FEASIBLE",
+      "time": {
+        "status": "UNKNOWN",
+        "reason": "CAPACITY_OR_HORIZON_REQUIRED",
+        "task_id": "tool-task"
+      },
+      "cash_rows": [
+        {
+          "date": "2026-12-21",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-22",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-23",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-24",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-25",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-26",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-27",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-28",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 25000,
+          "balance_minor": 75000,
+          "reserve_margin_minor": 55000
+        },
+        {
+          "date": "2026-12-29",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 75000,
+          "reserve_margin_minor": 55000
+        },
+        {
+          "date": "2026-12-30",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 45000,
+          "balance_minor": 30000,
+          "reserve_margin_minor": 10000
+        },
+        {
+          "date": "2026-12-31",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 30000,
+          "reserve_margin_minor": 10000
+        },
+        {
+          "date": "2027-01-01",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 30000,
+          "reserve_margin_minor": 10000
+        },
+        {
+          "date": "2027-01-02",
+          "hypothetical_credit_minor": 20000,
+          "cost_minor": 0,
+          "balance_minor": 50000,
+          "reserve_margin_minor": 30000
+        },
+        {
+          "date": "2027-01-03",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 50000,
+          "reserve_margin_minor": 30000
+        },
+        {
+          "date": "2027-01-04",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 22000,
+          "balance_minor": 28000,
+          "reserve_margin_minor": 8000
+        }
+      ],
+      "minimum_reserve_margin_minor": 8000,
+      "qualification": "HYPOTHETICAL_RECEIPTS_NOT_AVAILABLE_CASH",
+      "authority": "NONE",
+      "ledger_write": false,
+      "dependency": "c372c6e7260d37bc9102119f9e4472455c739958f87da8fecc435733e11477f7"
+    },
+    "continuous": {
+      "status": "UNKNOWN",
+      "selected": [
+        "course",
+        "tool"
+      ],
+      "cash_status": "FEASIBLE",
+      "time": {
+        "status": "UNKNOWN",
+        "reason": "TASK_DIVISIBILITY_UNSUPPORTED"
+      },
+      "cash_rows": [
+        {
+          "date": "2026-12-21",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-22",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-23",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-24",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-25",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-26",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-27",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 100000,
+          "reserve_margin_minor": 80000
+        },
+        {
+          "date": "2026-12-28",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 25000,
+          "balance_minor": 75000,
+          "reserve_margin_minor": 55000
+        },
+        {
+          "date": "2026-12-29",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 75000,
+          "reserve_margin_minor": 55000
+        },
+        {
+          "date": "2026-12-30",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 45000,
+          "balance_minor": 30000,
+          "reserve_margin_minor": 10000
+        },
+        {
+          "date": "2026-12-31",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 30000,
+          "reserve_margin_minor": 10000
+        },
+        {
+          "date": "2027-01-01",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 30000,
+          "reserve_margin_minor": 10000
+        },
+        {
+          "date": "2027-01-02",
+          "hypothetical_credit_minor": 20000,
+          "cost_minor": 0,
+          "balance_minor": 50000,
+          "reserve_margin_minor": 30000
+        },
+        {
+          "date": "2027-01-03",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 0,
+          "balance_minor": 50000,
+          "reserve_margin_minor": 30000
+        },
+        {
+          "date": "2027-01-04",
+          "hypothetical_credit_minor": 0,
+          "cost_minor": 22000,
+          "balance_minor": 28000,
+          "reserve_margin_minor": 8000
+        }
+      ],
+      "minimum_reserve_margin_minor": 8000,
+      "qualification": "HYPOTHETICAL_RECEIPTS_NOT_AVAILABLE_CASH",
+      "authority": "NONE",
+      "ledger_write": false,
+      "dependency": "a1f0c1256c94d757d09b96b5e6894bdef0bb6451a8368020d4806f23c957b040"
+    }
+  },
+  "checks": {
+    "actual_short": true,
+    "hypothesis_feasible": true,
+    "hypothesis_never_today_cash": true,
+    "credit_only_next_day": true,
+    "no_arbitrary_choice": true,
+    "future_credit_does_not_cure_earlier_shortfall": true,
+    "unknown_day_not_assumed_available": true,
+    "unsupported_continuity_unknown": true
+  },
+  "metrics": {
+    "vectors": 384,
+    "subset_scenario_checks": 4608,
+    "time_agreement": 4608,
+    "cash_agreement": 4608,
+    "unknown_time": 260,
+    "maximal_agreement": 768,
+    "maximal_total": 768,
+    "failures": []
+  }
+}
