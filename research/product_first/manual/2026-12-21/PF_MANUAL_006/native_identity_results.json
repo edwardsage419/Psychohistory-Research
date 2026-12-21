@@ -1,0 +1,37 @@
+{
+  "classification": "ACTUAL_NATIVE_SYNTHETIC_CONTINUITY_PROBE",
+  "passed": 17,
+  "count": 17,
+  "checks": {
+    "native_saved_revision1": true,
+    "consent_gate": true,
+    "same_name_distinct": true,
+    "first_attachment_current": true,
+    "duplicate_exact_attachment_rejected": true,
+    "revision2_same_option": true,
+    "stale_binding_visible": true,
+    "stale_revision_attachment_rejected": true,
+    "new_revision_different_identity_accepted": true,
+    "prior_completion_separate": true,
+    "already_bound_same_revision_rejected": true,
+    "separate_plan_compare_audit_only": true,
+    "compare_requires_confirmation": true,
+    "compare_stale_revision_rejected": true,
+    "withdraw_does_not_transfer_completion": true,
+    "retired_id_reuse_rejected": true,
+    "revocation_blocks_read": true
+  },
+  "detail": {
+    "revision_transition": {
+      "same_option_id": "o-2118cbc109880ac8bd",
+      "old_attachment_revision": 1,
+      "old_current": false,
+      "new_attachment_revision": 2,
+      "new_current": true,
+      "old_prediction": 60,
+      "old_observation": 55,
+      "new_completion_known": false
+    }
+  },
+  "limits": "No simultaneous current duplicate; historical identity continuity requires explicit reconciliation; this is a product gap, not evidence of a native double allocation."
+}
