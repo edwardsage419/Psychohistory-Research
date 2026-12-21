@@ -1,0 +1,78 @@
+{
+  "classification": "SYNTHETIC_RESEARCH_SQLITE_JOURNAL_NOT_NATIVE_STORAGE",
+  "checks": {
+    "canonical_pool_cannot_clone": true,
+    "read_requires_owner_token": true,
+    "unconfirmed_pool_binding_rejected": true,
+    "offer_readonly": true,
+    "commit_confirmation_required": true,
+    "first_atomic_allocation": true,
+    "old_global_offer_invalidated": true,
+    "second_atomic_allocation": true,
+    "no_cross_record_duplicate_holds": true,
+    "bad_revision_rejected": true,
+    "revision_requires_unused_prior_confirmation": true,
+    "tampered_offer_rejected": true,
+    "net_revision_replaces_old_allocation": true,
+    "stale_plan_revision_rejected": true,
+    "unknown_actual_not_zero": true,
+    "settlement_requires_closure": true,
+    "impossible_day_actual_rejected": true,
+    "truthful_overrun_preserved": true,
+    "other_commitment_preserved": true,
+    "overcommitted_pool_blocks_new_plan": true,
+    "actual_correction_recalculates_without_rewriting_forecast": true,
+    "stale_observation_correction_rejected": true,
+    "release_requires_confirmed_unused": true,
+    "release_only_unused_allocation": true,
+    "duplicate_actual_identity_atomic_rollback": true,
+    "clean_retry_after_atomic_rollback": true,
+    "hypothetical_balance_update_rejected": true,
+    "new_balance_statement_controls_current_cash": true,
+    "old_balance_source_replay_rejected": true,
+    "correction_across_rebased_balance_requires_reconciliation": true,
+    "balance_refresh_invalidates_old_offer": true,
+    "capacity_correction_preserves_overcommitted_holds": true,
+    "revision_restores_feasible_net_holds": true,
+    "other_owner_cannot_use_canonical_pool": true,
+    "other_owner_token_cannot_read_owner_A": true,
+    "revoked_owner_denied": true,
+    "old_offer_invalidated_by_regrant": true,
+    "new_grant_preserves_records": true
+  },
+  "passed": 38,
+  "count": 38,
+  "details": {
+    "after_actual_overrun": {
+      "forecast": {
+        "06602ae3c54aadfba3bfc78787d8aac9": 3000,
+        "e25d00492d7396a50eedd206dc48fba2": 25
+      },
+      "difference": {
+        "06602ae3c54aadfba3bfc78787d8aac9": 4000,
+        "e25d00492d7396a50eedd206dc48fba2": 15
+      },
+      "cash_remaining": -2000,
+      "time_remaining": 0
+    },
+    "corrected_feedback": {
+      "status": "DESCRIPTIVE_SYNTHETIC_ONLY",
+      "forecast": {
+        "06602ae3c54aadfba3bfc78787d8aac9": 3000,
+        "e25d00492d7396a50eedd206dc48fba2": 25
+      },
+      "actual": {
+        "06602ae3c54aadfba3bfc78787d8aac9": 4500,
+        "e25d00492d7396a50eedd206dc48fba2": 30
+      },
+      "difference": {
+        "06602ae3c54aadfba3bfc78787d8aac9": 1500,
+        "e25d00492d7396a50eedd206dc48fba2": 5
+      },
+      "completion": "UNKNOWN",
+      "training_allowed": false
+    },
+    "final_generation": 18,
+    "final_events": 16
+  }
+}
