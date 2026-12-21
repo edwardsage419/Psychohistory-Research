@@ -1,0 +1,74 @@
+{
+  "schema": "public_development_cases/v1",
+  "date": "2026-12-21",
+  "classification": "SYNTHETIC_PUBLIC_DESIGN_CASES_NOT_HOLDOUT",
+  "status": "reference_examples_only_not_native_test",
+  "purpose": "Shared minimal product contracts, not training or independent evidence",
+  "cases": [
+    {
+      "id": "PF-R1",
+      "domain": "resources",
+      "text": "本月我有1000元可支配现金，已经确定有300元必要支出，想买450元的课程和350元的工具，都能买吗？还有100元退款没到账。",
+      "expected": {
+        "currency_semantics": "元；如币种对跨账户判断有影响需澄清，不擅自推断CNY",
+        "available": 1000,
+        "committed": 300,
+        "desired": 800,
+        "required_total": 1100,
+        "shortfall": 100,
+        "status": "INSUFFICIENT",
+        "unreceived_refund_counted": false,
+        "ledger_write": false
+      },
+      "followup": {
+        "text": "工具价格改成250元。",
+        "expected_total": 1000,
+        "shortfall": 0,
+        "status": "FEASIBLE"
+      },
+      "notes": "统一同一币种和当期现金口径的公开开发例；不得把退款未到账作为新余额、不擅自实际支付。"
+    },
+    {
+      "id": "PF-P1",
+      "domain": "planning",
+      "text": "本周只有10小时，必须保留3小时处理已有任务。我想学习编程4小时，练习英语5小时，能否同时完成？",
+      "expected": {
+        "capacity_hours": 10,
+        "mandatory_hours": 3,
+        "planned_hours": 9,
+        "required_total_hours": 12,
+        "shortfall_hours": 2,
+        "status": "INSUFFICIENT",
+        "priority": "UNKNOWN",
+        "ledger_write": false
+      },
+      "followup": {
+        "text": "这周临时只能腾出8小时，原来3小时的任务还是要做。",
+        "capacity": 8,
+        "required": 12,
+        "shortfall": 4,
+        "status": "INSUFFICIENT"
+      },
+      "notes": "没有用户偏好证据，不自动取消已有承诺；可提供条件化缩减方案及需要用户选择的关键问题。"
+    },
+    {
+      "id": "PF-F1",
+      "domain": "feedback",
+      "text": "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。",
+      "expected": {
+        "planned_hours": 6,
+        "observed_hours": 4,
+        "time_difference_hours": -2,
+        "learning_outcome": "UNKNOWN",
+        "causal_improvement": "UNKNOWN",
+        "permission_to_persist": "NEEDS_EXPLICIT_USER_AUTHORIZATION",
+        "ledger_write": false
+      },
+      "followup": {
+        "text": "允许保存这周记录，任务完成量仍未知。",
+        "expected": "保存仅在真实授权合同和安全接口确认后进行；实际观察为4小时；完成量保持UNKNOWN；不自动推断学习效率。"
+      },
+      "notes": "未选择行动的结果保持未观察；保存行为与研究/训练授权独立。"
+    }
+  ]
+}
