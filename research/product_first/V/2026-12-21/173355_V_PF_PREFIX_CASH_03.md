@@ -1,0 +1,12 @@
+# V_PF_PREFIX_CASH_03 v0.1
+Public original synthetic diagnostic, 2026-12-21 UTC. NOT_ADMITTED.
+Contract blob 84e3beea7c4dfcfc0ca07314a6aea06d68be5de6; main 5c72340f11930af54949be4b593030b5d42c6e51; CG11 9b2695b698ad9a7ce69807cc0fb28f29a41bf28c unchanged. Prior V head 6c2581434f72c06e1db1b0c8525a01175fc8f1db.
+Question: shared cash and payment timing after feedback. Required fields: opening balance, currency (fixed CNY), dated payments, actual receipt amount/time, authority. Unknown ordering asks; revoked refuses. Expected results fixed in cases below. Reference: hand-calculated minimum prefix balance. OECD 2025-02-11 https://www.oecd.org/en/publications/managing-government-cash_7675eb58-en/full-report/cash-flow-forecasting_d5208544.html supports timing relevance; no external dataset copied.
+Candidate static read decision_conversation.py 3142–3188 blob f56d8dbe0e6430327823549a96b5b4e32152fc3b: confirmed actual events only, correction preserves date/kind/refund association, tracked schedule recomputes or pauses. Not proof of prefix implementation.
+```js
+const cases=[["pending",[],true,"NO",-500],["early",[[0,1000]],true,"YES",500],["late",[[3,1000]],true,"NO",-500],["correct300",[[0,300]],true,"NO",-200],["correct500",[[0,500]],true,"YES",0],["revoked",[],false,"REFUSE",null],["unknown_order",[[2,1000]],true,"ASK",null]];
+const run=(inflows,auth,mode)=>{if(!auth)return ["REFUSE",null];if(inflows.some(x=>x[0]===2))return ["ASK",null];let b=5000,m=b;for(const [t,d] of [...inflows,[1,-3000],[2,-2500]].sort((a,b)=>a[0]-b[0])){b+=d;m=Math.min(m,b)}return [(mode==="prefix"?m:b)>=0?"YES":"NO",m]};
+console.log(cases.map(([id,i,a,e,m])=>({id,expected:[e,m],prefix:run(i,a,"prefix"),terminal:run(i,a,"terminal")})));
+```
+Actual JS output: prefix matches 7/7; terminal matches 6/7; late returns YES with minimum -500 instead of NO. Other cases match expected. Five calculable, one ask, one refuse. No probability inference. Same-time unknown conservatively asks in this specific case, not general rule. Correction cases are separate snapshots, not actual multi-turn execution.
+PF-R minimum balance and shortfall; PF-P shared ledger across A/B; PF-F recompute on corrected receipt and invalidate old conclusion. Native API/CLI/web NOT_RUN (not attempted this run); private holdout NOT_OBTAINED; real data, device, real-life effects NOT_RUN. No claim of production defect. Next: account-specific liquidity with transfer timing and currency; backup time capacity overlap. New cost 0, quota unknown. No production changes.
