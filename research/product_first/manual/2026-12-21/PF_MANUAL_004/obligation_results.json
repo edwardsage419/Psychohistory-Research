@@ -1,0 +1,167 @@
+{
+  "classification": "SYNTHETIC_NATIVE_PURE_BLOCKER_SEAM_NOT_ENGINE_INTEGRATION",
+  "checks": {
+    "two_exact_bindings": true,
+    "distinct_periods": true,
+    "source_values": true,
+    "consent_required": true,
+    "partial_confirmation_rejected": true,
+    "duplicate_confirmation_rejected": true,
+    "forged_offer_rejected": true,
+    "different_session_rejected": true,
+    "midweek_scope_rejected": true,
+    "different_week_rejected": true,
+    "exact_pure_native_mapping": true,
+    "no_native_mutation": true,
+    "actual_host_still_blocked": true,
+    "old_offer_after_native_confirm_stale": true,
+    "actual_native_save_rejected": true,
+    "no_record": true,
+    "revision_invalidates_offer": true,
+    "new_offer_recomputes": true,
+    "extra_hard_obligation_rejected": true,
+    "tampered_source": true,
+    "tampered_hard_reason": true,
+    "tampered_quantity": true,
+    "withdrawal_invalidates": true
+  },
+  "passed": 23,
+  "count": 23,
+  "detail": {
+    "mapping": {
+      "authority": "NONE",
+      "ledger_write": false,
+      "native_fact_release": false,
+      "native_host_mutated": false,
+      "status": "RESEARCH_MAPPING_VERIFIED",
+      "native_before": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "pure_native_after": [],
+      "verified_bindings": [
+        {
+          "confirmation_id": "bf3b2c07fe8caa7b4ddd4993278022d15b2dade9c4474b0f8d929bb2f2dc8de2",
+          "blocker_id": "f3d4efa696ac0b461c3895a7",
+          "raw_revision": 1,
+          "raw_sha256": "1d4777611857c1ed17e1a0e27f64e4d9fdd1c540e81fb91992022d4281786564",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "field": "committed_time",
+          "period": {
+            "start": "2026-12-21",
+            "end": "2026-12-27"
+          },
+          "bucket": 0,
+          "minutes": 180,
+          "source_node": "0.70"
+        },
+        {
+          "confirmation_id": "e1f9d97cd4a9d8825aa6ce3323d172cbcf5945e589e5b5c14730a2c152bc31fa",
+          "blocker_id": "bd2c4308b2299f1776cb29f5",
+          "raw_revision": 1,
+          "raw_sha256": "1d4777611857c1ed17e1a0e27f64e4d9fdd1c540e81fb91992022d4281786564",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "field": "committed_time",
+          "period": {
+            "start": "2026-12-28",
+            "end": "2027-01-03"
+          },
+          "bucket": 1,
+          "minutes": 120,
+          "source_node": "0.86"
+        }
+      ],
+      "mapped_snapshot": "c415fd7d5869ebd9f1ae83b15fde0fb53485dc8fc9ea7b45d64ecbdf42a37374",
+      "native_host_still_requires_supported_confirmation_path": true,
+      "qualification": "PURE_FUNCTION_SEAM_ONLY_NO_NATIVE_CONFIRMATION"
+    },
+    "native_confirmation": {
+      "analysis": null,
+      "confirmed": false,
+      "blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ]
+    }
+  }
+}
