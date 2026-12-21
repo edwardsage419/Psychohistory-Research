@@ -1,0 +1,36 @@
+{
+  "classification": "SYNTHETIC_EXPLICIT_RECEIPT_EQUIVALENCE_AND_OWNER_SCOPE",
+  "passed": 19,
+  "count": 19,
+  "checks": {
+    "confirmed_alias_persists": true,
+    "alias_requires_confirmation": true,
+    "alias_cannot_rebind": true,
+    "root_cannot_be_moved": true,
+    "alias_fault_rollback": true,
+    "alias_change_invalidates_readback": true,
+    "alias_chain_flattened": true,
+    "actual_time_overrun_recorded": true,
+    "overrun_blocks_new_commitment": true,
+    "canonical_bank_duplicate_rejected": true,
+    "other_confirmed_alias_duplicate_rejected": true,
+    "different_known_transaction_accepted": true,
+    "already_consumed_identity_cannot_silently_merge": true,
+    "actual_time_correction_resolves_overrun": true,
+    "owners_separate_identity_spaces": true,
+    "cross_owner_credential_rejected": true,
+    "other_owner_write_does_not_change_first": true,
+    "other_owner_receipt_space_is_separate": true,
+    "integrity_and_actual_source_preserved": true
+  },
+  "detail": {
+    "owner_a_final_cash_actual": 60,
+    "owner_b_held": 20,
+    "actual_time_overrun_minutes": 15,
+    "source_aliases": {
+      "[\"csv\",\"row27\"]": "[\"bank\",\"TX1\"]",
+      "[\"email\",\"receipt27\"]": "[\"bank\",\"TX1\"]"
+    },
+    "authority": "NONE"
+  }
+}
