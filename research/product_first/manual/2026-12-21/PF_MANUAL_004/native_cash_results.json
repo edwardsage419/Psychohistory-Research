@@ -1,0 +1,201 @@
+{
+  "classification": "ACTUAL_NATIVE_V9_OPERATION_PLUS_RESEARCH_PREFLIGHT_SYNTHETIC",
+  "checks": {
+    "resource_confirmation_required": {
+      "blocked": true,
+      "type": "ValueError",
+      "message": "请明确核对本次共同资源与来源。"
+    },
+    "pending_excluded": true,
+    "identity_gate_ready": true,
+    "native_explicit_transaction_confirmation": {
+      "blocked": true,
+      "type": "PermissionError",
+      "message": "请明确核对已实际发生的收付和来源。"
+    },
+    "native_reject_estimated_as_transaction": {
+      "blocked": true,
+      "type": "ValueError",
+      "message": "该操作仅记录或更正已实际发生的收付。"
+    },
+    "native_reject_future_actual": {
+      "blocked": true,
+      "type": "ValidationError",
+      "message": "1 validation error for ResourceState\n  Value error, 不能把未来现金流记作已实际发生。 [type=value_error]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+    },
+    "native_reject_missing_refund_link": {
+      "blocked": true,
+      "type": "ValidationError",
+      "message": "1 validation error for ResourceState\ncash\n  Value error, 实际到账退款须关联原已付款。 [type=value_error]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+    },
+    "native_reject_overrefund": {
+      "blocked": true,
+      "type": "ValidationError",
+      "message": "1 validation error for ResourceState\ncash\n  Value error, 同一付款的实际退款累计不能超过原付款。 [type=value_error]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+    },
+    "actual_refund_counts_once": true,
+    "old_preflight_stale": true,
+    "native_old_revision_rejected": {
+      "blocked": true,
+      "type": "ValueError",
+      "message": "此会话已更新，请用当前版本继续。"
+    },
+    "native_duplicate_id_rejected": {
+      "blocked": true,
+      "type": "ValueError",
+      "message": "已有同一交易标识，请选择原记录进行更正。"
+    },
+    "economic_retry_idempotent": true,
+    "changed_amount_requires_correction": true,
+    "wrong_currency_rejected": true,
+    "identity_confirmation_required": true,
+    "actual_event_confirmation_required": true,
+    "noncanonical_issuer_rejected": true,
+    "missing_reference_rejected": true,
+    "counterexample_reproduced": true,
+    "research_gate_detects_preexisting_collision": true,
+    "correction_ready": true,
+    "correction_not_addition": true,
+    "correction_kind_date_binding": true,
+    "native_actual_not_erasable": {
+      "blocked": true,
+      "type": "ValueError",
+      "message": "已发生的收付不能从快照中覆盖或省略，请明确更正原交易。"
+    },
+    "native_same_day_basis_not_overwritable": {
+      "blocked": true,
+      "type": "ValueError",
+      "message": "同一核对日期应沿用原余额口径，实际收付变动请通过交易记录核对。"
+    },
+    "reflected_receipt_not_reapplied": true,
+    "unresolved_existing_source_fails_closed": true,
+    "no_record_storage": true
+  },
+  "passed": 29,
+  "count": 29,
+  "detail": {
+    "initial": {
+      "cash": {
+        "currency": "CNY",
+        "estimates": [
+          {
+            "id": "pending-refund",
+            "kind": "estimated_refund",
+            "amount": "50",
+            "date": "2026-12-21",
+            "source": "虚构预期退款",
+            "refund_of": "prior-pay"
+          }
+        ],
+        "status": "KNOWN",
+        "balance": "100.00",
+        "applied_event_ids": []
+      },
+      "options": [
+        "INFEASIBLE",
+        "INFEASIBLE"
+      ]
+    },
+    "actual_once": {
+      "cash": {
+        "currency": "CNY",
+        "estimates": [
+          {
+            "id": "pending-refund",
+            "kind": "estimated_refund",
+            "amount": "50",
+            "date": "2026-12-21",
+            "source": "虚构预期退款",
+            "refund_of": "prior-pay"
+          }
+        ],
+        "status": "KNOWN",
+        "balance": "150.00",
+        "applied_event_ids": [
+          "rx-658f558d3d2e2bc89f8185ba"
+        ]
+      },
+      "options": [
+        "FEASIBLE",
+        "INFEASIBLE"
+      ]
+    },
+    "native_duplicate_economic_identity_counterexample": {
+      "cash": {
+        "currency": "CNY",
+        "estimates": [
+          {
+            "id": "pending-refund",
+            "kind": "estimated_refund",
+            "amount": "50",
+            "date": "2026-12-21",
+            "source": "虚构预期退款",
+            "refund_of": "prior-pay"
+          }
+        ],
+        "status": "KNOWN",
+        "balance": "200.00",
+        "applied_event_ids": [
+          "rx-658f558d3d2e2bc89f8185ba",
+          "different-native-id"
+        ]
+      },
+      "options": [
+        "FEASIBLE",
+        "FEASIBLE"
+      ],
+      "event_source": "receipt:sandbox:refund001",
+      "ids": [
+        "rx-658f558d3d2e2bc89f8185ba",
+        "different-native-id"
+      ]
+    },
+    "corrected": {
+      "cash": {
+        "currency": "CNY",
+        "estimates": [
+          {
+            "id": "pending-refund",
+            "kind": "estimated_refund",
+            "amount": "50",
+            "date": "2026-12-21",
+            "source": "虚构预期退款",
+            "refund_of": "prior-pay"
+          }
+        ],
+        "status": "KNOWN",
+        "balance": "140.00",
+        "applied_event_ids": [
+          "rx-658f558d3d2e2bc89f8185ba"
+        ]
+      },
+      "options": [
+        "FEASIBLE",
+        "INFEASIBLE"
+      ]
+    },
+    "reflected_receipt": {
+      "cash": {
+        "currency": "CNY",
+        "estimates": [
+          {
+            "id": "pending-refund",
+            "kind": "estimated_refund",
+            "amount": "50",
+            "date": "2026-12-21",
+            "source": "虚构预期退款",
+            "refund_of": "prior-pay"
+          }
+        ],
+        "status": "KNOWN",
+        "balance": "150.00",
+        "applied_event_ids": []
+      },
+      "options": [
+        "FEASIBLE",
+        "INFEASIBLE"
+      ]
+    }
+  },
+  "native_economic_identity_defect_is_expected_negative_control": true
+}
