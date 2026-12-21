@@ -1,0 +1,40 @@
+{
+  "classification": "PUBLIC_GENERATED_STATE_MACHINE_INDEPENDENT_ARITHMETIC_AND_EXHAUSTIVE_FREE_SLOT_COUNT",
+  "seed": 2026122107,
+  "fixtures": 64,
+  "steps": 2560,
+  "non_skipped": 1758,
+  "skipped": 802,
+  "independent_operation_decisions": 1758,
+  "state_and_feedback_matches": 2560,
+  "accepted_writes": 799,
+  "offer_status_counts": {
+    "INFEASIBLE": 223,
+    "READY": 239,
+    "UNKNOWN": 331,
+    "NO_NEW_COMMITMENT": 30
+  },
+  "operations": {
+    "cancel": 175,
+    "new": 650,
+    "stale": 303,
+    "advance": 271,
+    "correct": 100,
+    "settle": 86,
+    "replace": 173
+  },
+  "elapsed_seconds": 12.207,
+  "row_columns": [
+    "fixture",
+    "step",
+    "operation",
+    "verdict",
+    "changed",
+    "cash_remaining",
+    "matched"
+  ],
+  "row_files": [
+    "independent_state_rows_1.csv",
+    "independent_state_rows_2.csv"
+  ]
+}
