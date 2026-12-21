@@ -1,0 +1,554 @@
+{
+  "candidate_commit": "9b2695b698ad9a7ce69807cc0fb28f29a41bf28c",
+  "official_main": "5c72340f11930af54949be4b593030b5d42c6e51",
+  "previous_manual_commit": "3b979f0167fcabc15ad2b773973cf0a828c041b2",
+  "source_files": [
+    {
+      "path": "platform/future_model/src/psychohistory/__init__.py",
+      "blob": "e3143e2dc40d81e166ac211efefbed5730c3b2ab",
+      "sha256": "6664eacd296f2511e3cd1018b6bf1b83a8a3480613ec89d264d5ff7464bdae26"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_conversation.py",
+      "blob": "f56d8dbe0e6430327823549a96b5b4e32152fc3b",
+      "sha256": "6240c50e6a4fb99e82ded7afda8aac387acd98add557264999b0a3a7e72f8d8a"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/contracts.py",
+      "blob": "143b3d588258bac3f081c593b2ebf6ea8bdcee0a",
+      "sha256": "d0569dafb2732b32ba1dd18027db803ce70ea0b15d1b326947a54952e8954086"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_conditional_cancellation.py",
+      "blob": "0c6a45b7d05b8b8a2e6ccd7adb1f8cf900ccaca3",
+      "sha256": "c1c6fbc7cb5ed19bf3370e95a08659a1cf68ad39024808a823ad85e702a61da4"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_consequences.py",
+      "blob": "42a416b996cef54fbef474b0d20655edb5962f3f",
+      "sha256": "f8ee70b1f176febc8eff502a9898dfc5615d63ba1fdea42ab4d28d10a4a89833"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_clause_units.py",
+      "blob": "ebb6e64117fcebcfef095368b0e9864954adc0bf",
+      "sha256": "500933ea996b62bac9030e7b112fc3ba51cb381cc736b4ffba2eb3eb2563cd76"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_conversation_math.py",
+      "blob": "4a7701f252aadf527ba75441e6e463f6a524bf40",
+      "sha256": "afda3e0b4606830115d82e50ad265d13a458c4067444fd6b151c84bd4448dc0f"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_collective_allocation.py",
+      "blob": "1cecb7f459608468a4124b38aecdad5facd540ad",
+      "sha256": "5f6f3598e5e40df2bec1fa6a46b5b201cf792fdd659558b878c1aae90df624ff"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_continuity.py",
+      "blob": "d9d47f9c8ac0aa42c4bcc53e711b45534bfeb0ad",
+      "sha256": "3b1cffb79157ebb392187a387c4cf351ddb7860cbd49e08ad856251e07a60790"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_cognition.py",
+      "blob": "1ed22444a0f5c2a33d48d1d35f03a186d50e8591",
+      "sha256": "84ac3fa9fbcfa567a88045143abe34a53c1bfcf4a6c21614dc17f77f9fba7af5"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_currency_clarification.py",
+      "blob": "7ecc80e77b049627c803859fed906290dffee369",
+      "sha256": "b882135edd367b103bc248c310cd23a0b57f4eb017d74deeff9e53baa88a938f"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_funding_sensitivity.py",
+      "blob": "bdb4fdf71c71e6d1202bf1cf8446628e4b6930dc",
+      "sha256": "375bb19b2b681cbdd96e438ec397d79110cc17634e2762c5c5fbf566060a75f6"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_feedback.py",
+      "blob": "a58ad7d9c812d69fa375a57a2b894ffe8df0dd4a",
+      "sha256": "a3766e6facca9538f9d90c2467f8fa844519a3d68040c57424ddfc5bf8061b7c"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_counted_windows.py",
+      "blob": "444a3c75657055cab79132ad77cf10104018b703",
+      "sha256": "498fbe08e442c1cf2feac0cd85a876217876187cdd4d6d4606263dba3452abb3"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_funding_audit.py",
+      "blob": "acf675eb577a9586a2051dce4210b5bf38327e1b",
+      "sha256": "8b54b0b7b11aac0cf06d8e23f559ac0493e6df455709696be7ec5b6014436799"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_feasibility.py",
+      "blob": "6181d6c578c7ef251e9708d0ffcf65e95d35f88f",
+      "sha256": "fb4d9afb1da6e37629ddcb5a826deaf08fe40478c7cccb59a940e580dbaed31d"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_history.py",
+      "blob": "e2f023d25de55d3733ffce76934925e73b8ca491",
+      "sha256": "9cca6036d88a5eb5cc380ef8488a45ef34876a66859a188e1ddcdfccd8c0deba"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_evidence.py",
+      "blob": "b854ac74ed88ce9cd45c98bcbb89a6223db8a6c1",
+      "sha256": "c3e10287833eb6882b0131c11ba30bf05dfecd7a9c49902f5d3ac9853f66350f"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_obligation_revision.py",
+      "blob": "93088948803dfd2020581f1452c107cfe778f319",
+      "sha256": "ac87e4ca11b6b7f10caa26d715977a7c030daf766d99a92cc15a0dee7f692374"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_knowledge_planning.py",
+      "blob": "4a2c77f34aab68f170544967d045859f8f100da8",
+      "sha256": "06b44c9d2ae151e1f57e06c239df77be2263cbf044c1dce9ed4b720ce7eb6e25"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_open_quantity.py",
+      "blob": "9a838c00d9c038abddbd19b53bb8473759685a5e",
+      "sha256": "ad48a3a113e6894a7cc9720b78fc0e9ec109eeff3d0446bee0f998e84f181c42"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_knowledge_updates.py",
+      "blob": "b04338ae1a6c26087c086a9eccd45f0205b93cdc",
+      "sha256": "183a45396d001ff8b0733811e60b56f91773789dbf8c8bccf933dc5cb9141253"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_hub.py",
+      "blob": "c5fcb328ac9a4a17370ca8f19b4f7da6641f1680",
+      "sha256": "7db93a46973e2614ff688d5de2b1a2dccf1c9f361629c0e534e684b2ac1d7e29"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_knowledge.py",
+      "blob": "271db014b07d69a7b073d48d52277d4732f67a9b",
+      "sha256": "5c7a3029c0177ce4462a9d013b5bff2d3630c9233e1d00e4164ce8aa86f66081"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_logic.py",
+      "blob": "e9b1aad06fbd1c4cc99437f6b3ab7e7c7ce7ab57",
+      "sha256": "4ae5bac8d4e4c17f229dc3e4d157a10a5e16015d25ed672ffe831ff840cea03d"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_language.py",
+      "blob": "bd525f6e2d70a118dce9f4cfa8ff312ebadeac3c",
+      "sha256": "73e38ab9c0c58329aebfb377143d0da1a52e684413d1e86ea58dc2beb790718f"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_phase_audit.py",
+      "blob": "bb4a2a6fe79b7eac978525c1ac1a03072e868ab1",
+      "sha256": "fd2e3e18fae4ab9050272159a00162b28ba4af45c78787e45f2284bd2566f413"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_option_revision.py",
+      "blob": "6d521823b2b207120c84127bed238c26fc3ecaca",
+      "sha256": "b62cacf6fda1e6c65fda892b0f80d62a6c5ad3f3e3e23c72a6f32cb93befeafa"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_outlet_counts.py",
+      "blob": "29ab2e89ee271d6ae32ddf3320615243b3a58d37",
+      "sha256": "383591eb0781d52d6d9ee4588a95f4c20318721f13fcac841b18bdd9d2ccae74"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_parser_registry.py",
+      "blob": "28da3c570f1e80ee25bef7f12690efa7742bfebd",
+      "sha256": "2cf4092b694869db55c2945e6e8d5448417bad9f3323c1182306c3c466d1f3d8"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_refunds.py",
+      "blob": "24b253ad3b895fcce5dca083f8d52e5e1ebef0b8",
+      "sha256": "439ec33b6e68eecd5b2121b1b2612645e04115f360d22853dd7a0e649a7a382a"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_policy.py",
+      "blob": "cdca751429aeadcc51c4fc600602e9d9992a8ae5",
+      "sha256": "636b58a6faa337a40d8dcde99e1f84e03372569bfb3dced6f4efab15810a11a6"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_query.py",
+      "blob": "999a20504cbf66c686127d45c85c308bc4f719e0",
+      "sha256": "df57c2fb657724dc2f7c425f094b8920665ed923c336785fc7c16f72706adea9"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_records.py",
+      "blob": "210d52c2632a256730f9b2896403ce01e48dff93",
+      "sha256": "d700e740f33c6e550077b802aaefdbe7d9c33e61810177d7ad3c5a52b5b1377c"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_scenarios.py",
+      "blob": "b89a191407ecd9067fa41899706c8b62c52456f0",
+      "sha256": "14780e2c19aa874118784b995d799640a6b9b43e26ecd785e2e59f324705e893"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_schedule_components.py",
+      "blob": "750009d1210a9158a91a93a54eb544d8e738c664",
+      "sha256": "cc01b1496abc04bdb186290a7b0ead3467e7145351007b32f95567e2e039f4c2"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_state.py",
+      "blob": "a549d0453f6de429a5555e5c5e8b59f5f75762c4",
+      "sha256": "619971cea147e04675f7dd003b892f76b769c0c0ca5c5fde491f092afe96012b"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_resource_pools.py",
+      "blob": "8ae233dbf157304b419f323e14232c57857abe06",
+      "sha256": "aa7e0eaf5d1dfb8d63ca30c86770e7487433278d76334702ff5a192952283016"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_resource_language.py",
+      "blob": "42aa2554cc4922d7d6e21be8efef2628888599ec",
+      "sha256": "82e56c77fb0bee81ca2b4fcf092a2bc0a9582d614c4173bc0fb95990e857d411"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_semantics.py",
+      "blob": "acb2c86e118f0d4030a45253ad488f7c3b5e9e9c",
+      "sha256": "fa146fde623db27c9f98fdd9e733834c35e55b1b87aff63cada16f92a8515def"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_route_scope.py",
+      "blob": "d5e80a5a08038e784c818a9445fb55f06ac75b10",
+      "sha256": "13ddfcf4f5fbc596a3e2b86f17b63b75bb9edbb3d82e52d6b559e941a5888721"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_resources.py",
+      "blob": "753e283be2a4af1f212946175e9c344587238bd7",
+      "sha256": "784843e7dabcede682fbe560c835d96efc690705ca7c0e7c23b41da5c7b426a5"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_clause_topics.py",
+      "blob": "6f618069b26c95ed1c294474d069619221591af1",
+      "sha256": "035b3dc11f3e9060c66f5d594bcc08401ee91f0ae8ff8b2a4990a6a931d0d934"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_vendor_quotes.py",
+      "blob": "969a5b468aa70962d247fc687c1df08cd4f71da2",
+      "sha256": "d25b02ca75ed8704090a121f20f9c0a0297f5c9a80b30a453028b6aca3d8c0b8"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_v05.py",
+      "blob": "a98f5496b845b2db5884c87cf0af65a2064233bd",
+      "sha256": "23ba58447cc7de0dca6349b1cf53aaacc7c86c2dc1e80bb412e0c44574be8a9b"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_comparison_composition.py",
+      "blob": "1873e69c73d7e5f8e2678d6552ab87caf5672e37",
+      "sha256": "1395415f210fbca376c6e34ec203ff8e739a72bec9edf00e15ba23799a5662ea"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_tardiness.py",
+      "blob": "f468b87ee7e9c33ea526c624c8d62daf965c5b48",
+      "sha256": "fd8f54fa80e944e72f5bdb8fbd1c2a095afec78dc5d11eef116cee0b38933b68"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_walk_conditions.py",
+      "blob": "a98a6edc824a6983fff3113af3387f9f51e61b60",
+      "sha256": "5e6f67403bca18abd4efd2c35e075e00ebf0a87b77bde3338a33598f5410199e"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_quantities.py",
+      "blob": "a024ca3b6901309c223efe2cdb16d1e23eab0dd2",
+      "sha256": "ebc56396654a366e77caba3e049f6c211dcac56d8ce49e01ec3929cf76d0ded9"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_sequence_language.py",
+      "blob": "a735a649ca83bcd3ccdeaa6c4099168b67ce99fc",
+      "sha256": "b041914d79ca098b8ef5b515b1fb8870f473ee63330f809f3185d63342558d38"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_registry.py",
+      "blob": "b833a6d45d944f2f1b885ab1a409df28c390c233",
+      "sha256": "f97b6567a1f00086fe4be7944fc8525330fa783dba2cd9d395bc6b31fd3f367d"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_relational_predicates.py",
+      "blob": "45372543308865014e90b6d3123232cdfacb571a",
+      "sha256": "4e0778a5adab479570e427095f28d92c517c5fac8e8078bb1fafddd2056c52a1"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_method_goals.py",
+      "blob": "6321fa321fc1cea845e8d877d1500c19340bb0d5",
+      "sha256": "71584472ea40016f4249aa8a1b0971ca4dccd7169a88a1baad1f27fa95847de4"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_joint_schedule.py",
+      "blob": "871c081456247caf65a102ba6c2063292ae8d772",
+      "sha256": "a2578a47bde7f9b1c698ac588685f839d43850610d138df55307b92868fe697b"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_availability.py",
+      "blob": "39802fc640bcf8152edf22cb039b8bce4683c25a",
+      "sha256": "fdd3616744fabe0ffe5f87dc5308296ec0864e22824c58c2dc730dddcbff5d6b"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_schedule_language.py",
+      "blob": "8bcb86b113f8d6cc9f60e281243262a7925aad2d",
+      "sha256": "10aec6614fe83fcec0343aa095302d7b48db9c57a743abf881d462b25a300f01"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_composition.py",
+      "blob": "aea376e8c94a4959bee1afd5e8a6b8c785060d42",
+      "sha256": "6911c3ea928c3499cec42806a0f62813e3ef1409e6159454510fcb50b5cc7383"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_structured_language.py",
+      "blob": "7ec26a376ca128a124b93525fd6f072982dcb57b",
+      "sha256": "b837ae702d217d52e61cac9cc8d18aa5b53be91334f40b27723085ea4a0143c7"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_preferences.py",
+      "blob": "99c26a46c2609ba1baa8841dd989ede03ec8878a",
+      "sha256": "0c93c9304b20933748242088a12ff4db1c0afee20a5982bd5b21e9b47dbb8ae3"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_learned_language.py",
+      "blob": "0034678760fba641e7232f1f424f5fc676f40d5a",
+      "sha256": "bc08a217dfaba446cf7ac3cebffbc9b1837ea03d42aec0ad714fb83c6787a53c"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_extensions.py",
+      "blob": "a9f96ca5979329c9de77498b34acd153ba4594a6",
+      "sha256": "c95807bea90148daede026dd186eb86f67735e56f526b884a7e4a3cc7bef953c"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_calendar_audit.py",
+      "blob": "6d655d9c124328d4ef7c57a7fc294027b6e4c323",
+      "sha256": "9955d393bec2f5879e89ff3c99b8f610dc5540a48ea0727341ddf41d7cedbd5e"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/storage.py",
+      "blob": "8f54dc3f13aa5ce7367d8226d6c745210d33ca22",
+      "sha256": "6d6b9db06e588a6d9a8a0bac1833025225719b000e19988c30edb96a18f46b79"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_planner.py",
+      "blob": "f2d3d21b853afe9dc757a33e83cd3d6160f8dd7b",
+      "sha256": "7bad645375331e2bb82fbb6a77138a2064311d236fc5dbb2a690b151e7830f7d"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_voi.py",
+      "blob": "a69571fcf6df9a779ed317e76c5dcac6933d2728",
+      "sha256": "4f4338799f3dd3554ad61ccbdfcd775db3b7a00badc23615d1db44bed206a993"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_timing.py",
+      "blob": "4ed9fa430dcb993cc5005656c8b1744276fe7c33",
+      "sha256": "9106dd914af1550c1e75d565859cc39b9bb6abe8936a5de904964a1e2ff3a195"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/plugins.py",
+      "blob": "1777a1c4d5d32fac69df94f132fcc5a457fc231b",
+      "sha256": "522150fa4a57336bc27b87c39636acd2291c14b5b16bb1c498057e41c0e83624"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_voi_math.py",
+      "blob": "da9874436a91a8fda6d003c210448ba2a9fa0319",
+      "sha256": "8daccfc4d0cf6bca2aaee1c8607ffe2c9212eaa22a5444c6938bd08c799e6c8d"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_scoring.py",
+      "blob": "7832116703246bafc98831a6039d14c0d691cdd1",
+      "sha256": "3e48b3aa1f682fa6e3bb3d4d961a406c2726bece6cd5ac8b71ec9bf44e1750b6"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/continuity.py",
+      "blob": "ca06b8d325a0dfdcdc543844ab5996b636874316",
+      "sha256": "9a845d9ed8da0aac19ba42df1e16a8425dd3f754622f6eaa1cb56000a8815814"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/cognitive_rules.py",
+      "blob": "2175d0bd187e5b2f8fd4a01a74aa9088f81faba3",
+      "sha256": "137db0e77300d0edadbc96dc5d4b44057a7e6e6da411af052330fc77c965eeaa"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/cognition.py",
+      "blob": "c995346d77ec8608b870a29b08d82a729e07bcbf",
+      "sha256": "c0d710a319d71ed1df325a678758d009253d9b5a4daaba2058e93625d5007fa6"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_event_projection.py",
+      "blob": "79b8004a3eae7e45fd0c0d9c95ccb1725af4dd3b",
+      "sha256": "cfaf415f0cc1f147953febc95e5fc28af1c63d52bedf9eb37549f3d632089138"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_regret.py",
+      "blob": "e56689a54897d95eaa126540c23fca51cc0eede7",
+      "sha256": "9142de1c9fe79a610020bd441d215383ee1946641a4e01835eeb019c5300c407"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_language_candidate.py",
+      "blob": "34a22196988636df8a5ebabc21ba36856054e854",
+      "sha256": "b2a9741cb3a105ca9f8f863bef68ddd969c818bfc31e0f839296dce8e2e09f09"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_sequence_fusion.py",
+      "blob": "947cd4b20a8ab9ff45980122558ef9c9cf519654",
+      "sha256": "7db54aabac29b577566c6c2d4ce1ba1e9cd71419bf8b9538415c8339e53a1097"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_conversation_api.py",
+      "blob": "f0a8e3d81fcabf46b4ebf419988af99d1d5462ec",
+      "sha256": "2b0258efbc19bd61445d0f87d9f3598991b605d08fcd14aa442ee026ca7fc378"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/portfolio_language.py",
+      "blob": "388d037a1e15244202e598d52e1180da8984f066",
+      "sha256": "b22ab26214aa870753d2215bd2b739ca44e15ca9697ca9ff67fb61ca5acdaddc"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/frontier.py",
+      "blob": "cf3054bdb8432250dc665631c9a8cb9c5016be54",
+      "sha256": "6ebcc40484f506adf35e56b7c06ddb20f12ce52e28ac26a8423a5c1a3458da74"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/event_graph.py",
+      "blob": "1e79b35701ebcf788ed76d6374f4c9fd686ae069",
+      "sha256": "de581f0ad236dd72bb3bf8327b392ff4f042fe565f8cfb5ff2e67acec5d792fb"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/trial_compiler.py",
+      "blob": "8bbf4c726d4164ab0d9980a2c6078e54708ae565",
+      "sha256": "1080909b6153c133bc9b895d1de565bd37ec67ea1c0f2c7315d75f59f423083a"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/evidence_graph.py",
+      "blob": "724dc5a34a0c46f87571ec9e69a4ee4e07ce82d7",
+      "sha256": "f2485aad09b1f1320ac12662bf9ab4b5acda2b6752b186815320f3c13dda8f64"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/joint_plan.py",
+      "blob": "f5f0121ccabda2d3852e39bbb3876299c73f785c",
+      "sha256": "a4050b38ba2f15d315b30ba326252a96f9492dfa45a0e73472ce5abb2ebad9c5"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/horizon.py",
+      "blob": "11ee816cc61827e8ee802384759a170e81790c1d",
+      "sha256": "a35fcfbdcc0b3aa7ba18c5fd80726937d9e3b35c4d371a5202ccff62af2bebfc"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/semantic_compiler.py",
+      "blob": "5eb26e31352f08dd56f0388a2ab7c2bc0114a503",
+      "sha256": "478ec52a26d2c79ff610a634991d2b3062712b707c08ae4937b0d4c9129091d2"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/trial_dispatch.py",
+      "blob": "65a31a8ca6387ffc2a4e3a5c3bb16cb32c165917",
+      "sha256": "54f06d02afbf964cbbbdc361e3d230a4d68a1e11029386ab0702b40cc69d4099"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_equality_predicates.py",
+      "blob": "25aace0509c7d5f997d8eb99f020a0b900be8a01",
+      "sha256": "d000e3f46d358ea112c3f0d95979d4dfd92b1aff21afba9e63692ba20dcac053"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_api.py",
+      "blob": "4e68fbbcf6e8a6391ad777c3274a9c9181717fa4",
+      "sha256": "8156702447508f6c39086b7bf30870bbf6a1e5c607ae30120d3b1547947ceeb1"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_estimate_roles.py",
+      "blob": "58e9906aea114e79a3caa7e75b9fd02308a236bf",
+      "sha256": "0fce4055aeee2cc647e8d23a3244f1ca006054484786def4178d10fcd51d8541"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_preference_constituents.py",
+      "blob": "3b91c94a8853fb050789a65a55c9b8f7a81c810d",
+      "sha256": "87850ea0218342ce7421d97b51d89daac9442722694738364df8d50e6ae53ae8"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_civil_times.py",
+      "blob": "d9c81f42b85bc4cb9fb430e873c1c55d9ce975c1",
+      "sha256": "f3fc5dc2a510ee539f1bc6f2d243e79392829958a985e0857113b43391905522"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_nominal_boundaries.py",
+      "blob": "a247c58ae7bafe913e147c29bc872f867d14d583",
+      "sha256": "8bbd25b8f1354b31cd5828c3173190fd45e19ee1d85041ca3130d43aa57a564a"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_candidates.py",
+      "blob": "44f16eff680f535111816d5568bda5422e5c5060",
+      "sha256": "75c40d94a03ffce92370feb6e09c2b41f042a52dbbaad556c3e0ba7566b277d5"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_documentary_sources.py",
+      "blob": "d9ffe35c65849c6056feba8a9552c9d0b6a729f1",
+      "sha256": "3fc1ebfb47be0163ae1224f545e28bdb8cbd45bc1a3f55688c548060667df28c"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/goal_stop.py",
+      "blob": "ae96b96918d03176a34a0335a3f9ad8609b0d889",
+      "sha256": "dd5eba0ba1512cb3caa487f9eeacccc55858ccecd0c3044a49165f7f5768b1bc"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_sequence_roles.py",
+      "blob": "f1bd09f0a02dbee8e22c608664e3febd623d1293",
+      "sha256": "e4955a3bf77234136c1f1a3a25d0b6e52b7d256ffc27c43ebfcbcee1e5abf4af"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_scope_boundaries.py",
+      "blob": "c941ecf200d766e904c3120ea7a4bf743573e1f5",
+      "sha256": "59b1440536223ccc38fca106a9d4e9f3d8c41352833449627da4420a7a6753c6"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_review.py",
+      "blob": "412108887dd4494c5cde2826cc6c795abc1ff7e8",
+      "sha256": "ea1a47c30b78b92f0ef50bb742dc1d45d561998b3718faf384e7ea3c7e463e6a"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_public_facts.py",
+      "blob": "2adba7468b4818b95a6db8098204143034dd89d1",
+      "sha256": "7af48a5f3ae631936cf696d194cb9ff13b1d64048fb11e6ecd5f786c94af53da"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_quantity_roles.py",
+      "blob": "ab88b45e2d5a8f03c6b8d0fbd32ce51f40d3a9d4",
+      "sha256": "44995856d20ca197194e8f0d509120d362070179ae39014c6ccb24038a35ff2b"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_revision_discourse.py",
+      "blob": "bcfc749497ea1e6ddecefc093b550990480b9abb",
+      "sha256": "dc66615128feaddb590c98d4b4423d4c8c096c381b2a10506fa28004968f9b1a"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/decision_service.py",
+      "blob": "8b35e200ef8915ba21141906a90ecd067f6c4320",
+      "sha256": "c0804a84d5b3a114057ed48aac5c2398351b68b43d474c24eb8e04a5d583f12e"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/plan_rules.py",
+      "blob": "ce8274a84fd669d7ac3e7fb9704d3be31d59c476",
+      "sha256": "1630bfbed2bc9de55268d0a1baeeaca972b809f01d2a31287b9fb4ab0bec4886"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/semantic_proof.py",
+      "blob": "b883f52ab0daa2156716a1f0137f0aaac90dc766",
+      "sha256": "b4708874a8578052a332d1a0b6c123a7ddfd7537e12727281dea04f5d4b9979d"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/portfolio.py",
+      "blob": "e52e73b51064cdd52fea0c2a43120a1f73f2b8b9",
+      "sha256": "acf8868ca6304cfea4141086bee19afafe668a119c6a74553aec89c673a4ed76"
+    },
+    {
+      "path": "platform/future_model/src/psychohistory/plan_language.py",
+      "blob": "423c92bb16bb4976546f197e97214de57138a46f",
+      "sha256": "dce341327b0cd90545e75bb72a5dd1c88b130c05669ff033bedf1bbf41c57212"
+    }
+  ],
+  "source_fetch_failures": [],
+  "previous_pf_contract": {
+    "path": "research/product_first/manual/2026-12-21/PF_MANUAL_001/pf_contract.py",
+    "commit": "3b979f0167fcabc15ad2b773973cf0a828c041b2",
+    "blob": "0bedfed8e753890a41ca030217885171481f1cfb",
+    "sha256": "adb7af2f72681473dccb3ba7eb442cd3137de31956e4d19f1d48d04be2b5b08c"
+  },
+  "verified_source_count": 106,
+  "knowledge_archive_status": "UNAVAILABLE: corpus manifest not materialized; no knowledge claim",
+  "runtime_contract": {
+    "python": "3.12.16",
+    "fastapi": "0.141.1",
+    "pydantic": "2.13.4"
+  },
+  "pyproject_toml_blob": "0392df538f0a728ba95dc18c65baf31fb154a6af",
+  "cases_contract_sha256_at_local_freeze": "89efcd75b4d7d1e95e09790e3858daccf318702dff4d7d5974797bfb899e10ea",
+  "order_contract_sha256_at_local_freeze": "dffc087ab2e9a9bad0f4c00d41c49f4e7c08b3e7dceef7f5063cad8ad877b041"
+}
