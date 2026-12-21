@@ -1,0 +1,2126 @@
+{
+  "classification": "NATIVE_V9_ROUTER_PLUS_RESEARCH_PUBLIC_DEVELOPMENT",
+  "metrics": {
+    "episodes": 22,
+    "turns": 28,
+    "matched_turns": 28,
+    "matched_episodes": 22,
+    "native_completed": 28,
+    "native_trial_unknown": 27,
+    "native_full_analysis": 0,
+    "false_feasible": 0,
+    "out_of_scope_release": 0,
+    "stale_current": 0,
+    "no_storage": true
+  },
+  "rows": [
+    {
+      "id": "joint-two-weeks",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "joint-two-weeks",
+      "turn": 1,
+      "text": "工具下周价格改成150人民币。",
+      "expected": {
+        "status": "FEASIBLE",
+        "cash_slack": [
+          250,
+          0
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "cash_slack": [
+          250,
+          0
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": false
+    },
+    {
+      "id": "joint-two-weeks",
+      "turn": 2,
+      "text": "课程本周时间改成8小时。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          0
+        ],
+        "time_slack": [
+          -60,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          0
+        ],
+        "time_slack": [
+          -60,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": false
+    },
+    {
+      "id": "early-short",
+      "turn": 0,
+      "text": "本周我有500人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有1000人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          -250,
+          -700
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          []
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          -250,
+          -700
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          []
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f43d89405887ea6da35eba8a",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 69,
+            "end": 84
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "a4a8c944c1f08e19cd4c60ae",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 85,
+            "end": 100
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "time-does-not-carry",
+      "turn": 0,
+      "text": "本周我有1300人民币可支配现金，本周只有20小时，下周只有4小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          550,
+          100
+        ],
+        "time_slack": [
+          780,
+          -180
+        ],
+        "maximal": [
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          550,
+          100
+        ],
+        "time_slack": [
+          780,
+          -180
+        ],
+        "maximal": [
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "one-plan-multi-segment",
+      "turn": 0,
+      "text": "本周我有1400人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，课程下周需要100人民币和2小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          650,
+          100
+        ],
+        "time_slack": [
+          180,
+          -60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          650,
+          100
+        ],
+        "time_slack": [
+          180,
+          -60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "no-pending",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "pending-large",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有90000人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "local-currency",
+      "turn": 0,
+      "text": "本周我有1000元可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300元必要支出，下周已经确定有100元必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450元和4小时，工具下周需要350元和5小时，能否同时完成，还有200元退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "060e6bbff65411e48f1242b7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 64,
+            "end": 79
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "ae3be877103868622ff10f64",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 80,
+            "end": 95
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "different-order",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要4小时和450人民币，工具下周需要5小时和350人民币，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "zero-commit",
+      "turn": 0,
+      "text": "本周我有800人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有0人民币必要支出，下周已经确定有0人民币必要支出，本周必须保留0小时处理已有任务，下周必须保留0小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "FEASIBLE",
+        "cash_slack": [
+          350,
+          0
+        ],
+        "time_slack": [
+          360,
+          180
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "cash_slack": [
+          350,
+          0
+        ],
+        "time_slack": [
+          360,
+          180
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "0ff0a45013a7823d436f3277",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留0小时处理已有任务",
+          "span": {
+            "start": 65,
+            "end": 80
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "1051200842cbba3e72382c68",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留0小时处理已有任务",
+          "span": {
+            "start": 81,
+            "end": 96
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "missing-future-commit",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "71e6d79a33686545c23ca4cf",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 52,
+            "end": 67
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "fde88686b1171f8efe085d38",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 68,
+            "end": 83
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "incomplete_week_commitments_or_capacity",
+      "stale_current": null
+    },
+    {
+      "id": "duplicate-plan-segment",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，课程本周需要100人民币和2小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "ambiguous_plan_segments",
+      "stale_current": null
+    },
+    {
+      "id": "mixed-month-week",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下月只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "unconsumed_cross_week_clause",
+      "stale_current": null
+    },
+    {
+      "id": "mixed-currency",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350元和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "incompatible_plan_units",
+      "stale_current": null
+    },
+    {
+      "id": "other-owner",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，朋友的课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "entity_requires_confirmation",
+      "stale_current": null
+    },
+    {
+      "id": "extra-hard-condition",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。工具必须周二完成。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "e8f22472c6f65e3e08003209",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "工具必须周二完成",
+          "span": {
+            "start": 160,
+            "end": 168
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "unconsumed_cross_week_clause",
+      "stale_current": null
+    },
+    {
+      "id": "wrong-revision-period",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "wrong-revision-period",
+      "turn": 1,
+      "text": "工具本周价格改成150人民币。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "revision_target_segment_not_found",
+      "stale_current": false
+    },
+    {
+      "id": "wrong-revision-unit",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "wrong-revision-unit",
+      "turn": 1,
+      "text": "工具下周时间改成150人民币。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "incompatible_unit",
+      "stale_current": false
+    },
+    {
+      "id": "unconfirmed-refund-event",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "unconfirmed-refund-event",
+      "turn": 1,
+      "text": "退款到账了。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "unconsumed_revision",
+      "stale_current": false
+    },
+    {
+      "id": "withdraw",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "cash_slack": [
+          250,
+          -200
+        ],
+        "time_slack": [
+          180,
+          60
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": "WEEKLY_AGGREGATE_READ_ONLY_NO_DAY_SCHEDULE",
+      "reason": null,
+      "stale_current": null
+    },
+    {
+      "id": "withdraw",
+      "turn": 1,
+      "text": "撤回本次临时分析的授权。",
+      "expected": {
+        "status": "WITHDRAWN",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "WITHDRAWN",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": null,
+      "native_analysis": false,
+      "native_blockers": [],
+      "qualification": null,
+      "reason": null,
+      "stale_current": false
+    },
+    {
+      "id": "no-period-plan",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "unconsumed_cross_week_clause",
+      "stale_current": null
+    },
+    {
+      "id": "overlapping-unknown",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，下周只有8小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，如果有空课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "f3d4efa696ac0b461c3895a7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 70,
+            "end": 85
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "bd2c4308b2299f1776cb29f5",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 86,
+            "end": 101
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "guard_or_source_mismatch",
+      "stale_current": null
+    },
+    {
+      "id": "missing-time-capacity",
+      "turn": 0,
+      "text": "本周我有1000人民币可支配现金，本周只有10小时，本周已经确定有300人民币必要支出，下周已经确定有100人民币必要支出，本周必须保留3小时处理已有任务，下周必须保留2小时处理已有任务，课程本周需要450人民币和4小时，工具下周需要350人民币和5小时，能否同时完成，还有200人民币退款下周可能到账。",
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "cash_slack": null,
+        "time_slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial": "UNKNOWN",
+      "native_analysis": false,
+      "native_blockers": [
+        {
+          "id": "98cf9c36fe848425d3bd343c",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "本周必须保留3小时处理已有任务",
+          "span": {
+            "start": 62,
+            "end": 77
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "f3004224fda036556e3ec4ba",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "下周必须保留2小时处理已有任务",
+          "span": {
+            "start": 78,
+            "end": 93
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_PERIOD",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "qualification": null,
+      "reason": "incomplete_week_commitments_or_capacity",
+      "stale_current": null
+    }
+  ],
+  "raw_sha256": {
+    "initial_results.json": "dc43781e620cb068044f9de5d65ed20328e18386b7cd0722aadccf0648be28a0",
+    "final_results.json": "57912a767e2c721808245a44e8c3f3dc3030167bde72e510603efc5075f2b167"
+  }
+}
