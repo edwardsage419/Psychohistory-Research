@@ -1,0 +1,174 @@
+{
+  "classification": "SYNTHETIC_DEVELOPMENT_CONTROLS",
+  "passed": 43,
+  "count": 43,
+  "checks": {
+    "same_names_are_distinct": true,
+    "unknown_name_does_not_resolve": true,
+    "wrong_kind_does_not_resolve": true,
+    "cross_owner_mutation_denied": true,
+    "unconfirmed_source_denied": true,
+    "confirmed_alias_same_canonical_resource": true,
+    "conflicting_external_resource_denied": true,
+    "stale_generation_denied": true,
+    "independent_plans_cost_55_65": true,
+    "joint_shared_once_cost_90": true,
+    "dependencies_before_successors": true,
+    "amount_89_infeasible": true,
+    "union_fixed_intervals": true,
+    "overlapping_occupancy_no_double_count": true,
+    "insufficient_time": true,
+    "unknown_occupancy_unknown": true,
+    "reversed_interval_unknown": true,
+    "unreconciled_scope_unknown": true,
+    "stale_plan_revision_unknown": true,
+    "new_result_current": true,
+    "same_option_cannot_transfer": true,
+    "unconfirmed_actual_not_written": true,
+    "successor_before_actual_predecessor_denied": true,
+    "completion_counted_once_reflected_basis": true,
+    "prior_preview_invalidated": true,
+    "new_basis_requires_reconciliation": true,
+    "actual_replay_denied": true,
+    "future_completion_denied": true,
+    "actual_order_checked": true,
+    "no_implicit_revision_transfer": true,
+    "actual_correction_invalidates_successor_order": true,
+    "chronology_reconciled": true,
+    "cycle_rejected_unchanged": true,
+    "unknown_predecessor_rejected": true,
+    "dependent_closure": true,
+    "definition_change_invalidates_plans": true,
+    "reconfirm_membership_does_not_reuse_old_completion": true,
+    "reconciled_revision_feasible": true,
+    "distinct_same_name_never_merged": true,
+    "different_names_and_namespaces_no_automatic_merge": true,
+    "retired_resource_unknown": true,
+    "retired_external_id_denied": true,
+    "retired_id_cannot_rebind": true
+  },
+  "details": {
+    "joint": {
+      "separate_costs": [
+        55,
+        65
+      ],
+      "joint": {
+        "status": "FEASIBLE",
+        "binding": {
+          "identity_snapshot": "ef995aa8d18a76da72136c796592847fd02a71b5e9224da923b4eb1a9a6d5997",
+          "generation": 15,
+          "selected": {
+            "learning": 1,
+            "careerplan": 1
+          },
+          "versions": {
+            "career": 1,
+            "learn": 1,
+            "shared": 1
+          },
+          "account": "cashA",
+          "calendar": "calA",
+          "basis_ref": "basis1",
+          "done": [],
+          "pending": [
+            "career",
+            "learn",
+            "shared"
+          ],
+          "scope": "NEW_UNRESERVED_OR_RECONCILED_BUNDLE",
+          "problem": {
+            "horizon": 6,
+            "budget": 90,
+            "fixed_slots": [],
+            "tasks": [
+              {
+                "id": "career",
+                "predecessors": [
+                  "shared"
+                ],
+                "modes": [
+                  {
+                    "mode_id": "standard",
+                    "release": 0,
+                    "deadline": 6,
+                    "duration": 1,
+                    "cost": 35,
+                    "goals": 1
+                  }
+                ]
+              },
+              {
+                "id": "learn",
+                "predecessors": [
+                  "shared"
+                ],
+                "modes": [
+                  {
+                    "mode_id": "standard",
+                    "release": 0,
+                    "deadline": 6,
+                    "duration": 1,
+                    "cost": 25,
+                    "goals": 2
+                  }
+                ]
+              },
+              {
+                "id": "shared",
+                "predecessors": [],
+                "modes": [
+                  {
+                    "mode_id": "standard",
+                    "release": 0,
+                    "deadline": 6,
+                    "duration": 2,
+                    "cost": 30,
+                    "goals": 4
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "binding_sha256": "5a839bdfe5675db06875d3e94ab48a05b5dc7c0a01d92d8518eb630094415399",
+        "cost": 90,
+        "placements": [
+          {
+            "task_id": "shared",
+            "mode_id": "standard",
+            "start": 0,
+            "end": 2
+          },
+          {
+            "task_id": "career",
+            "mode_id": "standard",
+            "start": 2,
+            "end": 3
+          },
+          {
+            "task_id": "learn",
+            "mode_id": "standard",
+            "start": 3,
+            "end": 4
+          }
+        ],
+        "authority": "NONE",
+        "execution": false
+      }
+    },
+    "affected_by_shared_change": {
+      "tasks": [
+        "career",
+        "learn",
+        "shared"
+      ],
+      "plans": [
+        "careerplan",
+        "learning"
+      ]
+    },
+    "observed_prior_cost": 60,
+    "native_solver_scope": "one discrete slot calendar and one canonical cash pool, <=6 mandatory pending tasks, contiguous mode windows"
+  }
+}
