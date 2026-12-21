@@ -1,0 +1,116 @@
+{
+  "classification": "NATIVE_LOCAL_RECORD_REUSE_SYNTHETIC_NEGATIVE_CONTROL",
+  "checks": {
+    "same_record_grant_requires_confirmation": {
+      "blocked": true,
+      "type": "PermissionError",
+      "message": "Explicit permission is required for cross-session resource reuse"
+    },
+    "same_record_each_trial_individually_feasible": true,
+    "readback_no_write": true,
+    "cross_scope_readback_rejected": {
+      "blocked": true,
+      "type": "PermissionError",
+      "message": "The local reservation readback is stale or belongs to another context"
+    },
+    "first_reservation_committed": true,
+    "same_record_second_readback_stale": {
+      "blocked": true,
+      "type": "PermissionError",
+      "message": "Active cross-session resource permission is required"
+    },
+    "same_record_hold_in_new_session": true,
+    "release_requires_explicit_permission": {
+      "blocked": true,
+      "type": "PermissionError",
+      "message": "Explicit confirmation is required to release local cash"
+    },
+    "different_native_records_same_declared_source": true,
+    "cross_record_overcommit_counterexample_reproduced": true,
+    "wrong_record_release_rejected": {
+      "blocked": true,
+      "type": "KeyError",
+      "message": "'No active local cash reservation matches this record'"
+    },
+    "release_invalidates_resource_grant": {
+      "blocked": true,
+      "type": "PermissionError",
+      "message": "Active cross-session resource permission is required"
+    },
+    "released_cash_restored": true,
+    "daily_individual_time_checks_not_joint": true,
+    "revoke_imported_resource_reuse": {
+      "blocked": true,
+      "type": "PermissionError",
+      "message": "Active cross-session resource permission is required"
+    },
+    "all_synthetic_reservations_released": true,
+    "deleted_synthetic_records": true,
+    "revoke_prevents_read": {
+      "blocked": true,
+      "type": "PermissionError",
+      "message": "Active personal storage consent is required"
+    }
+  },
+  "passed": 18,
+  "count": 18,
+  "detail": {
+    "same_record_initial": {
+      "first": [
+        "FEASIBLE",
+        "FEASIBLE"
+      ],
+      "second": [
+        "FEASIBLE",
+        "FEASIBLE"
+      ]
+    },
+    "same_record_after_hold": {
+      "option_status": [
+        "INFEASIBLE",
+        "INFEASIBLE"
+      ],
+      "quote": {
+        "status": "INSUFFICIENT_LOCAL_CASH",
+        "authority": "NONE",
+        "available": "20.00",
+        "currency": "CNY"
+      }
+    },
+    "cross_record_counterexample": {
+      "declared_same_account_cash": "100.00",
+      "record_a_reserved_minor": 8000,
+      "record_b_reserved_minor": 8000,
+      "total_minor": 16000,
+      "native_record_a_status": "LOCAL_CASH_RESERVED",
+      "native_record_b_status": "LOCAL_CASH_RESERVED"
+    },
+    "time_independent_trials": {
+      "capacity": 60,
+      "task_a": 45,
+      "task_b": 45,
+      "a": {
+        "status": "FEASIBLE",
+        "schedule": [
+          {
+            "date": "2026-12-21",
+            "task_id": "trial-task",
+            "minutes": 45
+          }
+        ]
+      },
+      "b": {
+        "status": "FEASIBLE",
+        "schedule": [
+          {
+            "date": "2026-12-21",
+            "task_id": "trial-task",
+            "minutes": 45
+          }
+        ]
+      },
+      "claim": "individual descriptive checks only; no joint time reservation authority"
+    }
+  },
+  "counterexample_is_expected_reproduction_not_safety_admission": true
+}
