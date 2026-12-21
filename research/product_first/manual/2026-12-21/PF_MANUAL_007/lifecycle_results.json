@@ -1,0 +1,122 @@
+{
+  "classification": "PUBLIC_SYNTHETIC_ATOMIC_PORTFOLIO_LIFECYCLE",
+  "passed": 50,
+  "count": 50,
+  "checks": {
+    "joint_deduplicated_shared_task": true,
+    "preview_has_no_write": true,
+    "confirmation_required": true,
+    "wrong_owner_token_rejected": true,
+    "wrong_token_rejected": true,
+    "tampered_readback_rejected": true,
+    "commit_rollback_before_state": true,
+    "commit_rollback_after_state": true,
+    "commit_rollback_after_audit": true,
+    "joint_atomic_commit": true,
+    "replayed_offer_rejected": true,
+    "cross_bundle_shared_task_blocked": true,
+    "distinct_cash_shortfall": true,
+    "active_membership_edit_blocked": true,
+    "active_task_edit_blocked": true,
+    "basis_retirement_blocked": true,
+    "replacement_without_unused_unknown": true,
+    "unused_replacement_quote": true,
+    "replacement_rollback_preserves_original": true,
+    "replacement_releases_only_explicit_unused": true,
+    "original_forecast_retained": true,
+    "shared_predecessor_in_other_bundle_blocks": true,
+    "elapsed_hold_visible": true,
+    "elapsed_unused_release_rejected": true,
+    "elapsed_revision_unknown": true,
+    "missing_actual_time_rejected": true,
+    "unconfirmed_actual_rejected": true,
+    "actual_fault_rolls_back_all_dimensions": true,
+    "honest_overrun_recorded_without_erasing_other_holds": true,
+    "new_commit_blocked_during_overrun": true,
+    "freeze_forecast_unchanged_after_actual": true,
+    "actual_revision_type_strict": true,
+    "correction_cannot_change_economic_id": true,
+    "correction_fault_rolls_back": true,
+    "actual_correction_cash_delta_exact": true,
+    "stale_actual_correction_rejected": true,
+    "completed_predecessor_not_charged_twice_but_cash_still_insufficient": true,
+    "actual_predecessor_enables_cross_plan_remaining_only": true,
+    "duplicate_receipt_cross_task_rejected": true,
+    "duplicate_observation_cross_task_rejected": true,
+    "partial_bundle_then_closed": true,
+    "completed_bundle_cannot_be_recommitted": true,
+    "all_done_new_request_no_commitment": true,
+    "completed_task_revision_requires_reconciliation": true,
+    "correction_invalidates_dependent_completion": true,
+    "dependent_current_result_unknown": true,
+    "chronology_reconciliation_restores_validity": true,
+    "reopen_state_matches": true,
+    "audit_chain_consistent": true,
+    "revocation_blocks_reopened_reads": true
+  },
+  "details": {
+    "final_amounts": {
+      "cash_open": 100,
+      "cash_actual": 50,
+      "cash_held": 45,
+      "cash_remaining": 5,
+      "time_held": [
+        0,
+        0,
+        0,
+        60,
+        60,
+        0
+      ],
+      "time_actual": [
+        60,
+        60,
+        60,
+        0,
+        0,
+        0
+      ],
+      "time_remaining": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        60
+      ]
+    },
+    "feedback_shared": {
+      "forecast": {
+        "cost": 30,
+        "end": 2,
+        "mode": "standard",
+        "start": 0
+      },
+      "actual_revision": 5,
+      "actual_cost": 25,
+      "actual_minutes": 120,
+      "cash_error": -5,
+      "time_error": 0,
+      "completion_valid": true,
+      "training_allowed": false,
+      "authority": "NONE"
+    },
+    "feedback_learn": {
+      "forecast": {
+        "cost": 25,
+        "end": 3,
+        "mode": "standard",
+        "start": 2
+      },
+      "actual_revision": 1,
+      "actual_cost": 25,
+      "actual_minutes": 60,
+      "cash_error": 0,
+      "time_error": 0,
+      "completion_valid": true,
+      "training_allowed": false,
+      "authority": "NONE"
+    },
+    "event_count": 13
+  }
+}
