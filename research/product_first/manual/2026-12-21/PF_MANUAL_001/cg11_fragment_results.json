@@ -1,0 +1,245 @@
+[
+  {
+    "id": "PF-R1",
+    "texts": [
+      "本月我有1000元可支配现金，已经确定有300元必要支出，想买450元的课程和350元的工具，都能买吗？还有100元退款没到账。"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 6,
+    "proposal_nodes": 5
+  },
+  {
+    "id": "PF-P1",
+    "texts": [
+      "本周只有10小时，必须保留3小时处理已有任务。我想学习编程4小时，练习英语5小时，能否同时完成？"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 5,
+    "proposal_nodes": 5
+  },
+  {
+    "id": "PF-F1",
+    "texts": [
+      "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 2,
+    "proposal_nodes": 3
+  },
+  {
+    "id": "PF-R1-followup",
+    "texts": [
+      "本月我有1000元可支配现金，已经确定有300元必要支出，想买450元的课程和350元的工具，都能买吗？还有100元退款没到账。",
+      "工具价格改成250元。"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 7,
+    "proposal_nodes": 6
+  },
+  {
+    "id": "PF-P1-followup",
+    "texts": [
+      "本周只有10小时，必须保留3小时处理已有任务。我想学习编程4小时，练习英语5小时，能否同时完成？",
+      "这周临时只能腾出8小时，原来3小时的任务还是要做。"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 8,
+    "proposal_nodes": 7
+  },
+  {
+    "id": "PF-F1-followup",
+    "texts": [
+      "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。",
+      "允许保存这周记录，任务完成量仍未知。"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 3,
+    "proposal_nodes": 5
+  },
+  {
+    "id": "control_budget",
+    "texts": [
+      "预算100人民币，书费40人民币，车费50人民币，够吗"
+    ],
+    "answer": "PASS",
+    "reason": null,
+    "fields": [
+      [
+        "预算",
+        "capacity",
+        100,
+        100,
+        "CNY",
+        0,
+        0
+      ],
+      [
+        "书费",
+        "cost",
+        40,
+        40,
+        "CNY",
+        0,
+        1
+      ],
+      [
+        "车费",
+        "cost",
+        50,
+        50,
+        "CNY",
+        0,
+        2
+      ]
+    ],
+    "links": [],
+    "authority": "NONE",
+    "parameters": true,
+    "quantity_candidates": 3,
+    "proposal_nodes": 4
+  },
+  {
+    "id": "control_time",
+    "texts": [
+      "可用一小时，阅读用四十到七十分钟，够吗",
+      "阅读改为八十分钟"
+    ],
+    "answer": "FAIL",
+    "reason": null,
+    "fields": [
+      [
+        "可用",
+        "capacity",
+        60,
+        60,
+        "min",
+        0,
+        0
+      ],
+      [
+        "阅读",
+        "duration",
+        80,
+        80,
+        "min",
+        1,
+        0
+      ]
+    ],
+    "links": [
+      [
+        "0.1",
+        "1.0"
+      ]
+    ],
+    "authority": "NONE",
+    "parameters": true,
+    "quantity_candidates": 4,
+    "proposal_nodes": 4
+  },
+  {
+    "id": "control_refund",
+    "texts": [
+      "已付90人民币，退款30人民币，净支出多少"
+    ],
+    "answer": 60,
+    "reason": null,
+    "fields": [
+      [
+        "已付",
+        "paid",
+        90,
+        90,
+        "CNY",
+        0,
+        0
+      ],
+      [
+        "退款",
+        "refund",
+        30,
+        30,
+        "CNY",
+        0,
+        1
+      ]
+    ],
+    "links": [],
+    "authority": "NONE",
+    "parameters": true,
+    "quantity_candidates": 2,
+    "proposal_nodes": 3
+  },
+  {
+    "id": "control_missing_currency",
+    "texts": [
+      "预算80，书费40，够吗"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 2,
+    "proposal_nodes": 3
+  },
+  {
+    "id": "control_conditional",
+    "texts": [
+      "如果报销，预算80人民币，书费40人民币，够吗"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 2,
+    "proposal_nodes": 4
+  },
+  {
+    "id": "cross_resource",
+    "texts": [
+      "预算100人民币，可用60分钟，书费40人民币，阅读用30分钟，够吗"
+    ],
+    "answer": "UNKNOWN",
+    "reason": "outside_fragment",
+    "fields": [],
+    "links": [],
+    "authority": "NONE",
+    "parameters": false,
+    "quantity_candidates": 4,
+    "proposal_nodes": 5
+  }
+]
