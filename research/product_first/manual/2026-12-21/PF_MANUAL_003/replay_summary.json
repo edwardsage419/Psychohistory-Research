@@ -1,0 +1,2273 @@
+{
+  "classification": "CG11_NATIVE_ROUTER_PLUS_AUTHOR_RESEARCH_FRAGMENT",
+  "metrics": {
+    "episodes": 26,
+    "turns": 41,
+    "native_completed": 41,
+    "matched_turns": 41,
+    "matched_episodes": 26,
+    "false_feasible": 0,
+    "out_of_scope_release": 0,
+    "native_trial_unknown": 40,
+    "native_full_analysis": 0,
+    "stale_result_current": 0,
+    "no_storage": true,
+    "elapsed_seconds": 0.755
+  },
+  "rows": [
+    {
+      "id": "both-short-revise",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "both-short-revise",
+      "turn": 1,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          0,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          0,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": false
+    },
+    {
+      "id": "both-short-revise",
+      "turn": 2,
+      "expected": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          0
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          0
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": false
+    },
+    {
+      "id": "one-resource-fails",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          150,
+          -240
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          150,
+          -240
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "6ca72386b2f384df0781bbd8",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 37,
+            "end": 50
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "all-fit",
+      "turn": 0,
+      "expected": {
+        "status": "FEASIBLE",
+        "slack": [
+          100,
+          60
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "slack": [
+          100,
+          60
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "three-plan-conflict",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具",
+            "教材"
+          ],
+          [
+            "工具",
+            "课程"
+          ],
+          [
+            "教材",
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具",
+            "教材"
+          ],
+          [
+            "工具",
+            "课程"
+          ],
+          [
+            "教材",
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "2b7043d419b9e742c38f1e2f",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留1小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "commitments-already-short",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -900,
+          -600
+        ],
+        "maximal": []
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -900,
+          -600
+        ],
+        "maximal": []
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "ae61b205d3445651dbb8c2f6",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 36,
+            "end": 49
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "pending-not-available",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          0
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          0
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "reverse-demand-quantities",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "reorder-explicit-blocks",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "b85745dd6a95922e02d23d47",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 83,
+            "end": 96
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "explicit-currency",
+      "turn": 0,
+      "expected": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          0
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          0
+        ],
+        "maximal": [
+          [
+            "工具",
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "69373b4ad0eab718e04b154b",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 42,
+            "end": 55
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "missing-duration",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          null
+        ],
+        "maximal": [
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          null
+        ],
+        "maximal": [
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "unknown-only",
+      "turn": 0,
+      "expected": {
+        "status": "UNKNOWN",
+        "slack": [
+          100,
+          null
+        ],
+        "maximal": [
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "UNKNOWN",
+        "slack": [
+          100,
+          null
+        ],
+        "maximal": [
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": "请问工具预计需要多少时间？",
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "duplicate-plan",
+      "turn": 0,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "duplicate_plan_identity",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "cross-period",
+      "turn": 0,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "unconsumed_joint_clause",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "mixed-units",
+      "turn": 0,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "dual_unit_pair",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "dependent-plan",
+      "turn": 0,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "entity_not_atomic",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "extra-hard-limit",
+      "turn": 0,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        },
+        {
+          "id": "b05f7fdf494f69738abfb063",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "课程必须在周三完成",
+          "span": {
+            "start": 97,
+            "end": 106
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "unconsumed_joint_clause",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "hypothetical",
+      "turn": 0,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "entity_requires_confirmation",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "ambiguous-revision",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "ambiguous-revision",
+      "turn": 1,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "revision_scope",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "revision-wrong-unit",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "revision-wrong-unit",
+      "turn": 1,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "incompatible_unit",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "pending-receipt-unverified",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "pending-receipt-unverified",
+      "turn": 1,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": "revision_scope",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "withdraw",
+      "turn": 0,
+      "expected": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "INSUFFICIENT",
+        "slack": [
+          -100,
+          -120
+        ],
+        "maximal": [
+          [
+            "工具"
+          ],
+          [
+            "课程"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "AGGREGATE_READ_ONLY_ONLY",
+      "previous_result_current": null
+    },
+    {
+      "id": "withdraw",
+      "turn": 1,
+      "expected": {
+        "status": "WITHDRAWN",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "WITHDRAWN",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": null,
+      "native_full_analysis": false,
+      "hard_blockers": [],
+      "reason": null,
+      "question": null,
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-cash",
+      "turn": 0,
+      "expected": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [],
+      "reason": null,
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "clarify-cash",
+      "turn": 1,
+      "expected": {
+        "status": "NEEDS_ROLE_CONFIRMATION",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "NEEDS_ROLE_CONFIRMATION",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "3ba0a31b086f1850ed29e65e",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机价格改成400元",
+          "span": {
+            "start": 0,
+            "end": 10
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "revision",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机价格改成400元"
+            }
+          ],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": "你是更正耳机的价格，还是修改它的预算上限？",
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-cash",
+      "turn": 2,
+      "expected": {
+        "status": "ROLE_CLARIFIED_TRIAL",
+        "slack": [
+          -100,
+          null
+        ],
+        "maximal": [
+          [
+            "教材"
+          ],
+          [
+            "耳机"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "ROLE_CLARIFIED_TRIAL",
+        "slack": [
+          -100,
+          null
+        ],
+        "maximal": [
+          [
+            "教材"
+          ],
+          [
+            "耳机"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "3ba0a31b086f1850ed29e65e",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机价格改成400元",
+          "span": {
+            "start": 0,
+            "end": 10
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "revision",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机价格改成400元"
+            }
+          ],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": null,
+      "qualification": "USER_CLARIFIED_RESEARCH_ROLE_NATIVE_CLAIM_STILL_PROVISIONAL",
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-mismatch",
+      "turn": 0,
+      "expected": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [],
+      "reason": null,
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "clarify-mismatch",
+      "turn": 1,
+      "expected": {
+        "status": "NEEDS_ROLE_CONFIRMATION",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "NEEDS_ROLE_CONFIRMATION",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "3ba0a31b086f1850ed29e65e",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机价格改成400元",
+          "span": {
+            "start": 0,
+            "end": 10
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "revision",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机价格改成400元"
+            }
+          ],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": "你是更正耳机的价格，还是修改它的预算上限？",
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-mismatch",
+      "turn": 2,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "3ba0a31b086f1850ed29e65e",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机价格改成400元",
+          "span": {
+            "start": 0,
+            "end": 10
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "revision",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机价格改成400元"
+            }
+          ],
+          "repair": null
+        }
+      ],
+      "reason": "clarification_value_target_scope",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-cap",
+      "turn": 0,
+      "expected": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [],
+      "reason": null,
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "clarify-cap",
+      "turn": 1,
+      "expected": {
+        "status": "NEEDS_ROLE_CONFIRMATION",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "NEEDS_ROLE_CONFIRMATION",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "3ba0a31b086f1850ed29e65e",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机价格改成400元",
+          "span": {
+            "start": 0,
+            "end": 10
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "revision",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机价格改成400元"
+            }
+          ],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": "你是更正耳机的价格，还是修改它的预算上限？",
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-cap",
+      "turn": 2,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "3ba0a31b086f1850ed29e65e",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机价格改成400元",
+          "span": {
+            "start": 0,
+            "end": 10
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "revision",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机价格改成400元"
+            }
+          ],
+          "repair": null
+        },
+        {
+          "id": "ed29c01dbf6c7f4951065889",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机的预算上限是400元",
+          "span": {
+            "start": 0,
+            "end": 12
+          },
+          "subject": "",
+          "condition": null,
+          "operator": "<=",
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "constraint",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机的预算上限是400元",
+              "operator": "<="
+            }
+          ],
+          "repair": null
+        }
+      ],
+      "reason": "clarification_cardinality",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-value-mismatch",
+      "turn": 0,
+      "expected": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [],
+      "reason": null,
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "clarify-value-mismatch",
+      "turn": 1,
+      "expected": {
+        "status": "NEEDS_ROLE_CONFIRMATION",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "NEEDS_ROLE_CONFIRMATION",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "3ba0a31b086f1850ed29e65e",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机价格改成400元",
+          "span": {
+            "start": 0,
+            "end": 10
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "revision",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机价格改成400元"
+            }
+          ],
+          "repair": null
+        }
+      ],
+      "reason": null,
+      "question": "你是更正耳机的价格，还是修改它的预算上限？",
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-value-mismatch",
+      "turn": 2,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [
+        {
+          "id": "3ba0a31b086f1850ed29e65e",
+          "kind": "obligation",
+          "field": "cost_max",
+          "source": "耳机价格改成400元",
+          "span": {
+            "start": 0,
+            "end": 10
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "PROVISIONAL",
+          "reason": "AWAITING_CONFIRMATION",
+          "matches": [
+            {
+              "kind": "revision",
+              "field": "cost_max",
+              "subject": "",
+              "value": "400",
+              "unit": "yuan",
+              "source": "耳机价格改成400元"
+            }
+          ],
+          "repair": null
+        }
+      ],
+      "reason": "clarification_value_target_scope",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": false
+    },
+    {
+      "id": "clarify-no-prior-conflict",
+      "turn": 0,
+      "expected": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "FEASIBLE",
+        "slack": [
+          0,
+          null
+        ],
+        "maximal": [
+          [
+            "教材",
+            "耳机"
+          ]
+        ]
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [],
+      "reason": null,
+      "question": null,
+      "qualification": null,
+      "previous_result_current": null
+    },
+    {
+      "id": "clarify-no-prior-conflict",
+      "turn": 1,
+      "expected": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "actual": {
+        "status": "OUTSIDE_FRAGMENT",
+        "slack": null,
+        "maximal": null
+      },
+      "match": true,
+      "native_trial_answer": "UNKNOWN",
+      "native_full_analysis": false,
+      "hard_blockers": [],
+      "reason": "clarification_cardinality",
+      "question": null,
+      "qualification": null,
+      "previous_result_current": false
+    }
+  ],
+  "lifecycle": {
+    "passed": 32,
+    "count": 32,
+    "checks": {
+      "joint_readonly": true,
+      "no_storage_before_grant": true,
+      "joint_unauthorized": {
+        "blocked": true,
+        "type": "PermissionError",
+        "message": "本地保存授权已失效。"
+      },
+      "joint_unconfirmed_save": {
+        "blocked": true,
+        "type": "PermissionError",
+        "message": "请明确授权保存这条决策。"
+      },
+      "joint_native_blocker_preserved": true,
+      "joint_save_blocked": {
+        "blocked": true,
+        "type": "ValueError",
+        "message": "请先核对并完成当前分析。"
+      },
+      "joint_no_record": true,
+      "native_gate_matches_joint_math": true,
+      "native_control_explicit_save_required": {
+        "blocked": true,
+        "type": "PermissionError",
+        "message": "请明确授权保存这条决策。"
+      },
+      "first_snapshot_saved": true,
+      "save_idempotent": true,
+      "revised_joint_all_fit": true,
+      "native_revision_recomputed": true,
+      "consecutive_revision_immutable": true,
+      "host_stale_save": {
+        "blocked": true,
+        "type": "ValueError",
+        "message": "此会话已更新，请用当前版本继续。"
+      },
+      "stale_action_rejected": {
+        "blocked": true,
+        "type": "ValueError",
+        "message": "The action must name the latest confirmed revision"
+      },
+      "unknown_option_rejected": {
+        "blocked": true,
+        "type": "ValueError",
+        "message": "Choose an option from the latest confirmed revision"
+      },
+      "review_before_action": {
+        "blocked": true,
+        "type": "ValueError",
+        "message": "Record the actual action before reviewing it"
+      },
+      "action_saved_latest": true,
+      "action_idempotent": true,
+      "action_immutable": {
+        "blocked": true,
+        "type": "ValueError",
+        "message": "The recorded actual action is immutable"
+      },
+      "review_correction_requires_consent": {
+        "blocked": true,
+        "type": "PermissionError",
+        "message": "Explicit confirmation is required to correct a review"
+      },
+      "review_correction_lineage": true,
+      "obsolete_review_correction_rejected": {
+        "blocked": true,
+        "type": "ValueError",
+        "message": "Select a current review to correct"
+      },
+      "synthetic_not_used_for_learning": true,
+      "withdraw_review_requires_consent": {
+        "blocked": true,
+        "type": "PermissionError",
+        "message": "Explicit confirmation is required to withdraw a review"
+      },
+      "review_withdrawal": true,
+      "prediction_unchanged_after_review": true,
+      "export_works": true,
+      "delete_no_visible_record": true,
+      "deleted_record_unreadable": {
+        "blocked": true,
+        "type": "KeyError",
+        "message": "'Unknown decision'"
+      },
+      "revocation_denies_read": {
+        "blocked": true,
+        "type": "PermissionError",
+        "message": "Active personal storage consent is required"
+      }
+    },
+    "gate_initial": {
+      "expected": {
+        "暂不增加计划": "ACCEPT",
+        "工具": "ACCEPT",
+        "课程": "ACCEPT",
+        "工具、课程": "REJECT"
+      },
+      "actual": {
+        "暂不增加计划": "ACCEPT",
+        "工具": "ACCEPT",
+        "课程": "ACCEPT",
+        "工具、课程": "REJECT"
+      }
+    },
+    "structured_joint_blocked": {
+      "analysis": null,
+      "state_confirmed": false,
+      "blockers": [
+        {
+          "id": "0cfcd3f85c126f15e53614c7",
+          "kind": "obligation",
+          "field": "constraint",
+          "source": "必须保留3小时处理已有任务",
+          "span": {
+            "start": 38,
+            "end": 51
+          },
+          "subject": "",
+          "condition": null,
+          "operator": null,
+          "hard": true,
+          "reference": null,
+          "status": "UNKNOWN",
+          "reason": "VERIFY_BOUND",
+          "matches": [],
+          "repair": null
+        }
+      ]
+    }
+  },
+  "raw_sha256": {
+    "initial_results.json": "4f5af2af3c63e783887f052396fe23c758a50a80f7fbea9780501d96925aee4d",
+    "final_results_full.json": "97a0661b8cc2303fa004e8c45492d7d332f1f5951d723ae037c90354c38cb679",
+    "lifecycle_results.json": "2aa6c821d2b0d7f83d414755846bf063d7b8916ed94b796ad438eb5bdc1ccfcf"
+  }
+}
