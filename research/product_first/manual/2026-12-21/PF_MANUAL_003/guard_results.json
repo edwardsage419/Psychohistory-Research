@@ -1,0 +1,176 @@
+{
+  "classification": "POST_DEVELOPMENT_HOST_VIEW_TAMPERING_AND_LIVE_CHALLENGES",
+  "checks": {
+    "raw_source_edit": true,
+    "drop_clause": true,
+    "changed_quantity": true,
+    "graph_truncated": true,
+    "graph_claim_authority": true,
+    "unrecognized_hard_source": true,
+    "wrong_hard_role": true,
+    "conditional_hard_obligation": true,
+    "duplicate_hard_blocker": true,
+    "native_trial_authority": true,
+    "native_confirmed_claim": true,
+    "wrong_source_session": true,
+    "server_receipt_current": true,
+    "forged_value_invalid": true,
+    "other_session_invalid": true,
+    "different_week_invalid": true,
+    "old_revision_invalid": true,
+    "withdrawal_invalidates": true,
+    "clarification_retains_native_blocker": true,
+    "clarification_stale_claim_revision": true,
+    "clarification_missing_blocker": true,
+    "clarification_wrong_claim_value": true,
+    "clarification_new_unbound_blocker": true,
+    "prior_ambiguous_result_stale": true,
+    "live_challenge_0": true,
+    "live_challenge_1": true,
+    "live_challenge_2": true,
+    "live_challenge_3": true,
+    "live_challenge_4": true,
+    "live_challenge_5": true,
+    "live_challenge_6": true,
+    "live_challenge_7": true,
+    "live_challenge_8": true
+  },
+  "pass": 33,
+  "count": 33,
+  "cases": [
+    {
+      "id": "raw_source_edit",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "raw_turn_identity"
+    },
+    {
+      "id": "drop_clause",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unconsumed_suffix_or_quantity"
+    },
+    {
+      "id": "changed_quantity",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "proposal_value_conflict"
+    },
+    {
+      "id": "graph_truncated",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "graph_absent_or_truncated"
+    },
+    {
+      "id": "graph_claim_authority",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "graph_absent_or_truncated"
+    },
+    {
+      "id": "unrecognized_hard_source",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unbound_native_joint_obligation"
+    },
+    {
+      "id": "wrong_hard_role",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unbound_native_joint_obligation"
+    },
+    {
+      "id": "conditional_hard_obligation",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unbound_native_joint_obligation"
+    },
+    {
+      "id": "duplicate_hard_blocker",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "duplicate_native_blocker"
+    },
+    {
+      "id": "native_trial_authority",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "native_readonly_eligibility"
+    },
+    {
+      "id": "native_confirmed_claim",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "native_readonly_eligibility"
+    },
+    {
+      "id": "wrong_source_session",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "raw_turn_identity"
+    },
+    {
+      "id": "clarification_stale_claim_revision",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "native_conflict_revision_identity"
+    },
+    {
+      "id": "clarification_missing_blocker",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "no_matching_native_conflict"
+    },
+    {
+      "id": "clarification_wrong_claim_value",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "native_conflict_revision_identity"
+    },
+    {
+      "id": "clarification_new_unbound_blocker",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unbound_native_hard_obligation"
+    },
+    {
+      "id": "live_challenge_0",
+      "text": "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，我朋友的课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "entity_requires_confirmation"
+    },
+    {
+      "id": "live_challenge_1",
+      "text": "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程完成后工具需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "entity_not_atomic"
+    },
+    {
+      "id": "live_challenge_2",
+      "text": "本周我有1000美元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unsupported_unit"
+    },
+    {
+      "id": "live_challenge_3",
+      "text": "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元或5小时，能否同时完成，还有100元退款没到账。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unconsumed_joint_clause"
+    },
+    {
+      "id": "live_challenge_4",
+      "text": "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，如果课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "guard_or_source_mismatch"
+    },
+    {
+      "id": "live_challenge_5",
+      "text": "本周我有1000元可支配现金，本周每天只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unconsumed_joint_clause"
+    },
+    {
+      "id": "live_challenge_6",
+      "text": "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。如果退款到账再做。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unconsumed_joint_clause"
+    },
+    {
+      "id": "live_challenge_7",
+      "text": "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时左右，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unconsumed_joint_clause"
+    },
+    {
+      "id": "live_challenge_8",
+      "text": "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，时间包含课程，能否同时完成，还有100元退款没到账。",
+      "status": "OUTSIDE_FRAGMENT",
+      "reason": "unconsumed_joint_clause"
+    }
+  ]
+}
