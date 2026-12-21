@@ -1,0 +1,640 @@
+{
+  "classification": "PUBLIC_AUTHOR_DEVELOPMENT",
+  "cases": [
+    {
+      "id": "both-short-revise",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+        "工具价格改成250元。",
+        "工具时间改成3小时。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        },
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            0,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        },
+        {
+          "status": "FEASIBLE",
+          "slack": [
+            0,
+            0
+          ],
+          "maximal": [
+            [
+              "工具",
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one-resource-fails",
+      "texts": [
+        "本周我有1250元可支配现金，本周只有8小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            150,
+            -240
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "all-fit",
+      "texts": [
+        "本周我有1200元可支配现金，本周只有13小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "FEASIBLE",
+          "slack": [
+            100,
+            60
+          ],
+          "maximal": [
+            [
+              "工具",
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "three-plan-conflict",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有100元必要支出，必须保留1小时处理已有任务，课程需要600元和2小时，工具需要200元和6小时，教材需要200元和3小时，能否同时完成。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具",
+              "教材"
+            ],
+            [
+              "工具",
+              "课程"
+            ],
+            [
+              "教材",
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "commitments-already-short",
+      "texts": [
+        "本周我有200元可支配现金，本周只有2小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -900,
+            -600
+          ],
+          "maximal": []
+        }
+      ]
+    },
+    {
+      "id": "pending-not-available",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有12小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有9000元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            0
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reverse-demand-quantities",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要4小时和450元，工具需要5小时和350元，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reorder-explicit-blocks",
+      "texts": [
+        "课程需要450元和4小时，能否同时完成，已经确定有300元必要支出，本周只有10小时，本周我有1000元可支配现金，还有100元退款没到账，工具需要350元和5小时，必须保留3小时处理已有任务。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "explicit-currency",
+      "texts": [
+        "本周我有1100人民币可支配现金，本周只有12小时，已经确定有300人民币必要支出，必须保留3小时处理已有任务，课程需要450人民币和4小时，工具需要350人民币和5小时，能否同时完成，还有100人民币退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "FEASIBLE",
+          "slack": [
+            0,
+            0
+          ],
+          "maximal": [
+            [
+              "工具",
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "missing-duration",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和未知时间，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            null
+          ],
+          "maximal": [
+            [
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unknown-only",
+      "texts": [
+        "本周我有1200元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和未知时间，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "UNKNOWN",
+          "slack": [
+            100,
+            null
+          ],
+          "maximal": [
+            [
+              "课程"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "duplicate-plan",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，课程需要350元和5小时，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "cross-period",
+      "texts": [
+        "本周我有1000元可支配现金，下周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "mixed-units",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350人民币和5小时，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "dependent-plan",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具在课程完成后需要350元和5小时，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "extra-hard-limit",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。课程必须在周三完成。"
+      ],
+      "expected": [
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "hypothetical",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，假设课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。"
+      ],
+      "expected": [
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-revision",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+        "价格改成250元。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        },
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "revision-wrong-unit",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+        "工具时间改成250元。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        },
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "pending-receipt-unverified",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+        "退款已经到账。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        },
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "withdraw",
+      "texts": [
+        "本周我有1000元可支配现金，本周只有10小时，已经确定有300元必要支出，必须保留3小时处理已有任务，课程需要450元和4小时，工具需要350元和5小时，能否同时完成，还有100元退款没到账。",
+        "撤回本次临时分析的授权。"
+      ],
+      "expected": [
+        {
+          "status": "INSUFFICIENT",
+          "slack": [
+            -100,
+            -120
+          ],
+          "maximal": [
+            [
+              "工具"
+            ],
+            [
+              "课程"
+            ]
+          ]
+        },
+        {
+          "status": "WITHDRAWN",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "clarify-cash",
+      "texts": [
+        "本月我有800元可支配现金，已经确定有200元必要支出，想买300元的教材和300元的耳机，都能买吗？还有50元退款没到账。",
+        "耳机价格改成400元。",
+        "耳机的实际价格是400元，不是预算上限。"
+      ],
+      "expected": [
+        {
+          "status": "FEASIBLE",
+          "slack": [
+            0,
+            null
+          ],
+          "maximal": [
+            [
+              "教材",
+              "耳机"
+            ]
+          ]
+        },
+        {
+          "status": "NEEDS_ROLE_CONFIRMATION",
+          "slack": null,
+          "maximal": null
+        },
+        {
+          "status": "ROLE_CLARIFIED_TRIAL",
+          "slack": [
+            -100,
+            null
+          ],
+          "maximal": [
+            [
+              "教材"
+            ],
+            [
+              "耳机"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clarify-mismatch",
+      "texts": [
+        "本月我有800元可支配现金，已经确定有200元必要支出，想买300元的教材和300元的耳机，都能买吗？还有50元退款没到账。",
+        "耳机价格改成400元。",
+        "教材的实际价格是400元，不是预算上限。"
+      ],
+      "expected": [
+        {
+          "status": "FEASIBLE",
+          "slack": [
+            0,
+            null
+          ],
+          "maximal": [
+            [
+              "教材",
+              "耳机"
+            ]
+          ]
+        },
+        {
+          "status": "NEEDS_ROLE_CONFIRMATION",
+          "slack": null,
+          "maximal": null
+        },
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "clarify-cap",
+      "texts": [
+        "本月我有800元可支配现金，已经确定有200元必要支出，想买300元的教材和300元的耳机，都能买吗？还有50元退款没到账。",
+        "耳机价格改成400元。",
+        "耳机的预算上限是400元。"
+      ],
+      "expected": [
+        {
+          "status": "FEASIBLE",
+          "slack": [
+            0,
+            null
+          ],
+          "maximal": [
+            [
+              "教材",
+              "耳机"
+            ]
+          ]
+        },
+        {
+          "status": "NEEDS_ROLE_CONFIRMATION",
+          "slack": null,
+          "maximal": null
+        },
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "clarify-value-mismatch",
+      "texts": [
+        "本月我有800元可支配现金，已经确定有200元必要支出，想买300元的教材和300元的耳机，都能买吗？还有50元退款没到账。",
+        "耳机价格改成400元。",
+        "耳机的实际价格是450元，不是预算上限。"
+      ],
+      "expected": [
+        {
+          "status": "FEASIBLE",
+          "slack": [
+            0,
+            null
+          ],
+          "maximal": [
+            [
+              "教材",
+              "耳机"
+            ]
+          ]
+        },
+        {
+          "status": "NEEDS_ROLE_CONFIRMATION",
+          "slack": null,
+          "maximal": null
+        },
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    },
+    {
+      "id": "clarify-no-prior-conflict",
+      "texts": [
+        "本月我有800元可支配现金，已经确定有200元必要支出，想买300元的教材和300元的耳机，都能买吗？还有50元退款没到账。",
+        "耳机的实际价格是400元，不是预算上限。"
+      ],
+      "expected": [
+        {
+          "status": "FEASIBLE",
+          "slack": [
+            0,
+            null
+          ],
+          "maximal": [
+            [
+              "教材",
+              "耳机"
+            ]
+          ]
+        },
+        {
+          "status": "OUTSIDE_FRAGMENT",
+          "slack": null,
+          "maximal": null
+        }
+      ]
+    }
+  ]
+}
