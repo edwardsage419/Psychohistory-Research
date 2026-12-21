@@ -1,0 +1,594 @@
+{
+  "classification": "ACTUAL_SQLITE_CONCURRENT_CONNECTIONS_AND_PROCESS_EXIT_SYNTHETIC",
+  "passed": 80,
+  "count": 80,
+  "groups": {
+    "shared_task": {
+      "passed": 12,
+      "count": 12
+    },
+    "cash_competition": {
+      "passed": 12,
+      "count": 12
+    },
+    "time_competition": {
+      "passed": 12,
+      "count": 12
+    },
+    "edit_vs_commit": {
+      "passed": 12,
+      "count": 12
+    },
+    "revoke_vs_commit": {
+      "passed": 12,
+      "count": 12
+    },
+    "same_offer": {
+      "passed": 12,
+      "count": 12
+    },
+    "abrupt_exit_after_state": {
+      "passed": 4,
+      "count": 4
+    },
+    "abrupt_exit_after_audit": {
+      "passed": 4,
+      "count": 4
+    }
+  },
+  "elapsed_seconds": 1.538,
+  "rows": [
+    {
+      "kind": "shared_task",
+      "trial": 0,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 1,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 2,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 3,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 4,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 5,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 6,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 7,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 8,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 9,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 10,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "shared_task",
+      "trial": 11,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 0,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 1,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 2,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 3,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 4,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 5,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 6,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 7,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 8,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 9,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 10,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "cash_competition",
+      "trial": 11,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 0,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 1,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 2,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 3,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 4,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 5,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 6,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 7,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 8,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 9,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 10,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "time_competition",
+      "trial": 11,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_changed_readback"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 0,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_plan_dependency_versions"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 1,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_portfolio_generation"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 2,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_plan_dependency_versions"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 3,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_portfolio_generation"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 4,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_portfolio_generation"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 5,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_portfolio_generation"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 6,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_portfolio_generation"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 7,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_plan_dependency_versions"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 8,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_plan_dependency_versions"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 9,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_plan_dependency_versions"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 10,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_plan_dependency_versions"
+    },
+    {
+      "kind": "edit_vs_commit",
+      "trial": 11,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_plan_dependency_versions"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 0,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 1,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 2,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 3,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_portfolio_generation"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 4,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 5,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 6,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 7,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 8,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_portfolio_generation"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 9,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 10,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "revoke_vs_commit",
+      "trial": 11,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "owner_authorization_required"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 0,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 1,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 2,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 3,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 4,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 5,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 6,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 7,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 8,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 9,
+      "passed": true,
+      "winner": 0,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 10,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "same_offer",
+      "trial": 11,
+      "passed": true,
+      "winner": 1,
+      "loser_reason": "stale_or_closed_bundle"
+    },
+    {
+      "kind": "abrupt_exit_after_state",
+      "trial": 0,
+      "passed": true,
+      "exitcode": 43
+    },
+    {
+      "kind": "abrupt_exit_after_state",
+      "trial": 1,
+      "passed": true,
+      "exitcode": 43
+    },
+    {
+      "kind": "abrupt_exit_after_state",
+      "trial": 2,
+      "passed": true,
+      "exitcode": 43
+    },
+    {
+      "kind": "abrupt_exit_after_state",
+      "trial": 3,
+      "passed": true,
+      "exitcode": 43
+    },
+    {
+      "kind": "abrupt_exit_after_audit",
+      "trial": 0,
+      "passed": true,
+      "exitcode": 43
+    },
+    {
+      "kind": "abrupt_exit_after_audit",
+      "trial": 1,
+      "passed": true,
+      "exitcode": 43
+    },
+    {
+      "kind": "abrupt_exit_after_audit",
+      "trial": 2,
+      "passed": true,
+      "exitcode": 43
+    },
+    {
+      "kind": "abrupt_exit_after_audit",
+      "trial": 3,
+      "passed": true,
+      "exitcode": 43
+    }
+  ]
+}
