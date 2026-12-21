@@ -1,0 +1,37 @@
+{
+  "classification": "RESEARCH_ONLY_ACTUAL_SQLITE_AND_NATIVE_SOLVER_READ_ONLY_BRIDGE",
+  "passed": 21,
+  "count": 21,
+  "checks": {
+    "joint_readonly_proposal": true,
+    "single_shared_cost": true,
+    "four_exclusive_blocks": true,
+    "no_raw_commit_offer": true,
+    "no_journal_mutation": true,
+    "current_preview": true,
+    "unconfirmed_block_basis_rejected": true,
+    "unconfirmed_demand_rejected": true,
+    "duplicate_pool_rejected": true,
+    "misordered_date_rejected": true,
+    "wrong_account_rejected": true,
+    "wrong_owner_rejected": true,
+    "journal_generation_invalidates_old": true,
+    "partially_held_day_is_conservatively_blocked": true,
+    "joint_cash_shortfall": true,
+    "cash_release_restores_preview": true,
+    "registry_revision_invalidates_offer": true,
+    "stale_dependency_blocks_quote": true,
+    "reconfirmed_dependency_preview": true,
+    "no_new_portfolio_hold": true,
+    "revoked_permission_blocks_preview": true
+  },
+  "details": {
+    "initial_cost_minor": 90,
+    "initial_allocated_minutes": 240,
+    "calendar_fixed_slots_after_partial_hold": [
+      0
+    ],
+    "authority": "NONE",
+    "atomic_cross_store_commit": "UNIMPLEMENTED"
+  }
+}
