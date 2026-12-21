@@ -55,7 +55,7 @@ function Table({ table, names }: { table: DecisionTable; names: Names }) {
   </table></div>;
 }
 
-function IntervalChart({ chart, names }: { chart: DecisionChart; names: Names }) {
+export function IntervalChart({ chart, names, compact = false }: { chart: DecisionChart; names: Names; compact?: boolean }) {
   const chartId = useId();
   const [selected, setSelected] = useState('');
   const rows = chart.rows.map(row => ({ ...row, label: own(names, row.label) ?? row.label }));
@@ -72,16 +72,18 @@ function IntervalChart({ chart, names }: { chart: DecisionChart; names: Names })
     <figcaption id={chartId}>{chart.title}{chart.unit ? ` · ${chart.unit}` : ''}</figcaption>
     {plottable.length > 0 && <div role="img" aria-labelledby={chartId} aria-label={chart.title} className="decision-plot">
       {rows.map((row, index) => <div className={`decision-plot-row${selected === String(index) ? ' highlighted' : ''}`} key={index}>
-        <span>{row.label}</span><div className="decision-plot-track" aria-hidden="true">
-          {plottable.includes(row) && <span className="decision-plot-range" style={{ left: `${position(row.lower)}%`, width: `${position(row.upper) - position(row.lower)}%` }}/>}
-        </div><span className="decision-range-value">{row.lower ?? '未知'} – {row.upper ?? '未知'}</span>
+        <span>{row.label}</span>
+        <svg className="decision-plot-track" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" x2="100" y1="6" y2="6" className="decision-plot-baseline"/>
+          {plottable.includes(row) && <line x1={position(row.lower)} x2={position(row.upper)} y1="6" y2="6" className="decision-plot-range"/>}
+        </svg><span className="decision-range-value">{row.lower ?? '未知'} – {row.upper ?? '未知'}</span>
       </div>)}
       {extent > 0 && <div className="decision-plot-scale" aria-hidden="true"><span/><div><span>{minimum}</span><span>{maximum}</span></div><span/></div>}
     </div>}
-    <div className="decision-chart-control">
+    {!compact && <div className="decision-chart-control">
       <label>查看 {chart.title} 的区间<select value={selected} onChange={event => setSelected(event.target.value)}><option value="">全部方案</option>{rows.map((row, index) => <option key={index} value={index}>{row.label}</option>)}</select></label>
       {selectedRow && <p role="status">{selectedRow.label} · {selectedRow.lower ?? '未知'} 至 {selectedRow.upper ?? '未知'} {chart.unit}</p>}
-    </div>
+    </div>}
     <details><summary>查看 {chart.title} 数据表</summary><Table table={{ title: chart.title, columns: ['项目', '下界', '上界'], rows: rows.map(row => [row.label, row.lower, row.upper]) }} names={names}/></details>
   </figure>;
 }
