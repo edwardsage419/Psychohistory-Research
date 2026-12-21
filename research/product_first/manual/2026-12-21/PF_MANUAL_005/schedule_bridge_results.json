@@ -1,0 +1,76 @@
+{
+  "classification": "NATIVE_EDF_RESEARCH_JOURNAL_CROSS_MODULE_SYNTHETIC_LIFECYCLE",
+  "checks": {
+    "individually_feasible": true,
+    "old_B_offer_stale": true,
+    "second_joint_plan_blocked": true,
+    "hypothetical_no_write_offer": true,
+    "revision_offers_exact_net_new_plan": true,
+    "second_plan_ready_after_revision": true,
+    "actual_overrun_preserved": true,
+    "B_recomputed_to_later_day": true,
+    "B_replan_readonly_before_confirmation": true,
+    "atomic_replan_clears_conflict": true,
+    "A_forecast_remains_frozen": true,
+    "missing_scope_fails_closed": true,
+    "wrong_time_pool_identity_rejected": true,
+    "replanning_without_prior_unused_rejected": true
+  },
+  "passed": 14,
+  "count": 14,
+  "detail": {
+    "after_A_actual": {
+      "A_feedback": {
+        "status": "DESCRIPTIVE_SYNTHETIC_ONLY",
+        "forecast": {
+          "ab3d2306b11da71006ebc91b022aa357": 20,
+          "ecb92ef2c06d1378912f020baa0d04e0": 4000
+        },
+        "actual": {
+          "ab3d2306b11da71006ebc91b022aa357": 25,
+          "ecb92ef2c06d1378912f020baa0d04e0": 4500
+        },
+        "difference": {
+          "ab3d2306b11da71006ebc91b022aa357": 5,
+          "ecb92ef2c06d1378912f020baa0d04e0": 500
+        },
+        "completion": "UNKNOWN",
+        "training_allowed": false
+      },
+      "cash_remaining": 500,
+      "day1_remaining": -5,
+      "day1_overcommitted": true
+    },
+    "after_B_replan": {
+      "cash_remaining": 500,
+      "time_remaining": {
+        "2026-12-21": 0,
+        "2026-12-22": 0,
+        "2026-12-23": 15
+      },
+      "B_allocation": {
+        "99c122c9f857009c23d3f4a521ce99f0": 5,
+        "ab3d2306b11da71006ebc91b022aa357": 5,
+        "cadef1bfac811446ccf49a821305968a": 30,
+        "ecb92ef2c06d1378912f020baa0d04e0": 5000
+      },
+      "native_schedule": [
+        {
+          "date": "2026-12-21",
+          "task_id": "task-tool",
+          "minutes": 5
+        },
+        {
+          "date": "2026-12-22",
+          "task_id": "task-tool",
+          "minutes": 30
+        },
+        {
+          "date": "2026-12-23",
+          "task_id": "task-tool",
+          "minutes": 5
+        }
+      ]
+    }
+  }
+}
