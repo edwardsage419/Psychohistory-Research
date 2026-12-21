@@ -1,0 +1,263 @@
+"""Resolve grounded edit expressions against immutable conversational evidence."""
+
+from collections import Counter
+from decimal import Decimal
+import re
+
+from .decision_cognition import METRICS
+from .decision_conversation_math import evidence_number, income_scope
+from .decision_language import (
+    _COUNT, _SENTENCE_ENDS, _WEEK, _options, _parts, _personal_choice_scope, _qualified_number,
+)
+from .decision_resource_language import DEMAND, UNIT, resource_edit_identity
+from .decision_semantics import MONTH, bound_operator, income_basis, occurrence
+
+
+# These are lexical roles. The same edit grammar and exact ledger binding
+# operate over each role, independent of the decision domain.
+_CONCEPTS = {
+    **{key: spec[3] for key, spec in METRICS.items()},
+    "income": r"工资|薪资|月薪|收入",
+    "cost": r"预算|费用|支出|成本",
+    "hours": r"工时|工作时间",
+    "onsite": r"到岗|坐班",
+}
+_HEAD_WORDS = r"的|那条|这条|上条|上限|下限|底线|预算|时间|时长|数值|金额|税后|税前|到手"
+_STOP = {"SUPERSEDED", "WITHDRAWN", "DISMISSED", "OBSOLETE"}
+_ROLES = {"measurement", "constraint", "strict_constraint", "revision"}
+_BETWEEN = re.compile(r"(?:我想|我)?在[「『“]?(?P<first>[^，,:：、和与]{1,100}?)[」』”]?(?:和|与)"
+                      r"[「『“]?(?P<second>[^，,:：、和与]{1,100}?)[」』”]?之间选(?:一个)?$")
+
+
+def bind_option_pairs(text, turn, prior_turns, options):
+    """Record explicit pair declarations with positions, separate from UI order."""
+    known = {option["label"] for option in options}
+    turn["inherited_pair"] = prior_turns[-1].get("reference_pair") if prior_turns else None
+    declarations = []
+    for sentence, start in _parts(text, _SENTENCE_ENDS):
+        if not _personal_choice_scope(sentence):
+            continue
+        enclosed = _BETWEEN.fullmatch(sentence)
+        names = [entry.strip("「」『』“” ") for entry in enclosed.groups()] if enclosed else _options([sentence], "")
+        if len(names) >= 2 and set(names) <= known:
+            declarations.append({"end": start + len(sentence), "pair": names if len(names) == 2 else None})
+    turn["pair_declarations"] = declarations
+    turn["reference_pair"] = reference_pair_at(turn, len(text))
+
+
+def reference_pair_at(turn, offset):
+    return next((entry["pair"] for entry in reversed(turn.get("pair_declarations", ()))
+                 if entry["end"] <= offset), turn.get("inherited_pair"))
+
+
+
+def _prior_operator(item):
+    return bound_operator(item["field"], item["kind"], item["source"], item.get("operator"))
+
+
+def _qty(text, start, end, frame, unit):
+    expression = frame.get("quantity_expression")
+    if (expression and unit in {spec[1] for spec in METRICS.values()}
+            and expression["anchor"]["span"] == {"start": start, "end": end}
+            and expression["unit"] == unit and expression["period"] is None):
+        low, high = expression["lower"], expression["upper"]
+        return low if low == high else f"{low}..{high}"
+    # Infer an omitted unit only in the exact replacement value slot. A
+    # currency/period or a dimensional suffix must agree with the antecedent.
+    raw = text[start:end]
+    accepted = {
+        "yuan": r"(?:人民币|[￥¥])?\s*(?P<amount>.+?)\s*(?:元|块钱?)?",
+        "yuan/month": rf"(?:{MONTH})?\s*(?:人民币|[￥¥])?\s*(?P<amount>.+?)\s*(?:元|块钱?)?\s*(?:{MONTH})?",
+        "hours/week": rf"(?:{_WEEK})?\s*(?P<amount>.+?)\s*(?:个?小时)?",
+        "days/week": rf"(?:{_WEEK})?\s*(?P<amount>.+?)\s*(?:天)?",
+    }
+    match = re.fullmatch(accepted.get(unit, r"(?P<amount>.+)"), raw)
+    if not match:
+        return None
+    amount = match["amount"].strip()
+    value = _qualified_number(amount) if re.fullmatch(_COUNT, amount) else None
+    if value is None or unit == "ratio" and Decimal(value) > 1 or unit == "days/week" and Decimal(value) > 7:
+        return None
+    return value
+
+
+def _subjects(frame, references, pair):
+    if frame["subject"] and not frame["ambiguous_subject"]:
+        return {frame["subject"]}, ""
+    if not references:
+        return {""}, ""
+    ref = references[0]
+    source = ref["anchor"]["source"]
+    if source in {"前者", "后者"}:
+        if not pair:
+            return set(), source
+        return {pair[0 if source == "前者" else 1]}, source
+    # A demonstrative identifies a plan, but its exact identity remains open.
+    return set(ref["possible_targets"]), source
+
+
+def bind_edits(text, turn, claims):
+    """Yield provisional claim/binding pairs and keep unresolved edits visible."""
+    frame_by_span = {(frame["span"]["start"], frame["span"]["end"]): frame
+                     for frame in turn.get("frames", ())}
+    for edit in turn.get("edits", ()):
+        target = edit["target"]
+        start, end = target["span"]["start"], target["span"]["end"]
+        frame = frame_by_span.get((start, end))
+        if (frame is None or frame["concept"] not in _CONCEPTS or frame["actor"] or frame["guard"]
+                or frame["epistemic"] != "ASSERTED" or frame.get("qualifier")
+                or frame["scope"] not in {"", "revision"}):
+            continue
+        concept = frame["concept"]
+        refs = [ref for ref in turn["references"] if ref["anchor"]["span"]["start"] == start]
+        subjects, reference = _subjects(frame, refs, reference_pair_at(turn, start))
+        if refs:
+            refs[0]["possible_targets"] = sorted(subjects)
+        if not subjects:
+            edit["needs_target"] = True
+            continue
+        edge = edit["marker"]["span"]
+        head = text[start:edge["start"]]
+        tail_start = edge["end"]
+        if edit["operation"] == "retract":
+            head += text[tail_start:end]
+        names = sorted((subject for subject in subjects if subject), key=lambda name: (-len(name), name))
+        prefixes = "|".join(map(re.escape, [name for name in [reference, *names] if name]))
+        if prefixes:
+            head = re.sub(rf"^(?:{prefixes})\s*[：:]?\s*", "", head, count=1)
+        surface = _CONCEPTS[concept]
+        if not re.search(surface, head):
+            continue
+        residue = re.sub(rf"{surface}|{_HEAD_WORDS}|\s", "", head)
+        if residue:
+            continue
+        candidates = [item for item in claims
+                      if item["field"] in {concept, concept + "_min", concept + "_max"}
+                      and item["subject"] in subjects and item["status"] not in _STOP
+                      and item["kind"] in _ROLES and item["evidence_kind"] == "fact"
+                      and item.get("source_revision") is not None
+                      and (item.get("metadata") or {}).get("channel") == "user_self_report"
+                      and not (item.get("metadata") or {}).get("history")]
+        if "上限" in head or "下限" in head:
+            suffix = "_max" if "上限" in head else "_min"
+            candidates = [item for item in candidates if item["field"].endswith(suffix)]
+        # A still-unconfirmed interpretation cannot hide a unique active original.
+        confirmed = [item for item in candidates if item["confirmed_at"]]
+        candidates = confirmed or candidates
+        if confirmed:
+            edit["challenged_claim_ids"] = [item["id"] for item in confirmed]
+        if len(candidates) != 1 or reference and len(subjects) != 1:
+            if candidates or reference:
+                edit.update(status="AMBIGUOUS_TARGET" if candidates else "UNRESOLVED_TARGET",
+                            possible_claims=[item["id"] for item in candidates],
+                            possible_subjects=sorted(subjects - {""}), needs_target=True)
+            continue
+        prior = candidates[0]
+        if edit["operation"] == "retract":
+            if prior["confirmed_at"]:
+                edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]], requires="withdraw_evidence")
+            continue
+        if not prior["confirmed_at"]:
+            edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]], requires="review_original")
+            continue
+        while tail_start < end and text[tail_start].isspace():
+            tail_start += 1
+        value = _qty(text, tail_start, end, frame, prior["unit"])
+        bounded = prior["field"] != concept
+        if value is None or bounded and ".." in value:
+            edit["needs_value"] = True
+            continue
+        basis = income_scope(prior)
+        explicit_basis = income_basis(head)
+        if concept in {"income", "cost"} and evidence_number(prior) is None:
+            continue
+        if concept == "income" and (basis is None or explicit_basis and explicit_basis != basis):
+            continue
+        operator = _prior_operator(prior) if bounded else None
+        if bounded and not operator:
+            continue
+        proposal = {"kind": "revision", "field": prior["field"], "subject": prior["subject"],
+                    "value": value, "unit": prior["unit"], "source": target["source"]}
+        if operator:
+            proposal["operator"] = operator
+            anchored = occurrence(target["source"], start, field=prior["field"], subject="", hard=True,
+                                  operator=operator, matches=[proposal])
+            for key in ("obligations", "unknowns"):
+                turn[key] = [item for item in turn[key] if item["span"] != target["span"] or item["field"] not in {
+                    concept, prior["field"], "constraint",
+                }]
+            turn["obligations"].append(anchored)
+        edit.update(status="PROPOSED_TARGET", prior_claim_ids=[prior["id"]],
+                    prior_source_revision=prior["source_revision"], requires="confirm_correction")
+        yield proposal, {"prior_claim_id": prior["id"], "income_basis": basis or None if concept == "income" else None}
+
+
+def bind_resource_edits(turn, claims, drafts):
+    """Attach parsed resource replacements to one earlier, confirmed ledger entry."""
+    replacements = {}
+    for draft in drafts:
+        if draft["role"] == "revision":
+            replacements[draft["source"]] = draft
+        else:
+            yield draft
+
+    for edit in turn.get("edits", ()):
+        source = edit["target"]["source"]
+        identity = resource_edit_identity(source) if edit["operation"] == "replace" else None
+        if identity is None:
+            continue
+        subject, period = identity
+        priors = [item for item in claims if item["field"].startswith(DEMAND)
+                  and (period is None or item["field"] == DEMAND + period)
+                  and item["subject"] == subject and item["unit"] == UNIT
+                  and item["status"] not in _STOP and item["confirmed_at"]
+                  and item.get("source_revision") is not None and item["evidence_kind"] == "fact"
+                  and (item.get("metadata") or {}).get("channel") == "user_self_report"]
+        ids = [item["id"] for item in priors]
+        edit["challenged_claim_ids"] = ids
+        if len(priors) != 1:
+            edit.update(status="AMBIGUOUS_TARGET" if priors else "UNRESOLVED_TARGET",
+                        possible_claims=ids, needs_target=True)
+            continue
+        [prior] = priors
+        draft = replacements.get(source)
+        if draft is None or draft["field"] != prior["field"]:
+            edit.update(status="UNRESOLVED_VALUE", prior_claim_ids=ids, needs_value=True)
+            continue
+        metadata = {**draft["metadata"], "revision_binding": {"prior_claim_id": prior["id"]}}
+        if metadata.get("scope") is None:
+            metadata["scope"] = prior["metadata"].get("scope")
+        edit.update(status="PROPOSED_TARGET", prior_claim_ids=ids,
+                    prior_source_revision=prior["source_revision"], requires="confirm_correction")
+        yield {**draft, "metadata": metadata}
+
+
+def conflicting_edits(edits):
+    """Require one unambiguous instruction per challenged ledger entry."""
+    counts = Counter(claim_id for edit in edits for claim_id in edit.get("challenged_claim_ids", ()))
+    sources = set()
+    for edit in edits:
+        if any(counts[claim_id] > 1 for claim_id in edit.get("challenged_claim_ids", ())):
+            edit.pop("requires", None)
+            edit.update(status="CONFLICTING_EDITS", needs_value=True)
+            sources.add(edit["target"]["source"])
+    return sources
+
+
+def reviewed_edits(claims):
+    """Identify explicit feedback outcomes using the ledger's own identifiers."""
+    outcomes = []
+    for item in claims:
+        if item["supersedes"]:
+            outcome, prior = "CORRECTION", item["supersedes"]
+        elif item["status"] == "DISMISSED":
+            outcome, prior = "DISMISSED_INTERPRETATION", None
+        elif item["status"] == "WITHDRAWN":
+            outcome, prior = "EVIDENCE_WITHDRAWAL", None
+        else:
+            continue
+        metadata = item.get("metadata") or {}
+        outcomes.append({"outcome": outcome, "claim_id": item["id"], "prior_claim_id": prior,
+                         "parser": metadata.get("version"), "source_revision": item.get("source_revision"),
+                         "field": item["field"], "research_use": "NOT_AUTHORIZED"})
+    return outcomes

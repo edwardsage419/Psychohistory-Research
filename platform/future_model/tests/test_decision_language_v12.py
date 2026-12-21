@@ -1,0 +1,89 @@
+import pytest
+
+from psychohistory import decision_parser_registry as registry_module
+from psychohistory.decision_conversation import ConversationHub
+from psychohistory.decision_parser_registry import ParserRegistry, ParserSpec, RawTurn
+
+
+def propose(text):
+    registry = registry_module.compositional_registry()
+    return registry.propose(RawTurn(text, "test", 1, 0, 1))[0]
+
+
+def test_composes_two_typed_bounds_with_shared_guard_and_exact_unicode_spans():
+    text = "🧭。如果下雨，就我的步行时间必须低于二十分钟且等待时间至少五分钟。"
+    result = propose(text)
+    assert result == propose(text)
+    assert result["authority"] == "NONE"
+    left, right = result["candidates"]
+    assert [item["kind"] for item in (left, right)] == ["upper_strict", "lower_inclusive"]
+    assert left["parts"]["metric"]["source"] == "步行时间"
+    assert left["parts"]["quantity"]["source"] == "二十分钟"
+    assert right["parts"]["operator"]["source"] == "至少"
+    assert right["parts"]["conjunction"]["source"] == "且"
+    assert "conjunction" not in left["parts"]
+    assert left["parts"]["guard"] == right["parts"]["guard"]
+    assert left["parts"]["guard"]["source"] == "如果下雨"
+    for item in (left, right):
+        for anchor in (item, *item["parts"].values()):
+            assert text[anchor["span"]["start"]:anchor["span"]["end"]] == anchor["source"]
+
+
+@pytest.mark.parametrize("text", [
+    "等待时间至少五分钟？",
+    "他说：「等待时间至少五分钟。」",
+    "不是等待时间至少五分钟",
+    "等待时间至少五米",
+    "如果下雨，等待时间至少五分钟",
+    "如果下雨，就等待时间至少五分钟且临时调整安排",
+    "等待时间至少五分钟或者步行时间最多十分钟",
+    "等待时间最多五到十分钟",
+    "供应商说等待时间至少五分钟",
+    "方案甲的等待时间原先为五分钟",
+])
+def test_abstains_on_unresolved_scope_or_type(text):
+    assert propose(text)["candidates"] == []
+
+
+def test_native_ingress_exposes_candidate_without_changing_projection_and_supports_rollback():
+    text = "比较方案甲和方案乙。方案甲的等待时间为五分钟。"
+    registry = registry_module.compositional_registry()
+    key = registry.describe()[0]["key"]
+    hub = ConversationHub(candidate_parsers=registry)
+    expected = ConversationHub().start(text, release=True)
+    actual = hub.start(text, release=True)
+    assert [{k: v for k, v in claim.items() if k != "recorded_at"} for claim in actual["claims"]] == [
+        {k: v for k, v in claim.items() if k != "recorded_at"} for claim in expected["claims"]
+    ]
+    assert actual["analysis"] == expected["analysis"]
+    [result] = actual["semantic"]["turns"][0]["alternative_parses"]
+    [candidate] = result["candidates"]
+    assert candidate["kind"] == "measurement"
+    assert candidate["parts"]["subject"]["source"] == "方案甲"
+    followup = hub.turn(actual["session_id"], actual["revision"], "等待时间不超过十分钟",
+                        session_instance=actual["session_instance"])
+    second_turn = followup["semantic"]["turns"][-1]
+    assert second_turn["raw_turn"]["turn_index"] == 1
+    assert second_turn["alternative_parses"][0]["candidates"][0]["kind"] == "upper_inclusive"
+    registry.disable(key)
+    assert hub.start(text, release=True)["semantic"]["turns"][0]["alternative_parses"] == []
+    registry.enable(key)
+    assert hub.start(text, release=True)["semantic"]["turns"][0]["alternative_parses"] == [result]
+
+
+def test_registry_rejects_forged_nested_anchors():
+    spec = ParserSpec("fixture", "1.0.0", "Test", ("anchor",))
+    registry = ParserRegistry()
+    item = dict(source="等待", start=0, end=2, kind="measurement")
+    registry.register(spec, lambda _: [{**item, "parts": {"metric": {"source": "伪造", "start": 0, "end": 2}}}])
+    registry.enable(spec.key)
+    result = registry.propose(RawTurn("等待", "test", 1, 0, 1))[0]
+    assert result["status"] == "INVALID_OUTPUT"
+    assert result["candidates"] == []
+
+
+def test_candidate_respects_utf8_input_limit():
+    registry = registry_module.compositional_registry()
+    [spec] = registry.describe()
+    result = propose("🧭" * (spec["maximum_input_bytes"] // 4 + 1))
+    assert result["status"] == "INPUT_LIMIT"

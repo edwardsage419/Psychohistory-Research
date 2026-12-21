@@ -1,0 +1,13 @@
+{
+  "name": "psychohistory-apple-offline-bundle",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "test": "node scripts/bundle.mjs --check && node tests/offline-workspace.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
