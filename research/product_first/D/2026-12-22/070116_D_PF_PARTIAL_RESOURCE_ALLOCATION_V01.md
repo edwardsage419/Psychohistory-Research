@@ -1,0 +1,15 @@
+# D_PF_PARTIAL_RESOURCE_ALLOCATION_V01
+2026-12-22 UTC; v3.3; NOT_ADMITTED. Original synthetic inputs, integer minor currency units. Main 5c72340f11930af54949be4b593030b5d42c6e51; frozen CG11 9b2695b698ad9a7ce69807cc0fb28f29a41bf28c; D parent a82e98b87546c431a5a6197920b875ffced0838e. Prior V02 file read blob 2b9a7d5ba8c50f691608fda2a67f6a169b97440f; previous full equality not independently established. README checked, target 404. Global dedup incomplete.
+Public factual source checked 2026-12-22: https://www.consumerfinance.gov/ask-cfpb/what-is-a-credit-balance-on-my-credit-card-bill-en-42/ (reviewed 2024-05-15), https://www.consumerfinance.gov/rules-policy/regulations/1026/12/ and https://www.consumerfinance.gov/ask-cfpb/how-can-i-get-a-refund-on-a-product-or-service-i-purchased-with-my-credit-card-en-1969/ (reviewed 2026-11-20). Merchant refund may credit card account rather than deposit cash; distinguish pending and posted, account type and cash availability. Original factual paraphrase only, no source text or private data redistributed.
+Independent hand expectations: gross 1000 split 600/400; posted 200 assigned A yields 400/400; pending leaves 1000; removing A reference preserves 400 unallocated and 800 net; overrefund rejected; full refund yields zero. No automatic redistribution. Assumption explicit refund attribution; unknown attribution requires UNKNOWN, not implemented. Credit account is not cash. 
+Executable JS:
+```javascript
+const cases=[[[600,400],[],[0,1],[600,400,0,1000]],[[600,400],[[0,200,"posted"]],[0,1],[400,400,0,800]],[[600,400],[[0,200,"pending"]],[0,1],[600,400,0,1000]],[[600,400],[[0,200,"posted"]],[1],[0,400,400,800]],[[600,400],[[0,601,"posted"]],[0,1],null],[[600,400],[[0,200,"posted"],[0,401,"posted"]],[0,1],null],[[600,400],[[0,600,"posted"],[1,400,"posted"]],[],[0,0,0,0]]];
+function calc(a, refunds, active){let n=a.slice();for(const [i,v,s] of refunds){if(s==="posted")n[i]-=v;if(n[i]<0)return null;}return [active.includes(0)?n[0]:0,active.includes(1)?n[1]:0,n.reduce((s,v,i)=>s+(active.includes(i)?0:v),0),n.reduce((s,v)=>s+v,0)];}
+const got=cases.map(([a,f,p])=>calc(a,f,p));
+const pass=got.filter((v,i)=>JSON.stringify(v)===JSON.stringify(cases[i][3])).length;
+console.log(JSON.stringify({got,pass}));
+if(pass!==cases.length)throw Error("mismatch");
+```
+Actual output {"got":[[600,400,0,1000],[400,400,0,800],[600,400,0,1000],[0,400,400,800],null,null,[0,0,0,0]],"pass":7}.
+PF-R: net settled expense and unallocated residual, not cash balance. PF-P: cancellation does not erase sunk expense. PF-F: retain pending refund and posted attribution. Interface gross_minor, refund_id, refund_status, allocation_id, active_plan_ids, unallocated_minor, net_minor, destination_account_type. Prototype lacks duplicate refund ID, malformed inputs, currency checks, partial unknown allocation and durable transaction handling. No author native, V holdout, device or life effect; real individual records 0. New cost 0, quota unknown. Next D_PF_REFUND_IDEMPOTENCY_V01, backup capacity interval conflicts.
