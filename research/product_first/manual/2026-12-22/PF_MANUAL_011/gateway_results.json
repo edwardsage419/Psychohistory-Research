@@ -1,0 +1,285 @@
+{
+  "classification": "PUBLIC_AUTHOR_LIVE_CG11_RESEARCH_CONTROLS",
+  "count": 54,
+  "matches": 54,
+  "failures": [],
+  "rows": [
+    {
+      "name": "actual_source_aggregate_trial",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "mapped_dated_trial_readback",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "base_excludes_planned_transfer",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "conditional_transfer_timing_feasible",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "predecessor_once_across_dates",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "cash_transfer_conserved",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "same_minute_credit_not_used",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "preview_no_basis_write",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "wrong_action",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "wrong_digest",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "wrong_owner",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "wrong_token",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "cross_session",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "mutated_client_copy_not_authoritative",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "exact_original_readback_accepted",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "single_use",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "no_authorized_actual_write",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "wrong_task",
+      "match": true,
+      "detail": "mapped_task_quantity_or_scope"
+    },
+    {
+      "name": "duplicate_task",
+      "match": true,
+      "detail": "canonical_task_mapping_required"
+    },
+    {
+      "name": "wrong_account_set",
+      "match": true,
+      "detail": "account_calendar_scope_mismatch"
+    },
+    {
+      "name": "account_scope_wrong_type",
+      "match": true,
+      "detail": "account_calendar_scope_mismatch"
+    },
+    {
+      "name": "wrong_calendar",
+      "match": true,
+      "detail": "account_calendar_scope_mismatch"
+    },
+    {
+      "name": "wrong_period",
+      "match": true,
+      "detail": "dated_mapping_scope"
+    },
+    {
+      "name": "bad_scope",
+      "match": true,
+      "detail": "dated_mapping_scope"
+    },
+    {
+      "name": "missing_evidence",
+      "match": true,
+      "detail": "dated_mapping_scope"
+    },
+    {
+      "name": "bad_scenario_flag",
+      "match": true,
+      "detail": "dated_mapping_scope"
+    },
+    {
+      "name": "extra_pending_identity",
+      "match": true,
+      "detail": "pending_receipt_mapping_required"
+    },
+    {
+      "name": "unbound_task",
+      "match": true,
+      "detail": "canonical_task_mapping_required"
+    },
+    {
+      "name": "base_only_no_hypothetical_credit",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "stale_basis_challenge",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "late_transfer_recomputed",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "immutable_prior_snapshot_replay",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "stale_basis_cas_rejected",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "unconfirmed_basis_revision_rejected",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "mapped_amount_changed",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "mapped_dependency_changed",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "opening_change_without_fresh_basis",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "explicit_new_basis_revision",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "historic_basis_replay_rejected",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "new_basis_not_rollback_source",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "source_revision_invalidates_dated_preview",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "new_aggregate_gap_blocks_dated_trial",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "basis_cutoff_not_current_minute",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "trial_revocation_invalidates_dated",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "concurrent_challenge_single_use",
+      "match": true,
+      "detail": [
+        "DATED_READ_ONLY_COMPARISON",
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    },
+    {
+      "name": "pending_source_exact_quantity",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "pending_mapping_mandatory",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "pending_separated_base_conditional",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "pending_receipt_not_saved_as_actual",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "pending_amount_mismatch",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "unknown_arrival_base_local_result",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "revoked_basis_confirmation_blocked",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "outside_stated_week",
+      "match": true,
+      "detail": null
+    },
+    {
+      "name": "no_native_record_storage",
+      "match": true,
+      "detail": null
+    }
+  ]
+}
