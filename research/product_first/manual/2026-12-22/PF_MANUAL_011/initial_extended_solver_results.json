@@ -1,0 +1,28 @@
+{
+  "classification": "PUBLIC_AUTHOR_DEVELOPMENT_ONLY",
+  "explicit_cases": 48,
+  "explicit_runs": 96,
+  "explicit_matches": 95,
+  "grid_runs": 320,
+  "grid_matches": 320,
+  "grid_feasible": 21,
+  "grid_infeasible": 267,
+  "grid_unknown": 32,
+  "grid_false_allows": 0,
+  "naive_false_allows_on_determined_grid": 15,
+  "node_limit_unknown": true,
+  "failures": [
+    {
+      "id": "pending_receipt_cannot_cover_other_account",
+      "scenario": true,
+      "expected": "INFEASIBLE",
+      "actual": "FEASIBLE",
+      "reason": "witness",
+      "openings": null,
+      "arrival": null,
+      "mask": null,
+      "hold": null
+    }
+  ],
+  "elapsed_seconds": 0.286
+}
