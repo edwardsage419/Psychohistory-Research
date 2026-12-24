@@ -1,0 +1,82 @@
+{
+  "classification": "PUBLIC_SYNTHETIC_FINITE_GRID",
+  "count": 3456,
+  "matches": 3456,
+  "feasible": 352,
+  "infeasible": 3104,
+  "naive_false_allows": 1040,
+  "negative_examples": [
+    {
+      "index": 4,
+      "expected": false,
+      "naive": true,
+      "reason": "no_joint_witness"
+    },
+    {
+      "index": 8,
+      "expected": false,
+      "naive": true,
+      "reason": "existing_cash_or_mandatory_conflict"
+    },
+    {
+      "index": 12,
+      "expected": false,
+      "naive": true,
+      "reason": "no_joint_witness"
+    },
+    {
+      "index": 16,
+      "expected": false,
+      "naive": true,
+      "reason": "existing_cash_or_mandatory_conflict"
+    }
+  ],
+  "failures": [],
+  "controls": 7,
+  "control_matches": 7,
+  "control_rows": [
+    {
+      "id": "shared_once",
+      "expected": "FEASIBLE",
+      "actual": "FEASIBLE",
+      "pass_": true
+    },
+    {
+      "id": "shared_domain_intersection_empty",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true
+    },
+    {
+      "id": "shared_different_cost",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "node_limit_safe_unknown",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "fragmented_window",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true
+    },
+    {
+      "id": "separate_valid_dependencies_union_cycle",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "unknown_superset_not_certified",
+      "expected": [],
+      "actual": [],
+      "pass_": true
+    }
+  ],
+  "elapsed_seconds": 2.527
+}

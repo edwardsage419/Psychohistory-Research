@@ -1,0 +1,596 @@
+{
+  "classification": "PUBLIC_AUTHORED_DEVELOPMENT_ONLY",
+  "count": 77,
+  "matches": 77,
+  "rows": [
+    {
+      "id": "no_basis",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "preflight_partial",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_review_no_write",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_wrong_digest",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_save",
+      "expected": "BASIS_RECORDED_ONLY",
+      "actual": "BASIS_RECORDED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_one_use",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "preflight_fresh_basis_no_question",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "individual_a",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "individual_b",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "joint_overbudget",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": {
+        "caps": {
+          "cash_cap": 70000,
+          "cash_required": 90000,
+          "cash_shortfall": 20000,
+          "time_cap": 300,
+          "time_required": 300,
+          "time_shortfall": 0
+        },
+        "nodes": 0,
+        "placements": [],
+        "reason": "joint_declared_cap",
+        "status": "INFEASIBLE"
+      }
+    },
+    {
+      "id": "joint_cap_gap",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "joint_shortlist",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "certified_maximal": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "rows": [
+          {
+            "reason": "witness",
+            "records": [
+              "a"
+            ],
+            "status": "FEASIBLE"
+          },
+          {
+            "reason": "witness",
+            "records": [
+              "b"
+            ],
+            "status": "FEASIBLE"
+          },
+          {
+            "reason": "joint_declared_cap",
+            "records": [
+              "a",
+              "b"
+            ],
+            "status": "INFEASIBLE"
+          }
+        ],
+        "unresolved": []
+      }
+    },
+    {
+      "id": "same_identity_shared_once",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "shared_definition_conflict",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "bad_account_map",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unknown_task_map",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_record",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_record_revision",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "foreign_source_owner",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "save_first",
+      "expected": "RESEARCH_RESERVED_ONLY",
+      "actual": "RESEARCH_RESERVED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "preflight_held_requires_replan",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "reserve_no_real_authority",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_competing_review",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_record_twice",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_plan_active_conflict",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "active_shared_requires_reconcile",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replacement_cannot_drop_record",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replacement_infeasible_keeps_old",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replacement_review_shared_once",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replacement_wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replacement_rollback_old_intact",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replacement_atomic_commit",
+      "expected": "RESEARCH_RESERVED_ONLY",
+      "actual": "RESEARCH_RESERVED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replacement_only_one_active",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replacement_one_use",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "active_forecast_revision_blocked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "bad_cancel_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cancel_release",
+      "expected": "RESEARCH_RELEASED_ONLY",
+      "actual": "RESEARCH_RELEASED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cancel_replay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "canceled_history_retained",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "recovered_second",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "canonical_mapping_change",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_rebase",
+      "expected": "BASIS_RECORDED_ONLY",
+      "actual": "BASIS_RECORDED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "joint_after_rebase",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "reserve_joint",
+      "expected": "RESEARCH_RESERVED_ONLY",
+      "actual": "RESEARCH_RESERVED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "persisted_on_restart",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_lower_preserves_holds",
+      "expected": "BASIS_RECORDED_ONLY",
+      "actual": "BASIS_RECORDED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "new_plan_overcommit",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_move_stale_review",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "future_basis",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "prior_version_wrong",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_history_identity_reuse",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_basis_preflight",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "historical_source_replay_current_basis",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "held_basis_window_conflict",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_elapsed_hold",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cancel_after_start",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "feedback_does_not_release",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "historical_forecast_unchanged",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_native_record_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "scope_missing",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_modified",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_hold_missing",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_reserve_missing",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_occupied_missing",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "conditional_receipt_not_spendable",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_hold_wrong_amount",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_basis_obligation_withdrawal",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_hold_exact",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_occupied_present",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "missing_global_cap",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "balance_richer_than_budget",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_time_windows_joint",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_gateway_race",
+      "expected": "ONE",
+      "actual": "ONE",
+      "pass_": true,
+      "detail": [
+        "RESEARCH_RESERVED_ONLY",
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "db_rollback",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_bundle",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "pending_review_revoked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    }
+  ]
+}
