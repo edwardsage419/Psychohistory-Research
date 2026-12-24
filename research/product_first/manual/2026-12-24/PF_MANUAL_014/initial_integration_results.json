@@ -1,0 +1,327 @@
+{
+  "classification": "PUBLIC_AUTHORED_DEVELOPMENT_ONLY",
+  "count": 41,
+  "matches": 41,
+  "rows": [
+    {
+      "id": "initial_review_no_write",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_digest",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_owner",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "mutated_client",
+      "expected": "SAVED_FORECAST_ONLY",
+      "actual": "SAVED_FORECAST_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "single_use",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "reopen",
+      "expected": "STORED",
+      "actual": "STORED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_native_write",
+      "expected": "UNCHANGED",
+      "actual": "UNCHANGED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_session_other_id",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "conditional_only",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unknown_threshold",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "dominated_user_choice",
+      "expected": "SAVED_FORECAST_ONLY",
+      "actual": "SAVED_FORECAST_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_live_revision",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_time",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_record_revision",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "explicit_supersede_unused",
+      "expected": "SAVED_FORECAST_ONLY",
+      "actual": "SAVED_FORECAST_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "prior_forecast_immutable",
+      "expected": "UNCHANGED",
+      "actual": "UNCHANGED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "early_observation",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_revision_feedback",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "invalid_score",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "missing_field",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "feedback_review_no_write",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_feedback_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "feedback_save",
+      "expected": "SAVED_REPORTED_FEEDBACK_ONLY",
+      "actual": "SAVED_REPORTED_FEEDBACK_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "known_deltas",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "cost_delta_minor": 1000,
+        "time_delta_minutes": -20,
+        "score_difference_interval": null,
+        "assumed_opportunity_loss": null,
+        "observed_counterfactual": null,
+        "causal_effect": null
+      }
+    },
+    {
+      "id": "unknown_score",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_report",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "correction_stale",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "correction_save",
+      "expected": "SAVED_REPORTED_FEEDBACK_ONLY",
+      "actual": "SAVED_REPORTED_FEEDBACK_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "loss_bounds",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "cost_delta_minor": 1000,
+        "time_delta_minutes": -20,
+        "score_difference_interval": [
+          -5,
+          -5
+        ],
+        "assumed_opportunity_loss": {
+          "bounds": [
+            5,
+            5
+          ],
+          "alternatives": [
+            "丙",
+            "乙"
+          ],
+          "basis": "FROZEN_REPORTED_ALTERNATE_BOUNDS_NOT_OBSERVED"
+        },
+        "observed_counterfactual": null,
+        "causal_effect": null
+      }
+    },
+    {
+      "id": "prior_observation_immutable",
+      "expected": "UNCHANGED",
+      "actual": "UNCHANGED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_counterfactual_observation",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "withdraw_review",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "withdraw_save",
+      "expected": "SAVED_REPORTED_FEEDBACK_ONLY",
+      "actual": "SAVED_REPORTED_FEEDBACK_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "withdraw_invalidates",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "supersede_after_actual",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "concurrent_save",
+      "expected": "ONE",
+      "actual": "ONE",
+      "pass_": true,
+      "detail": [
+        "SAVED_FORECAST_ONLY",
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "concurrent_feedback",
+      "expected": "ONE",
+      "actual": "ONE",
+      "pass_": true,
+      "detail": [
+        "SAVED_REPORTED_FEEDBACK_ONLY",
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "revoked_grant",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "restart_invalidates_nonce",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "purge",
+      "expected": "DELETED",
+      "actual": "DELETED",
+      "pass_": true,
+      "detail": null
+    }
+  ]
+}

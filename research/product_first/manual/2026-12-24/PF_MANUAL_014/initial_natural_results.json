@@ -1,0 +1,395 @@
+{
+  "classification": "PUBLIC_AUTHORED_DEVELOPMENT_ONLY",
+  "count": 20,
+  "matches": 20,
+  "controls": 11,
+  "controls_pass": 11,
+  "rows": [
+    {
+      "id": "both",
+      "text": "阅读最后花了360人民币，实际用了160分钟",
+      "record": "single",
+      "expected": [
+        "REVIEW_REQUIRED",
+        36000,
+        160
+      ],
+      "actual": [
+        "REVIEW_REQUIRED",
+        36000,
+        160
+      ],
+      "pass_": true,
+      "reason": null
+    },
+    {
+      "id": "cash",
+      "text": "阅读实际花了360人民币",
+      "record": "single",
+      "expected": [
+        "REVIEW_REQUIRED",
+        36000,
+        null
+      ],
+      "actual": [
+        "REVIEW_REQUIRED",
+        36000,
+        null
+      ],
+      "pass_": true,
+      "reason": null
+    },
+    {
+      "id": "time",
+      "text": "阅读实际用了2小时",
+      "record": "single",
+      "expected": [
+        "REVIEW_REQUIRED",
+        null,
+        120
+      ],
+      "actual": [
+        "REVIEW_REQUIRED",
+        null,
+        120
+      ],
+      "pass_": true,
+      "reason": null
+    },
+    {
+      "id": "effect_unknown",
+      "text": "阅读实际用了2小时，但没记录效果",
+      "record": "single",
+      "expected": [
+        "REVIEW_REQUIRED",
+        null,
+        120
+      ],
+      "actual": [
+        "REVIEW_REQUIRED",
+        null,
+        120
+      ],
+      "pass_": true,
+      "reason": null
+    },
+    {
+      "id": "wrong_task",
+      "text": "写作实际用了2小时",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    },
+    {
+      "id": "hypothetical",
+      "text": "假如阅读实际用了2小时",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    },
+    {
+      "id": "approx",
+      "text": "阅读实际用了约2小时",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "nonexact_quantity"
+    },
+    {
+      "id": "implicit",
+      "text": "实际用了2小时",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    },
+    {
+      "id": "duplicate",
+      "text": "阅读实际用了2小时，阅读实际用了3小时",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    },
+    {
+      "id": "wrong_currency",
+      "text": "阅读实际花了360美元",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "unconfirmed_or_mixed_currency"
+    },
+    {
+      "id": "future",
+      "text": "阅读计划用2小时",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    },
+    {
+      "id": "unconsumed",
+      "text": "阅读实际用了2小时，朋友代付",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "unresolved_scope_or_constraint:朋友"
+    },
+    {
+      "id": "score_not_parsed",
+      "text": "阅读实际用了2小时，收益80分",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "unrecognized_character"
+    },
+    {
+      "id": "role_inversion",
+      "text": "阅读实际花了2小时",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    },
+    {
+      "id": "other_task",
+      "text": "阅读实际花了360人民币，写作实际用了2小时",
+      "record": "single",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    },
+    {
+      "id": "all",
+      "text": "阅读实际花了360人民币，实际用了160分钟，写作实际花了480人民币，实际用了100分钟",
+      "record": "multi",
+      "expected": [
+        "REVIEW_REQUIRED",
+        84000,
+        260
+      ],
+      "actual": [
+        "REVIEW_REQUIRED",
+        84000,
+        260
+      ],
+      "pass_": true,
+      "reason": null
+    },
+    {
+      "id": "partial_money",
+      "text": "阅读实际花了360人民币，实际用了160分钟，写作实际用了100分钟",
+      "record": "multi",
+      "expected": [
+        "REVIEW_REQUIRED",
+        null,
+        260
+      ],
+      "actual": [
+        "REVIEW_REQUIRED",
+        null,
+        260
+      ],
+      "pass_": true,
+      "reason": null
+    },
+    {
+      "id": "partial_time",
+      "text": "阅读实际花了360人民币，写作实际花了480人民币，实际用了100分钟",
+      "record": "multi",
+      "expected": [
+        "REVIEW_REQUIRED",
+        84000,
+        null
+      ],
+      "actual": [
+        "REVIEW_REQUIRED",
+        84000,
+        null
+      ],
+      "pass_": true,
+      "reason": null
+    },
+    {
+      "id": "no_aggregate",
+      "text": "阅读实际用了160分钟，写作实际花了480人民币",
+      "record": "multi",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    },
+    {
+      "id": "unreported_member",
+      "text": "阅读实际花了360人民币，实际用了160分钟",
+      "record": "multi",
+      "expected": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "actual": [
+        "UNKNOWN",
+        null,
+        null
+      ],
+      "pass_": true,
+      "reason": "no_unique_actual_role"
+    }
+  ],
+  "control_rows": [
+    {
+      "id": "no_write_on_any_review",
+      "pass_": true
+    },
+    {
+      "id": "raw_quantity_spans",
+      "pass_": true
+    },
+    {
+      "id": "wrong_action",
+      "pass_": true
+    },
+    {
+      "id": "wrong_digest",
+      "pass_": true
+    },
+    {
+      "id": "source_revision_invalidates",
+      "pass_": true
+    },
+    {
+      "id": "foreign_owner_source",
+      "pass_": true
+    },
+    {
+      "id": "server_values_and_save",
+      "pass_": true
+    },
+    {
+      "id": "one_use",
+      "pass_": true
+    },
+    {
+      "id": "unchosen_outcome_unknown",
+      "pass_": true
+    },
+    {
+      "id": "stored_only_self_report",
+      "pass_": true
+    },
+    {
+      "id": "native_records_unchanged",
+      "pass_": true
+    }
+  ]
+}
