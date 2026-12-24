@@ -1,0 +1,11 @@
+# D_PF_IDENTITY_POSSIBLE_GRAPH_V05
+UTC 2026-12-24 17:59:29. PARTIAL / NOT_ADMITTED.
+Original synthetic development fixture, original code; no source text redistributed. No new real corpus. Main 5c72340f11930af54949be4b593030b5d42c6e51; frozen candidate 9b2695b698ad9a7ce69807cc0fb28f29a41bf28c; D prior b1f4f930321bfdfce16367e8379cf9bd33017652.
+V04 global unknown blocks unrelated records. V05 uses certified exhaustive finite domains, not guessed candidate lists. Known edges require matching singleton in same identity namespace. Possible edges require intersecting domains. Known connectivity implies leakage; absence of possible connectivity implies isolation conditional on completeness; otherwise UNKNOWN. Possible paths may be mutually inconsistent, so UNKNOWN is conservative. Unbounded or uncertified domains must use V04 fallback. Independent manual reference: A-C always linked; C can equal P2 or P3, linking B only in first world; D has disjoint domains in both worlds. Expected six pair outcomes below, all six actually passed in JS. Three pairs involving D recovered from V04 global UNKNOWN. No probability interpretation. PF-R fact domain, PF-P expression family domain, PF-F parallel identity domain; output isolation_status with domain provenance. No independent holdout, native candidate or device verification. Historical global dedup incomplete. Next: verify real identity-domain provenance and exact completion oracle; fallback synthetic incompatible paths. New paid cost 0; quota unknown.
+```javascript
+const rows={A:[["F1"],["E1"],["P1"]],B:[["F2"],["E2"],["P2"]],C:[["F1"],["E3"],["P2","P3"]],D:[["F4","F5"],["E4"],["P4"]]};
+function reach(a,b,edge){let s=new Set([a]);for(let n=0;n<Object.keys(rows).length;n++)for(const i of [...s])for(const j of Object.keys(rows))if(edge(i,j))s.add(j);return s.has(b)}
+function status(a,b){const known=reach(a,b,(i,j)=>rows[i].some((x,k)=>x.length===1&&rows[j][k].length===1&&x[0]===rows[j][k][0]));const possible=reach(a,b,(i,j)=>rows[i].some((x,k)=>x.some(v=>rows[j][k].includes(v))));return known?"LEAKAGE":possible?"UNKNOWN":"ISOLATED"}
+const expected=[["A","C","LEAKAGE"],["A","B","UNKNOWN"],["A","D","ISOLATED"],["B","D","ISOLATED"],["C","D","ISOLATED"],["B","C","UNKNOWN"]];
+for(const [a,b,e] of expected){const actual=status(a,b);if(actual!==e)throw Error("mismatch");console.log(a,b,actual)}
+```
