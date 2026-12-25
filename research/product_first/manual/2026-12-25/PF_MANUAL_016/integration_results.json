@@ -1,0 +1,769 @@
+{
+  "classification": "PUBLIC_AUTHORED_DEVELOPMENT_ONLY",
+  "count": 65,
+  "matches": 65,
+  "rows": [
+    {
+      "id": "feedback_not_settlement",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "settle_readonly",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "missing_scope",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_digest",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "other_owner",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_prior",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_window",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "opening_not_reconciled",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "receipt_alias",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_account",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "time_scope_unknown",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_task_unknown",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unpaid_remainder_explicit",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overlap_actual",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "elapsed_external",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "external_due_exact_cutoff",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "early_execution_requires_dependency",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_source_identity",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "future_cutoff",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_account_coverage",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "fault_atomic",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "complete_shared_once",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "original_forecasts_frozen",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "remaining_hold",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cap_net_usage",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "cash_remaining": 55000,
+        "cash_spent": 35000,
+        "time_remaining": 180,
+        "time_spent": 120
+      }
+    },
+    {
+      "id": "pending_receipt_excluded",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_real_authority",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "retry_nonce",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "malformed_task_mapping",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "terminal_task_reuse",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "ordinary_basis_reset",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "ordinary_cancel_partial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "original_revision_block",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "recovered_new_plan",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "reserve_new_plan",
+      "expected": "RESEARCH_RESERVED_ONLY",
+      "actual": "RESEARCH_RESERVED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "restart_state",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_receipt_other_task",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "correction_receipt_mismatch",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "correction_wrong_prior",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "correction_opening_mismatch",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "correction_review",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "correction_commit",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "RECONCILED_REPORTED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 12,
+        "remaining": {
+          "account_margin": {
+            "wallet": 5000
+          },
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 50000,
+            "cash_spent": 40000,
+            "time_remaining": 180,
+            "time_spent": 120
+          },
+          "changed": [
+            "[\"joint\",\"read\"]"
+          ],
+          "debits": {
+            "wallet": 5000
+          },
+          "gaps": {
+            "cash": 5000,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": "2026-12-23T07:00+00:00",
+              "minor": 50000,
+              "minutes": 120,
+              "start": "2026-12-23T05:00+00:00",
+              "task": "write"
+            },
+            {
+              "account": "wallet",
+              "end": "2026-12-23T04:45+00:00",
+              "minor": 5000,
+              "minutes": 30,
+              "start": "2026-12-23T04:15+00:00",
+              "task": "new-read"
+            }
+          ],
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "snapshot-correct1",
+                "currency": "CNY",
+                "opening": 60000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T04:00+00:00",
+            "available": [
+              [
+                "2026-12-23T04:00+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 50000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "correct1",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "synthetic:pending",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 20000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 180,
+            "transfers": []
+          },
+          "qualification": "DECLARED_SYNTHETIC_ONLY_NO_BANK_OR_ACTUAL_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [
+              {
+                "defer": [
+                  "joint"
+                ],
+                "qualification": "仅假设剩余任务全未使用且无真实承诺；须单独确认并核销",
+                "release_minor_by_account": {
+                  "wallet": 50000
+                },
+                "release_minutes": 120,
+                "remaining_cash_margin": {
+                  "wallet": 55000
+                }
+              },
+              {
+                "defer": [
+                  "new"
+                ],
+                "qualification": "仅假设剩余任务全未使用且无真实承诺；须单独确认并核销",
+                "release_minor_by_account": {
+                  "wallet": 5000
+                },
+                "release_minutes": 30,
+                "remaining_cash_margin": {
+                  "wallet": 10000
+                }
+              }
+            ],
+            "status": "OPTIONS_ONLY",
+            "tested": 2
+          },
+          "status": "OVERCOMMITTED"
+        }
+      }
+    },
+    {
+      "id": "correction_old_version",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "correction_replay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "progress_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "progress_conflict",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "progress_other_owner",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "after_correct_cap_conflict",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "recovery_options",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "recovery_no_auto_release",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overrun_accepted",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "RECONCILED_REPORTED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 13,
+        "remaining": {
+          "account_margin": {
+            "wallet": -50000
+          },
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": -5000,
+            "cash_spent": 95000,
+            "time_remaining": 180,
+            "time_spent": 120
+          },
+          "changed": [
+            "[\"joint\",\"read\"]"
+          ],
+          "debits": {
+            "wallet": 55000
+          },
+          "gaps": {
+            "cash": 60000,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": "2026-12-23T07:00+00:00",
+              "minor": 50000,
+              "minutes": 120,
+              "start": "2026-12-23T05:00+00:00",
+              "task": "write"
+            },
+            {
+              "account": "wallet",
+              "end": "2026-12-23T04:45+00:00",
+              "minor": 5000,
+              "minutes": 30,
+              "start": "2026-12-23T04:15+00:00",
+              "task": "new-read"
+            }
+          ],
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "snapshot-overrun",
+                "currency": "CNY",
+                "opening": 5000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T04:00+00:00",
+            "available": [
+              [
+                "2026-12-23T04:00+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 0,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "overrun",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "synthetic:pending",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 20000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 180,
+            "transfers": []
+          },
+          "qualification": "DECLARED_SYNTHETIC_ONLY_NO_BANK_OR_ACTUAL_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_RECOVERY_BY_DEFERRAL",
+            "tested": 3
+          },
+          "status": "OVERCOMMITTED"
+        }
+      }
+    },
+    {
+      "id": "recovery_impossible",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overrun_blocks_new",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unresolved_elapsed",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unused_partial_cancel",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unused_all_remainder",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "RECONCILED_REPORTED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 14,
+        "remaining": {
+          "account_margin": {
+            "wallet": 5000
+          },
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": -5000,
+            "cash_spent": 95000,
+            "time_remaining": 180,
+            "time_spent": 120
+          },
+          "changed": [
+            "[\"joint\",\"write\"]",
+            "[\"new\",\"new-read\"]"
+          ],
+          "debits": {
+            "wallet": 0
+          },
+          "gaps": {
+            "cash": 5000,
+            "time": 0
+          },
+          "held": [],
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "snapshot-unused",
+                "currency": "CNY",
+                "opening": 5000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T06:00+00:00",
+            "available": [
+              [
+                "2026-12-23T06:00+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 0,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "unused",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "synthetic:pending",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 20000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 180,
+            "transfers": []
+          },
+          "qualification": "DECLARED_SYNTHETIC_ONLY_NO_BANK_OR_ACTUAL_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_RECOVERY_BY_DEFERRAL",
+            "tested": 0
+          },
+          "status": "OVERCOMMITTED"
+        }
+      }
+    },
+    {
+      "id": "unused_replay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_reactivation",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_report_remains",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_review_race",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": [
+        "RECONCILED_REPORTED_ONLY",
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "fresh_roll_forward",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "second_account_no_netting",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "prior_source_history_no_mutation",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "revoke_review",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    }
+  ]
+}
