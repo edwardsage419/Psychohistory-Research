@@ -1,0 +1,1518 @@
+{
+  "classification": "PUBLIC_CONTROLLED_CLAUSE_DEVELOPMENT_ONLY",
+  "count": 23,
+  "matches": 23,
+  "rows": [
+    {
+      "text": "阅读，本次已付100元，本次已工作1小时，剩余费用不超过300元，还需工作2小时，退款50元未到账，尚未完成",
+      "expected": [
+        "DRAFT_ONLY",
+        6
+      ],
+      "actual": [
+        "DRAFT_ONLY",
+        6
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "DRAFT_ONLY",
+        "fields": [
+          {
+            "role": "payment",
+            "mode": "delta",
+            "value": 10000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              11
+            ],
+            "text": "本次已付100元",
+            "quantity_span": [
+              7,
+              10
+            ]
+          },
+          {
+            "role": "work",
+            "mode": "delta",
+            "value": 60,
+            "unit": "minutes",
+            "surface_unit": "小时",
+            "span": [
+              12,
+              20
+            ],
+            "text": "本次已工作1小时",
+            "quantity_span": [
+              17,
+              18
+            ]
+          },
+          {
+            "role": "remaining_cash",
+            "mode": "upper_bound",
+            "value": 30000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              21,
+              32
+            ],
+            "text": "剩余费用不超过300元",
+            "quantity_span": [
+              28,
+              31
+            ]
+          },
+          {
+            "role": "remaining_work",
+            "mode": "estimate",
+            "value": 120,
+            "unit": "minutes",
+            "surface_unit": "小时",
+            "span": [
+              33,
+              40
+            ],
+            "text": "还需工作2小时",
+            "quantity_span": [
+              37,
+              38
+            ]
+          },
+          {
+            "role": "refund",
+            "mode": "pending",
+            "value": 5000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              41,
+              49
+            ],
+            "text": "退款50元未到账",
+            "quantity_span": [
+              43,
+              45
+            ]
+          },
+          {
+            "role": "task_status",
+            "mode": "declared",
+            "value": "PARTIAL",
+            "unit": null,
+            "span": [
+              50,
+              54
+            ],
+            "text": "尚未完成",
+            "quantity_span": null
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          },
+          "gross_paid_if_confirmed": 20000,
+          "minutes_if_confirmed": 90,
+          "remaining_cash": {
+            "value": 30000,
+            "mode": "upper_bound"
+          },
+          "remaining_work": {
+            "value": 120,
+            "mode": "estimate"
+          },
+          "refund_claim": {
+            "mode": "pending",
+            "value": 5000,
+            "available_increment": 0,
+            "qualification": "需独立核销到账与新余额"
+          }
+        },
+        "question": "请核对扣款凭据、时间和新余额、实际独占工作时段、剩余承诺是否完整，再决定是否保存。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [],
+        "confirmation_required_before_reconciliation": [
+          "扣款凭据、时间和新余额",
+          "实际独占工作时段",
+          "剩余承诺是否完整"
+        ]
+      }
+    },
+    {
+      "text": "阅读，累计已付150元，累计已工作90分钟，尚未完成",
+      "expected": [
+        "DRAFT_ONLY",
+        3
+      ],
+      "actual": [
+        "DRAFT_ONLY",
+        3
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "DRAFT_ONLY",
+        "fields": [
+          {
+            "role": "payment",
+            "mode": "cumulative",
+            "value": 15000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              11
+            ],
+            "text": "累计已付150元",
+            "quantity_span": [
+              7,
+              10
+            ]
+          },
+          {
+            "role": "work",
+            "mode": "cumulative",
+            "value": 90,
+            "unit": "minutes",
+            "surface_unit": "分钟",
+            "span": [
+              12,
+              21
+            ],
+            "text": "累计已工作90分钟",
+            "quantity_span": [
+              17,
+              19
+            ]
+          },
+          {
+            "role": "task_status",
+            "mode": "declared",
+            "value": "PARTIAL",
+            "unit": null,
+            "span": [
+              22,
+              26
+            ],
+            "text": "尚未完成",
+            "quantity_span": null
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          },
+          "gross_paid_if_confirmed": 15000,
+          "minutes_if_confirmed": 90
+        },
+        "question": "请核对扣款凭据、时间和新余额、实际独占工作时段、剩余承诺是否完整，再决定是否保存。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [],
+        "confirmation_required_before_reconciliation": [
+          "扣款凭据、时间和新余额",
+          "实际独占工作时段",
+          "剩余承诺是否完整"
+        ]
+      }
+    },
+    {
+      "text": "阅读，已付100元，已工作1小时",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        2
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        2
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [
+          {
+            "role": "payment",
+            "mode": "ambiguous",
+            "value": 10000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              9
+            ],
+            "text": "已付100元",
+            "quantity_span": [
+              5,
+              8
+            ]
+          },
+          {
+            "role": "work",
+            "mode": "ambiguous",
+            "value": 60,
+            "unit": "minutes",
+            "surface_unit": "小时",
+            "span": [
+              10,
+              16
+            ],
+            "text": "已工作1小时",
+            "quantity_span": [
+              13,
+              14
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "你说的金额或工时是本次新增，还是包含以前记录的累计数？",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "阅读，累计已付50元",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        1
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [
+          {
+            "role": "payment",
+            "mode": "cumulative",
+            "value": 5000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              10
+            ],
+            "text": "累计已付50元",
+            "quantity_span": [
+              7,
+              9
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这些重复或较小的数字是在更正旧记录，还是新增本次发生的金额或工时？",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [
+          "payment"
+        ]
+      }
+    },
+    {
+      "text": "阅读，本次已付100元，本次已付50元",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        2
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        2
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [
+          {
+            "role": "payment",
+            "mode": "delta",
+            "value": 10000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              11
+            ],
+            "text": "本次已付100元",
+            "quantity_span": [
+              7,
+              10
+            ]
+          },
+          {
+            "role": "payment",
+            "mode": "delta",
+            "value": 5000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              12,
+              19
+            ],
+            "text": "本次已付50元",
+            "quantity_span": [
+              16,
+              18
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这些重复或较小的数字是在更正旧记录，还是新增本次发生的金额或工时？",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [
+          "payment"
+        ]
+      }
+    },
+    {
+      "text": "阅读，退款50元未到账",
+      "expected": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "actual": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "DRAFT_ONLY",
+        "fields": [
+          {
+            "role": "refund",
+            "mode": "pending",
+            "value": 5000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              11
+            ],
+            "text": "退款50元未到账",
+            "quantity_span": [
+              5,
+              7
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          },
+          "refund_claim": {
+            "mode": "pending",
+            "value": 5000,
+            "available_increment": 0,
+            "qualification": "需独立核销到账与新余额"
+          }
+        },
+        "question": null,
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [],
+        "confirmation_required_before_reconciliation": []
+      }
+    },
+    {
+      "text": "阅读，退款50元已到账",
+      "expected": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "actual": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "DRAFT_ONLY",
+        "fields": [
+          {
+            "role": "refund",
+            "mode": "received_claim",
+            "value": 5000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              11
+            ],
+            "text": "退款50元已到账",
+            "quantity_span": [
+              5,
+              7
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          },
+          "refund_claim": {
+            "mode": "received_claim",
+            "value": 5000,
+            "available_increment": 0,
+            "qualification": "需独立核销到账与新余额"
+          }
+        },
+        "question": "请核对到账凭据、原付款身份、到账时间和新余额，再决定是否保存。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [],
+        "confirmation_required_before_reconciliation": [
+          "到账凭据、原付款身份、到账时间和新余额"
+        ]
+      }
+    },
+    {
+      "text": "阅读，经过3小时",
+      "expected": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "actual": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "DRAFT_ONLY",
+        "fields": [
+          {
+            "role": "calendar_elapsed",
+            "mode": "elapsed",
+            "value": 180,
+            "unit": "minutes",
+            "surface_unit": "小时",
+            "span": [
+              3,
+              8
+            ],
+            "text": "经过3小时",
+            "quantity_span": [
+              5,
+              6
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": null,
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [],
+        "confirmation_required_before_reconciliation": []
+      }
+    },
+    {
+      "text": "阅读，已完成，还需工作1小时",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        2
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        2
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [
+          {
+            "role": "task_status",
+            "mode": "declared",
+            "value": "COMPLETE",
+            "unit": null,
+            "span": [
+              3,
+              6
+            ],
+            "text": "已完成",
+            "quantity_span": null
+          },
+          {
+            "role": "remaining_work",
+            "mode": "estimate",
+            "value": 60,
+            "unit": "minutes",
+            "surface_unit": "小时",
+            "span": [
+              7,
+              14
+            ],
+            "text": "还需工作1小时",
+            "quantity_span": [
+              11,
+              12
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "你说任务已结束，同时还有待付金额或剩余工时。是否仍有未完成事项？",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "阅读，我可能已经付了100元",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        0
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        0
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [],
+        "unparsed": [
+          {
+            "span": [
+              3,
+              14
+            ],
+            "text": "我可能已经付了100元"
+          }
+        ],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这段内容可能改变计算，请确认未识别部分是已发生、预计发生，还是更正旧记录。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "阅读，本次已付100元，不是实际扣款",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        1
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [
+          {
+            "role": "payment",
+            "mode": "delta",
+            "value": 10000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              11
+            ],
+            "text": "本次已付100元",
+            "quantity_span": [
+              7,
+              10
+            ]
+          }
+        ],
+        "unparsed": [
+          {
+            "span": [
+              12,
+              18
+            ],
+            "text": "不是实际扣款"
+          }
+        ],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这段内容可能改变计算，请确认未识别部分是已发生、预计发生，还是更正旧记录。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "阅读，本次已工作1.25小时",
+      "expected": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "actual": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "DRAFT_ONLY",
+        "fields": [
+          {
+            "role": "work",
+            "mode": "delta",
+            "value": 75,
+            "unit": "minutes",
+            "surface_unit": "小时",
+            "span": [
+              3,
+              14
+            ],
+            "text": "本次已工作1.25小时",
+            "quantity_span": [
+              8,
+              12
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          },
+          "minutes_if_confirmed": 105
+        },
+        "question": "请核对实际独占工作时段、剩余承诺是否完整，再决定是否保存。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [],
+        "confirmation_required_before_reconciliation": [
+          "实际独占工作时段",
+          "剩余承诺是否完整"
+        ]
+      }
+    },
+    {
+      "text": "阅读，本次已工作0.01小时",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        0
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        0
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [],
+        "unparsed": [
+          {
+            "span": [
+              3,
+              14
+            ],
+            "text": "本次已工作0.01小时"
+          }
+        ],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这段内容可能改变计算，请确认未识别部分是已发生、预计发生，还是更正旧记录。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "阅读，本次已付1.25元",
+      "expected": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "actual": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "DRAFT_ONLY",
+        "fields": [
+          {
+            "role": "payment",
+            "mode": "delta",
+            "value": 125,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              12
+            ],
+            "text": "本次已付1.25元",
+            "quantity_span": [
+              7,
+              11
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          },
+          "gross_paid_if_confirmed": 10125
+        },
+        "question": "请核对扣款凭据、时间和新余额、剩余承诺是否完整，再决定是否保存。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [],
+        "confirmation_required_before_reconciliation": [
+          "扣款凭据、时间和新余额",
+          "剩余承诺是否完整"
+        ]
+      }
+    },
+    {
+      "text": "阅读，本次已付0元",
+      "expected": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "actual": [
+        "DRAFT_ONLY",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "DRAFT_ONLY",
+        "fields": [
+          {
+            "role": "payment",
+            "mode": "delta",
+            "value": 0,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              3,
+              9
+            ],
+            "text": "本次已付0元",
+            "quantity_span": [
+              7,
+              8
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          },
+          "gross_paid_if_confirmed": 10000
+        },
+        "question": "请核对扣款凭据、时间和新余额、剩余承诺是否完整，再决定是否保存。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [],
+        "confirmation_required_before_reconciliation": [
+          "扣款凭据、时间和新余额",
+          "剩余承诺是否完整"
+        ]
+      }
+    },
+    {
+      "text": "无匹配，本次已付100元",
+      "expected": [
+        "UNKNOWN",
+        0
+      ],
+      "actual": [
+        "UNKNOWN",
+        0
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "UNKNOWN",
+        "fields": [],
+        "unparsed": [],
+        "target": null,
+        "conditional": {},
+        "question": "你说的是哪一项已保存的计划？",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "target_candidates": []
+      }
+    },
+    {
+      "text": "阅读",
+      "expected": [
+        "UNKNOWN",
+        0
+      ],
+      "actual": [
+        "UNKNOWN",
+        0
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "UNKNOWN",
+        "fields": [],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "请说明本次付款、实际工作或任务完成情况。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "阅读，已停止，还需支付20元",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        2
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        2
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [
+          {
+            "role": "task_status",
+            "mode": "declared",
+            "value": "STOPPED",
+            "unit": null,
+            "span": [
+              3,
+              6
+            ],
+            "text": "已停止",
+            "quantity_span": null
+          },
+          {
+            "role": "remaining_cash",
+            "mode": "estimate",
+            "value": 2000,
+            "unit": "minor",
+            "surface_unit": "元",
+            "span": [
+              7,
+              14
+            ],
+            "text": "还需支付20元",
+            "quantity_span": [
+              11,
+              13
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "你说任务已结束，同时还有待付金额或剩余工时。是否仍有未完成事项？",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "阅读，累计已工作20分钟",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        1
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        1
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [
+          {
+            "role": "work",
+            "mode": "cumulative",
+            "value": 20,
+            "unit": "minutes",
+            "surface_unit": "分钟",
+            "span": [
+              3,
+              12
+            ],
+            "text": "累计已工作20分钟",
+            "quantity_span": [
+              8,
+              10
+            ]
+          }
+        ],
+        "unparsed": [],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这些重复或较小的数字是在更正旧记录，还是新增本次发生的金额或工时？",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": [
+          "work"
+        ]
+      }
+    },
+    {
+      "text": "阅读，退款50元，可能到账",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        0
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        0
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [],
+        "unparsed": [
+          {
+            "span": [
+              3,
+              8
+            ],
+            "text": "退款50元"
+          },
+          {
+            "span": [
+              9,
+              13
+            ],
+            "text": "可能到账"
+          }
+        ],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这段内容可能改变计算，请确认未识别部分是已发生、预计发生，还是更正旧记录。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "阅读，本次已付100美元",
+      "expected": [
+        "NEEDS_CLARIFICATION",
+        0
+      ],
+      "actual": [
+        "NEEDS_CLARIFICATION",
+        0
+      ],
+      "spans": true,
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [],
+        "unparsed": [
+          {
+            "span": [
+              3,
+              12
+            ],
+            "text": "本次已付100美元"
+          }
+        ],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这段内容可能改变计算，请确认未识别部分是已发生、预计发生，还是更正旧记录。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    },
+    {
+      "text": "duplicate_alias",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "result": {
+        "status": "UNKNOWN",
+        "fields": [],
+        "unparsed": [],
+        "target": null,
+        "conditional": {},
+        "question": "你说的是哪一项已保存的计划？",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "target_candidates": [
+          [
+            "g",
+            "x"
+          ],
+          [
+            "h",
+            "y"
+          ]
+        ]
+      }
+    },
+    {
+      "text": "unknown_currency",
+      "expected": "NEEDS_CLARIFICATION",
+      "actual": "NEEDS_CLARIFICATION",
+      "pass_": true,
+      "result": {
+        "status": "NEEDS_CLARIFICATION",
+        "fields": [],
+        "unparsed": [
+          {
+            "span": [
+              3,
+              11
+            ],
+            "text": "本次已付100元"
+          }
+        ],
+        "target": {
+          "bundle": "g",
+          "task": "x",
+          "span": [
+            0,
+            2
+          ],
+          "text": "阅读"
+        },
+        "conditional": {
+          "prior_reported": {
+            "gross_paid": 10000,
+            "refunded": 0,
+            "minor": 10000,
+            "minutes": 30
+          }
+        },
+        "question": "这段内容可能改变计算，请确认未识别部分是已发生、预计发生，还是更正旧记录。",
+        "record_write": false,
+        "authority": "NONE",
+        "execution": false,
+        "resource_ledger_write": false,
+        "commitment": false,
+        "training": false,
+        "qualification": "仅基于本地已记录报告和原文候选的条件计算；未记录历史仍可能未知，不构成实际累计余额。",
+        "conflicts": []
+      }
+    }
+  ]
+}
