@@ -1,0 +1,944 @@
+{
+  "evidence_class": "PUBLIC_SYNTHETIC_DEVELOPMENT",
+  "passed": 92,
+  "count": 92,
+  "rows": [
+    {
+      "id": "install_wrong_scope",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "explicit_installment_scope"
+    },
+    {
+      "id": "install_wrong_account",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "debt_account_mismatch"
+    },
+    {
+      "id": "install_unknown_debt",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "installment_requires_known_due_or_legacy_overdue"
+    },
+    {
+      "id": "generic_hold_not_known_debt",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "installment_requires_known_due_or_legacy_overdue"
+    },
+    {
+      "id": "install_zero",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "invalid_quantity"
+    },
+    {
+      "id": "install_over_remaining",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "debt_payment_exceeds_remaining"
+    },
+    {
+      "id": "install_receipt_collides_task",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "external_receipt_identity_reused"
+    },
+    {
+      "id": "install_before_cutoff",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "flow_effective_time_outside_report"
+    },
+    {
+      "id": "install_future_time",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "flow_effective_time_outside_report"
+    },
+    {
+      "id": "install_fake_reported_balance",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "reported_opening_does_not_reconcile"
+    },
+    {
+      "id": "bad_install_preserves_journal",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "install_preview_readonly",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "install_commit",
+      "expected": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+      "actual": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_due_exact_remaining",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "id": "ext:bill",
+        "type": "DEBT",
+        "original_due": {
+          "account": "wallet",
+          "at": "2027-01-02T11:00:00+08:00",
+          "id": "ext:bill",
+          "minor": 20000,
+          "scope": "UNHELD_MANDATORY_DEBIT"
+        },
+        "origin": "KNOWN_DUE",
+        "remaining": 14000,
+        "paid": 6000,
+        "mode": "DUE",
+        "overdue_at": null,
+        "payments": [
+          {
+            "receipt": "bank:part-1",
+            "minor": 6000,
+            "at": "2027-01-02T01:00+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "partial_external_not_task_cap",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "pre_due_remainder_not_overdue",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "install_replay_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "missing_explicit_overdue_confirmation",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "unsettled_elapsed_mandatory_debit"
+    },
+    {
+      "id": "overdue_amount_remainder_bound",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "overdue_exact_remaining_and_due_time"
+    },
+    {
+      "id": "overdue_wrong_cutoff",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "explicit_overdue_remainder_confirmation"
+    },
+    {
+      "id": "dispatch_wrong_scope",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "explicit_actual_transfer_leg_required"
+    },
+    {
+      "id": "dispatch_wrong_destination",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "transfer_account_identity"
+    },
+    {
+      "id": "dispatch_wrong_principal",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "dispatch_original_identity_or_amount"
+    },
+    {
+      "id": "dispatch_unknown_identity",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "dispatch_original_identity_or_amount"
+    },
+    {
+      "id": "dispatch_receipt_reuse",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "external_receipt_identity_reused"
+    },
+    {
+      "id": "dispatch_without_actual_balance",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "reported_opening_does_not_reconcile"
+    },
+    {
+      "id": "dispatch_cannot_credit_receiver",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "reported_opening_does_not_reconcile"
+    },
+    {
+      "id": "dispatch_missing_elapsed_transfer",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "unsettled_or_in_transit_transfer_requires_reconciliation"
+    },
+    {
+      "id": "duplicate_dispatch_same_window",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "dispatch_original_identity_or_amount"
+    },
+    {
+      "id": "all_invalid_dispatch_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_action_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_digest_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_owner_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "transfer_installment_atomic_fault",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "dispatch_commit",
+      "expected": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+      "actual": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "racing_stale_challenge_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "dispatch_debits_only_source",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "debt_overdue_remainder_hold",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_blocks_new_commitments",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "flow_draft_minimal_pending_and_overdue",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "DRAFT_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": false,
+        "generation": 10,
+        "basis_hash": "3c466a364dc24fa43d1846499e868a009a77a19feeafc9fc566bbc32b2d95637",
+        "actions": [
+          {
+            "destination": "spare",
+            "expected_arrival": "2027-01-03T12:00:00+08:00",
+            "expected_arrival_elapsed": false,
+            "id": "transfer:split",
+            "kind": "CHECK_TRANSFER_ARRIVAL",
+            "minor": 30000,
+            "options": [
+              "STILL_IN_TRANSIT",
+              "ACTUAL_ARRIVAL",
+              "ACTUAL_RETURN"
+            ],
+            "question": "这笔款已到账、退回，还是仍在途中？只有实际到账或退回才能增加对应账户余额。",
+            "required_for_credit": true,
+            "source": "wallet",
+            "status": "LAST_REPORTED_IN_TRANSIT"
+          },
+          {
+            "account": "wallet",
+            "id": "ext:bill",
+            "kind": "CHECK_OVERDUE_PAYMENT",
+            "options": [
+              "STILL_UNPAID",
+              "ACTUAL_PARTIAL_PAYMENT",
+              "ACTUAL_FULL_PAYMENT"
+            ],
+            "question": "这笔逾期欠款目前是否有实际付款？余款保留，付清前不新增承诺。",
+            "remaining_minor": 14000,
+            "required_for_new_commitment": true,
+            "status": "LAST_REPORTED_UNPAID"
+          }
+        ],
+        "as_of": "2027-01-02T05:00+00:00",
+        "can_commit_new": false,
+        "current_balance": {
+          "spare": 10000,
+          "wallet": 79000
+        },
+        "last_confirmed_only": false,
+        "recorded_flows": {
+          "chain_head": "398796a87a30e82e71230041b420b7c4821d6135f60617cd262802affec1f86a",
+          "debts": [
+            {
+              "id": "ext:bill",
+              "mode": "OVERDUE",
+              "origin": "KNOWN_DUE",
+              "original_due": {
+                "account": "wallet",
+                "at": "2027-01-02T11:00:00+08:00",
+                "id": "ext:bill",
+                "minor": 20000,
+                "scope": "UNHELD_MANDATORY_DEBIT"
+              },
+              "overdue_at": "2027-01-02T05:00+00:00",
+              "paid": 6000,
+              "payments": [
+                {
+                  "at": "2027-01-02T01:00+00:00",
+                  "minor": 6000,
+                  "receipt": "bank:part-1"
+                }
+              ],
+              "remaining": 14000,
+              "type": "DEBT"
+            }
+          ],
+          "in_transit_available_minor": 0,
+          "in_transit_minor": 30000,
+          "outstanding_tracked_debt_minor": 14000,
+          "qualification": "REPORTED_TRACKED_ACCOUNTS_ONLY_NOT_SPENDABLE_TOTAL_OR_NET_WORTH",
+          "reported_account_plus_in_transit_minor": 119000,
+          "reported_account_total_minor": 89000,
+          "transfers": [
+            {
+              "available_minor": 0,
+              "credit_receipt": null,
+              "debit_receipt": "bank:out",
+              "dispatch_at": "2027-01-02T04:00+00:00",
+              "expected_arrival": "2027-01-03T12:00:00+08:00",
+              "expected_arrival_elapsed": false,
+              "id": "transfer:split",
+              "original": {
+                "arrival": "2027-01-03T12:00:00+08:00",
+                "dispatch": "2027-01-02T12:00:00+08:00",
+                "from": "wallet",
+                "id": "transfer:split",
+                "kind": "COMMITTED_UNSETTLED_TRANSFER",
+                "minor": 30000,
+                "to": "spare"
+              },
+              "principal_in_transit": 30000,
+              "resolved_at": null,
+              "state": "IN_TRANSIT",
+              "type": "TRANSFER"
+            }
+          ]
+        },
+        "requested_at": "2027-01-02T05:00+00:00",
+        "whole_balance_verified": false
+      }
+    },
+    {
+      "id": "transfer_principal_not_task_cap",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "restart_and_view",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_after_overdue_cannot_overpay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "debt_payment_exceeds_remaining"
+    },
+    {
+      "id": "partial_duplicate_receipt",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "external_receipt_identity_reused"
+    },
+    {
+      "id": "receipt_collision_between_flows",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "external_receipt_identity_reused"
+    },
+    {
+      "id": "legacy_full_hold_not_partial",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "legacy_full_payment_must_match_remainder"
+    },
+    {
+      "id": "second_installment_exact_debt",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "chain_tamper_detected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "debt_disappearing_detected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "missing_flow_window_detected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_flow_card_has_no_current_balance",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "gap_draft_exposes_last_confirmed_flow_not_current",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_later_receipt_wrong_principal",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "transfer_principal_or_order_mismatch"
+    },
+    {
+      "id": "cross_arrival_wrong_account",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "transfer_account_identity"
+    },
+    {
+      "id": "cross_arrival_wrong_ref",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "arrival_or_return_requires_pending_dispatch"
+    },
+    {
+      "id": "cross_arrival_before_dispatch",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "flow_effective_time_outside_report"
+    },
+    {
+      "id": "cross_arrival_duplicate_debit_receipt",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "external_receipt_identity_reused"
+    },
+    {
+      "id": "cross_missing_arrival_no_credit",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "reported_opening_does_not_reconcile"
+    },
+    {
+      "id": "cross_pending_cannot_reintroduce",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "historical_external_identity_reuse"
+    },
+    {
+      "id": "cross_debt_remaining_cannot_drop",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "unsettled_external_obligation_or_receipt_dropped_or_changed"
+    },
+    {
+      "id": "cross_final_partial_invalid_preserves_all",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "debt_payment_exceeds_remaining"
+    },
+    {
+      "id": "cross_rejected_batch_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_recovery_pending_unavailable",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_month_recovery_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "jan_pending_cross_month_not_credited",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "budget_provenance": "RETROSPECTIVE_USER_DECLARED_CAP_NOT_EX_ANTE",
+        "calendar_alerts": [
+          {
+            "status": "REPORTED_WORK_OUTSIDE_CURRENT_WITNESS",
+            "task": [
+              "reading",
+              "read"
+            ],
+            "work_segment": "work:read-late"
+          }
+        ],
+        "cash_flows22": {
+          "chain_head": "405f41dc640f27fbe76541e37157c0967c1e218918705edc37863e774537af95",
+          "debts": [
+            {
+              "id": "ext:bill",
+              "mode": "OVERDUE",
+              "origin": "KNOWN_DUE",
+              "original_due": {
+                "account": "wallet",
+                "at": "2027-01-02T11:00:00+08:00",
+                "id": "ext:bill",
+                "minor": 20000,
+                "scope": "UNHELD_MANDATORY_DEBIT"
+              },
+              "overdue_at": "2027-01-02T05:00+00:00",
+              "paid": 15000,
+              "payments": [
+                {
+                  "at": "2027-01-02T01:00+00:00",
+                  "minor": 6000,
+                  "receipt": "bank:part-1"
+                },
+                {
+                  "at": "2027-01-03T01:00+00:00",
+                  "minor": 4000,
+                  "receipt": "bank:part-2"
+                },
+                {
+                  "at": "2027-01-20T01:00+00:00",
+                  "minor": 5000,
+                  "receipt": "bank:part-3"
+                }
+              ],
+              "remaining": 5000,
+              "type": "DEBT"
+            }
+          ],
+          "in_transit_available_minor": 0,
+          "in_transit_minor": 30000,
+          "outstanding_tracked_debt_minor": 5000,
+          "qualification": "REPORTED_TRACKED_ACCOUNTS_ONLY_NOT_SPENDABLE_TOTAL_OR_NET_WORTH",
+          "reported_account_plus_in_transit_minor": 125000,
+          "reported_account_total_minor": 95000,
+          "transfers": [
+            {
+              "available_minor": 0,
+              "credit_receipt": null,
+              "debit_receipt": "bank:out",
+              "dispatch_at": "2027-01-02T04:00+00:00",
+              "expected_arrival": "2027-01-03T12:00:00+08:00",
+              "expected_arrival_elapsed": true,
+              "id": "transfer:split",
+              "original": {
+                "arrival": "2027-01-03T12:00:00+08:00",
+                "dispatch": "2027-01-02T12:00:00+08:00",
+                "from": "wallet",
+                "id": "transfer:split",
+                "kind": "COMMITTED_UNSETTLED_TRANSFER",
+                "minor": 30000,
+                "to": "spare"
+              },
+              "principal_in_transit": 30000,
+              "resolved_at": null,
+              "state": "IN_TRANSIT",
+              "type": "TRANSFER"
+            }
+          ]
+        },
+        "closed_or_current_usage": {
+          "cash_remaining": 60000,
+          "cash_spent": 90000,
+          "time_remaining": 11730,
+          "time_spent": 270
+        },
+        "closing_balances": {
+          "spare": {
+            "basis": "spare:gap-jan-report",
+            "currency": "CNY",
+            "opening": 10000,
+            "reserve": 0
+          },
+          "wallet": {
+            "basis": "wallet:gap-jan-report",
+            "currency": "CNY",
+            "opening": 85000,
+            "reserve": 0
+          }
+        },
+        "dependency_alerts": [],
+        "effective_cutoff": "2027-01-31T16:00+00:00",
+        "lifetime": {
+          "cash": 90000,
+          "minutes": 270
+        },
+        "month_closed": true
+      }
+    },
+    {
+      "id": "feb_arrival_and_final_installment",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_month_task_caps_separate",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_month_atomic_commit",
+      "expected": "RECOVERED_REPORTED_ONLY",
+      "actual": "RECOVERED_REPORTED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_month_single_generation_and_original_identity",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "actual_recorded_at_not_backdated",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "settled_flow_card_no_unresolved_actions",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_recovery_and_flow_chain_verified",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_arrival_after_settlement",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_payment_after_zero_debt",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "return_after_arrival_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "subsequent_normal_report_keeps_chain",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_window_arrival_not_before_send",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "arrival_or_return_requires_pending_dispatch"
+    },
+    {
+      "id": "same_window_receipt_collision",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "external_receipt_identity_reused"
+    },
+    {
+      "id": "same_window_out_of_order_serialization",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "actual_return_credits_source_only",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "arrival_after_return_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "liquid_plus_transit_conserves_internal_principal",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "native_solver_blocks_intransit_spend",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "INFEASIBLE",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "preview": {
+          "cash": {
+            "ending_available": {
+              "spare": -15000,
+              "wallet": 50000
+            },
+            "first_shortfall": {
+              "account": "spare",
+              "event": "training",
+              "shortfall": 15000,
+              "slot": 7
+            },
+            "minimum_margin": {
+              "spare": -15000,
+              "wallet": 50000
+            },
+            "pass_": false,
+            "rows": [
+              {
+                "account": "wallet",
+                "available": 50000,
+                "delta": -10000,
+                "event": "ext:hold",
+                "kind": "hold",
+                "reserve_margin": 50000,
+                "slot": 0
+              },
+              {
+                "account": "spare",
+                "available": -15000,
+                "delta": -25000,
+                "event": "training",
+                "kind": "task_payment",
+                "reserve_margin": -15000,
+                "slot": 7
+              }
+            ]
+          },
+          "future_commitments": [],
+          "nodes": 1,
+          "placements": [],
+          "reason": "no_joint_witness",
+          "status": "INFEASIBLE",
+          "whole_month_schedule_proven": false
+        },
+        "alternatives": null,
+        "record_write": false
+      }
+    },
+    {
+      "id": "arrival_changes_liquidity_not_total_or_budget",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "native_solver_allows_after_actual_arrival",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "actual_source_bound_plan_reserved_after_arrival",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "repeated_windows_preserve_overdue_and_intransit",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "normal_month_close_intransit_no_credit",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_pending_receipt_date_passed_not_funds",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "multiple_installments_sorted_before_overdue",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "legacy_overdue_partial_migration",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "legacy_full_remainder_supported",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    }
+  ]
+}

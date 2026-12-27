@@ -1,0 +1,77 @@
+--- PF20/PF21 frozen functions
++++ PF22
+@@ -1,9 +1,9 @@
+ from kernel21 import *
+ from flows import *
+ 
+-def run20(s,req,now,*,closing=False,retain_future=False,external=None):
++def run22(s,req,now,*,closing=False,retain_future=False,external=None):
+     w,orig=envelopes(s);prepare20(w,req)
+-    fn=None if external is None else lambda st,b,a,z,cash,settled:external_apply(st,b,a,z,cash,settled,external)
++    fn=None if external is None else lambda st,b,a,z,cash,settled:external_apply22(st,b,a,z,cash,settled,external,now.replace(second=0,microsecond=0))
+     f,r=segment20(w,req,now,closing=closing,retain_future=retain_future,external_fn=fn);restore(f,orig)
+     a,c=audit_actual(s,f)
+     if closing:
+@@ -12,10 +12,10 @@
+     if external is not None:
+         h=hashval(dict(core=req,external=external));p['segment_log']['windows'][-1].update(external=deepcopy(external),combined_request_hash=h)
+         registry(p)['windows'][-1].update(combined_request_hash=h,kind='SEGMENTS20_EXTERNAL')
+-    invalid=invalidate_kernel(f,now,edge_resolver=edge_set20);status=remaining20(f)
++    invalid=invalidate_kernel(f,now,edge_resolver=edge_set20);status=remaining20(f);status["cash_flows22"]=flow_view22(port(f));status["overdue_obligations"]=overdue_status22(port(f))
+     return norm(f),norm(dict(r,**status,invalidated_schedules=invalid,actual_dependency_alerts=a,actual_calendar_alerts=c))
+ 
+-def shift20(s,req,now,snaps,*,month_close=False):
++def shift22(s,req,now,snaps,*,month_close=False):
+     exact(req,'scope closing external next_window carry next_budget' if month_close else 'scope closing external next_window carry')
+     need(req['scope']==(MONTH_CLOSE_SCOPE if month_close else SHIFT_SCOPE),'explicit_shift_scope_required')
+     p=port(s);prior,prior_roll=check20(p);old=p['basis'];anchor=anchor20(p);a,end=calendar_month(anchor['budget']);cut=clock(req['closing']['as_of'])
+@@ -27,7 +27,7 @@
+         ids={anchor['budget']['id']}|{r['body']['anchor']['budget']['id'] for r in p.get('budget_closures20',[])}
+         need(nb['id'] not in ids,'budget_identity_reuse')
+     else:new_end=end
+-    f,r=run20(s,req['closing'],now,closing=True,retain_future=not month_close,external=req['external']);fp=port(f);reg=registry(fp)
++    f,r=run22(s,req['closing'],now,closing=True,retain_future=not month_close,external=req['external']);fp=port(f);reg=registry(fp)
+     b=new_basis(req['next_window'],budget_nominal(nb) if month_close else r['caps'])
+     need(clock(b['as_of'])==cut and cut<clock(b['through'])<=new_end and (month_close or clock(b['through'])>=clock(old['through'])),'next_horizon_must_cover_remaining_and_not_cross_budget')
+     need(b['id']!=req['closing']['id'] and b['id'] not in used20(p),'basis_identity_reused')
+@@ -54,12 +54,12 @@
+     kind='MONTH_CLOSE20' if month_close else 'WINDOW_SHIFT20';h=hashval(req)
+     fp['segment_log']['windows'].append(dict(kind=kind,request_hash=h,request=deepcopy(req['closing']),external=deepcopy(req['external']),old_basis_hash=hashval(old),basis_hash=hashval(b),transition_digest=row['digest']))
+     reg['windows'].append(dict(kind=kind,request_hash=h,basis_hash=hashval(b),transition_digest=row['digest'],caps=r['caps']))
+-    check20(fp)
++    check20(fp);status["cash_flows22"]=flow_view22(fp);status["overdue_obligations"]=overdue_status22(fp)
+     return norm(f),norm(dict(transition=row,kind=kind,closing_actual=r,new_basis=b,resources=status,window_revisions=amendments,invalidated_schedules=invalid,qualification='SYNTHETIC_SCOPE_ONLY_NO_FUTURE_AVAILABILITY_ASSUMED'))
+ 
+-def run21(s,req,now,*,closing=False,retain_future=False,external=None,recorded_at):
++def run22_gap(s,req,now,*,closing=False,retain_future=False,external=None,recorded_at):
+     w,orig=envelopes(s);prepare20(w,req)
+-    fn=None if external is None else lambda st,b,a,z,cash,settled:external_apply21(st,b,a,z,cash,settled,external,recorded_at)
++    fn=None if external is None else lambda st,b,a,z,cash,settled:external_apply22(st,b,a,z,cash,settled,external,recorded_at)
+     f,r=segment21(w,req,now,closing=closing,retain_future=retain_future,external_fn=fn,recorded_at=recorded_at);restore(f,orig)
+     a,c=audit_actual(s,f)
+     if closing:
+@@ -71,7 +71,7 @@
+     invalid=invalidate_kernel(f,now,edge_resolver=edge_set20);status=remaining20(f)
+     return norm(f),norm(dict(r,**status,invalidated_schedules=invalid,actual_dependency_alerts=a,actual_calendar_alerts=c))
+ 
+-def shift21(s,req,now,snaps,*,month_close=False,recorded_at):
++def shift22_gap(s,req,now,snaps,*,month_close=False,recorded_at):
+     exact(req,'scope closing external next_window carry next_budget' if month_close else 'scope closing external next_window carry')
+     need(req['scope']==(MONTH_CLOSE_SCOPE if month_close else SHIFT_SCOPE),'explicit_shift_scope_required')
+     p=port(s);prior,prior_roll=check20(p);old=p['basis'];anchor=anchor20(p);a,end=calendar_month(anchor['budget']);cut=clock(req['closing']['as_of'])
+@@ -83,7 +83,7 @@
+         ids={anchor['budget']['id']}|{r['body']['anchor']['budget']['id'] for r in p.get('budget_closures20',[])}
+         need(nb['id'] not in ids,'budget_identity_reuse')
+     else:new_end=end
+-    f,r=run21(s,req['closing'],now,closing=True,retain_future=not month_close,external=req['external'],recorded_at=recorded_at);fp=port(f);reg=registry(fp)
++    f,r=run22_gap(s,req['closing'],now,closing=True,retain_future=not month_close,external=req['external'],recorded_at=recorded_at);fp=port(f);reg=registry(fp)
+     b=new_basis(req['next_window'],budget_nominal(nb) if month_close else r['caps'])
+     need(clock(b['as_of'])==cut and cut<clock(b['through'])<=new_end and (month_close or clock(b['through'])>=clock(old['through'])),'next_horizon_must_cover_remaining_and_not_cross_budget')
+     need(b['id']!=req['closing']['id'] and b['id'] not in used20(p),'basis_identity_reused')
+@@ -110,5 +110,5 @@
+     kind='MONTH_CLOSE20' if month_close else 'WINDOW_SHIFT20';h=hashval(req)
+     fp['segment_log']['windows'].append(dict(kind=kind,request_hash=h,request=deepcopy(req['closing']),external=deepcopy(req['external']),old_basis_hash=hashval(old),basis_hash=hashval(b),transition_digest=row['digest']))
+     reg['windows'].append(dict(kind=kind,request_hash=h,basis_hash=hashval(b),transition_digest=row['digest'],caps=r['caps']))
+-    check20(fp)
++    check20(fp);status["cash_flows22"]=flow_view22(fp);status["overdue_obligations"]=overdue_status22(fp)
+     return norm(f),norm(dict(transition=row,kind=kind,closing_actual=r,new_basis=b,resources=status,window_revisions=amendments,invalidated_schedules=invalid,qualification='SYNTHETIC_SCOPE_ONLY_NO_FUTURE_AVAILABILITY_ASSUMED'))
