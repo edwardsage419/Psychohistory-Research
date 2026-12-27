@@ -1,0 +1,92 @@
+{
+  "classification": "PUBLIC_SYNTHETIC_RESEARCH_NOT_ADMITTED",
+  "counts": {
+    "checks": {
+      "passed": 39,
+      "total": 39
+    },
+    "prefills": {
+      "passed": 60,
+      "total": 60
+    },
+    "journeys": {
+      "passed": 7,
+      "total": 7
+    }
+  },
+  "prefill_status": {
+    "RESOURCE_PREFILL_ONLY": 25,
+    "PREFILL_UNAVAILABLE": 35
+  },
+  "oracle": {
+    "fixtures": 486,
+    "group_checks": 1458,
+    "explicit_assignment_checks": 3159,
+    "expected_status_counts": {
+      "FEASIBLE_UNDER_DECLARED_COMMON_AND_PLAN_CAPS": 344,
+      "INFEASIBLE": 382,
+      "UNKNOWN": 732
+    },
+    "failures": []
+  },
+  "journeys": [
+    {
+      "id": "resource_cash_prefill",
+      "operations": 3,
+      "questions": 2,
+      "new_numeric_or_observation_fields": 0,
+      "reused_numeric_or_identity_fields": 5,
+      "pass_": true
+    },
+    {
+      "id": "resource_two_dimension_prefill",
+      "operations": 3,
+      "questions": 1,
+      "new_numeric_or_observation_fields": 2,
+      "reused_numeric_or_identity_fields": 4,
+      "pass_": true
+    },
+    {
+      "id": "resource_prefill_to_native_schedule",
+      "operations": 5,
+      "questions": 1,
+      "new_numeric_or_observation_fields": 0,
+      "reused_numeric_or_identity_fields": 6,
+      "pass_": true
+    },
+    {
+      "id": "joint_conflict_visible",
+      "operations": 5,
+      "questions": 3,
+      "new_numeric_or_observation_fields": 0,
+      "reused_numeric_or_identity_fields": 8,
+      "pass_": true
+    },
+    {
+      "id": "joint_current_stage",
+      "operations": 3,
+      "questions": 0,
+      "new_numeric_or_observation_fields": 2,
+      "reused_numeric_or_identity_fields": 8,
+      "pass_": true
+    },
+    {
+      "id": "shared_identity_explicit",
+      "operations": 4,
+      "questions": 3,
+      "new_numeric_or_observation_fields": 0,
+      "reused_numeric_or_identity_fields": 8,
+      "pass_": true
+    },
+    {
+      "id": "outcome_metric_reuse",
+      "operations": 7,
+      "questions": 3,
+      "new_numeric_or_observation_fields": 3,
+      "reused_numeric_or_identity_fields": 3,
+      "pass_": true
+    }
+  ],
+  "raw_result_sha256": "fd98fdfca4ba74ebddecb414b5270a5cc4cf485c26f8d5cff9a9dc796d692e11",
+  "new_cost": 0
+}
