@@ -1,0 +1,1881 @@
+{
+  "classification": "PUBLIC_AUTHORED_DEVELOPMENT_ONLY",
+  "count": 70,
+  "matches": 70,
+  "rows": [
+    {
+      "id": "capture_sources_atomic",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_manifest_immutable",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cycle_infeasible",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "linked_recovery_protects_predecessor",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "OPTIONS_ONLY",
+        "options": [
+          {
+            "defer": [
+              "writing"
+            ],
+            "qualification": "仅条件试算，需另行确认整组未使用且无索取，以及相关依赖"
+          }
+        ],
+        "protected_partial_bundles": []
+      }
+    },
+    {
+      "id": "draft_source",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_preview_readonly",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REVIEW_REQUIRED",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "challenge": "enuHeVOCcgt-QJYJ4fC9_rPBg2R5Aijt",
+        "digest": "8106b808e82236b6e1a0b999cb2bebf4ea2d90b53fe8f449d399540474ec8e25",
+        "review": {
+          "action": "确认这份白话报告与补充事实，仅保存研究核销及剩余承诺",
+          "evidence": {
+            "basis_hash": "e8c48508ea672547f9f6638f5cb6251eb8100184ce93e7d1404d31c06ce75261",
+            "calendar_elapsed_excluded": false,
+            "fields": [
+              {
+                "mode": "delta",
+                "quantity_span": [
+                  7,
+                  10
+                ],
+                "role": "payment",
+                "span": [
+                  3,
+                  11
+                ],
+                "surface_unit": "元",
+                "text": "本次已付350元",
+                "unit": "minor",
+                "value": 35000
+              },
+              {
+                "mode": "delta",
+                "quantity_span": [
+                  17,
+                  20
+                ],
+                "role": "work",
+                "span": [
+                  12,
+                  22
+                ],
+                "surface_unit": "分钟",
+                "text": "本次已工作150分钟",
+                "unit": "minutes",
+                "value": 150
+              },
+              {
+                "mode": "upper_bound",
+                "quantity_span": [
+                  30,
+                  32
+                ],
+                "role": "remaining_cash",
+                "span": [
+                  23,
+                  33
+                ],
+                "surface_unit": "元",
+                "text": "剩余费用不超过50元",
+                "unit": "minor",
+                "value": 5000
+              },
+              {
+                "mode": "upper_bound",
+                "quantity_span": [
+                  41,
+                  43
+                ],
+                "role": "remaining_work",
+                "span": [
+                  34,
+                  45
+                ],
+                "surface_unit": "分钟",
+                "text": "剩余工时不超过60分钟",
+                "unit": "minutes",
+                "value": 60
+              },
+              {
+                "mode": "pending",
+                "quantity_span": [
+                  48,
+                  50
+                ],
+                "role": "refund",
+                "span": [
+                  46,
+                  54
+                ],
+                "surface_unit": "元",
+                "text": "退款50元未到账",
+                "unit": "minor",
+                "value": 5000
+              },
+              {
+                "mode": "declared",
+                "quantity_span": null,
+                "role": "task_status",
+                "span": [
+                  55,
+                  59
+                ],
+                "text": "尚未完成",
+                "unit": null,
+                "value": "PARTIAL"
+              }
+            ],
+            "generation": 7,
+            "pending_refund_excluded": true,
+            "source_hash": "874d85562a5c68db196dc0ff9328a77b1ce132bca7b4ffe2bd7da581ee6bf7d4",
+            "target": {
+              "bundle": "reading",
+              "span": [
+                0,
+                2
+              ],
+              "task": "read",
+              "text": "阅读"
+            }
+          },
+          "request": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:first",
+                "currency": "CNY",
+                "opening": 65000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T04:30+00:00",
+            "cash": [
+              {
+                "account": "wallet",
+                "at": "2026-12-23T10:00+08:00",
+                "bundle": "reading",
+                "evidence": "text:874d85562a5c68db196dc0ff:3:11",
+                "kind": "PAY",
+                "minor": 35000,
+                "receipt": "bank:reading1",
+                "scope": "REPORTED_SETTLED_DEBIT",
+                "task": "read"
+              }
+            ],
+            "id": "first",
+            "prior": 1,
+            "scope": "COMPLETE_DECLARED_WINDOW_SAME_PERIOD_NET_CASH_NO_OTHER_MOVEMENTS",
+            "updates": [
+              {
+                "bundle": "reading",
+                "evidence": "text:874d85562a5c68db196dc0ff:55:59",
+                "remaining": {
+                  "end": null,
+                  "minor": 5000,
+                  "minutes": 60,
+                  "schedule": "UNSCHEDULED",
+                  "start": null
+                },
+                "scope": "CONFIRMED_UNFINISHED_REMAINING_UPPER_BOUND",
+                "status": "PARTIAL",
+                "task": "read"
+              }
+            ],
+            "work": [
+              {
+                "bundle": "reading",
+                "end": "2026-12-23T12:30+08:00",
+                "evidence": "text:874d85562a5c68db196dc0ff:12:22",
+                "scope": "EXCLUSIVE_CONTIGUOUS_ACTIVE_LABOR",
+                "segment": "work:first",
+                "start": "2026-12-23T10:00+08:00",
+                "task": "read"
+              }
+            ]
+          },
+          "account_margin": {
+            "wallet": 10000
+          },
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 150,
+            "time_spent": 150
+          },
+          "cash_delta": {
+            "wallet": -35000
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": null,
+              "minor": 5000,
+              "minutes": 60,
+              "schedule_status": "UNSCHEDULED",
+              "start": null,
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "end": "2026-12-23T06:00+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:00+00:00",
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {},
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:first",
+                "currency": "CNY",
+                "opening": 65000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T04:30+00:00",
+            "available": [
+              [
+                "2026-12-23T04:30+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 55000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "first",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 150,
+            "transfers": []
+          },
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "REPLAN_REQUIRED"
+          },
+          "settled_pending_ids": [],
+          "status": "REPLAN_REQUIRED",
+          "unscheduled": [
+            "read"
+          ]
+        },
+        "record_write": false
+      }
+    },
+    {
+      "id": "report_wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_wrong_digest",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_wrong_owner",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_stale_generation",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_stale_hash",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_bad_work_duration",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_missing_upper_bound",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_pending_not_credit",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_wrong_balance",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_scope_required",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_atomic_fault",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_saved",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_pending_excluded",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_replay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_spans_persist",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unscheduled_no_fake_slot",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unscheduled_blocks_new",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "move_requires_scope",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "move_requires_all_unscheduled",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unknown_task",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "text_unknown_alias",
+      "expected": "NEEDS_CLARIFICATION",
+      "actual": "NEEDS_CLARIFICATION",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "text_replan_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REVIEW_REQUIRED",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "challenge": "Xsm7Z466PwKJHoDjed_fbX6B3WvyIiS6",
+        "digest": "df63797e089265090157a5dca98c88b29981a91704526253d43b8a488adf5228",
+        "review": {
+          "action": "确认仅调整所列剩余任务的研究排程，不改变实际、付款责任或原预测",
+          "source_text": "重新安排阅读",
+          "account_margin": {
+            "wallet": 10000
+          },
+          "active_tasks": 2,
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 150,
+            "time_spent": 150
+          },
+          "changes": [
+            {
+              "after": [
+                "2026-12-23T06:00+00:00",
+                "2026-12-23T07:00+00:00"
+              ],
+              "before": null,
+              "bundle": "reading",
+              "task": "read"
+            }
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "links": [],
+          "nodes": 8,
+          "objective": {
+            "moved": 0,
+            "shift_slots": 0
+          },
+          "optimal": true,
+          "pending_excluded": [
+            {
+              "account": "wallet",
+              "arrival_slot": null,
+              "id": "pending:refund",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 5000
+            }
+          ],
+          "placements": [
+            {
+              "account": "wallet",
+              "bundle": "reading",
+              "end": "2026-12-23T07:00+00:00",
+              "minor": 5000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2026-12-23T06:00+00:00",
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "bundle": "writing",
+              "end": "2026-12-23T06:00+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:00+00:00",
+              "task": "write"
+            }
+          ],
+          "qualification": "仅调整未来研究预约，所有原预测、付款与实际工作记录保留",
+          "reason": "optimal_grid_witness",
+          "source_hashes": {
+            "reading": "b15d35009e43f16eb82923e17fdce788189fa31d69afe7241bd563ee760b2e3b",
+            "writing": "0a8fff6b1fc25638499b8a27515a48b1b885bdc7ae9ef9cde40edf99ac028d17"
+          },
+          "status": "FEASIBLE"
+        },
+        "record_write": false
+      }
+    },
+    {
+      "id": "locked_write_kept",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": [
+        {
+          "after": [
+            "2026-12-23T06:00+00:00",
+            "2026-12-23T07:00+00:00"
+          ],
+          "before": null,
+          "bundle": "reading",
+          "task": "read"
+        }
+      ]
+    },
+    {
+      "id": "locked_dependency_infeasible",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "worked_successor_dependency",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_changed_but_frozen",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REVIEW_REQUIRED",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "challenge": "2Jb8ZfyqWQ9hwFnSKArQkBLH4t5uTTIX",
+        "digest": "930bae850cfd22c619fe9162067cc3b7abd14474d8b461f11dd68f6acb794d0a",
+        "review": {
+          "action": "确认仅调整所列剩余任务的研究排程，不改变实际、付款责任或原预测",
+          "account_margin": {
+            "wallet": 10000
+          },
+          "active_tasks": 2,
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 150,
+            "time_spent": 150
+          },
+          "changes": [
+            {
+              "after": [
+                "2026-12-23T04:30+00:00",
+                "2026-12-23T05:30+00:00"
+              ],
+              "before": null,
+              "bundle": "reading",
+              "task": "read"
+            },
+            {
+              "after": [
+                "2026-12-23T05:30+00:00",
+                "2026-12-23T06:30+00:00"
+              ],
+              "before": [
+                "2026-12-23T05:00+00:00",
+                "2026-12-23T06:00+00:00"
+              ],
+              "bundle": "writing",
+              "task": "write"
+            }
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "links": [
+            [
+              [
+                "reading",
+                "read"
+              ],
+              [
+                "writing",
+                "write"
+              ]
+            ]
+          ],
+          "nodes": 42,
+          "objective": {
+            "moved": 1,
+            "shift_slots": 2
+          },
+          "optimal": true,
+          "pending_excluded": [
+            {
+              "account": "wallet",
+              "arrival_slot": null,
+              "id": "pending:refund",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 5000
+            }
+          ],
+          "placements": [
+            {
+              "account": "wallet",
+              "bundle": "reading",
+              "end": "2026-12-23T05:30+00:00",
+              "minor": 5000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2026-12-23T04:30+00:00",
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "bundle": "writing",
+              "end": "2026-12-23T06:30+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:30+00:00",
+              "task": "write"
+            }
+          ],
+          "qualification": "仅调整未来研究预约，所有原预测、付款与实际工作记录保留",
+          "reason": "optimal_grid_witness",
+          "source_hashes": {
+            "reading": "b15d35009e43f16eb82923e17fdce788189fa31d69afe7241bd563ee760b2e3b",
+            "writing": "0a8fff6b1fc25638499b8a27515a48b1b885bdc7ae9ef9cde40edf99ac028d17"
+          },
+          "status": "FEASIBLE"
+        },
+        "record_write": false
+      }
+    },
+    {
+      "id": "all_move_feasible",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REVIEW_REQUIRED",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "challenge": "2Jb8ZfyqWQ9hwFnSKArQkBLH4t5uTTIX",
+        "digest": "930bae850cfd22c619fe9162067cc3b7abd14474d8b461f11dd68f6acb794d0a",
+        "review": {
+          "action": "确认仅调整所列剩余任务的研究排程，不改变实际、付款责任或原预测",
+          "account_margin": {
+            "wallet": 10000
+          },
+          "active_tasks": 2,
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 150,
+            "time_spent": 150
+          },
+          "changes": [
+            {
+              "after": [
+                "2026-12-23T04:30+00:00",
+                "2026-12-23T05:30+00:00"
+              ],
+              "before": null,
+              "bundle": "reading",
+              "task": "read"
+            },
+            {
+              "after": [
+                "2026-12-23T05:30+00:00",
+                "2026-12-23T06:30+00:00"
+              ],
+              "before": [
+                "2026-12-23T05:00+00:00",
+                "2026-12-23T06:00+00:00"
+              ],
+              "bundle": "writing",
+              "task": "write"
+            }
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "links": [
+            [
+              [
+                "reading",
+                "read"
+              ],
+              [
+                "writing",
+                "write"
+              ]
+            ]
+          ],
+          "nodes": 42,
+          "objective": {
+            "moved": 1,
+            "shift_slots": 2
+          },
+          "optimal": true,
+          "pending_excluded": [
+            {
+              "account": "wallet",
+              "arrival_slot": null,
+              "id": "pending:refund",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 5000
+            }
+          ],
+          "placements": [
+            {
+              "account": "wallet",
+              "bundle": "reading",
+              "end": "2026-12-23T05:30+00:00",
+              "minor": 5000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2026-12-23T04:30+00:00",
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "bundle": "writing",
+              "end": "2026-12-23T06:30+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:30+00:00",
+              "task": "write"
+            }
+          ],
+          "qualification": "仅调整未来研究预约，所有原预测、付款与实际工作记录保留",
+          "reason": "optimal_grid_witness",
+          "source_hashes": {
+            "reading": "b15d35009e43f16eb82923e17fdce788189fa31d69afe7241bd563ee760b2e3b",
+            "writing": "0a8fff6b1fc25638499b8a27515a48b1b885bdc7ae9ef9cde40edf99ac028d17"
+          },
+          "status": "FEASIBLE"
+        },
+        "record_write": false
+      }
+    },
+    {
+      "id": "replan_preview_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replan_wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replan_wrong_digest",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replan_foreign_owner",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replan_atomic_fault",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replan_commit",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replan_replay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_forecasts_preserved",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "all_costs_time_preserved",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_link_cannot_cancel",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_link_persisted",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replan_id_reuse",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_user_confirmation_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REVIEW_REQUIRED",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "challenge": "WdcVelRWYctYXi9eMjhoSDyNvsc_IDy9",
+        "digest": "ab33c0dbc2e233a2f3e435b168221775c385e8aa23e9e0ba32f37514cbb46a13",
+        "review": {
+          "action": "确认这份白话报告与补充事实，仅保存研究核销及剩余承诺",
+          "evidence": {
+            "basis_hash": "6b1e8eb0b50d75935fc4c6d51f65eeb0a60031225346891408b5b2269d9802af",
+            "calendar_elapsed_excluded": false,
+            "fields": [
+              {
+                "mode": "delta",
+                "quantity_span": [
+                  8,
+                  10
+                ],
+                "role": "work",
+                "span": [
+                  3,
+                  12
+                ],
+                "surface_unit": "分钟",
+                "text": "本次已工作30分钟",
+                "unit": "minutes",
+                "value": 30
+              },
+              {
+                "mode": "upper_bound",
+                "quantity_span": [
+                  20,
+                  22
+                ],
+                "role": "remaining_cash",
+                "span": [
+                  13,
+                  23
+                ],
+                "surface_unit": "元",
+                "text": "剩余费用不超过50元",
+                "unit": "minor",
+                "value": 5000
+              },
+              {
+                "mode": "upper_bound",
+                "quantity_span": [
+                  31,
+                  33
+                ],
+                "role": "remaining_work",
+                "span": [
+                  24,
+                  35
+                ],
+                "surface_unit": "分钟",
+                "text": "剩余工时不超过30分钟",
+                "unit": "minutes",
+                "value": 30
+              },
+              {
+                "mode": "declared",
+                "quantity_span": null,
+                "role": "task_status",
+                "span": [
+                  36,
+                  40
+                ],
+                "text": "尚未完成",
+                "unit": null,
+                "value": "PARTIAL"
+              }
+            ],
+            "generation": 9,
+            "pending_refund_excluded": false,
+            "source_hash": "1308801fab8d848108ee39bacab10a6781728db38a94441e9c37884c932b1660",
+            "target": {
+              "bundle": "reading",
+              "span": [
+                0,
+                2
+              ],
+              "task": "read",
+              "text": "阅读"
+            }
+          },
+          "request": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:second",
+                "currency": "CNY",
+                "opening": 65000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T05:00+00:00",
+            "cash": [],
+            "id": "second",
+            "prior": 2,
+            "scope": "COMPLETE_DECLARED_WINDOW_SAME_PERIOD_NET_CASH_NO_OTHER_MOVEMENTS",
+            "updates": [
+              {
+                "bundle": "reading",
+                "evidence": "text:1308801fab8d848108ee39ba:36:40",
+                "remaining": {
+                  "end": "2026-12-23T13:30+08:00",
+                  "minor": 5000,
+                  "minutes": 30,
+                  "schedule": "SCHEDULED",
+                  "start": "2026-12-23T13:00+08:00"
+                },
+                "scope": "CONFIRMED_UNFINISHED_REMAINING_UPPER_BOUND",
+                "status": "PARTIAL",
+                "task": "read"
+              }
+            ],
+            "work": [
+              {
+                "bundle": "reading",
+                "end": "2026-12-23T13:00+08:00",
+                "evidence": "text:1308801fab8d848108ee39ba:3:12",
+                "scope": "EXCLUSIVE_CONTIGUOUS_ACTIVE_LABOR",
+                "segment": "work:second",
+                "start": "2026-12-23T12:30+08:00",
+                "task": "read"
+              }
+            ]
+          },
+          "account_margin": {
+            "wallet": 10000
+          },
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 120,
+            "time_spent": 180
+          },
+          "cash_delta": {
+            "wallet": 0
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": "2026-12-23T05:30+00:00",
+              "minor": 5000,
+              "minutes": 30,
+              "schedule_status": "SCHEDULED",
+              "start": "2026-12-23T05:00+00:00",
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "end": "2026-12-23T06:30+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:30+00:00",
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {},
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:second",
+                "currency": "CNY",
+                "opening": 65000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T05:00+00:00",
+            "available": [
+              [
+                "2026-12-23T05:00+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 55000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "second",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 120,
+            "transfers": []
+          },
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        },
+        "record_write": false
+      }
+    },
+    {
+      "id": "partial_after_replan",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REPORTED_SEGMENTS_RECONCILED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 10,
+        "remaining": {
+          "account_margin": {
+            "wallet": 10000
+          },
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 120,
+            "time_spent": 180
+          },
+          "cash_delta": {
+            "wallet": 0
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": "2026-12-23T05:30+00:00",
+              "minor": 5000,
+              "minutes": 30,
+              "schedule_status": "SCHEDULED",
+              "start": "2026-12-23T05:00+00:00",
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "end": "2026-12-23T06:30+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:30+00:00",
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {},
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:second",
+                "currency": "CNY",
+                "opening": 65000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T05:00+00:00",
+            "available": [
+              [
+                "2026-12-23T05:00+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 55000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "second",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 120,
+            "transfers": []
+          },
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "original_witness_immutable",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "completed_after_replan",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REPORTED_SEGMENTS_RECONCILED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 11,
+        "remaining": {
+          "account_margin": {
+            "wallet": 10000
+          },
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 50000,
+            "cash_spent": 40000,
+            "time_remaining": 90,
+            "time_spent": 210
+          },
+          "cash_delta": {
+            "wallet": -5000
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": "2026-12-23T06:30+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:30+00:00",
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {},
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:third",
+                "currency": "CNY",
+                "opening": 60000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T05:30+00:00",
+            "available": [
+              [
+                "2026-12-23T05:30+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 50000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "third",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 90,
+            "transfers": []
+          },
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "new_plan_uses_residual",
+      "expected": "REVIEW_REQUIRED",
+      "actual": "REVIEW_REQUIRED",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "new_reservation",
+      "expected": "RESEARCH_RESERVED_ONLY",
+      "actual": "RESEARCH_RESERVED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "restart_state",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_basis",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "refund_wrong_original",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "received_refund_report",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REPORTED_SEGMENTS_RECONCILED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 9,
+        "remaining": {
+          "account_margin": {
+            "wallet": 15000
+          },
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 60000,
+            "cash_spent": 30000,
+            "time_remaining": 150,
+            "time_spent": 150
+          },
+          "cash_delta": {
+            "wallet": 5000
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": null,
+              "minor": 5000,
+              "minutes": 60,
+              "schedule_status": "UNSCHEDULED",
+              "start": null,
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "end": "2026-12-23T06:00+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:00+00:00",
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {},
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:refund",
+                "currency": "CNY",
+                "opening": 70000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T04:45+00:00",
+            "available": [
+              [
+                "2026-12-23T04:45+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 60000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "refund",
+            "occupied": [],
+            "receipts": [],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 150,
+            "transfers": []
+          },
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "REPLAN_REQUIRED"
+          },
+          "settled_pending_ids": [
+            "pending:refund"
+          ],
+          "status": "REPLAN_REQUIRED",
+          "unscheduled": [
+            "read"
+          ]
+        }
+      }
+    },
+    {
+      "id": "progress_link_aware",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "legacy_exact_replay",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "RESEARCH_REPLANNED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 9,
+        "solution": {
+          "account_margin": {
+            "wallet": 10000
+          },
+          "active_tasks": 2,
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 150,
+            "time_spent": 150
+          },
+          "changes": [
+            {
+              "after": [
+                "2026-12-23T04:30+00:00",
+                "2026-12-23T05:30+00:00"
+              ],
+              "before": null,
+              "bundle": "reading",
+              "task": "read"
+            },
+            {
+              "after": [
+                "2026-12-23T05:30+00:00",
+                "2026-12-23T06:30+00:00"
+              ],
+              "before": [
+                "2026-12-23T05:00+00:00",
+                "2026-12-23T06:00+00:00"
+              ],
+              "bundle": "writing",
+              "task": "write"
+            }
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "links": [
+            [
+              [
+                "reading",
+                "read"
+              ],
+              [
+                "writing",
+                "write"
+              ]
+            ]
+          ],
+          "nodes": 42,
+          "objective": {
+            "moved": 1,
+            "shift_slots": 2
+          },
+          "optimal": true,
+          "pending_excluded": [
+            {
+              "account": "wallet",
+              "arrival_slot": null,
+              "id": "pending:refund",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 5000
+            }
+          ],
+          "placements": [
+            {
+              "account": "wallet",
+              "bundle": "reading",
+              "end": "2026-12-23T05:30+00:00",
+              "minor": 5000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2026-12-23T04:30+00:00",
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "bundle": "writing",
+              "end": "2026-12-23T06:30+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "start": "2026-12-23T05:30+00:00",
+              "task": "write"
+            }
+          ],
+          "qualification": "仅调整未来研究预约，所有原预测、付款与实际工作记录保留",
+          "reason": "optimal_grid_witness",
+          "source_hashes": {
+            "reading": "f5a0eefa56584353448a577e55cd177c3bf127100d6d3250d9f4214a6e0d23af",
+            "writing": "6c6150917387ddd7b549938c0168cb7a0583bf24d58587927f43e4b394a4510c"
+          },
+          "status": "FEASIBLE"
+        }
+      }
+    },
+    {
+      "id": "legacy_changed_source",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "dependency_stop_invalidates",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REPORTED_SEGMENTS_RECONCILED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 10,
+        "remaining": {
+          "account_margin": {
+            "wallet": 15000
+          },
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 150,
+            "time_spent": 150
+          },
+          "cash_delta": {
+            "wallet": 0
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": null,
+              "minor": 50000,
+              "minutes": 60,
+              "schedule_status": "UNSCHEDULED",
+              "start": null,
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {
+            "[\"writing\",\"write\"]": "predecessor_not_proven_before_remaining_work"
+          },
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:stop",
+                "currency": "CNY",
+                "opening": 65000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T04:30+00:00",
+            "available": [
+              [
+                "2026-12-23T04:30+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 55000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "stop",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 150,
+            "transfers": []
+          },
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "REPLAN_REQUIRED"
+          },
+          "settled_pending_ids": [],
+          "status": "REPLAN_REQUIRED",
+          "unscheduled": [
+            "write"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency_no_release",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "dependency_blocked_replan",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "observed_dependency_deviation_retained",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REPORTED_SEGMENTS_RECONCILED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 11,
+        "remaining": {
+          "account_margin": {
+            "wallet": 15000
+          },
+          "actual_dependency_alerts": [
+            {
+              "predecessor": [
+                "reading",
+                "read"
+              ],
+              "status": "PREDECESSOR_COMPLETION_UNPROVEN_AT_WORK_START",
+              "successor": [
+                "writing",
+                "write"
+              ],
+              "work_segment": "work:despite-stop"
+            }
+          ],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 5000,
+            "cash_spent": 85000,
+            "time_remaining": 90,
+            "time_spent": 210
+          },
+          "cash_delta": {
+            "wallet": -50000
+          },
+          "changed": [
+            "[\"writing\",\"write\"]"
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [],
+          "invalidated_schedules": {},
+          "new_basis": {
+            "accounts": {
+              "wallet": {
+                "basis": "account:actual-despite-stop",
+                "currency": "CNY",
+                "opening": 15000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2026-12-23T06:30+00:00",
+            "available": [
+              [
+                "2026-12-23T06:30+00:00",
+                "2026-12-23T07:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 5000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "actual-despite-stop",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2026-12-23T15:00+08:00",
+            "time_cap": 90,
+            "transfers": []
+          },
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "dependency_alert_persistent",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replan_resource_shortfall",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "snapshot_tamper",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_replan_review",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_report_review",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "report_revoked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "search_limit_unknown",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "search_limit_witness",
+      "expected": "FEASIBLE",
+      "actual": "FEASIBLE",
+      "pass_": true,
+      "detail": null
+    }
+  ]
+}
