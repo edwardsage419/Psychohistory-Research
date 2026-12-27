@@ -1,0 +1,35 @@
+--- PF19_segment_kernel
++++ PF20_segment20
+@@ -1,11 +1,11 @@
+-def segment_kernel(state,req,now,*,closing=False,external_fn=None):
++def segment20(state,req,now,*,closing=False,retain_future=False,external_fn=None):
+     s=deepcopy(state);p=port(s);old=p['basis'];need(old is not None,'basis_required');basis_check(old)
+     exact(req,'id prior as_of scope accounts cash work updates','full_segment_request_required')
+     label(req['id']);need(req['scope']==WINDOW,'explicit_complete_net_cash_scope_required')
+     need(type(req['prior']) is int and req['prior']==len(p['basis_history']),'stale_basis_version')
+     need(req['id'] not in {b['id'] for b in p['basis_history']},'duplicate_window_id')
+     before,after=clock(old['as_of']),clock(req['as_of'])
+-    need(after==now.replace(second=0,microsecond=0) and before<=after and (after==clock(old['through']) if closing else after<clock(old['through'])) and (after-before).total_seconds()%900==0,'fresh_grid_cutoff_required')
++    need(after==now.replace(second=0,microsecond=0) and before<=after and (before<after<=clock(old['through']) if closing else after<clock(old['through'])) and (after-before).total_seconds()%900==0,'fresh_grid_cutoff_required')
+     if external_fn is None:need(all(clock(x['at'])>after for x in old['due']) and all(clock(x['dispatch'])>after for x in old['transfers']),'elapsed_external_obligation_requires_reconciliation')
+     rg=p.setdefault('reconciliation',registry(p))
+     if rg['epoch'] is None:rg['epoch']=dict(basis=old['id'],cash_cap=old['cash_cap'],time_cap=old['time_cap'],through=old['through'])
+@@ -123,7 +123,8 @@
+         for row in p['bundles'].values():
+             if row['status']=='HELD':
+                 row.setdefault('original_placements',deepcopy(row['placements']))
+-                for x in row['placements']:x['schedule_status']='UNSCHEDULED'
++                for x in row['placements']:
++                    if not retain_future or clock(x['start'])<after:x['schedule_status']='UNSCHEDULED'
+         cap=cap_result(rg)
+         base=dict(caps=cap,closing_accounts=deepcopy(sup),changed=sorted(changed),cash_delta={a:balance[a]-opening[a] for a in balance},settled_pending_ids=sorted(settled),remaining_external=ext,request_hash=hashval(req),prior_basis_hash=hashval(old))
+         return norm(s),norm(base)
+@@ -135,7 +136,7 @@
+     b['receipts']=[x for x in b['receipts'] if x['id'] not in settled]
+     for x in b['receipts']:
+         if x['at'] is not None and clock(x['at'])<after:x['at']=None
+-    cap=cap_result(rg);b.update(cash_cap=max(0,cap['cash_remaining']),time_cap=max(0,cap['time_remaining']))
++    cap=cap_result(rg);b.update(cash_cap=max(0,cap['cash_remaining']),time_cap=min(10080,max(0,cap['time_remaining'])))
+     basis_check(b);p['basis']=b;p['basis_history'].append(deepcopy(b))
+     l['windows'].append(dict(request_hash=hashval(req),request=deepcopy(req),basis_hash=hashval(b),old_basis_hash=hashval(old),settled_pending_ids=sorted(settled)))
+     rg['windows'].append(dict(request_hash=hashval(req),basis_hash=hashval(b),kind='SEGMENTS17',caps=cap))

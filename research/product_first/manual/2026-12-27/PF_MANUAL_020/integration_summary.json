@@ -1,0 +1,500 @@
+{
+  "classification": "PUBLIC_AUTHORED_DEVELOPMENT_ONLY",
+  "count": 82,
+  "matches": 82,
+  "rows": [
+    {
+      "id": "full_month_cap_above_legacy_limit",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "monthly_partial_before_shift",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "window_readonly_card",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "legacy_rollover_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_explicit_scope",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_cap_input_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_time_reset_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "horizon_gap_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "grid_limit_preserved",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "fixed_calendar_preserved",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "external_hold_preserved",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "future_due_preserved",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "future_receipt_preserved",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "carried_amount_unchanged",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "exact_carry_coverage",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "long_window_explicit_authority",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "long_window_grid",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "no_unreceived_income_credit",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "basis_identity_reuse",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "premature_month_close",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "rejected_shift_attempts_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "shift_preview_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "future_parked_no_fake_slot",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "existing_appointment_kept",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "monthly_caps_not_reset",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "shift_wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_wrong_digest",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_wrong_owner",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_atomic_fault",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "shift_commit",
+      "expected": "WINDOW_SHIFTED_RESEARCH_ONLY",
+      "actual": "WINDOW_SHIFTED_RESEARCH_ONLY",
+      "pass_": true
+    },
+    {
+      "id": "shift_replay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_stale_independent_challenge",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "month_anchor_unchanged",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "forecasts_unchanged",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "parked_task_cancellation_blocked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "parked_task_not_movableduring_current",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "future_reserve_prevents_paid_new_plan",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true
+    },
+    {
+      "id": "local_plan_with_future_hold",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "local_preview_future_no_old_fake_slot",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "local_plan_commit",
+      "expected": "RESEARCH_RESERVED_ONLY",
+      "actual": "RESEARCH_RESERVED_ONLY",
+      "pass_": true
+    },
+    {
+      "id": "future_hold_counted_once",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "future_identity_cannot_reserve_twice",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "admission_preserves_rollover_task_limit",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "next_activity_same_month_cap",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "free_local_actual",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "exact_horizon_roll_no_budget_reset",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "external_actual_does_not_change_task_cap",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "future_becomes_due_when_window_reaches_release",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "long_task_replan_uses_new_actual_calendar",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "long_task_replan_commit",
+      "expected": "RESEARCH_REPLANNED_ONLY",
+      "actual": "RESEARCH_REPLANNED_ONLY",
+      "pass_": true
+    },
+    {
+      "id": "lifetime_and_month_after_delayed_completion",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "full_calendar_month_multiwindow_no_reset",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "month_close_card_mode",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "month_close_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "only_month_boundary_resets_caps",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "jan_closure_retained_roll_chain",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "old_month_refund_balance_not_new_budget",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "month_close_frozen_and_restart",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "monthly_progress_preserves_forecast_and_actual_rows",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "window_roll_chain_tamper",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "future_predecessor_blocks_local_successor",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "replan_cannot_ignore_future_predecessor",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "no_assumed_future_deadline",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "overlap_change_preserves_unresolved_hold",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "future_reserve_blocks_account_cash_even_with_budget",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true
+    },
+    {
+      "id": "future_reserve_blocks_monthly_time",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true
+    },
+    {
+      "id": "future_hard_window_conflict_not_parked",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "low_next_month_cap_preserves_future_commitment",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "future_task_carried_into_following_month",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "long_window_version_and_identity_persist",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "cross_month_release_enters_real_window",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true
+    },
+    {
+      "id": "invalid_month_start",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "invalid_month_end",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "invalid_month_offset",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "invalid_month_cap",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "open_wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "valid_empty_month_open",
+      "expected": "MONTH_OPENED_RESEARCH_ONLY",
+      "actual": "MONTH_OPENED_RESEARCH_ONLY",
+      "pass_": true
+    },
+    {
+      "id": "second_month_open_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "legacy_basis_reset_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "cannot_skip_unobserved_calendar_gap",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_expired",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    },
+    {
+      "id": "shift_revoked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true
+    }
+  ],
+  "full_result_evidence": "final_full_results.json"
+}
