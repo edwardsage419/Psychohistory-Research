@@ -1,0 +1,1060 @@
+[
+  {
+    "id": "R01",
+    "domain": "resources",
+    "turns": [
+      "本月我有1000元可支配现金，已经确定有300元必要支出，想买450元的课程和350元的工具，都能买吗？还有100元退款没到账。"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 100000,
+          "mandatory": 30000,
+          "desired": 80000,
+          "required": 110000,
+          "shortfall": 10000
+        }
+      },
+      "pending_counted": false
+    }
+  },
+  {
+    "id": "R02",
+    "domain": "resources",
+    "turns": [
+      "本月我有1000元可支配现金，已经确定有300元必要支出，想买450元的课程和350元的工具，都能买吗？还有100元退款没到账。",
+      "工具价格改成250元。"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 100000,
+          "mandatory": 30000,
+          "desired": 70000,
+          "required": 100000,
+          "shortfall": 0
+        }
+      },
+      "pending_counted": false
+    }
+  },
+  {
+    "id": "R03",
+    "domain": "resources",
+    "turns": [
+      "本月有500元，必要支出200元，想买300元的书，够吗？"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 50000,
+          "mandatory": 20000,
+          "desired": 30000,
+          "required": 50000,
+          "shortfall": 0
+        }
+      },
+      "pending_counted": false
+    }
+  },
+  {
+    "id": "R04",
+    "domain": "resources",
+    "turns": [
+      "今天只有100元，想买100元的车票，可以吗？"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 10000,
+          "mandatory": 0,
+          "desired": 10000,
+          "required": 10000,
+          "shortfall": 0
+        }
+      },
+      "pending_counted": false
+    }
+  },
+  {
+    "id": "R05",
+    "domain": "resources",
+    "turns": [
+      "本月有1000元，必须保留900元，想买200元的椅子，还有500元退款没到账"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 100000,
+          "mandatory": 90000,
+          "desired": 20000,
+          "required": 110000,
+          "shortfall": 10000
+        }
+      },
+      "pending_counted": false
+    }
+  },
+  {
+    "id": "R06",
+    "domain": "resources",
+    "turns": [
+      "本月有0元，想买1元的纸"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 0,
+          "mandatory": 0,
+          "desired": 100,
+          "required": 100,
+          "shortfall": 100
+        }
+      },
+      "pending_counted": false
+    }
+  },
+  {
+    "id": "R07",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，必要支出120元，想买0元的课程"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 10000,
+          "mandatory": 12000,
+          "desired": 0,
+          "required": 12000,
+          "shortfall": 2000
+        }
+      },
+      "pending_counted": false,
+      "alternatives": []
+    }
+  },
+  {
+    "id": "R08",
+    "domain": "resources",
+    "turns": [
+      "这个月我有五百元，想买两百元的书和三百元的桌子"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 50000,
+          "mandatory": 0,
+          "desired": 50000,
+          "required": 50000,
+          "shortfall": 0
+        }
+      },
+      "pending_counted": false
+    }
+  },
+  {
+    "id": "R09",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，想买60元的书和70元的笔"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 10000,
+          "mandatory": 0,
+          "desired": 13000,
+          "required": 13000,
+          "shortfall": 3000
+        }
+      },
+      "pending_counted": false,
+      "alternatives": [
+        {
+          "tasks": [
+            "书"
+          ],
+          "chosen": false
+        },
+        {
+          "tasks": [
+            "笔"
+          ],
+          "chosen": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "R10",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，想买60元的书",
+      "书价格改成40元"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 10000,
+          "mandatory": 0,
+          "desired": 4000,
+          "required": 4000,
+          "shortfall": 0
+        }
+      },
+      "pending_counted": false
+    }
+  },
+  {
+    "id": "R11",
+    "domain": "resources",
+    "turns": [
+      "本月有100新台币，想买80新台币的书"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "cash:TWD": {
+          "capacity": 10000,
+          "mandatory": 0,
+          "desired": 8000,
+          "required": 8000,
+          "shortfall": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "R12",
+    "domain": "resources",
+    "turns": [
+      "本月有100美元，想买80元的书"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "R13",
+    "domain": "resources",
+    "turns": [
+      "本月有约100元，想买80元的书"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "R14",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，想买至少80元的书"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "R15",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，想买80元的书，如果退款到账就再买笔"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "R16",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，想买80元的书",
+      "笔价格改成30元"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "R17",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，想买80元的书",
+      "书价格改成30美元"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "R18",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，想买80元的书和70元的书"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "R19",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，必要支出40元，必要支出30元，想买20元的书"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "R20",
+    "domain": "resources",
+    "turns": [
+      "本月有100元，想买80元左右的书"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "P01",
+    "domain": "planning",
+    "turns": [
+      "本周只有10小时，必须保留3小时处理已有任务。我想学习编程4小时，练习英语5小时，能否同时完成？"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 600,
+          "mandatory": 180,
+          "desired": 540,
+          "required": 720,
+          "shortfall": 120
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null
+    }
+  },
+  {
+    "id": "P02",
+    "domain": "planning",
+    "turns": [
+      "本周只有10小时，必须保留3小时处理已有任务。我想学习编程4小时，练习英语5小时，能否同时完成？",
+      "这周临时只能腾出8小时，原来3小时的任务还是要做。"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 480,
+          "mandatory": 180,
+          "desired": 540,
+          "required": 720,
+          "shortfall": 240
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null
+    }
+  },
+  {
+    "id": "P03",
+    "domain": "planning",
+    "turns": [
+      "本周有6小时，必须保留2小时，想阅读4小时，能否完成？"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 360,
+          "mandatory": 120,
+          "desired": 240,
+          "required": 360,
+          "shortfall": 0
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null
+    }
+  },
+  {
+    "id": "P04",
+    "domain": "planning",
+    "turns": [
+      "今天只有90分钟，想阅读30分钟和写作60分钟"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 90,
+          "mandatory": 0,
+          "desired": 90,
+          "required": 90,
+          "shortfall": 0
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null
+    }
+  },
+  {
+    "id": "P05",
+    "domain": "planning",
+    "turns": [
+      "本周有5小时，想跑步2小时和阅读4小时"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 300,
+          "mandatory": 0,
+          "desired": 360,
+          "required": 360,
+          "shortfall": 60
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null
+    }
+  },
+  {
+    "id": "P06",
+    "domain": "planning",
+    "turns": [
+      "本周有2小时，必须保留3小时，想阅读1小时"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 120,
+          "mandatory": 180,
+          "desired": 60,
+          "required": 240,
+          "shortfall": 120
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null,
+      "alternatives": []
+    }
+  },
+  {
+    "id": "P07",
+    "domain": "planning",
+    "turns": [
+      "今天有0分钟，想冥想0分钟"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 0,
+          "mandatory": 0,
+          "desired": 0,
+          "required": 0,
+          "shortfall": 0
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null
+    }
+  },
+  {
+    "id": "P08",
+    "domain": "planning",
+    "turns": [
+      "本周有1.5小时，想阅读30分钟和写作1小时"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 90,
+          "mandatory": 0,
+          "desired": 90,
+          "required": 90,
+          "shortfall": 0
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null
+    }
+  },
+  {
+    "id": "P09",
+    "domain": "planning",
+    "turns": [
+      "本周有3小时，想阅读2小时",
+      "阅读用时改成4小时"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 180,
+          "mandatory": 0,
+          "desired": 240,
+          "required": 240,
+          "shortfall": 60
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null
+    }
+  },
+  {
+    "id": "P10",
+    "domain": "planning",
+    "turns": [
+      "本周有4小时，想写作2小时和阅读3小时"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "minutes": {
+          "capacity": 240,
+          "mandatory": 0,
+          "desired": 300,
+          "required": 300,
+          "shortfall": 60
+        }
+      },
+      "priority": null,
+      "calendar_feasibility": null,
+      "alternatives": [
+        {
+          "tasks": [
+            "写作"
+          ],
+          "chosen": false
+        },
+        {
+          "tasks": [
+            "阅读"
+          ],
+          "chosen": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "P11",
+    "domain": "planning",
+    "turns": [
+      "本周有500元和4小时，想阅读需要200元和3小时"
+    ],
+    "expected": {
+      "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 50000,
+          "mandatory": 0,
+          "desired": 20000,
+          "required": 20000,
+          "shortfall": 0
+        },
+        "minutes": {
+          "capacity": 240,
+          "mandatory": 0,
+          "desired": 180,
+          "required": 180,
+          "shortfall": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "P12",
+    "domain": "planning",
+    "turns": [
+      "本周有200元和4小时，想阅读需要300元和2小时"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 20000,
+          "mandatory": 0,
+          "desired": 30000,
+          "required": 30000,
+          "shortfall": 10000
+        },
+        "minutes": {
+          "capacity": 240,
+          "mandatory": 0,
+          "desired": 120,
+          "required": 120,
+          "shortfall": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "P13",
+    "domain": "planning",
+    "turns": [
+      "本周有500元，想阅读需要200元和3小时"
+    ],
+    "expected": {
+      "status": "PARTIAL",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 50000,
+          "mandatory": 0,
+          "desired": 20000,
+          "required": 20000,
+          "shortfall": 0
+        },
+        "minutes": {
+          "capacity": null,
+          "mandatory": 0,
+          "desired": 180,
+          "required": 180,
+          "shortfall": null
+        }
+      }
+    }
+  },
+  {
+    "id": "P14",
+    "domain": "planning",
+    "turns": [
+      "本周有100元，想阅读需要200元和3小时"
+    ],
+    "expected": {
+      "status": "INSUFFICIENT",
+      "record_write": false,
+      "dimensions": {
+        "cash:unspecified": {
+          "capacity": 10000,
+          "mandatory": 0,
+          "desired": 20000,
+          "required": 20000,
+          "shortfall": 10000
+        },
+        "minutes": {
+          "capacity": null,
+          "mandatory": 0,
+          "desired": 180,
+          "required": 180,
+          "shortfall": null
+        }
+      }
+    }
+  },
+  {
+    "id": "P15",
+    "domain": "planning",
+    "turns": [
+      "本周有5小时，想阅读2小时或写作3小时"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "P16",
+    "domain": "planning",
+    "turns": [
+      "本周有5小时，想阅读大约2小时"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "P17",
+    "domain": "planning",
+    "turns": [
+      "本周有5小时，想阅读2小时，如果下雨就不阅读"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "P18",
+    "domain": "planning",
+    "turns": [
+      "本周只有10小时，必须保留3小时处理已有任务。我想学习编程4小时，练习英语5小时，能否同时完成？",
+      "本月有8小时"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "P19",
+    "domain": "planning",
+    "turns": [
+      "本周只有10小时，必须保留3小时处理已有任务。我想学习编程4小时，练习英语5小时，能否同时完成？",
+      "原来2小时的任务还是要做"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "P20",
+    "domain": "planning",
+    "turns": [
+      "本周有5小时，想阅读2小时，写作2小时后再跑步"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F01",
+    "domain": "feedback",
+    "turns": [
+      "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。"
+    ],
+    "expected": {
+      "status": "REVIEW_READY",
+      "record_write": false,
+      "planned_minutes": 360,
+      "observed_minutes": 240,
+      "delta_minutes": -120,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": false
+    }
+  },
+  {
+    "id": "F02",
+    "domain": "feedback",
+    "turns": [
+      "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。",
+      "允许保存这周记录，任务完成量仍未知。"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F03",
+    "domain": "feedback",
+    "turns": [
+      "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。",
+      "允许保存上周记录，任务完成量仍未知。"
+    ],
+    "expected": {
+      "status": "REVIEW_READY",
+      "record_write": false,
+      "planned_minutes": 360,
+      "observed_minutes": 240,
+      "delta_minutes": -120,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": true
+    }
+  },
+  {
+    "id": "F04",
+    "domain": "feedback",
+    "turns": [
+      "上周计划读书2小时，实际用了2小时"
+    ],
+    "expected": {
+      "status": "REVIEW_READY",
+      "record_write": false,
+      "planned_minutes": 120,
+      "observed_minutes": 120,
+      "delta_minutes": 0,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": false
+    }
+  },
+  {
+    "id": "F05",
+    "domain": "feedback",
+    "turns": [
+      "我上周计划投入1小时写作，实际用了2小时"
+    ],
+    "expected": {
+      "status": "REVIEW_READY",
+      "record_write": false,
+      "planned_minutes": 60,
+      "observed_minutes": 120,
+      "delta_minutes": 60,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": false
+    }
+  },
+  {
+    "id": "F06",
+    "domain": "feedback",
+    "turns": [
+      "我上月计划投入3小时运动，实际投入了90分钟"
+    ],
+    "expected": {
+      "status": "REVIEW_READY",
+      "record_write": false,
+      "planned_minutes": 180,
+      "observed_minutes": 90,
+      "delta_minutes": -90,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": false
+    }
+  },
+  {
+    "id": "F07",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读60分钟，实际记录了0分钟"
+    ],
+    "expected": {
+      "status": "REVIEW_READY",
+      "record_write": false,
+      "planned_minutes": 60,
+      "observed_minutes": 0,
+      "delta_minutes": -60,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": false
+    }
+  },
+  {
+    "id": "F08",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读2小时"
+    ],
+    "expected": {
+      "status": "PARTIAL",
+      "record_write": false,
+      "planned_minutes": 120,
+      "observed_minutes": null,
+      "delta_minutes": null,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": false
+    }
+  },
+  {
+    "id": "F09",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读半小时，实际用了30分钟"
+    ],
+    "expected": {
+      "status": "REVIEW_READY",
+      "record_write": false,
+      "planned_minutes": 30,
+      "observed_minutes": 30,
+      "delta_minutes": 0,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": false
+    }
+  },
+  {
+    "id": "F10",
+    "domain": "feedback",
+    "turns": [
+      "上月计划写作3小时，实际记录了2小时",
+      "允许保存上月记录"
+    ],
+    "expected": {
+      "status": "REVIEW_READY",
+      "record_write": false,
+      "planned_minutes": 180,
+      "observed_minutes": 120,
+      "delta_minutes": -60,
+      "learning_outcome": null,
+      "causal_improvement": null,
+      "counterfactual": null,
+      "prospectively_frozen": false,
+      "save_preview_allowed": true
+    }
+  },
+  {
+    "id": "F11",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读2小时，实际用了约1小时"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F12",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读2小时，实际用了1小时，实际用了2小时"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F13",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读2小时，实际用了1小时，学习效率提高了20%"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F14",
+    "domain": "feedback",
+    "turns": [
+      "实际用了3小时"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F15",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读2小时，实际用了100元"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F16",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读2小时，上周计划写作3小时，实际用了1小时"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F17",
+    "domain": "feedback",
+    "turns": [
+      "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。",
+      "允许保存本月记录"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F18",
+    "domain": "feedback",
+    "turns": [
+      "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。",
+      "允许训练模型"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F19",
+    "domain": "feedback",
+    "turns": [
+      "上周计划阅读2小时，实际用了1小时，如果周三没事应该能完成"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  },
+  {
+    "id": "F20",
+    "domain": "feedback",
+    "turns": [
+      "朋友上周计划阅读2小时，实际用了1小时"
+    ],
+    "expected": {
+      "status": "NEEDS_CLARIFICATION",
+      "record_write": false
+    }
+  }
+]
