@@ -1,0 +1,1418 @@
+[
+  {
+    "id": "G01_multi_shared_tasks",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        },
+        {
+          "id": "career",
+          "label": "职业准备",
+          "metric": "完成作品",
+          "unit": "份",
+          "target": 1,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        },
+        {
+          "id": "interview",
+          "label": "形成作品",
+          "cash_minor": 10000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        },
+        {
+          "id": "portfolio",
+          "goal": "career",
+          "tasks": [
+            "read",
+            "interview"
+          ],
+          "expected_value": 1
+        }
+      ]
+    },
+    "expected": {
+      "guided+portfolio": "INFEASIBLE",
+      "portfolio+self": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+    }
+  },
+  {
+    "id": "G02_single_goal_options",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS",
+      "self": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+    }
+  },
+  {
+    "id": "G03_future_unknown",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": null,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "UNKNOWN"
+    }
+  },
+  {
+    "id": "G04_no_rolling_unused_cash",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 30000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "INFEASIBLE",
+      "self": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+    }
+  },
+  {
+    "id": "G05_existing_mandatory_shortfall",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 30
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "INFEASIBLE",
+      "self": "INFEASIBLE"
+    }
+  },
+  {
+    "id": "G06_goal_deadline",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m1"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "INFEASIBLE",
+      "self": "INFEASIBLE"
+    }
+  },
+  {
+    "id": "G07_cycle",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": [
+            "course"
+          ]
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "INFEASIBLE",
+      "self": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+    }
+  },
+  {
+    "id": "G08_unknown_cost",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": null,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+    }
+  },
+  {
+    "id": "G09_known_gap_survives_unknown",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 100
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": null,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "INFEASIBLE",
+      "self": "INFEASIBLE"
+    }
+  },
+  {
+    "id": "G10_explicit_wait",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        },
+        {
+          "id": "wait",
+          "goal": "learn",
+          "tasks": [],
+          "expected_value": null
+        }
+      ]
+    },
+    "expected": {
+      "guided": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS",
+      "self": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS",
+      "wait": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+    }
+  },
+  {
+    "id": "G11_missing_predecessor",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "INFEASIBLE",
+      "self": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+    }
+  },
+  {
+    "id": "G12_same_bucket_order_only",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 120000,
+            "minutes": 360
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "expected": {
+      "guided": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS",
+      "self": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+    }
+  }
+]

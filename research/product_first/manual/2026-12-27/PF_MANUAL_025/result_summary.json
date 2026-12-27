@@ -1,0 +1,445 @@
+{
+  "development_goals": [
+    {
+      "id": "G01_multi_shared_tasks",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided",
+            "portfolio"
+          ],
+          "status": "INFEASIBLE"
+        },
+        {
+          "paths": [
+            "portfolio",
+            "self"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        }
+      ]
+    },
+    {
+      "id": "G02_single_goal_options",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        }
+      ]
+    },
+    {
+      "id": "G03_future_unknown",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "G04_no_rolling_unused_cash",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "INFEASIBLE"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        }
+      ]
+    },
+    {
+      "id": "G05_existing_mandatory_shortfall",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "INFEASIBLE"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "INFEASIBLE"
+        }
+      ]
+    },
+    {
+      "id": "G06_goal_deadline",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "INFEASIBLE"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "INFEASIBLE"
+        }
+      ]
+    },
+    {
+      "id": "G07_cycle",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "INFEASIBLE"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        }
+      ]
+    },
+    {
+      "id": "G08_unknown_cost",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        }
+      ]
+    },
+    {
+      "id": "G09_known_gap_survives_unknown",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "INFEASIBLE"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "INFEASIBLE"
+        }
+      ]
+    },
+    {
+      "id": "G10_explicit_wait",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        },
+        {
+          "paths": [
+            "wait"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        }
+      ]
+    },
+    {
+      "id": "G11_missing_predecessor",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "INFEASIBLE"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        }
+      ]
+    },
+    {
+      "id": "G12_same_bucket_order_only",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "FEASIBLE_UNDER_DECLARED_PERIOD_CAPS"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "public_goal_cases",
+      "pass_": true
+    },
+    {
+      "id": "cards_at_most_one_question",
+      "pass_": true
+    },
+    {
+      "id": "card_asks_targeted_future_capacity",
+      "pass_": true
+    },
+    {
+      "id": "shared_task_counted_once",
+      "pass_": true
+    },
+    {
+      "id": "outcome_estimate_separate_from_feasibility",
+      "pass_": true
+    },
+    {
+      "id": "future_is_not_current_funding",
+      "pass_": true
+    },
+    {
+      "id": "wrong_confirmation_denied",
+      "pass_": true
+    },
+    {
+      "id": "wrong_owner_denied",
+      "pass_": true
+    },
+    {
+      "id": "future_promoted_to_current_denied",
+      "pass_": true
+    },
+    {
+      "id": "period_gap_denied",
+      "pass_": true
+    },
+    {
+      "id": "duplicate_task_path_denied",
+      "pass_": true
+    },
+    {
+      "id": "search_limit_is_unknown_not_infeasible",
+      "pass_": true
+    },
+    {
+      "id": "draft_has_one_goal_question",
+      "pass_": true
+    },
+    {
+      "id": "native_month_initialized",
+      "pass_": true
+    },
+    {
+      "id": "native_recent_basis",
+      "pass_": true
+    },
+    {
+      "id": "plan_review_only",
+      "pass_": true
+    },
+    {
+      "id": "infeasible_plan_cannot_save_as_feasible",
+      "pass_": true
+    },
+    {
+      "id": "plan_wrong_owner_action_denied",
+      "pass_": true
+    },
+    {
+      "id": "selected_conditional_plan_saved",
+      "pass_": true
+    },
+    {
+      "id": "plan_does_not_touch_resource_ledger",
+      "pass_": true
+    },
+    {
+      "id": "plan_replay_denied",
+      "pass_": true
+    },
+    {
+      "id": "no_outcomes_inferred_from_plan",
+      "pass_": true
+    },
+    {
+      "id": "first_stage_only_current_task",
+      "pass_": true
+    },
+    {
+      "id": "native_actual_current_stage_witness",
+      "pass_": true
+    },
+    {
+      "id": "future_tasks_cannot_be_inserted_into_current_stage",
+      "pass_": true
+    },
+    {
+      "id": "stale_plan_hash_denied",
+      "pass_": true
+    },
+    {
+      "id": "outcome_preview_no_write",
+      "pass_": true
+    },
+    {
+      "id": "task_only_report_saved",
+      "pass_": true
+    },
+    {
+      "id": "completed_task_and_effort_do_not_impute_learning_result",
+      "pass_": true
+    },
+    {
+      "id": "completed_task_not_reproposed",
+      "pass_": true
+    },
+    {
+      "id": "explicit_metric_first_report",
+      "pass_": true
+    },
+    {
+      "id": "cumulative_measurements_not_summed",
+      "pass_": true
+    },
+    {
+      "id": "metric_mismatch_denied",
+      "pass_": true
+    },
+    {
+      "id": "future_observation_denied",
+      "pass_": true
+    },
+    {
+      "id": "same_goal_time_duplicate_denied",
+      "pass_": true
+    },
+    {
+      "id": "metric_correction_and_deadline_evidence",
+      "pass_": true
+    },
+    {
+      "id": "stale_report_digest_denied",
+      "pass_": true
+    },
+    {
+      "id": "withdraw_removes_measurement_and_threshold_evidence",
+      "pass_": true
+    },
+    {
+      "id": "plan_frozen_across_feedback",
+      "pass_": true
+    },
+    {
+      "id": "effort_link_withdrawal_not_current",
+      "pass_": true
+    },
+    {
+      "id": "explicit_plan_revision_retains_original",
+      "pass_": true
+    },
+    {
+      "id": "historical_measurement_retained_new_task_status_unknown",
+      "pass_": true
+    },
+    {
+      "id": "target_change_not_silent_revision",
+      "pass_": true
+    },
+    {
+      "id": "late_outcome_does_not_prove_deadline_met",
+      "pass_": true
+    },
+    {
+      "id": "report_paths_preserve_native_ledger",
+      "pass_": true
+    },
+    {
+      "id": "restart_integrity",
+      "pass_": true
+    },
+    {
+      "id": "goal_export_current_and_versions",
+      "pass_": true
+    },
+    {
+      "id": "goal_export_denied_without_action",
+      "pass_": true
+    },
+    {
+      "id": "goal_delete_preview_no_write",
+      "pass_": true
+    },
+    {
+      "id": "goal_delete_wrong_action_denied",
+      "pass_": true
+    },
+    {
+      "id": "goal_logical_delete_isolated",
+      "pass_": true
+    },
+    {
+      "id": "deleted_goal_not_readable_or_reused",
+      "pass_": true
+    }
+  ],
+  "oracle": {
+    "scenarios": 972,
+    "passed": 972,
+    "explicit_assignment_checks": 26244,
+    "expected_unknown": 42,
+    "failures": []
+  }
+}
