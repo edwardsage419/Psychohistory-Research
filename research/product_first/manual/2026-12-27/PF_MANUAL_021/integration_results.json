@@ -1,0 +1,1107 @@
+{
+  "evidence_class": "PUBLIC_SYNTHETIC_DEVELOPMENT",
+  "passed": 110,
+  "count": 110,
+  "rows": [
+    {
+      "id": "not_missed_yet",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "early_recovery_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "draft_unknown_fresh_amounts",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "DRAFT_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": false,
+        "generation": 8,
+        "basis_hash": "1719c36640c19e8866ac2dc29060b9b2ad8b666c6e75f10ff2b01ed48c603e0c",
+        "mode": "RECOVERY_REQUIRED",
+        "from": "2027-01-01T04:30+00:00",
+        "last_window_through": "2027-01-03T23:00:00+08:00",
+        "requested_as_of": "2027-01-10T04:30+00:00",
+        "elapsed_minutes": 12960,
+        "required_cutoffs": [
+          "2027-01-10T04:30+00:00"
+        ],
+        "budget_boundary_count": 0,
+        "last_confirmed_accounts": {
+          "spare": {
+            "basis": "spare:read-first",
+            "currency": "CNY",
+            "opening": 10000,
+            "reserve": 0
+          },
+          "wallet": {
+            "basis": "wallet:read-first",
+            "currency": "CNY",
+            "opening": 165000,
+            "reserve": 0
+          }
+        },
+        "last_confirmed_caps": {
+          "cash_spent": 35000,
+          "time_spent": 150,
+          "cash_remaining": 55000,
+          "time_remaining": 11850
+        },
+        "overdue_obligations": {
+          "active": [],
+          "resolved": [],
+          "new_commitments_blocked": false
+        },
+        "active_tasks": [
+          {
+            "account": "wallet",
+            "end": null,
+            "minor": 5000,
+            "minutes": 60,
+            "schedule_status": "UNSCHEDULED",
+            "start": null,
+            "task": "read"
+          },
+          {
+            "account": "wallet",
+            "end": "2027-01-01T06:00+00:00",
+            "minor": 50000,
+            "minutes": 60,
+            "start": "2027-01-01T05:00+00:00",
+            "task": "write"
+          }
+        ],
+        "external": {
+          "holds": [
+            {
+              "account": "wallet",
+              "id": "ext:hold",
+              "minor": 10000,
+              "scope": "UNREFLECTED_EXISTING_HOLD"
+            }
+          ],
+          "due": [
+            {
+              "account": "wallet",
+              "at": "2027-01-02T11:00:00+08:00",
+              "id": "ext:bill",
+              "minor": 20000,
+              "scope": "UNHELD_MANDATORY_DEBIT"
+            }
+          ],
+          "receipts": [
+            {
+              "account": "wallet",
+              "at": "2027-01-04T10:00:00+08:00",
+              "id": "pending:income",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 20000
+            }
+          ],
+          "transfers": []
+        },
+        "current_balance": null,
+        "current_task_completion": null,
+        "current_free_capacity": null,
+        "can_reserve_new": false,
+        "question": "请一次确认缺失期间各月实际收支、工时、任务状态及未完承诺，并提供今天可用时间。若有不清楚的记录，保留未知，先不释放资源。"
+      }
+    },
+    {
+      "id": "old_window_entry_routes_to_gap_draft",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_progress_no_current_balance",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "legacy_shift_cannot_jump",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "ordinary_report_cannot_jump",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_cancel_blocked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "explicit_complete_gap_scope",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "complete_retrospective_coverage_required"
+    },
+    {
+      "id": "basis_hash_bound",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "stale_recovery_basis"
+    },
+    {
+      "id": "missing_month_or_final_step",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "exact_month_cutoff_coverage"
+    },
+    {
+      "id": "future_cutoff_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "exact_recovery_cutoff"
+    },
+    {
+      "id": "next_window_as_of_must_match",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "next_horizon_must_cover_remaining_and_not_cross_budget"
+    },
+    {
+      "id": "next_window_bound",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "grid_limit"
+    },
+    {
+      "id": "prior_version_bound",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "stale_basis_version"
+    },
+    {
+      "id": "missing_due_blocked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "unsettled_elapsed_mandatory_debit"
+    },
+    {
+      "id": "unreported_missing_income_blocked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "reported_opening_does_not_reconcile"
+    },
+    {
+      "id": "double_payment_id_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "duplicate_or_external_economic_identity"
+    },
+    {
+      "id": "existing_economic_id_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "duplicate_or_external_economic_identity"
+    },
+    {
+      "id": "duplicate_work_id_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "active_work_identity_or_scope"
+    },
+    {
+      "id": "overlapping_actual_work_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "overlapping_actual_labor"
+    },
+    {
+      "id": "work_before_old_cutoff_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "work_outside_window_or_early"
+    },
+    {
+      "id": "known_fixed_calendar_conflict",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "work_overlaps_external_commitment"
+    },
+    {
+      "id": "cash_after_actual_now_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "cash_outside_window"
+    },
+    {
+      "id": "task_activity_requires_status",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "activity_requires_explicit_remaining_or_completion"
+    },
+    {
+      "id": "pending_credit_cannot_be_invented",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "reported_opening_does_not_reconcile"
+    },
+    {
+      "id": "external_hold_cannot_disappear",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "unsettled_external_obligation_or_receipt_dropped_or_changed"
+    },
+    {
+      "id": "old_source_identity_reuse",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "fresh_report_source_identity"
+    },
+    {
+      "id": "negative_prefix_despite_matching_end",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "cash_prefix_negative"
+    },
+    {
+      "id": "all_refusals_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_month_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "late_actual_month_totals",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "cash_remaining": 0,
+        "cash_spent": 90000,
+        "time_remaining": 11730,
+        "time_spent": 270
+      }
+    },
+    {
+      "id": "actual_after_old_window_preserved",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_new_month_cap_or_fake_capacity",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_action_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_digest_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_owner_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "atomic_failure_rolls_back",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_month_commit",
+      "expected": "RECOVERED_REPORTED_ONLY",
+      "actual": "RECOVERED_REPORTED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_challenge_replay_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "concurrent_stale_challenge_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "real_ingestion_time_not_backdated",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "saved_budget_and_one_journal_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "restart_integrity",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "fresh_progress_available_after_recovery",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "recovery_receipt_tamper",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "recovery_provenance_missing",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "normal_reconcile_after_recovery",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "missing_active_remainder_cannot_release",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "exact_active_carry_coverage"
+    },
+    {
+      "id": "active_remainder_amount_cannot_change",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "carry_amount_or_time_changed"
+    },
+    {
+      "id": "active_remainder_time_cannot_change",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "carry_amount_or_time_changed"
+    },
+    {
+      "id": "scope_cannot_mean_unknown_activity",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "explicit_unique_carry_identity"
+    },
+    {
+      "id": "incomplete_recovery_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "elapsed_task_never_auto_complete",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "obsolete_dates_do_not_release_obligations",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "new_plan_blocked_unresolved_recovery",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "explicit_current_rescheduling_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "recovered_tasks_can_replan",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "multi_month_draft_boundaries",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_prefix_useful_without_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "PARTIAL_RECOVERY_PREVIEW_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": false,
+        "generation": 8,
+        "can_reserve_new": false,
+        "checkpoints": [
+          {
+            "budget_provenance": "RETROSPECTIVE_USER_DECLARED_CAP_NOT_EX_ANTE",
+            "calendar_alerts": [],
+            "closed_or_current_usage": {
+              "cash_remaining": 5000,
+              "cash_spent": 85000,
+              "time_remaining": 11790,
+              "time_spent": 210
+            },
+            "closing_balances": {
+              "spare": {
+                "basis": "spare:recover-jan-report",
+                "currency": "CNY",
+                "opening": 10000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:recover-jan-report",
+                "currency": "CNY",
+                "opening": 115000,
+                "reserve": 0
+              }
+            },
+            "dependency_alerts": [],
+            "effective_cutoff": "2027-01-31T16:00+00:00",
+            "lifetime": {
+              "cash": 85000,
+              "minutes": 210
+            },
+            "month_closed": true
+          }
+        ],
+        "covered_through": "2027-01-31T16:00+00:00",
+        "current_balance": null,
+        "current_free_capacity": null,
+        "current_task_completion": null,
+        "missing_cutoffs": [
+          "2027-02-28T16:00+00:00",
+          "2027-03-05T04:30+00:00"
+        ],
+        "qualification": "PROVISIONAL_PREFIX_ONLY_NOT_SAVED"
+      }
+    },
+    {
+      "id": "partial_prefix_never_commit_eligible",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "full_request_not_partial_prefix",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_prefix_invalid_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_attempts_unchanged",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "missing_middle_month_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "exact_month_cutoff_coverage"
+    },
+    {
+      "id": "historical_cap_not_ex_ante",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "explicit_retrospective_budget_provenance"
+    },
+    {
+      "id": "historical_availability_cannot_be_invented",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "historical_availability_not_inferred"
+    },
+    {
+      "id": "historical_deadline_cannot_be_backdated",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "no_backdated_deadline_revision"
+    },
+    {
+      "id": "month_budget_cannot_be_missing",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "event_fields"
+    },
+    {
+      "id": "non_adjacent_month_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "adjacent_month_same_offset_required"
+    },
+    {
+      "id": "last_step_bad_preserves_old_state",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "reported_opening_does_not_reconcile"
+    },
+    {
+      "id": "historical_future_event_cannot_cross_month",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "cash_outside_window"
+    },
+    {
+      "id": "middle_checkpoint_balance_matches",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "reported_opening_does_not_reconcile"
+    },
+    {
+      "id": "multi_month_all_refusals_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "multi_month_single_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "monthly_spend_partition",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": [
+        {
+          "budget_provenance": "RETROSPECTIVE_USER_DECLARED_CAP_NOT_EX_ANTE",
+          "calendar_alerts": [],
+          "closed_or_current_usage": {
+            "cash_remaining": 5000,
+            "cash_spent": 85000,
+            "time_remaining": 11790,
+            "time_spent": 210
+          },
+          "closing_balances": {
+            "spare": {
+              "basis": "spare:recover-jan-report",
+              "currency": "CNY",
+              "opening": 10000,
+              "reserve": 0
+            },
+            "wallet": {
+              "basis": "wallet:recover-jan-report",
+              "currency": "CNY",
+              "opening": 115000,
+              "reserve": 0
+            }
+          },
+          "dependency_alerts": [],
+          "effective_cutoff": "2027-01-31T16:00+00:00",
+          "lifetime": {
+            "cash": 85000,
+            "minutes": 210
+          },
+          "month_closed": true
+        },
+        {
+          "budget_provenance": "RETROSPECTIVE_USER_DECLARED_CAP_NOT_EX_ANTE",
+          "calendar_alerts": [
+            {
+              "status": "REPORTED_WORK_OUTSIDE_CURRENT_WITNESS",
+              "task": [
+                "reading",
+                "read"
+              ],
+              "work_segment": "work:late-read"
+            }
+          ],
+          "closed_or_current_usage": {
+            "cash_remaining": 5000,
+            "cash_spent": 5000,
+            "time_remaining": 60,
+            "time_spent": 60
+          },
+          "closing_balances": {
+            "spare": {
+              "basis": "spare:recover-feb-report",
+              "currency": "CNY",
+              "opening": 10000,
+              "reserve": 0
+            },
+            "wallet": {
+              "basis": "wallet:recover-feb-report",
+              "currency": "CNY",
+              "opening": 120000,
+              "reserve": 0
+            }
+          },
+          "dependency_alerts": [],
+          "effective_cutoff": "2027-02-28T16:00+00:00",
+          "lifetime": {
+            "cash": 80000,
+            "minutes": 270
+          },
+          "month_closed": true
+        },
+        {
+          "budget_provenance": "NO_NEW_CAP",
+          "calendar_alerts": [],
+          "closed_or_current_usage": {
+            "cash_remaining": 80000,
+            "cash_spent": 0,
+            "time_remaining": 300,
+            "time_spent": 0
+          },
+          "closing_balances": {
+            "spare": {
+              "basis": "spare:recover-march-report",
+              "currency": "CNY",
+              "opening": 10000,
+              "reserve": 0
+            },
+            "wallet": {
+              "basis": "wallet:recover-march-report",
+              "currency": "CNY",
+              "opening": 120000,
+              "reserve": 0
+            }
+          },
+          "dependency_alerts": [],
+          "effective_cutoff": "2027-03-05T04:30+00:00",
+          "lifetime": {
+            "cash": 80000,
+            "minutes": 270
+          },
+          "month_closed": false
+        }
+      ]
+    },
+    {
+      "id": "old_payment_refund_not_new_cap",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "historical_budget_provenance_recorded",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "multi_month_atomic_commit",
+      "expected": "RECOVERED_REPORTED_ONLY",
+      "actual": "RECOVERED_REPORTED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "multi_month_actual_ingestion_vs_effective_cutoff",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "all_months_one_journal_generation",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "original_forecast_unchanged",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "month_close_chain_current_budget",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "past_calendar_no_fabricated_available",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "second_recovery_chain_appends",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "recovery_id_reuse_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "exact_month_boundary_final_current_cap",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "exact_boundary_no_empty_extra_step",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_explicit_scope",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "explicit_known_overdue_unpaid_required"
+    },
+    {
+      "id": "overdue_full_amount_unchanged",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "overdue_amount_account_unchanged"
+    },
+    {
+      "id": "overdue_account_unchanged",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "overdue_amount_account_unchanged"
+    },
+    {
+      "id": "overdue_cutoff_matches",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "overdue_cutoff_required"
+    },
+    {
+      "id": "overdue_cannot_also_be_paid",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "overdue_cannot_also_be_paid"
+    },
+    {
+      "id": "overdue_hold_must_be_carried",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": "unsettled_external_obligation_or_receipt_dropped_or_changed"
+    },
+    {
+      "id": "overdue_refusals_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_unpaid_visible_no_new_actual",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "account_margin": {
+          "spare": 10000,
+          "wallet": 100000
+        },
+        "budget": {
+          "cash_cap": 150000,
+          "end": "2027-02-01T00:00:00+08:00",
+          "id": "2027-01",
+          "offset_minutes": 480,
+          "scope": "CONFIRMED_INDEPENDENT_CALENDAR_MONTH_TASK_CAPS",
+          "start": "2027-01-01T00:00:00+08:00",
+          "time_cap": 12000
+        },
+        "calendar_conflicts": [],
+        "calendar_window": {
+          "as_of": "2027-01-10T12:30:00+08:00",
+          "through": "2027-01-13T12:30:00+08:00"
+        },
+        "caps": {
+          "cash_remaining": 60000,
+          "cash_spent": 90000,
+          "time_remaining": 11730,
+          "time_spent": 270
+        },
+        "future_commitments": [],
+        "gaps": {
+          "cash": 0,
+          "time": 0
+        },
+        "held": [],
+        "lifetime": {
+          "cash": 90000,
+          "minutes": 270
+        },
+        "overdue_obligations": {
+          "active": [
+            {
+              "account": "wallet",
+              "id": "ext:bill",
+              "minor": 20000,
+              "original_due": "2027-01-02T11:00:00+08:00",
+              "reported_at": "2027-01-10T04:30+00:00",
+              "reported_unpaid_as_of": "2027-01-10T04:30+00:00",
+              "status": "OVERDUE_REPORTED_UNPAID"
+            }
+          ],
+          "new_commitments_blocked": true,
+          "resolved": []
+        },
+        "prior_payment_refunds": 0,
+        "reserved": {
+          "cash": 0,
+          "time": 0
+        },
+        "status": "CONSISTENT",
+        "temporal_bound_conflicts": [],
+        "uncommitted_cap": {
+          "cash": 60000,
+          "time": 11730
+        },
+        "unresolved_current": [],
+        "unscheduled": [],
+        "whole_month_schedule_proven": false
+      }
+    },
+    {
+      "id": "overdue_hold_preserved_commit",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_blocks_new_commitments",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "UNKNOWN",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "reason": "known_overdue_mandatory_payment_blocks_new_commitments",
+        "record_write": false
+      }
+    },
+    {
+      "id": "overdue_actual_payment_drops_hold_once",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_resolved_visible_in_progress",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_payment_restores_new_local_plan",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_history_tamper_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_cross_month_settlement_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overdue_cross_month_atomic_actual",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "confirmation_clock_change_invalidates",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "revoked_owner_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "off_grid_draft_scope",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "off_grid_recovery_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overlong_gap_draft_scope",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "overlong_gap_denied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    }
+  ]
+}
