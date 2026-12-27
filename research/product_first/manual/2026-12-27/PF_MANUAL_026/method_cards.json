@@ -1,0 +1,49 @@
+{
+  "cards": [
+    {
+      "id": "POINT_RESOURCE_FEASIBILITY",
+      "version": "PF26.1",
+      "formula": "Per period: sum unique selected task resource + remaining mandatory resource <= declared capacity.",
+      "applies": "One exact declared scenario with bounded tasks and period dependencies; unknowns may only support lower-bound impossibility.",
+      "limits": "No actual calendar, liquidity, preference, probability or outcome proof.",
+      "sources": [],
+      "derivation": "PF25 local verified mathematical contract."
+    },
+    {
+      "id": "RECTANGULAR_MONOTONE_ROBUSTNESS",
+      "version": "PF26.1",
+      "formula": "Worst: capacities low, requirements high. Best: capacities high, requirements low. Fixed task graph. Worst witness works for every point inside the declared outer rectangle; absence of even a best-case witness rules out every point.",
+      "applies": "Nonnegative resource intervals, fixed task graph and period structure, explicit outer-box assumption.",
+      "limits": "Unresolved inputs cannot become known. Outer corners may not be jointly realistic; classification is conditional on box and solver completeness. No probability. No interval on deadlines or dependency edges.",
+      "sources": ["HMT_GREENBOOK_2026_10_28"],
+      "derivation": "Original monotonicity proof and independent local discrete enumeration."
+    },
+    {
+      "id": "ONE_FACTOR_INTEGER_SWITCH",
+      "version": "PF26.1",
+      "formula": "Fix all other scenario inputs; binary search first feasible integer capacity, or last feasible integer requirement, after testing both bounds.",
+      "applies": "One documented range; exact other resource inputs; monotone fixed graph; all evaluated endpoints have definite solver result.",
+      "limits": "Threshold conditional on fixed others; no claim of probability or simultaneous effects.",
+      "sources": ["HMT_GREENBOOK_2026_10_28", "GAO_20_195G"],
+      "derivation": "Local monotone bounded search."
+    },
+    {
+      "id": "DISCRETE_SCENARIO_COMPARE",
+      "version": "PF26.1",
+      "formula": "Recompute each unchanged plan identity on each explicitly supplied scenario. Keep feasibility matrix and unknown states.",
+      "applies": "Specified finite scenarios with explicit typed parameter overrides; no invented probabilities.",
+      "limits": "Finite scenario set cannot prove all futures; no automatic scenario weighting.",
+      "sources": ["HMT_GREENBOOK_2026_10_28", "GAO_20_195G"],
+      "derivation": "PF25 comparison reused."
+    },
+    {
+      "id": "SINGLE_METRIC_MINIMAX_REGRET",
+      "version": "PF26.1",
+      "formula": "For each declared scenario s, b_s = max of stated metric across feasible paths; regret(p,s)=b_s-v(p,s). For paths feasible in all scenarios, minimize max_s regret(p,s).",
+      "applies": "One explicitly user-selected at-least goal metric/unit with maximize instruction; all scenario feasibility statuses known, all relevant feasible path values provided.",
+      "limits": "Conditional on the finite scenarios and declared estimates; no multi-goal hidden scoring, no actual performance inference, no probability. Infeasible/unknown path is not silently scored.",
+      "sources": [],
+      "derivation": "Local definition, finite exhaustive reference comparison."
+    }
+  ]
+}

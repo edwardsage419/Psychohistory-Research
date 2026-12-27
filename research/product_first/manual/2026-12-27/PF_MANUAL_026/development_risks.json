@@ -1,0 +1,2204 @@
+[
+  {
+    "id": "K01_point",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": []
+    },
+    "model": "NO_RECTANGULAR_ASSUMPTION",
+    "expected": {
+      "guided": "POINT_FEASIBLE_CONDITIONAL",
+      "self": "POINT_FEASIBLE_CONDITIONAL"
+    }
+  },
+  {
+    "id": "K02_box_robust",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "cap",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 60000,
+              "hi": 80000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cap: range 60000 to 80000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "df22d23a134073f943d5b1599c2895c0b87ad54cfad0c74aa10a169aba682ea9"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "DECLARED_RECTANGULAR_OUTER_BOUNDS",
+    "expected": {
+      "guided": "ROBUST_FEASIBLE_OUTER_BOX",
+      "self": "ROBUST_FEASIBLE_OUTER_BOX"
+    }
+  },
+  {
+    "id": "K03_box_conditional",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "cap",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 40000,
+              "hi": 80000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cap: range 40000 to 80000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "60f48d552b34667f6b0e7730d44e227341036612a7bbcddd4c85461c35e9df82"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "DECLARED_RECTANGULAR_OUTER_BOUNDS",
+    "expected": {
+      "guided": "CONDITIONAL_WITHIN_OUTER_BOX",
+      "self": "ROBUST_FEASIBLE_OUTER_BOX"
+    }
+  },
+  {
+    "id": "K04_best_infeasible",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "cap",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 20000,
+              "hi": 40000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cap: range 20000 to 40000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "5a680065927eca09b507407d13bc297e3900586c591b9dc654689338ea96d041"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "DECLARED_RECTANGULAR_OUTER_BOUNDS",
+    "expected": {
+      "guided": "ROBUST_INFEASIBLE_OUTER_BOX",
+      "self": "CONDITIONAL_WITHIN_OUTER_BOX"
+    }
+  },
+  {
+    "id": "K05_joint_ranges",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "cap",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 40000,
+              "hi": 80000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cap: range 40000 to 80000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "60f48d552b34667f6b0e7730d44e227341036612a7bbcddd4c85461c35e9df82"
+            }
+          ]
+        },
+        {
+          "field": [
+            "tasks",
+            "course",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "cost",
+              "kind": "USER_ESTIMATE",
+              "state": "ACTIVE",
+              "lo": 40000,
+              "hi": 60000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cost: range 40000 to 60000 minor:CNY; USER_ESTIMATE",
+              "statement_hash": "bd15c37b7bee311eb113dca93a40bf23c38427277c9b475ac7fdbf224e2d6f47"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "DECLARED_RECTANGULAR_OUTER_BOUNDS",
+    "expected": {
+      "guided": "CONDITIONAL_WITHIN_OUTER_BOX",
+      "self": "ROBUST_FEASIBLE_OUTER_BOX"
+    }
+  },
+  {
+    "id": "K06_conflicting_sources",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "cap1",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 40000,
+              "hi": 80000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cap1: range 40000 to 80000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "5b97e135598cb731f0d4de03a8fb5c0ca4c45ac40e2cc7018fd5ee69af65e522"
+            },
+            {
+              "id": "cap2",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 40000,
+              "hi": 60000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cap2: range 40000 to 60000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "e4830fda42c57c3bf95a89480352191a54f113443ac8305c6943137453b94047"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "DECLARED_RECTANGULAR_OUTER_BOUNDS",
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "UNKNOWN"
+    }
+  },
+  {
+    "id": "K07_expired_source",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "old",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 70000,
+              "hi": 70000,
+              "unit": "minor:CNY",
+              "reported_on": "2026-12-01",
+              "valid_until": "2026-12-31",
+              "statement": "Synthetic owner scenario old: range 70000 to 70000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "ec75c1bbf254efe3b235e36df0bee5e1692d11319ad6c622fe21806e315ca6c2"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "NO_RECTANGULAR_ASSUMPTION",
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "UNKNOWN"
+    }
+  },
+  {
+    "id": "K08_withdrawn_source",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "gone",
+              "kind": "USER_ASSUMPTION",
+              "state": "WITHDRAWN",
+              "lo": 70000,
+              "hi": 70000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario gone: range 70000 to 70000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "6fd870d9aac813de5d8fc2b49c47c26eb16a623e4f53715eb7113be3091af8ef"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "DECLARED_RECTANGULAR_OUTER_BOUNDS",
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "UNKNOWN"
+    }
+  },
+  {
+    "id": "K09_future_dated_source",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "future",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 90000,
+              "hi": 90000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-02-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario future: range 90000 to 90000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "8f4a72d8d9d8232a78d0c7016871a382d271f295458eafcf34a550b7d1a19c6a"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "DECLARED_RECTANGULAR_OUTER_BOUNDS",
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "UNKNOWN"
+    }
+  },
+  {
+    "id": "K10_range_not_authorized",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "cap",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 40000,
+              "hi": 80000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cap: range 40000 to 80000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "60f48d552b34667f6b0e7730d44e227341036612a7bbcddd4c85461c35e9df82"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "NO_RECTANGULAR_ASSUMPTION",
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "UNKNOWN"
+    }
+  },
+  {
+    "id": "K11_known_hard_gap_even_if_other_unknown",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 30
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "08a3dce9b45a30450ed9b27539bdfef12ca0f67394d3dfc57d654dec5351955c",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "gone",
+              "kind": "USER_ASSUMPTION",
+              "state": "WITHDRAWN",
+              "lo": 70000,
+              "hi": 70000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario gone: range 70000 to 70000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "6fd870d9aac813de5d8fc2b49c47c26eb16a623e4f53715eb7113be3091af8ef"
+            }
+          ]
+        },
+        {
+          "field": [
+            "tasks",
+            "course",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "cost",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 40000,
+              "hi": 60000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario cost: range 40000 to 60000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "51133a8b01998982f4c720f7406fd929b22e1eed2b766d0c7d91ed7010015c80"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "DECLARED_RECTANGULAR_OUTER_BOUNDS",
+    "expected": {
+      "guided": "ROBUST_INFEASIBLE_OUTER_BOX",
+      "self": "ROBUST_INFEASIBLE_OUTER_BOX"
+    }
+  },
+  {
+    "id": "K12_equal_declarations_no_false_conflict",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "a",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 70000,
+              "hi": 70000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario a: range 70000 to 70000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "4c5a2ff7fa58d4fa4851a5f210265a702f7ee8dd8d964b998f31a5eab4788366"
+            },
+            {
+              "id": "b",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 70000,
+              "hi": 70000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario b: range 70000 to 70000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "2cbb5d7790dc27753e6ebe6d2e7a9743c1fb23db0928e71d5770155dc252c421"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "NO_RECTANGULAR_ASSUMPTION",
+    "expected": {
+      "guided": "POINT_FEASIBLE_CONDITIONAL",
+      "self": "POINT_FEASIBLE_CONDITIONAL"
+    }
+  },
+  {
+    "id": "K13_withdrawn_conflict_resolves_remaining",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "a",
+              "kind": "USER_ASSUMPTION",
+              "state": "ACTIVE",
+              "lo": 70000,
+              "hi": 70000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario a: range 70000 to 70000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "4c5a2ff7fa58d4fa4851a5f210265a702f7ee8dd8d964b998f31a5eab4788366"
+            },
+            {
+              "id": "b",
+              "kind": "USER_ASSUMPTION",
+              "state": "WITHDRAWN",
+              "lo": 50000,
+              "hi": 50000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario b: range 50000 to 50000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "aee65c4bc87e5efe083fb7517fc14ca18f58b6b951904dcc673e8c8e4cfbb4ad"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "NO_RECTANGULAR_ASSUMPTION",
+    "expected": {
+      "guided": "POINT_FEASIBLE_CONDITIONAL",
+      "self": "POINT_FEASIBLE_CONDITIONAL"
+    }
+  },
+  {
+    "id": "K14_unbound_unknown_no_fabricated_value",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": []
+        }
+      ]
+    },
+    "model": "NO_RECTANGULAR_ASSUMPTION",
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "UNKNOWN"
+    }
+  },
+  {
+    "id": "K15_exact_range_withdrawal_no_fallback",
+    "scenario": {
+      "scope": "USER_DECLARED_GOAL_SCENARIO_WITH_INDEPENDENT_PERIOD_CAPS",
+      "as_of": "2027-01-01",
+      "timezone_offset_minutes": 480,
+      "currency": "CNY",
+      "periods": [
+        {
+          "id": "m1",
+          "start": "2027-01-01",
+          "end": "2027-02-01",
+          "kind": "CURRENT_REPORTED",
+          "capacity": {
+            "cash_minor": 100000,
+            "minutes": 240
+          },
+          "mandatory": {
+            "cash_minor": 20000,
+            "minutes": 60
+          }
+        },
+        {
+          "id": "m2",
+          "start": "2027-02-01",
+          "end": "2027-03-01",
+          "kind": "FUTURE_ASSUMPTION",
+          "capacity": {
+            "cash_minor": 70000,
+            "minutes": 300
+          },
+          "mandatory": {
+            "cash_minor": 10000,
+            "minutes": 60
+          }
+        }
+      ],
+      "goals": [
+        {
+          "id": "learn",
+          "label": "学习编程",
+          "metric": "完成练习",
+          "unit": "题",
+          "target": 10,
+          "deadline": "m2"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "prep",
+          "label": "准备课程",
+          "cash_minor": 20000,
+          "minutes": 60,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "course",
+          "label": "学习课程",
+          "cash_minor": 50000,
+          "minutes": 180,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "prep"
+          ]
+        },
+        {
+          "id": "read",
+          "label": "自学资料",
+          "cash_minor": 30000,
+          "minutes": 120,
+          "earliest": "m1",
+          "latest": "m1",
+          "predecessors": []
+        },
+        {
+          "id": "project",
+          "label": "实践练习",
+          "cash_minor": 20000,
+          "minutes": 120,
+          "earliest": "m2",
+          "latest": "m2",
+          "predecessors": [
+            "read"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "id": "guided",
+          "goal": "learn",
+          "tasks": [
+            "prep",
+            "course"
+          ],
+          "expected_value": 10
+        },
+        {
+          "id": "self",
+          "goal": "learn",
+          "tasks": [
+            "read",
+            "project"
+          ],
+          "expected_value": 8
+        }
+      ]
+    },
+    "profile": {
+      "scope": "EXPLICIT_OWNER_REPORTED_OR_ASSUMED_PARAMETER_BINDINGS",
+      "scenario_hash": "3849023a25f4a8f42ad1324fd50ba497c0d6a242e685ecb508d8f6d3ef5364df",
+      "bindings": [
+        {
+          "field": [
+            "periods",
+            "m2",
+            "capacity",
+            "cash_minor"
+          ],
+          "entries": [
+            {
+              "id": "a",
+              "kind": "USER_ASSUMPTION",
+              "state": "WITHDRAWN",
+              "lo": 100000,
+              "hi": 100000,
+              "unit": "minor:CNY",
+              "reported_on": "2027-01-01",
+              "valid_until": "2027-03-01",
+              "statement": "Synthetic owner scenario a: range 100000 to 100000 minor:CNY; USER_ASSUMPTION",
+              "statement_hash": "17e7a834789ddb204986d72906f4d93f1b97cd7eb5c3faf0480cee302a92885c"
+            }
+          ]
+        }
+      ]
+    },
+    "model": "NO_RECTANGULAR_ASSUMPTION",
+    "expected": {
+      "guided": "UNKNOWN",
+      "self": "UNKNOWN"
+    }
+  }
+]

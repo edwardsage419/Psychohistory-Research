@@ -1,0 +1,453 @@
+{
+  "development_risks": [
+    {
+      "id": "K01_point",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "POINT_FEASIBLE_CONDITIONAL"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "POINT_FEASIBLE_CONDITIONAL"
+        }
+      ]
+    },
+    {
+      "id": "K02_box_robust",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "ROBUST_FEASIBLE_OUTER_BOX"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "ROBUST_FEASIBLE_OUTER_BOX"
+        }
+      ]
+    },
+    {
+      "id": "K03_box_conditional",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "CONDITIONAL_WITHIN_OUTER_BOX"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "ROBUST_FEASIBLE_OUTER_BOX"
+        }
+      ]
+    },
+    {
+      "id": "K04_best_infeasible",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "ROBUST_INFEASIBLE_OUTER_BOX"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "CONDITIONAL_WITHIN_OUTER_BOX"
+        }
+      ]
+    },
+    {
+      "id": "K05_joint_ranges",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "CONDITIONAL_WITHIN_OUTER_BOX"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "ROBUST_FEASIBLE_OUTER_BOX"
+        }
+      ]
+    },
+    {
+      "id": "K06_conflicting_sources",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "K07_expired_source",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "K08_withdrawn_source",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "K09_future_dated_source",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "K10_range_not_authorized",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "K11_known_hard_gap_even_if_other_unknown",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "ROBUST_INFEASIBLE_OUTER_BOX"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "ROBUST_INFEASIBLE_OUTER_BOX"
+        }
+      ]
+    },
+    {
+      "id": "K12_equal_declarations_no_false_conflict",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "POINT_FEASIBLE_CONDITIONAL"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "POINT_FEASIBLE_CONDITIONAL"
+        }
+      ]
+    },
+    {
+      "id": "K13_withdrawn_conflict_resolves_remaining",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "POINT_FEASIBLE_CONDITIONAL"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "POINT_FEASIBLE_CONDITIONAL"
+        }
+      ]
+    },
+    {
+      "id": "K14_unbound_unknown_no_fabricated_value",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "K15_exact_range_withdrawal_no_fallback",
+      "pass_": true,
+      "rows": [
+        {
+          "paths": [
+            "guided"
+          ],
+          "status": "UNKNOWN"
+        },
+        {
+          "paths": [
+            "self"
+          ],
+          "status": "UNKNOWN"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "public_risk_cases",
+      "pass_": true
+    },
+    {
+      "id": "no_unnecessary_missing_question_when_hard_gap_proven",
+      "pass_": true
+    },
+    {
+      "id": "unreported_base_quantity_visible",
+      "pass_": true
+    },
+    {
+      "id": "cards_at_most_one_question",
+      "pass_": true
+    },
+    {
+      "id": "conflict_has_concrete_question_no_prior_fallback",
+      "pass_": true
+    },
+    {
+      "id": "expired_source_receipt",
+      "pass_": true
+    },
+    {
+      "id": "withdrawn_source_receipt_and_unknown",
+      "pass_": true
+    },
+    {
+      "id": "robust_worst_witness_is_retained",
+      "pass_": true
+    },
+    {
+      "id": "no_automatic_midpoint_or_box",
+      "pass_": true
+    },
+    {
+      "id": "unit_mismatch_denied",
+      "pass_": true
+    },
+    {
+      "id": "source_text_hash_mismatch_denied",
+      "pass_": true
+    },
+    {
+      "id": "future_period_report_not_actual_resource",
+      "pass_": true
+    },
+    {
+      "id": "method_source_cannot_be_personal_numeric_input",
+      "pass_": true
+    },
+    {
+      "id": "wrong_action_denied",
+      "pass_": true
+    },
+    {
+      "id": "wrong_owner_denied",
+      "pass_": true
+    },
+    {
+      "id": "profile_cannot_silently_rebind_modified_scenario",
+      "pass_": true
+    },
+    {
+      "id": "stale_current_scenario_requires_refresh",
+      "pass_": true
+    },
+    {
+      "id": "offline_method_registry_version_and_source_scope",
+      "pass_": true
+    },
+    {
+      "id": "receipt_keeps_hash_without_raw_statement",
+      "pass_": true
+    },
+    {
+      "id": "unknown_method_rejected",
+      "pass_": true
+    },
+    {
+      "id": "method_integrity_mismatch_blocks_analysis",
+      "pass_": true
+    },
+    {
+      "id": "capacity_switch_60000",
+      "pass_": true
+    },
+    {
+      "id": "no_switch_in_range",
+      "pass_": true
+    },
+    {
+      "id": "required_cost_switch_60000",
+      "pass_": true
+    },
+    {
+      "id": "one_factor_multiple_unknown_denied",
+      "pass_": true
+    },
+    {
+      "id": "switch_solver_cutoff_never_fakes_threshold",
+      "pass_": true
+    },
+    {
+      "id": "minimax_regret_conditional_comparison",
+      "pass_": true
+    },
+    {
+      "id": "minimax_tie_preserved",
+      "pass_": true
+    },
+    {
+      "id": "no_common_feasible_path_no_rank",
+      "pass_": true
+    },
+    {
+      "id": "unknown_feasibility_blocks_regret",
+      "pass_": true
+    },
+    {
+      "id": "missing_metric_blocks_regret",
+      "pass_": true
+    },
+    {
+      "id": "multi_goal_no_hidden_scalarization",
+      "pass_": true
+    },
+    {
+      "id": "override_outside_source_bound_denied",
+      "pass_": true
+    },
+    {
+      "id": "all_information_and_method_paths_read_only",
+      "pass_": true
+    },
+    {
+      "id": "actual_native_saved_goal",
+      "pass_": true
+    },
+    {
+      "id": "saved_plan_risk_keeps_selection_frozen",
+      "pass_": true
+    },
+    {
+      "id": "conditional_future_native_current_trial_separate",
+      "pass_": true
+    },
+    {
+      "id": "whole_path_hard_gap_prevents_risk_aware_stage_claim",
+      "pass_": true
+    },
+    {
+      "id": "unknown_future_current_local_trial_keeps_unknown",
+      "pass_": true
+    },
+    {
+      "id": "saved_risk_wrong_plan_digest_denied",
+      "pass_": true
+    },
+    {
+      "id": "native_plan_and_ledger_unchanged",
+      "pass_": true
+    }
+  ],
+  "oracle": {
+    "box_scenarios": 192,
+    "box_pass": 192,
+    "box_plan_rows": 384,
+    "integer_points": 8712,
+    "assignment_checks": 27720,
+    "switch_scenarios": 96,
+    "switch_pass": 96,
+    "switch_integer_values": 528,
+    "regret_scenarios": 81,
+    "regret_pass": 81,
+    "failures": []
+  }
+}
