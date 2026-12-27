@@ -1,0 +1,2925 @@
+{
+  "classification": "PUBLIC_AUTHORED_DEVELOPMENT_ONLY",
+  "count": 82,
+  "matches": 82,
+  "rows": [
+    {
+      "id": "early_boundary",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "boundary_text_draft",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "DRAFT_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "source_hash": "40152e20d38691411400683b0dc23e25578891a265927e3a4e56a1f71c41b4ab",
+        "generation": 8,
+        "basis_hash": "f7a48c9af99283b647b2e508fc6b987be47c5d8b8249b6b18ab3ef5ae99e1f6c",
+        "fields": [
+          {
+            "role": "cash_cap",
+            "value": 65000,
+            "unit": "minor",
+            "span": [
+              7,
+              18
+            ],
+            "quantity_span": [
+              14,
+              17
+            ]
+          },
+          {
+            "role": "time_cap",
+            "value": 150,
+            "unit": "minutes",
+            "span": [
+              19,
+              31
+            ],
+            "quantity_span": [
+              26,
+              29
+            ]
+          }
+        ],
+        "unknown": [],
+        "last_confirmed": {
+          "as_of": "2026-12-31T04:30+00:00",
+          "accounts": {
+            "spare": {
+              "basis": "spare:first",
+              "currency": "CNY",
+              "opening": 10000,
+              "reserve": 0
+            },
+            "wallet": {
+              "basis": "wallet:first",
+              "currency": "CNY",
+              "opening": 165000,
+              "reserve": 0
+            }
+          }
+        },
+        "boundary": "2027-01-01T00:00:00+08:00",
+        "at_boundary": true,
+        "current_remaining": [
+          {
+            "task": [
+              "reading",
+              "read"
+            ],
+            "account": "wallet",
+            "minor": 5000,
+            "minutes": 60
+          },
+          {
+            "task": [
+              "writing",
+              "write"
+            ],
+            "account": "wallet",
+            "minor": 50000,
+            "minutes": 60
+          }
+        ],
+        "external_to_reconcile": {
+          "holds": [
+            {
+              "account": "wallet",
+              "id": "hold:external",
+              "minor": 10000,
+              "scope": "UNREFLECTED_EXISTING_HOLD"
+            }
+          ],
+          "due": [
+            {
+              "account": "wallet",
+              "at": "2026-12-31T23:00:00+08:00",
+              "id": "due:bill",
+              "minor": 20000,
+              "scope": "UNHELD_MANDATORY_DEBIT"
+            }
+          ],
+          "receipts": [
+            {
+              "account": "wallet",
+              "at": null,
+              "id": "pending:refund",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 5000
+            },
+            {
+              "account": "wallet",
+              "at": "2027-01-01T10:00:00+08:00",
+              "id": "pending:salary",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 20000
+            }
+          ],
+          "transfers": [
+            {
+              "arrival": "2026-12-31T22:30:00+08:00",
+              "dispatch": "2026-12-31T22:00:00+08:00",
+              "from": "wallet",
+              "id": "transfer:move",
+              "kind": "COMMITTED_UNSETTLED_TRANSFER",
+              "minor": 10000,
+              "to": "spare"
+            }
+          ]
+        },
+        "conditional_only": {
+          "proposed_caps": {
+            "cash_cap": 65000,
+            "time_cap": 150
+          },
+          "existing_remaining_if_unchanged": {
+            "cash": 55000,
+            "time": 120
+          },
+          "pending_not_available": true
+        },
+        "question": "请核对期末实际收支和工时，以及下期可用日期和仍需保留的任务。",
+        "record_write": false
+      }
+    },
+    {
+      "id": "boundary_text_spans",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "boundary_text_unknown_preserved",
+      "expected": "NEEDS_CLARIFICATION",
+      "actual": "NEEDS_CLARIFICATION",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "boundary_text_conflicting_caps",
+      "expected": "NEEDS_CLARIFICATION",
+      "actual": "NEEDS_CLARIFICATION",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "boundary_text_stale",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "boundary_text_cap_mismatch",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "ordinary_advance_at_boundary",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "basis_reset_forbidden",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "scope_required",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_period_gap",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "closing_version",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_basis_id_reuse",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "all_carry_required",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_carry",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "carry_payment_unchanged",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "carry_time_unchanged",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_implicit_deadline_extension",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "window_grid",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "external_hold_retained",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "pending_receipt_retained",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "pending_amount_unchanged",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "elapsed_due_not_deleted",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "transfer_in_transit_not_credit",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "transfer_arrival_order",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "external_amount_tied",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "external_task_receipt_reuse",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "negative_prefix_despite_same_end",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_fake_opening_credit",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "closing_balance_reconciles",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "settled_external_id_not_reintroduced",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "rejected_attempts_no_write",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "valid_rollover_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "close_caps_actual",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "body": {
+          "boundary": "2026-12-31T16:00+00:00",
+          "caps": {
+            "cash_remaining": 55000,
+            "cash_spent": 35000,
+            "time_remaining": 135,
+            "time_spent": 165
+          },
+          "closing_accounts": {
+            "spare": {
+              "basis": "spare:boundary1",
+              "currency": "CNY",
+              "opening": 20000,
+              "reserve": 0
+            },
+            "wallet": {
+              "basis": "wallet:boundary1",
+              "currency": "CNY",
+              "opening": 165000,
+              "reserve": 0
+            }
+          },
+          "closing_id": "close-dec",
+          "closing_request_hash": "c227e488aff0abab0fb0c30ca6df05720894d6962c654ae13b230c14bd22058d",
+          "lifetime": {
+            "cash": 35000,
+            "minutes": 165
+          },
+          "new_basis_hash": "61e1c3141dc0d4292e0108b0dcdd34690733b9bf017e0c6247a5fe1986c755c2",
+          "new_window_digests": [
+            "669ea4ea33e716b1da1526508447a1556c6162209ec95b9f8b7dfbdb4ec1fe05",
+            "2644fcc6001fd3cc06fc79310bae6eb0050661347a13595a5f15d75e9155ec1f"
+          ],
+          "old_basis_hash": "f7a48c9af99283b647b2e508fc6b987be47c5d8b8249b6b18ab3ef5ae99e1f6c",
+          "old_epoch": {
+            "basis": "dec-budget",
+            "cash_cap": 90000,
+            "through": "2027-01-01T00:00:00+08:00",
+            "time_cap": 300
+          },
+          "period_anchor": null,
+          "prior_closure": "GENESIS",
+          "prior_payment_refunds": 0,
+          "remaining_external": {
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              },
+              {
+                "account": "wallet",
+                "at": "2027-01-01T10:00:00+08:00",
+                "id": "pending:salary",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 20000
+              }
+            ],
+            "transfers": []
+          },
+          "remaining_tasks": [
+            {
+              "account": "wallet",
+              "minor": 5000,
+              "minutes": 45,
+              "scope": "CONFIRMED_REMAINDER_NO_UNREPORTED_USE_OR_UNDECLARED_CLAIM",
+              "task": [
+                "reading",
+                "read"
+              ],
+              "window": {
+                "deadline": "2027-01-01T12:00:00+08:00",
+                "evidence": "user-revisable-fiction",
+                "release": "2027-01-01T09:00:00+08:00",
+                "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT"
+              }
+            },
+            {
+              "account": "wallet",
+              "minor": 50000,
+              "minutes": 60,
+              "scope": "CONFIRMED_REMAINDER_NO_UNREPORTED_USE_OR_UNDECLARED_CLAIM",
+              "task": [
+                "writing",
+                "write"
+              ],
+              "window": {
+                "deadline": "2027-01-01T14:00:00+08:00",
+                "evidence": "user-revisable-fiction",
+                "release": "2027-01-01T10:00:00+08:00",
+                "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT"
+              }
+            }
+          ],
+          "request_hash": "d9ec67e51813ffb2a9e6b4f687db2f2894ecbc280b7db384a07aa348e290ec21"
+        },
+        "digest": "b96680e38c37de71885a01736603fd00189e3cf699d1f6098d37670b3ab51ab1"
+      }
+    },
+    {
+      "id": "new_caps_independent",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "account_margin": {
+          "spare": 20000,
+          "wallet": 100000
+        },
+        "calendar_conflicts": [],
+        "caps": {
+          "cash_remaining": 65000,
+          "cash_spent": 0,
+          "time_remaining": 150,
+          "time_spent": 0
+        },
+        "current_period": "jan-budget",
+        "gaps": {
+          "cash": 0,
+          "time": 0
+        },
+        "held": [
+          {
+            "account": "wallet",
+            "end": null,
+            "minor": 5000,
+            "minutes": 45,
+            "schedule_status": "UNSCHEDULED",
+            "start": null,
+            "task": "read"
+          },
+          {
+            "account": "wallet",
+            "end": null,
+            "minor": 50000,
+            "minutes": 60,
+            "schedule_status": "UNSCHEDULED",
+            "start": null,
+            "task": "write"
+          }
+        ],
+        "lifetime": {
+          "cash": 35000,
+          "minutes": 165
+        },
+        "prior_payment_refunds": 0,
+        "status": "REPLAN_REQUIRED",
+        "unscheduled": [
+          "read",
+          "write"
+        ]
+      }
+    },
+    {
+      "id": "carry_no_fake_slots",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "account_margin": {
+          "spare": 20000,
+          "wallet": 100000
+        },
+        "calendar_conflicts": [],
+        "caps": {
+          "cash_remaining": 65000,
+          "cash_spent": 0,
+          "time_remaining": 150,
+          "time_spent": 0
+        },
+        "current_period": "jan-budget",
+        "gaps": {
+          "cash": 0,
+          "time": 0
+        },
+        "held": [
+          {
+            "account": "wallet",
+            "end": null,
+            "minor": 5000,
+            "minutes": 45,
+            "schedule_status": "UNSCHEDULED",
+            "start": null,
+            "task": "read"
+          },
+          {
+            "account": "wallet",
+            "end": null,
+            "minor": 50000,
+            "minutes": 60,
+            "schedule_status": "UNSCHEDULED",
+            "start": null,
+            "task": "write"
+          }
+        ],
+        "lifetime": {
+          "cash": 35000,
+          "minutes": 165
+        },
+        "prior_payment_refunds": 0,
+        "status": "REPLAN_REQUIRED",
+        "unscheduled": [
+          "read",
+          "write"
+        ]
+      }
+    },
+    {
+      "id": "opening_reconciled",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_wrong_action",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_wrong_digest",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_wrong_owner",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_atomic_fault",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_commit",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_replay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_racing_stale_review",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "boundary_source_binding",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "original_forecasts_immutable",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "identity_and_link_retained",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_period_protected_cash",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "new_plan_unknown_until_replan",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_period_replan_preview",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REVIEW_REQUIRED",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "challenge": "TpjYAKmvT_FFpogt68fAoVNgnVl-tkaS",
+        "digest": "8a66a8371f31f954ca9d01dea639b6527a4fb13b93ec0cf84d2804c705d8f77a",
+        "review": {
+          "action": "确认仅调整所列剩余任务的研究排程，不改变实际、付款责任或原预测",
+          "account_margin": {
+            "spare": 20000,
+            "wallet": 100000
+          },
+          "active_tasks": 2,
+          "caps": {
+            "cash_remaining": 65000,
+            "cash_spent": 0,
+            "time_remaining": 150,
+            "time_spent": 0
+          },
+          "changes": [
+            {
+              "after": [
+                "2027-01-01T01:00+00:00",
+                "2027-01-01T01:45+00:00"
+              ],
+              "before": null,
+              "bundle": "reading",
+              "task": "read"
+            },
+            {
+              "after": [
+                "2027-01-01T02:00+00:00",
+                "2027-01-01T03:00+00:00"
+              ],
+              "before": null,
+              "bundle": "writing",
+              "task": "write"
+            }
+          ],
+          "current_period": "jan-budget",
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "lifetime": {
+            "cash": 35000,
+            "minutes": 165
+          },
+          "links": [
+            [
+              [
+                "reading",
+                "read"
+              ],
+              [
+                "writing",
+                "write"
+              ]
+            ]
+          ],
+          "nodes": 140,
+          "objective": {
+            "moved": 0,
+            "shift_slots": 0
+          },
+          "optimal": true,
+          "pending_excluded": [
+            {
+              "account": "wallet",
+              "arrival_slot": null,
+              "id": "pending:refund",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 5000
+            },
+            {
+              "account": "wallet",
+              "arrival_slot": 40,
+              "id": "pending:salary",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 20000
+            }
+          ],
+          "placements": [
+            {
+              "account": "wallet",
+              "bundle": "reading",
+              "end": "2027-01-01T01:45+00:00",
+              "minor": 5000,
+              "minutes": 45,
+              "schedule_status": "SCHEDULED",
+              "start": "2027-01-01T01:00+00:00",
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "bundle": "writing",
+              "end": "2027-01-01T03:00+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2027-01-01T02:00+00:00",
+              "task": "write"
+            }
+          ],
+          "prior_payment_refunds": 0,
+          "qualification": "仅调整未来研究预约，所有原预测、付款与实际工作记录保留",
+          "reason": "optimal_grid_witness",
+          "source_hashes": {
+            "reading": "2e790dcb0923ca30753113b1ed72010c5da330bfc4e8242e6c53f938a9489668",
+            "writing": "406a29778c2bc8ef4943bb848be370c7a669274db290a93736de8ed4bacdc612"
+          },
+          "status": "FEASIBLE"
+        },
+        "record_write": false
+      }
+    },
+    {
+      "id": "cross_period_replan_commit",
+      "expected": "RESEARCH_REPLANNED_ONLY",
+      "actual": "RESEARCH_REPLANNED_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "new_window_original_source_separate",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cross_period_text_completion",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REPORTED_SEGMENTS_RECONCILED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 11,
+        "remaining": {
+          "account_margin": {
+            "spare": 20000,
+            "wallet": 100000
+          },
+          "actual_calendar_alerts": [],
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 60000,
+            "cash_spent": 5000,
+            "time_remaining": 105,
+            "time_spent": 45
+          },
+          "cash_delta": {
+            "spare": 0,
+            "wallet": -5000
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "current_period": "jan-budget",
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": "2027-01-01T03:00+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2027-01-01T02:00+00:00",
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {},
+          "lifetime": {
+            "cash": 40000,
+            "minutes": 210
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:jan-read",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:jan-read",
+                "currency": "CNY",
+                "opening": 160000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-01T01:45+00:00",
+            "available": [
+              [
+                "2027-01-01T01:45+00:00",
+                "2027-01-01T06:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 60000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "jan-read",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              },
+              {
+                "account": "wallet",
+                "at": "2027-01-01T10:00:00+08:00",
+                "id": "pending:salary",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 20000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T00:00:00+08:00",
+            "time_cap": 105,
+            "transfers": []
+          },
+          "prior_payment_refunds": 0,
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "same_receipt_task_external_rejected",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_pending_cannot_settle_twice",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "closed_payment_correction_blocked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_refund_does_not_expand_cap",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 12,
+        "remaining": {
+          "account_margin": {
+            "spare": 20000,
+            "wallet": 125000
+          },
+          "actual_calendar_alerts": [],
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 60000,
+            "cash_spent": 5000,
+            "time_remaining": 105,
+            "time_spent": 45
+          },
+          "cash_delta": {
+            "spare": 0,
+            "wallet": 25000
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "current_period": "jan-budget",
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": "2027-01-01T03:00+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2027-01-01T02:00+00:00",
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {},
+          "lifetime": {
+            "cash": 35000,
+            "minutes": 210
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:jan-income",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:jan-income",
+                "currency": "CNY",
+                "opening": 185000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-01T02:00+00:00",
+            "available": [
+              [
+                "2027-01-01T02:00+00:00",
+                "2027-01-01T06:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 60000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "jan-income",
+            "occupied": [],
+            "receipts": [],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T00:00:00+08:00",
+            "time_cap": 105,
+            "transfers": []
+          },
+          "prior_payment_refunds": 5000,
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [
+            "pending:refund",
+            "pending:salary"
+          ],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "external_salary_balance_only",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 12,
+        "remaining": {
+          "account_margin": {
+            "spare": 20000,
+            "wallet": 125000
+          },
+          "actual_calendar_alerts": [],
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 60000,
+            "cash_spent": 5000,
+            "time_remaining": 105,
+            "time_spent": 45
+          },
+          "cash_delta": {
+            "spare": 0,
+            "wallet": 25000
+          },
+          "changed": [
+            "[\"reading\",\"read\"]"
+          ],
+          "current_period": "jan-budget",
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [
+            {
+              "account": "wallet",
+              "end": "2027-01-01T03:00+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2027-01-01T02:00+00:00",
+              "task": "write"
+            }
+          ],
+          "invalidated_schedules": {},
+          "lifetime": {
+            "cash": 35000,
+            "minutes": 210
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:jan-income",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:jan-income",
+                "currency": "CNY",
+                "opening": 185000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-01T02:00+00:00",
+            "available": [
+              [
+                "2027-01-01T02:00+00:00",
+                "2027-01-01T06:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 60000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "jan-income",
+            "occupied": [],
+            "receipts": [],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T00:00:00+08:00",
+            "time_cap": 105,
+            "transfers": []
+          },
+          "prior_payment_refunds": 5000,
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [
+            "pending:refund",
+            "pending:salary"
+          ],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "old_period_hash_unchanged",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "new_period_two_task_usage",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 13,
+        "remaining": {
+          "account_margin": {
+            "spare": 20000,
+            "wallet": 125000
+          },
+          "actual_calendar_alerts": [],
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 10000,
+            "cash_spent": 55000,
+            "time_remaining": 45,
+            "time_spent": 105
+          },
+          "cash_delta": {
+            "spare": 0,
+            "wallet": -50000
+          },
+          "changed": [
+            "[\"writing\",\"write\"]"
+          ],
+          "current_period": "jan-budget",
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [],
+          "invalidated_schedules": {},
+          "lifetime": {
+            "cash": 85000,
+            "minutes": 270
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:jan-write",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:jan-write",
+                "currency": "CNY",
+                "opening": 135000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-01T03:00+00:00",
+            "available": [
+              [
+                "2027-01-01T03:00+00:00",
+                "2027-01-01T06:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 10000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "jan-write",
+            "occupied": [],
+            "receipts": [],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T00:00:00+08:00",
+            "time_cap": 45,
+            "transfers": []
+          },
+          "prior_payment_refunds": 5000,
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "dependency_proven_no_alert",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_period_refund_restores_budget",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 14,
+        "remaining": {
+          "account_margin": {
+            "spare": 20000,
+            "wallet": 135000
+          },
+          "actual_calendar_alerts": [],
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 20000,
+            "cash_spent": 45000,
+            "time_remaining": 45,
+            "time_spent": 105
+          },
+          "cash_delta": {
+            "spare": 0,
+            "wallet": 10000
+          },
+          "changed": [
+            "[\"writing\",\"write\"]"
+          ],
+          "current_period": "jan-budget",
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [],
+          "invalidated_schedules": {},
+          "lifetime": {
+            "cash": 75000,
+            "minutes": 270
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:jan-own-refund",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:jan-own-refund",
+                "currency": "CNY",
+                "opening": 145000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-01T04:00+00:00",
+            "available": [
+              [
+                "2027-01-01T04:00+00:00",
+                "2027-01-01T06:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 20000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "jan-own-refund",
+            "occupied": [],
+            "receipts": [],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T00:00:00+08:00",
+            "time_cap": 45,
+            "transfers": []
+          },
+          "prior_payment_refunds": 5000,
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "progress_current_and_lifetime",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "closing_identifier_nonreusable",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "external_receipt_replay",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "current_period_correction",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "SEGMENTS_RECONCILED_REPORTED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 15,
+        "remaining": {
+          "account_margin": {
+            "spare": 20000,
+            "wallet": 136000
+          },
+          "actual_calendar_alerts": [],
+          "actual_dependency_alerts": [],
+          "calendar_conflicts": [],
+          "caps": {
+            "cash_remaining": 21000,
+            "cash_spent": 44000,
+            "time_remaining": 45,
+            "time_spent": 105
+          },
+          "cash_delta": {
+            "spare": 0,
+            "wallet": 1000
+          },
+          "changed": [
+            "[\"writing\",\"write\"]"
+          ],
+          "current_period": "jan-budget",
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "held": [],
+          "invalidated_schedules": {},
+          "lifetime": {
+            "cash": 74000,
+            "minutes": 270
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:jan-correct",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:jan-correct",
+                "currency": "CNY",
+                "opening": 146000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-01T04:15+00:00",
+            "available": [
+              [
+                "2027-01-01T04:15+00:00",
+                "2027-01-01T06:00+00:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 21000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "jan-correct",
+            "occupied": [],
+            "receipts": [],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T00:00:00+08:00",
+            "time_cap": 45,
+            "transfers": []
+          },
+          "prior_payment_refunds": 5000,
+          "qualification": "SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION",
+          "recovery": {
+            "options": [],
+            "status": "NO_CONFLICT"
+          },
+          "settled_pending_ids": [],
+          "status": "CONSISTENT",
+          "unscheduled": []
+        }
+      }
+    },
+    {
+      "id": "second_rollover",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "PERIOD_RECORDED_RESEARCH_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 16,
+        "result": {
+          "closed": {
+            "body": {
+              "boundary": "2027-01-01T16:00+00:00",
+              "caps": {
+                "cash_remaining": 21000,
+                "cash_spent": 44000,
+                "time_remaining": 45,
+                "time_spent": 105
+              },
+              "closing_accounts": {
+                "spare": {
+                  "basis": "spare:boundary2",
+                  "currency": "CNY",
+                  "opening": 20000,
+                  "reserve": 0
+                },
+                "wallet": {
+                  "basis": "wallet:boundary2",
+                  "currency": "CNY",
+                  "opening": 146000,
+                  "reserve": 0
+                }
+              },
+              "closing_id": "close-jan",
+              "closing_request_hash": "a50fbae1c52ec8e6a27a67792550e746d429bbed05b2820e6a9d9e99d8012d6f",
+              "lifetime": {
+                "cash": 74000,
+                "minutes": 270
+              },
+              "new_basis_hash": "5809450b86e5cb46cc9f32d5c461e3d2c8b5b97a26ff3bfe98c1acc18fcdd99b",
+              "new_window_digests": [],
+              "old_basis_hash": "6d6e731fc738e96a260c63a6774ed2a6e0883e7d806692b6bf3178d9f1216f54",
+              "old_epoch": {
+                "basis": "jan-budget",
+                "cash_cap": 95000,
+                "through": "2027-01-02T00:00:00+08:00",
+                "time_cap": 315
+              },
+              "period_anchor": {
+                "anchor": {
+                  "cash_cap": 65000,
+                  "id": "jan-budget",
+                  "lifetime_cash_at_start": 35000,
+                  "lifetime_minutes_at_start": 165,
+                  "opening_basis_hash": "61e1c3141dc0d4292e0108b0dcdd34690733b9bf017e0c6247a5fe1986c755c2",
+                  "start": "2027-01-01T00:00:00+08:00",
+                  "through": "2027-01-02T00:00:00+08:00",
+                  "time_cap": 150
+                },
+                "anchor_hash": "ace7f5bc01df6489f723efee4f0f719de01da32a51cecc1f1bbd92d5af6d9b8e",
+                "prior_closure": "b96680e38c37de71885a01736603fd00189e3cf699d1f6098d37670b3ab51ab1"
+              },
+              "prior_closure": "b96680e38c37de71885a01736603fd00189e3cf699d1f6098d37670b3ab51ab1",
+              "prior_payment_refunds": 5000,
+              "remaining_external": {
+                "due": [],
+                "holds": [
+                  {
+                    "account": "wallet",
+                    "id": "hold:external",
+                    "minor": 10000,
+                    "scope": "UNREFLECTED_EXISTING_HOLD"
+                  }
+                ],
+                "receipts": [],
+                "transfers": []
+              },
+              "remaining_tasks": [],
+              "request_hash": "6149559b7adcc5f876cf9c4539ee37bc1f709b41327c5bdcac57bbbea6706d22"
+            },
+            "digest": "ea002c2903229ecd5f8ddd4efcc7e01aba765d3e81865ad64f3ea6f7c454f4c4"
+          },
+          "closing_actual": {
+            "actual_calendar_alerts": [],
+            "actual_dependency_alerts": [],
+            "caps": {
+              "cash_remaining": 21000,
+              "cash_spent": 44000,
+              "time_remaining": 45,
+              "time_spent": 105
+            },
+            "cash_delta": {
+              "spare": 0,
+              "wallet": 0
+            },
+            "changed": [],
+            "closing_accounts": {
+              "spare": {
+                "basis": "spare:boundary2",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:boundary2",
+                "currency": "CNY",
+                "opening": 146000,
+                "reserve": 0
+              }
+            },
+            "current_period": "jan-budget",
+            "lifetime": {
+              "cash": 74000,
+              "minutes": 270
+            },
+            "prior_basis_hash": "6d6e731fc738e96a260c63a6774ed2a6e0883e7d806692b6bf3178d9f1216f54",
+            "prior_payment_refunds": 5000,
+            "remaining_external": {
+              "events": [],
+              "remaining": {
+                "due": [],
+                "holds": [
+                  {
+                    "account": "wallet",
+                    "id": "hold:external",
+                    "minor": 10000,
+                    "scope": "UNREFLECTED_EXISTING_HOLD"
+                  }
+                ],
+                "receipts": [],
+                "transfers": []
+              }
+            },
+            "request_hash": "a50fbae1c52ec8e6a27a67792550e746d429bbed05b2820e6a9d9e99d8012d6f",
+            "settled_pending_ids": []
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:boundary2",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:boundary2",
+                "currency": "CNY",
+                "opening": 146000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-02T00:00:00+08:00",
+            "available": [
+              [
+                "2027-01-02T09:00:00+08:00",
+                "2027-01-02T10:00:00+08:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 25000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "jan2-budget",
+            "occupied": [],
+            "receipts": [],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T23:00:00+08:00",
+            "time_cap": 60,
+            "transfers": []
+          },
+          "new_period": {
+            "account_margin": {
+              "spare": 20000,
+              "wallet": 136000
+            },
+            "calendar_conflicts": [],
+            "caps": {
+              "cash_remaining": 25000,
+              "cash_spent": 0,
+              "time_remaining": 60,
+              "time_spent": 0
+            },
+            "current_period": "jan2-budget",
+            "gaps": {
+              "cash": 0,
+              "time": 0
+            },
+            "held": [],
+            "lifetime": {
+              "cash": 74000,
+              "minutes": 270
+            },
+            "prior_payment_refunds": 0,
+            "status": "CONSISTENT",
+            "unscheduled": []
+          },
+          "qualification": "SYNTHETIC_BOUNDARY_ONLY_NO_BANK_OR_REAL_EXECUTION",
+          "window_revisions": []
+        }
+      }
+    },
+    {
+      "id": "closed_chain_and_restart",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "closed_chain_tamper",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "rollover_shortage_retains_commitments",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "PERIOD_RECORDED_RESEARCH_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 9,
+        "result": {
+          "closed": {
+            "body": {
+              "boundary": "2026-12-31T16:00+00:00",
+              "caps": {
+                "cash_remaining": 55000,
+                "cash_spent": 35000,
+                "time_remaining": 135,
+                "time_spent": 165
+              },
+              "closing_accounts": {
+                "spare": {
+                  "basis": "spare:boundary1",
+                  "currency": "CNY",
+                  "opening": 20000,
+                  "reserve": 0
+                },
+                "wallet": {
+                  "basis": "wallet:boundary1",
+                  "currency": "CNY",
+                  "opening": 165000,
+                  "reserve": 0
+                }
+              },
+              "closing_id": "close-dec",
+              "closing_request_hash": "c227e488aff0abab0fb0c30ca6df05720894d6962c654ae13b230c14bd22058d",
+              "lifetime": {
+                "cash": 35000,
+                "minutes": 165
+              },
+              "new_basis_hash": "3243ea53ff9d0929a9bae996eb22955bfce323cde267b2f0b00801eb5f072332",
+              "new_window_digests": [
+                "2bfbdd0920fbd1cb557a84456e43f5c0ceadfcf1f0dde700de9b462e6678ef1b",
+                "b2d3b4df96f25e49158d960785d6d40adab804e1b75072618ea5dbad3a5af069"
+              ],
+              "old_basis_hash": "f7a48c9af99283b647b2e508fc6b987be47c5d8b8249b6b18ab3ef5ae99e1f6c",
+              "old_epoch": {
+                "basis": "dec-budget",
+                "cash_cap": 90000,
+                "through": "2027-01-01T00:00:00+08:00",
+                "time_cap": 300
+              },
+              "period_anchor": null,
+              "prior_closure": "GENESIS",
+              "prior_payment_refunds": 0,
+              "remaining_external": {
+                "due": [],
+                "holds": [
+                  {
+                    "account": "wallet",
+                    "id": "hold:external",
+                    "minor": 10000,
+                    "scope": "UNREFLECTED_EXISTING_HOLD"
+                  }
+                ],
+                "receipts": [
+                  {
+                    "account": "wallet",
+                    "at": null,
+                    "id": "pending:refund",
+                    "kind": "PENDING_EXTERNAL_RECEIPT",
+                    "minor": 5000
+                  },
+                  {
+                    "account": "wallet",
+                    "at": "2027-01-01T10:00:00+08:00",
+                    "id": "pending:salary",
+                    "kind": "PENDING_EXTERNAL_RECEIPT",
+                    "minor": 20000
+                  }
+                ],
+                "transfers": []
+              },
+              "remaining_tasks": [
+                {
+                  "account": "wallet",
+                  "minor": 5000,
+                  "minutes": 45,
+                  "scope": "CONFIRMED_REMAINDER_NO_UNREPORTED_USE_OR_UNDECLARED_CLAIM",
+                  "task": [
+                    "reading",
+                    "read"
+                  ],
+                  "window": {
+                    "deadline": "2027-01-01T12:00:00+08:00",
+                    "evidence": "user-revisable-fiction",
+                    "release": "2027-01-01T09:00:00+08:00",
+                    "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT"
+                  }
+                },
+                {
+                  "account": "wallet",
+                  "minor": 50000,
+                  "minutes": 60,
+                  "scope": "CONFIRMED_REMAINDER_NO_UNREPORTED_USE_OR_UNDECLARED_CLAIM",
+                  "task": [
+                    "writing",
+                    "write"
+                  ],
+                  "window": {
+                    "deadline": "2027-01-01T14:00:00+08:00",
+                    "evidence": "user-revisable-fiction",
+                    "release": "2027-01-01T10:00:00+08:00",
+                    "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT"
+                  }
+                }
+              ],
+              "request_hash": "c7067d4cef0b2e80fd0ca65ebe27992d510cbd8cb667003c564bf583f436358e"
+            },
+            "digest": "598c4abbe5aec98c4f78001b123eff0e771fd10c96c0dc7a8bf921d92e43665f"
+          },
+          "closing_actual": {
+            "actual_calendar_alerts": [
+              {
+                "status": "REPORTED_WORK_OUTSIDE_CURRENT_WITNESS",
+                "task": [
+                  "reading",
+                  "read"
+                ],
+                "work_segment": "work:dec-last"
+              }
+            ],
+            "actual_dependency_alerts": [],
+            "caps": {
+              "cash_remaining": 55000,
+              "cash_spent": 35000,
+              "time_remaining": 135,
+              "time_spent": 165
+            },
+            "cash_delta": {
+              "spare": 10000,
+              "wallet": 0
+            },
+            "changed": [
+              "[\"reading\",\"read\"]"
+            ],
+            "closing_accounts": {
+              "spare": {
+                "basis": "spare:boundary1",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:boundary1",
+                "currency": "CNY",
+                "opening": 165000,
+                "reserve": 0
+              }
+            },
+            "lifetime": {
+              "cash": 35000,
+              "minutes": 165
+            },
+            "prior_basis_hash": "f7a48c9af99283b647b2e508fc6b987be47c5d8b8249b6b18ab3ef5ae99e1f6c",
+            "prior_payment_refunds": 0,
+            "remaining_external": {
+              "events": [
+                {
+                  "account": "wallet",
+                  "at": "2026-12-31T18:00:00+08:00",
+                  "evidence": "fiction",
+                  "kind": "DEPOSIT",
+                  "minor": 30000,
+                  "receipt": "bank:other-income",
+                  "scope": "REPORTED_EXTERNAL_NOT_TASK_OR_ALREADY_REFLECTED"
+                },
+                {
+                  "account": "wallet",
+                  "at": "2026-12-31T23:00:00+08:00",
+                  "evidence": "fiction",
+                  "kind": "PAY_DUE",
+                  "minor": 20000,
+                  "receipt": "bank:bill-paid",
+                  "ref": "due:bill",
+                  "scope": "REPORTED_EXTERNAL_NOT_TASK_OR_ALREADY_REFLECTED"
+                },
+                {
+                  "arrival": "2026-12-31T22:30:00+08:00",
+                  "credit_receipt": "bank:transfer-in",
+                  "debit_receipt": "bank:transfer-out",
+                  "dispatch": "2026-12-31T22:00:00+08:00",
+                  "evidence": "fiction",
+                  "from": "wallet",
+                  "kind": "TRANSFER_SETTLED",
+                  "minor": 10000,
+                  "ref": "transfer:move",
+                  "scope": "REPORTED_EXTERNAL_NOT_TASK_OR_ALREADY_REFLECTED",
+                  "to": "spare"
+                }
+              ],
+              "remaining": {
+                "due": [],
+                "holds": [
+                  {
+                    "account": "wallet",
+                    "id": "hold:external",
+                    "minor": 10000,
+                    "scope": "UNREFLECTED_EXISTING_HOLD"
+                  }
+                ],
+                "receipts": [
+                  {
+                    "account": "wallet",
+                    "at": null,
+                    "id": "pending:refund",
+                    "kind": "PENDING_EXTERNAL_RECEIPT",
+                    "minor": 5000
+                  },
+                  {
+                    "account": "wallet",
+                    "at": "2027-01-01T10:00:00+08:00",
+                    "id": "pending:salary",
+                    "kind": "PENDING_EXTERNAL_RECEIPT",
+                    "minor": 20000
+                  }
+                ],
+                "transfers": []
+              }
+            },
+            "request_hash": "c227e488aff0abab0fb0c30ca6df05720894d6962c654ae13b230c14bd22058d",
+            "settled_pending_ids": []
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:boundary1",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:boundary1",
+                "currency": "CNY",
+                "opening": 165000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-01T00:00:00+08:00",
+            "available": [
+              [
+                "2027-01-01T09:00:00+08:00",
+                "2027-01-01T14:00:00+08:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 40000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "jan-budget",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              },
+              {
+                "account": "wallet",
+                "at": "2027-01-01T10:00:00+08:00",
+                "id": "pending:salary",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 20000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T00:00:00+08:00",
+            "time_cap": 60,
+            "transfers": []
+          },
+          "new_period": {
+            "account_margin": {
+              "spare": 20000,
+              "wallet": 100000
+            },
+            "calendar_conflicts": [],
+            "caps": {
+              "cash_remaining": 40000,
+              "cash_spent": 0,
+              "time_remaining": 60,
+              "time_spent": 0
+            },
+            "current_period": "jan-budget",
+            "gaps": {
+              "cash": 15000,
+              "time": 45
+            },
+            "held": [
+              {
+                "account": "wallet",
+                "end": null,
+                "minor": 5000,
+                "minutes": 45,
+                "schedule_status": "UNSCHEDULED",
+                "start": null,
+                "task": "read"
+              },
+              {
+                "account": "wallet",
+                "end": null,
+                "minor": 50000,
+                "minutes": 60,
+                "schedule_status": "UNSCHEDULED",
+                "start": null,
+                "task": "write"
+              }
+            ],
+            "lifetime": {
+              "cash": 35000,
+              "minutes": 165
+            },
+            "prior_payment_refunds": 0,
+            "status": "REPLAN_REQUIRED",
+            "unscheduled": [
+              "read",
+              "write"
+            ]
+          },
+          "qualification": "SYNTHETIC_BOUNDARY_ONLY_NO_BANK_OR_REAL_EXECUTION",
+          "window_revisions": [
+            {
+              "body": {
+                "evidence": "user-revisable-fiction",
+                "period_basis": "jan-budget",
+                "prior": "GENESIS",
+                "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT",
+                "source_digest": "3ca93d253a7e23b5d3e8e72e29fd9cd7a2c0afee67a315c497c495ed95492103",
+                "task": [
+                  "reading",
+                  "read"
+                ],
+                "window": {
+                  "available": [
+                    [
+                      "2027-01-01T09:00:00+08:00",
+                      "2027-01-01T14:00:00+08:00"
+                    ]
+                  ],
+                  "deadline": "2027-01-01T04:00+00:00",
+                  "occupied": [],
+                  "release": "2027-01-01T01:00+00:00"
+                }
+              },
+              "digest": "2bfbdd0920fbd1cb557a84456e43f5c0ceadfcf1f0dde700de9b462e6678ef1b"
+            },
+            {
+              "body": {
+                "evidence": "user-revisable-fiction",
+                "period_basis": "jan-budget",
+                "prior": "GENESIS",
+                "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT",
+                "source_digest": "fef3500243e4fdfc4cc635fa5303f981ad7714e94e8316aa015a6b9f9050e0ea",
+                "task": [
+                  "writing",
+                  "write"
+                ],
+                "window": {
+                  "available": [
+                    [
+                      "2027-01-01T09:00:00+08:00",
+                      "2027-01-01T14:00:00+08:00"
+                    ]
+                  ],
+                  "deadline": "2027-01-01T06:00+00:00",
+                  "occupied": [],
+                  "release": "2027-01-01T02:00+00:00"
+                }
+              },
+              "digest": "b2d3b4df96f25e49158d960785d6d40adab804e1b75072618ea5dbad3a5af069"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "replan_low_cap_infeasible",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "carry_without_deadline_extension",
+      "expected": "PERIOD_RECORDED_RESEARCH_ONLY",
+      "actual": "PERIOD_RECORDED_RESEARCH_ONLY",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_deadline_blocks_new_witness",
+      "expected": "INFEASIBLE",
+      "actual": "INFEASIBLE",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_task_across_three_periods",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "PERIOD_RECORDED_RESEARCH_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 10,
+        "result": {
+          "closed": {
+            "body": {
+              "boundary": "2027-01-01T16:00+00:00",
+              "caps": {
+                "cash_remaining": 65000,
+                "cash_spent": 0,
+                "time_remaining": 150,
+                "time_spent": 0
+              },
+              "closing_accounts": {
+                "spare": {
+                  "basis": "spare:two-carries",
+                  "currency": "CNY",
+                  "opening": 20000,
+                  "reserve": 0
+                },
+                "wallet": {
+                  "basis": "wallet:two-carries",
+                  "currency": "CNY",
+                  "opening": 165000,
+                  "reserve": 0
+                }
+              },
+              "closing_id": "close-unstarted-jan",
+              "closing_request_hash": "cee4da93b5a8b752abb63b95f5527f38d20cd37d36c32902d396e4388c7bcd29",
+              "lifetime": {
+                "cash": 35000,
+                "minutes": 165
+              },
+              "new_basis_hash": "bd529ce954d6d7e94c573d2a069527a535fca2bc4e0130e0b76bef93e5902c0c",
+              "new_window_digests": [
+                "5f52a2a3def427b972c56d9e73eec6f418a296b20cfed2abb98ea74522bf2e17",
+                "9c63406a33523dbca9634d808bb0ff97bb27a2f9a8d0f1c9dcd3d53a944d3b5b"
+              ],
+              "old_basis_hash": "61e1c3141dc0d4292e0108b0dcdd34690733b9bf017e0c6247a5fe1986c755c2",
+              "old_epoch": {
+                "basis": "jan-budget",
+                "cash_cap": 100000,
+                "through": "2027-01-02T00:00:00+08:00",
+                "time_cap": 315
+              },
+              "period_anchor": {
+                "anchor": {
+                  "cash_cap": 65000,
+                  "id": "jan-budget",
+                  "lifetime_cash_at_start": 35000,
+                  "lifetime_minutes_at_start": 165,
+                  "opening_basis_hash": "61e1c3141dc0d4292e0108b0dcdd34690733b9bf017e0c6247a5fe1986c755c2",
+                  "start": "2027-01-01T00:00:00+08:00",
+                  "through": "2027-01-02T00:00:00+08:00",
+                  "time_cap": 150
+                },
+                "anchor_hash": "ace7f5bc01df6489f723efee4f0f719de01da32a51cecc1f1bbd92d5af6d9b8e",
+                "prior_closure": "0f6c1906c9db2611547ca7741b05479069c6582f956f1037796bf6168a7cc049"
+              },
+              "prior_closure": "0f6c1906c9db2611547ca7741b05479069c6582f956f1037796bf6168a7cc049",
+              "prior_payment_refunds": 0,
+              "remaining_external": {
+                "due": [],
+                "holds": [
+                  {
+                    "account": "wallet",
+                    "id": "hold:external",
+                    "minor": 10000,
+                    "scope": "UNREFLECTED_EXISTING_HOLD"
+                  }
+                ],
+                "receipts": [
+                  {
+                    "account": "wallet",
+                    "at": null,
+                    "id": "pending:refund",
+                    "kind": "PENDING_EXTERNAL_RECEIPT",
+                    "minor": 5000
+                  },
+                  {
+                    "account": "wallet",
+                    "at": null,
+                    "id": "pending:salary",
+                    "kind": "PENDING_EXTERNAL_RECEIPT",
+                    "minor": 20000
+                  }
+                ],
+                "transfers": []
+              },
+              "remaining_tasks": [
+                {
+                  "account": "wallet",
+                  "minor": 5000,
+                  "minutes": 45,
+                  "scope": "CONFIRMED_REMAINDER_NO_UNREPORTED_USE_OR_UNDECLARED_CLAIM",
+                  "task": [
+                    "reading",
+                    "read"
+                  ],
+                  "window": {
+                    "deadline": "2027-01-02T12:00:00+08:00",
+                    "evidence": "user-revisable-fiction",
+                    "release": "2027-01-02T09:00:00+08:00",
+                    "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT"
+                  }
+                },
+                {
+                  "account": "wallet",
+                  "minor": 50000,
+                  "minutes": 60,
+                  "scope": "CONFIRMED_REMAINDER_NO_UNREPORTED_USE_OR_UNDECLARED_CLAIM",
+                  "task": [
+                    "writing",
+                    "write"
+                  ],
+                  "window": {
+                    "deadline": "2027-01-02T14:00:00+08:00",
+                    "evidence": "user-revisable-fiction",
+                    "release": "2027-01-02T10:00:00+08:00",
+                    "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT"
+                  }
+                }
+              ],
+              "request_hash": "f0877bd213d72e821cab6ff2e8f058f859950fab1312af1ca347925c048bf58d"
+            },
+            "digest": "d4f426e847054a83df0a04880f13359bc7bab9843c32c14ee804350f8fbbf9a1"
+          },
+          "closing_actual": {
+            "actual_calendar_alerts": [],
+            "actual_dependency_alerts": [],
+            "caps": {
+              "cash_remaining": 65000,
+              "cash_spent": 0,
+              "time_remaining": 150,
+              "time_spent": 0
+            },
+            "cash_delta": {
+              "spare": 0,
+              "wallet": 0
+            },
+            "changed": [],
+            "closing_accounts": {
+              "spare": {
+                "basis": "spare:two-carries",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:two-carries",
+                "currency": "CNY",
+                "opening": 165000,
+                "reserve": 0
+              }
+            },
+            "current_period": "jan-budget",
+            "lifetime": {
+              "cash": 35000,
+              "minutes": 165
+            },
+            "prior_basis_hash": "61e1c3141dc0d4292e0108b0dcdd34690733b9bf017e0c6247a5fe1986c755c2",
+            "prior_payment_refunds": 0,
+            "remaining_external": {
+              "events": [],
+              "remaining": {
+                "due": [],
+                "holds": [
+                  {
+                    "account": "wallet",
+                    "id": "hold:external",
+                    "minor": 10000,
+                    "scope": "UNREFLECTED_EXISTING_HOLD"
+                  }
+                ],
+                "receipts": [
+                  {
+                    "account": "wallet",
+                    "at": null,
+                    "id": "pending:refund",
+                    "kind": "PENDING_EXTERNAL_RECEIPT",
+                    "minor": 5000
+                  },
+                  {
+                    "account": "wallet",
+                    "at": null,
+                    "id": "pending:salary",
+                    "kind": "PENDING_EXTERNAL_RECEIPT",
+                    "minor": 20000
+                  }
+                ],
+                "transfers": []
+              }
+            },
+            "request_hash": "cee4da93b5a8b752abb63b95f5527f38d20cd37d36c32902d396e4388c7bcd29",
+            "settled_pending_ids": []
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:two-carries",
+                "currency": "CNY",
+                "opening": 20000,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:two-carries",
+                "currency": "CNY",
+                "opening": 165000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-02T00:00:00+08:00",
+            "available": [
+              [
+                "2027-01-02T09:00:00+08:00",
+                "2027-01-02T14:00:00+08:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 80000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [
+              {
+                "account": "wallet",
+                "id": "hold:external",
+                "minor": 10000,
+                "scope": "UNREFLECTED_EXISTING_HOLD"
+              }
+            ],
+            "id": "second-carry-budget",
+            "occupied": [],
+            "receipts": [
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:refund",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 5000
+              },
+              {
+                "account": "wallet",
+                "at": null,
+                "id": "pending:salary",
+                "kind": "PENDING_EXTERNAL_RECEIPT",
+                "minor": 20000
+              }
+            ],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T23:00:00+08:00",
+            "time_cap": 180,
+            "transfers": []
+          },
+          "new_period": {
+            "account_margin": {
+              "spare": 20000,
+              "wallet": 100000
+            },
+            "calendar_conflicts": [],
+            "caps": {
+              "cash_remaining": 80000,
+              "cash_spent": 0,
+              "time_remaining": 180,
+              "time_spent": 0
+            },
+            "current_period": "second-carry-budget",
+            "gaps": {
+              "cash": 0,
+              "time": 0
+            },
+            "held": [
+              {
+                "account": "wallet",
+                "end": null,
+                "minor": 5000,
+                "minutes": 45,
+                "schedule_status": "UNSCHEDULED",
+                "start": null,
+                "task": "read"
+              },
+              {
+                "account": "wallet",
+                "end": null,
+                "minor": 50000,
+                "minutes": 60,
+                "schedule_status": "UNSCHEDULED",
+                "start": null,
+                "task": "write"
+              }
+            ],
+            "lifetime": {
+              "cash": 35000,
+              "minutes": 165
+            },
+            "prior_payment_refunds": 0,
+            "status": "REPLAN_REQUIRED",
+            "unscheduled": [
+              "read",
+              "write"
+            ]
+          },
+          "qualification": "SYNTHETIC_BOUNDARY_ONLY_NO_BANK_OR_REAL_EXECUTION",
+          "window_revisions": [
+            {
+              "body": {
+                "evidence": "user-revisable-fiction",
+                "period_basis": "second-carry-budget",
+                "prior": "7831b036d266bb3f72897c8c87af61fb9aa460c6ab3d7e06bdce7cd5dc55954d",
+                "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT",
+                "source_digest": "fdc3f70a2a7825a969e957a22b827328aee0e8ef3705c690ea63b9733febee92",
+                "task": [
+                  "reading",
+                  "read"
+                ],
+                "window": {
+                  "available": [
+                    [
+                      "2027-01-02T09:00:00+08:00",
+                      "2027-01-02T14:00:00+08:00"
+                    ]
+                  ],
+                  "deadline": "2027-01-02T04:00+00:00",
+                  "occupied": [],
+                  "release": "2027-01-02T01:00+00:00"
+                }
+              },
+              "digest": "5f52a2a3def427b972c56d9e73eec6f418a296b20cfed2abb98ea74522bf2e17"
+            },
+            {
+              "body": {
+                "evidence": "user-revisable-fiction",
+                "period_basis": "second-carry-budget",
+                "prior": "6e34cac48fee49e9b273fc04b786ce52767d2e469f93005341886ce8385e987c",
+                "scope": "USER_REVISABLE_WINDOW_NO_EXTERNAL_HARD_DEADLINE_OR_FIXED_APPOINTMENT",
+                "source_digest": "a5dace84b46dc2c6fcbd7c16982d6730b264dbae55bcc590ff5534e17d30a21b",
+                "task": [
+                  "writing",
+                  "write"
+                ],
+                "window": {
+                  "available": [
+                    [
+                      "2027-01-02T09:00:00+08:00",
+                      "2027-01-02T14:00:00+08:00"
+                    ]
+                  ],
+                  "deadline": "2027-01-02T06:00+00:00",
+                  "occupied": [],
+                  "release": "2027-01-02T02:00+00:00"
+                }
+              },
+              "digest": "9c63406a33523dbca9634d808bb0ff97bb27a2f9a8d0f1c9dcd3d53a944d3b5b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pending_survives_two_boundaries",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "third_period_joint_witness",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "REVIEW_REQUIRED",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "challenge": "A_NoU9tCe7ADOukSo9cbBSqerwEGTNYD",
+        "digest": "2d95f83fa5324c3f8d807da4e9ed35b2e42678e8dc109ac53b413a78aecb7013",
+        "review": {
+          "action": "确认仅调整所列剩余任务的研究排程，不改变实际、付款责任或原预测",
+          "account_margin": {
+            "spare": 20000,
+            "wallet": 100000
+          },
+          "active_tasks": 2,
+          "caps": {
+            "cash_remaining": 80000,
+            "cash_spent": 0,
+            "time_remaining": 180,
+            "time_spent": 0
+          },
+          "changes": [
+            {
+              "after": [
+                "2027-01-02T01:00+00:00",
+                "2027-01-02T01:45+00:00"
+              ],
+              "before": null,
+              "bundle": "reading",
+              "task": "read"
+            },
+            {
+              "after": [
+                "2027-01-02T02:00+00:00",
+                "2027-01-02T03:00+00:00"
+              ],
+              "before": null,
+              "bundle": "writing",
+              "task": "write"
+            }
+          ],
+          "current_period": "second-carry-budget",
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "lifetime": {
+            "cash": 35000,
+            "minutes": 165
+          },
+          "links": [
+            [
+              [
+                "reading",
+                "read"
+              ],
+              [
+                "writing",
+                "write"
+              ]
+            ]
+          ],
+          "nodes": 140,
+          "objective": {
+            "moved": 0,
+            "shift_slots": 0
+          },
+          "optimal": true,
+          "pending_excluded": [
+            {
+              "account": "wallet",
+              "arrival_slot": null,
+              "id": "pending:refund",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 5000
+            },
+            {
+              "account": "wallet",
+              "arrival_slot": null,
+              "id": "pending:salary",
+              "kind": "PENDING_EXTERNAL_RECEIPT",
+              "minor": 20000
+            }
+          ],
+          "placements": [
+            {
+              "account": "wallet",
+              "bundle": "reading",
+              "end": "2027-01-02T01:45+00:00",
+              "minor": 5000,
+              "minutes": 45,
+              "schedule_status": "SCHEDULED",
+              "start": "2027-01-02T01:00+00:00",
+              "task": "read"
+            },
+            {
+              "account": "wallet",
+              "bundle": "writing",
+              "end": "2027-01-02T03:00+00:00",
+              "minor": 50000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2027-01-02T02:00+00:00",
+              "task": "write"
+            }
+          ],
+          "prior_payment_refunds": 0,
+          "qualification": "仅调整未来研究预约，所有原预测、付款与实际工作记录保留",
+          "reason": "optimal_grid_witness",
+          "source_hashes": {
+            "reading": "fdc3f70a2a7825a969e957a22b827328aee0e8ef3705c690ea63b9733febee92",
+            "writing": "a5dace84b46dc2c6fcbd7c16982d6730b264dbae55bcc590ff5534e17d30a21b"
+          },
+          "status": "FEASIBLE"
+        },
+        "record_write": false
+      }
+    },
+    {
+      "id": "window_revision_chain_tamper",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "empty_first_epoch_close",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": {
+        "status": "PERIOD_RECORDED_RESEARCH_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 2,
+        "result": {
+          "closed": {
+            "body": {
+              "boundary": "2026-12-31T16:00+00:00",
+              "caps": {
+                "cash_remaining": 10000,
+                "cash_spent": 0,
+                "time_remaining": 60,
+                "time_spent": 0
+              },
+              "closing_accounts": {
+                "spare": {
+                  "basis": "spare:empty2",
+                  "currency": "CNY",
+                  "opening": 0,
+                  "reserve": 0
+                },
+                "wallet": {
+                  "basis": "wallet:empty2",
+                  "currency": "CNY",
+                  "opening": 10000,
+                  "reserve": 0
+                }
+              },
+              "closing_id": "close-empty",
+              "closing_request_hash": "bf6065bfda2c44214b01262eaa4e2813952d6bed10c132d9da4f268ffba7a668",
+              "lifetime": {
+                "cash": 0,
+                "minutes": 0
+              },
+              "new_basis_hash": "d8d1f0169c98abb6731444820e045cd7e650223b2470594d183999f49c96b0b5",
+              "new_window_digests": [],
+              "old_basis_hash": "7c549ab94b9f3b75513c6931d8121379a5fcb7a8b8741fc8f94c4b39fd4cc95e",
+              "old_epoch": {
+                "basis": "first-empty",
+                "cash_cap": 10000,
+                "through": "2027-01-01T00:00:00+08:00",
+                "time_cap": 60
+              },
+              "period_anchor": null,
+              "prior_closure": "GENESIS",
+              "prior_payment_refunds": 0,
+              "remaining_external": {
+                "due": [],
+                "holds": [],
+                "receipts": [],
+                "transfers": []
+              },
+              "remaining_tasks": [],
+              "request_hash": "662f2dba262150d31754b2d7bec0667e81b77c6e8f726b0613d3f05f7a60fc7d"
+            },
+            "digest": "3f0c591c0c229f63c6de2b0b17fcf12bd11430a85323a09d2cadf83dbc7c2f15"
+          },
+          "closing_actual": {
+            "actual_calendar_alerts": [],
+            "actual_dependency_alerts": [],
+            "caps": {
+              "cash_remaining": 10000,
+              "cash_spent": 0,
+              "time_remaining": 60,
+              "time_spent": 0
+            },
+            "cash_delta": {
+              "spare": 0,
+              "wallet": 0
+            },
+            "changed": [],
+            "closing_accounts": {
+              "spare": {
+                "basis": "spare:empty2",
+                "currency": "CNY",
+                "opening": 0,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:empty2",
+                "currency": "CNY",
+                "opening": 10000,
+                "reserve": 0
+              }
+            },
+            "lifetime": {
+              "cash": 0,
+              "minutes": 0
+            },
+            "prior_basis_hash": "7c549ab94b9f3b75513c6931d8121379a5fcb7a8b8741fc8f94c4b39fd4cc95e",
+            "prior_payment_refunds": 0,
+            "remaining_external": {
+              "events": [],
+              "remaining": {
+                "due": [],
+                "holds": [],
+                "receipts": [],
+                "transfers": []
+              }
+            },
+            "request_hash": "bf6065bfda2c44214b01262eaa4e2813952d6bed10c132d9da4f268ffba7a668",
+            "settled_pending_ids": []
+          },
+          "new_basis": {
+            "accounts": {
+              "spare": {
+                "basis": "spare:empty2",
+                "currency": "CNY",
+                "opening": 0,
+                "reserve": 0
+              },
+              "wallet": {
+                "basis": "wallet:empty2",
+                "currency": "CNY",
+                "opening": 10000,
+                "reserve": 0
+              }
+            },
+            "as_of": "2027-01-01T00:00:00+08:00",
+            "available": [
+              [
+                "2027-01-01T10:00:00+08:00",
+                "2027-01-01T11:00:00+08:00"
+              ]
+            ],
+            "calendar": "cal",
+            "cap_scope": "EXPLICIT_JOINT_CAP_ACTIVE_AND_NEW_TASKS_ONLY",
+            "cash_cap": 20000,
+            "currency": "CNY",
+            "due": [],
+            "holds": [],
+            "id": "second-empty",
+            "occupied": [],
+            "receipts": [],
+            "scope": "REPORTED_OPENING_EXCLUDES_SANDBOX_HOLDS",
+            "step": 15,
+            "through": "2027-01-02T00:00:00+08:00",
+            "time_cap": 120,
+            "transfers": []
+          },
+          "new_period": {
+            "account_margin": {
+              "spare": 0,
+              "wallet": 10000
+            },
+            "calendar_conflicts": [],
+            "caps": {
+              "cash_remaining": 20000,
+              "cash_spent": 0,
+              "time_remaining": 120,
+              "time_spent": 0
+            },
+            "current_period": "second-empty",
+            "gaps": {
+              "cash": 0,
+              "time": 0
+            },
+            "held": [],
+            "lifetime": {
+              "cash": 0,
+              "minutes": 0
+            },
+            "prior_payment_refunds": 0,
+            "status": "CONSISTENT",
+            "unscheduled": []
+          },
+          "qualification": "SYNTHETIC_BOUNDARY_ONLY_NO_BANK_OR_REAL_EXECUTION",
+          "window_revisions": []
+        }
+      }
+    },
+    {
+      "id": "cannot_dismiss_committed_transfer",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "explicit_proposed_dismissal",
+      "expected": "MATCH",
+      "actual": "MATCH",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_expired",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "roll_revoked",
+      "expected": "UNKNOWN",
+      "actual": "UNKNOWN",
+      "pass_": true,
+      "detail": null
+    }
+  ]
+}

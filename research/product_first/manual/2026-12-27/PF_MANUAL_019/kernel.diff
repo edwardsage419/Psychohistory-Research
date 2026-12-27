@@ -1,0 +1,86 @@
+--- PF17_advance_PF18_replan_invalidate
++++ PF19_boundary_external_edge_adapters
+@@ -1,12 +1,12 @@
+-def advance(state,req,now):
++def segment_kernel(state,req,now,*,closing=False,external_fn=None):
+     s=deepcopy(state);p=port(s);old=p['basis'];need(old is not None,'basis_required');basis_check(old)
+     exact(req,'id prior as_of scope accounts cash work updates','full_segment_request_required')
+     label(req['id']);need(req['scope']==WINDOW,'explicit_complete_net_cash_scope_required')
+     need(type(req['prior']) is int and req['prior']==len(p['basis_history']),'stale_basis_version')
+     need(req['id'] not in {b['id'] for b in p['basis_history']},'duplicate_window_id')
+     before,after=clock(old['as_of']),clock(req['as_of'])
+-    need(after==now.replace(second=0,microsecond=0) and before<=after<clock(old['through']) and (after-before).total_seconds()%900==0,'fresh_grid_cutoff_required')
+-    need(all(clock(x['at'])>after for x in old['due']) and all(clock(x['dispatch'])>after for x in old['transfers']),'elapsed_external_obligation_requires_reconciliation')
++    need(after==now.replace(second=0,microsecond=0) and before<=after and (after==clock(old['through']) if closing else after<clock(old['through'])) and (after-before).total_seconds()%900==0,'fresh_grid_cutoff_required')
++    if external_fn is None:need(all(clock(x['at'])>after for x in old['due']) and all(clock(x['dispatch'])>after for x in old['transfers']),'elapsed_external_obligation_requires_reconciliation')
+     rg=p.setdefault('reconciliation',registry(p))
+     if rg['epoch'] is None:rg['epoch']=dict(basis=old['id'],cash_cap=old['cash_cap'],time_cap=old['time_cap'],through=old['through'])
+     need(clock(rg['epoch']['through'])==clock(old['through']),'new_period_not_supported')
+@@ -19,6 +19,7 @@
+         need(v['basis'] not in sources,'fresh_report_source_identity');sources.add(v['basis'])
+     need(all(isinstance(req[k],list) for k in ('cash','work','updates')) and sum(len(req[k]) for k in ('cash','work','updates'))<=MAX_EVENTS17,'bounded_event_set')
+     external={x['id'] for h in p['basis_history'] for z in ('holds','due','receipts','transfers') for x in h[z]}
++    external|=set(p.get('external19',{}).get('receipts',{}))
+     old_pay=set(l['payments']);pending={x['id']:x for x in old['receipts']};settled=set()
+     changed=set();actual_active=set();update_by={};correction_delta={a:0 for a in opening};cash_events=[];corrected=set()
+     for e in req['updates']:
+@@ -63,6 +64,7 @@
+             l['refunds'][rid]=dict(task_key=k,account=e['account'],ref_payment=e['ref_payment'],minor=e['minor'],at=utcstamp(at),pending_id=pid,evidence=e['evidence'])
+             cash_events.append((at,e['account'],e['minor'],rid))
+         rg['receipts'][rid]=k;changed.add(k)
++    ext=external_fn(s,old,before,after,cash_events,settled) if external_fn else None
+     # A linked refund can only restore net spending after it arrives and the closing report reconciles.
+     balance={a:v-correction_delta[a] for a,v in opening.items()}
+     need(all(v>=0 for v in balance.values()),'corrected_opening_negative')
+@@ -116,10 +118,20 @@
+         prev=item['versions'][-1] if item['versions'] else None
+         item['versions'].append(dict(kind=st,**aggregate,reported_at=utcstamp(after),evidence=e['evidence'] if e else 'reported_cash_revision',previous_hash=hashval(prev) if prev else None,window=req['id']))
+     need(all(not p['bundles'][bid]['placements'] for bid in stopped),'stop_all_remaining_in_bundle_or_reconcile_dependency')
++    if closing:
++        # Carry coverage and explicit confirmation are validated by the atomic rollover caller.
++        for row in p['bundles'].values():
++            if row['status']=='HELD':
++                row.setdefault('original_placements',deepcopy(row['placements']))
++                for x in row['placements']:x['schedule_status']='UNSCHEDULED'
++        cap=cap_result(rg)
++        base=dict(caps=cap,closing_accounts=deepcopy(sup),changed=sorted(changed),cash_delta={a:balance[a]-opening[a] for a in balance},settled_pending_ids=sorted(settled),remaining_external=ext,request_hash=hashval(req),prior_basis_hash=hashval(old))
++        return norm(s),norm(base)
+     # A known unfinished task with elapsed schedule must explicitly report a new remainder or block.
+     for x in held(s):
+         if x.get('schedule_status')!='UNSCHEDULED':need(clock(x['start'])>=after,'elapsed_unresolved_task_retains_hold')
+     b=deepcopy(old);b.update(id=req['id'],as_of=utcstamp(after),accounts=deepcopy(sup),available=clip_intervals(old['available'],after),occupied=clip_intervals(old['occupied'],after))
++    if ext is not None:b.update({k:deepcopy(v) for k,v in ext['remaining'].items()})
+     b['receipts']=[x for x in b['receipts'] if x['id'] not in settled]
+     for x in b['receipts']:
+         if x['at'] is not None and clock(x['at'])<after:x['at']=None
+@@ -129,7 +141,7 @@
+     rg['windows'].append(dict(request_hash=hashval(req),basis_hash=hashval(b),kind='SEGMENTS17',caps=cap))
+     status=remaining17(s);return norm(s),norm(dict(**status,new_basis=b,changed=sorted(changed),cash_delta={a:balance[a]-opening[a] for a in balance},settled_pending_ids=sorted(settled),recovery=recovery17(s,now),qualification='SYNTHETIC_DECLARED_ONLY_NO_BANK_OR_EXECUTION_VERIFICATION'))
+ 
+-def replan_transition(state,req,now,snaps,*,limit=NODE_LIMIT):
++def replan_kernel(state,req,now,snaps,*,limit=NODE_LIMIT,edge_resolver=edge_set):
+     s=deepcopy(state);p=port(s);b=p['basis'];need(b and clock(b['as_of'])==now.replace(second=0,microsecond=0),'fresh_basis_required')
+     exact(req,'id scope movable links source');label(req['id']);need(req['scope']==FLEX,'explicit_time_flexibility_required')
+     need(req['id'] not in {v['id'] for v in p.get('replans',[])},'replan_identity_already_used')
+@@ -137,7 +149,7 @@
+     acts=active(s);need(1<=len(acts)<=MAX_TASKS,'active_task_limit')
+     move=[ref_key(x) for x in req['movable']];need(move and len(move)==len(set(move)) and set(move)<=set(acts),'explicit_movable_active_tasks')
+     need(set(snaps)=={v['bundle'] for v in acts.values()},'all_active_bundle_sources_required')
+-    rules,edges=edge_set(s,snaps);need(set(acts)<=set(rules),'incomplete_active_source')
++    rules,edges=edge_resolver(s,snaps);need(set(acts)<=set(rules),'incomplete_active_source')
+     added=[]
+     for e in req['links']:
+         need(isinstance(e,list) and len(e)==2,'dependency_pair');a,z=map(ref_key,e)
+@@ -190,10 +202,10 @@
+     p.setdefault('replans',[]).append(dict(id=req['id'],request_hash=hashval(req),basis_hash=hashval(b),changes=deepcopy(changes),links=deepcopy(p['replan_links']),objective=solved['objective'],optimal=solved['optimal']))
+     return norm(s),norm(dict(**{k:v for k,v in solved.items() if k!='placements'},**base,placements=placed,changes=changes,links=[list(map(pair,e)) for e in active_edges],qualification='仅调整未来研究预约，所有原预测、付款与实际工作记录保留'))
+ 
+-def invalidate_after_advance(s,now):
++def invalidate_kernel(s,now,edge_resolver=edge_set):
+     """Keep actual observations; suspend remaining dates that lost proof."""
+     p=port(s);snaps={bid:row['source_snapshot'] for bid,row in p['bundles'].items() if row['status']=='HELD' and 'source_snapshot'in row}
+-    rules,edges=edge_set(s,snaps);c=basis_check(p['basis'])
++    rules,edges=edge_resolver(s,snaps);c=basis_check(p['basis'])
+     acts=active(s);invalid={}
+     for k,v in acts.items():
+         x=v['placement']
