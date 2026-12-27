@@ -1,0 +1,312 @@
+{
+  "development_journeys": [
+    {
+      "id": "R-approx",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "INSUFFICIENT"
+    },
+    {
+      "id": "R-receipt",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "INSUFFICIENT"
+    },
+    {
+      "id": "R-mixed-scope",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "FEASIBLE_FOR_LISTED_TOTALS"
+    },
+    {
+      "id": "R-duplicate",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "FEASIBLE_FOR_LISTED_TOTALS"
+    },
+    {
+      "id": "R-unknown-cost",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "PARTIAL"
+    },
+    {
+      "id": "R-known-gap",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "INSUFFICIENT"
+    },
+    {
+      "id": "P-alternatives",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "INSUFFICIENT"
+    },
+    {
+      "id": "P-condition",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "INSUFFICIENT"
+    },
+    {
+      "id": "P-partial",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "PARTIAL"
+    },
+    {
+      "id": "P-unknown-gap",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "INSUFFICIENT"
+    },
+    {
+      "id": "P-dependency",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "FEASIBLE_FOR_LISTED_TOTALS"
+    },
+    {
+      "id": "J-two-dim",
+      "pass_": true,
+      "language_status": "NEEDS_CLARIFICATION",
+      "structured_status": "INSUFFICIENT"
+    }
+  ],
+  "checks": [
+    {
+      "id": "journeys_all_expected",
+      "pass_": true
+    },
+    {
+      "id": "form_wrong_action_denied",
+      "pass_": true
+    },
+    {
+      "id": "form_source_mismatch_denied",
+      "pass_": true
+    },
+    {
+      "id": "form_wrong_owner_denied",
+      "pass_": true
+    },
+    {
+      "id": "form_negative_quantity_denied",
+      "pass_": true
+    },
+    {
+      "id": "form_cannot_silently_discard_known_dimension",
+      "pass_": true
+    },
+    {
+      "id": "all_draft_paths_read_only",
+      "pass_": true
+    },
+    {
+      "id": "one_targeted_missing_field",
+      "pass_": true
+    },
+    {
+      "id": "no_unnecessary_preference_question",
+      "pass_": true
+    },
+    {
+      "id": "theory_omission_0_0",
+      "pass_": true
+    },
+    {
+      "id": "theory_omission_3_0",
+      "pass_": true
+    },
+    {
+      "id": "theory_omission_2_0",
+      "pass_": true
+    },
+    {
+      "id": "theory_omission_0_3",
+      "pass_": true
+    },
+    {
+      "id": "interval_preference_keeps_unknown",
+      "pass_": true
+    },
+    {
+      "id": "no_preference_inference",
+      "pass_": true
+    },
+    {
+      "id": "native_month_open",
+      "pass_": true
+    },
+    {
+      "id": "native_current_basis",
+      "pass_": true
+    },
+    {
+      "id": "date_context",
+      "pass_": true
+    },
+    {
+      "id": "native_dated_bridge_readonly",
+      "pass_": true
+    },
+    {
+      "id": "native_dated_individual_joint",
+      "pass_": true
+    },
+    {
+      "id": "native_month_cap_blocks_joint",
+      "pass_": true
+    },
+    {
+      "id": "native_pending_or_due_not_ignored",
+      "pass_": true
+    },
+    {
+      "id": "predecessor_not_optional",
+      "pass_": true
+    },
+    {
+      "id": "actual_native_precedence_witness",
+      "pass_": true
+    },
+    {
+      "id": "native_known_mandatory_cash_gate",
+      "pass_": true
+    },
+    {
+      "id": "native_dependency_cycle_never_feasible",
+      "pass_": true
+    },
+    {
+      "id": "native_stale_generation_denied",
+      "pass_": true
+    },
+    {
+      "id": "native_wrong_packet_denied",
+      "pass_": true
+    },
+    {
+      "id": "native_off_grid_never_feasible",
+      "pass_": true
+    },
+    {
+      "id": "native_wrong_account_denied",
+      "pass_": true
+    },
+    {
+      "id": "native_currency_not_inferred",
+      "pass_": true
+    },
+    {
+      "id": "dated_all_paths_no_write",
+      "pass_": true
+    },
+    {
+      "id": "dated_period_scope_not_extended",
+      "pass_": true
+    },
+    {
+      "id": "native_existing_forecast_saved",
+      "pass_": true
+    },
+    {
+      "id": "native_existing_reservation",
+      "pass_": true
+    },
+    {
+      "id": "dated_new_task_preserves_existing_appointment",
+      "pass_": true
+    },
+    {
+      "id": "dated_existing_reserve_consumes_month_capacity",
+      "pass_": true
+    },
+    {
+      "id": "retro_disjoint_period_summary",
+      "pass_": true
+    },
+    {
+      "id": "retro_correction_preview_no_write",
+      "pass_": true
+    },
+    {
+      "id": "retro_wrong_owner_denied",
+      "pass_": true
+    },
+    {
+      "id": "retro_wrong_action_denied",
+      "pass_": true
+    },
+    {
+      "id": "retro_correction_accepted",
+      "pass_": true
+    },
+    {
+      "id": "retro_correction_no_causal_or_plan_rewrite",
+      "pass_": true
+    },
+    {
+      "id": "retro_replay_denied",
+      "pass_": true
+    },
+    {
+      "id": "retro_stale_revision_denied",
+      "pass_": true
+    },
+    {
+      "id": "retro_summary_after_correction",
+      "pass_": true
+    },
+    {
+      "id": "retro_export_auth_and_digest",
+      "pass_": true
+    },
+    {
+      "id": "retro_withdraw_hides_from_summary",
+      "pass_": true
+    },
+    {
+      "id": "retro_withdrawn_not_exported",
+      "pass_": true
+    },
+    {
+      "id": "retro_delete_logical_data_and_revisions",
+      "pass_": true
+    },
+    {
+      "id": "retro_deleted_id_not_reused",
+      "pass_": true
+    },
+    {
+      "id": "retro_restart_integrity",
+      "pass_": true
+    },
+    {
+      "id": "retro_overlap_not_double_counted",
+      "pass_": true
+    },
+    {
+      "id": "retro_stale_generation_denied",
+      "pass_": true
+    },
+    {
+      "id": "retro_does_not_modify_resource_basis",
+      "pass_": true
+    },
+    {
+      "id": "date_stale_clock_denied",
+      "pass_": true
+    }
+  ],
+  "oracle": {
+    "preference_cases": 192,
+    "preference_pairs": 5632,
+    "corner_evaluations": 12288,
+    "preference_pass": 192,
+    "incomplete_resource_cases": 256,
+    "completion_checks": 2401,
+    "incomplete_resource_pass": 256,
+    "failures": []
+  }
+}

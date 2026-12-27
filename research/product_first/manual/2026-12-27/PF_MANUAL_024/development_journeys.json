@@ -1,0 +1,482 @@
+[
+  {
+    "id": "R-approx",
+    "turns": [
+      "本月大约有1000元，课程大约450元，工具350元。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "c39344f0ec226fe57423905b38bcd03fc84cef5b4b649908f42940fc2aaf9503",
+      "period": "本月",
+      "currency": "CNY",
+      "dimensions": [
+        "cash_minor"
+      ],
+      "capacity": {
+        "cash_minor": 100000,
+        "minutes": null
+      },
+      "mandatory": {
+        "cash_minor": 30000,
+        "minutes": null
+      },
+      "items": [
+        {
+          "id": "course",
+          "label": "课程",
+          "cash_minor": 45000,
+          "minutes": null
+        },
+        {
+          "id": "tool",
+          "label": "工具",
+          "cash_minor": 35000,
+          "minutes": null
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "INSUFFICIENT",
+    "expected_lower_gaps": {
+      "cash_minor": 10000
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "R-receipt",
+    "turns": [
+      "如果退款到账就买工具，当前有五百元。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "13f1b47c14b7503fe44bca23902b41ee89dfda7c59cdfd225e49c47727d69d12",
+      "period": "本周",
+      "currency": "CNY",
+      "dimensions": [
+        "cash_minor"
+      ],
+      "capacity": {
+        "cash_minor": 50000,
+        "minutes": null
+      },
+      "mandatory": {
+        "cash_minor": 20000,
+        "minutes": null
+      },
+      "items": [
+        {
+          "id": "tool",
+          "label": "工具",
+          "cash_minor": 35000,
+          "minutes": null
+        }
+      ],
+      "pending_cash_minor": 50000
+    },
+    "expected_status": "INSUFFICIENT",
+    "expected_lower_gaps": {
+      "cash_minor": 5000
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "R-mixed-scope",
+    "turns": [
+      "有100美元和300元，想买一本80美元的书。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "85d897d5695586e16e84da07b6744d9063887f46bb5c0aaf1632ea67a584fcf4",
+      "period": "本周",
+      "currency": "USD",
+      "dimensions": [
+        "cash_minor"
+      ],
+      "capacity": {
+        "cash_minor": 10000,
+        "minutes": null
+      },
+      "mandatory": {
+        "cash_minor": 0,
+        "minutes": null
+      },
+      "items": [
+        {
+          "id": "book",
+          "label": "书",
+          "cash_minor": 8000,
+          "minutes": null
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "FEASIBLE_FOR_LISTED_TOTALS",
+    "expected_lower_gaps": {
+      "cash_minor": 0
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "R-duplicate",
+    "turns": [
+      "本月500元，必要支出100元和另100元，买书250元。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "476f700469f6ef10afee9d76cae26967db713bcd502888a6a340996fb458ed44",
+      "period": "本月",
+      "currency": "CNY",
+      "dimensions": [
+        "cash_minor"
+      ],
+      "capacity": {
+        "cash_minor": 50000,
+        "minutes": null
+      },
+      "mandatory": {
+        "cash_minor": 20000,
+        "minutes": null
+      },
+      "items": [
+        {
+          "id": "book",
+          "label": "书",
+          "cash_minor": 25000,
+          "minutes": null
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "FEASIBLE_FOR_LISTED_TOTALS",
+    "expected_lower_gaps": {
+      "cash_minor": 0
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "R-unknown-cost",
+    "turns": [
+      "有一百元，工具价格还没确定。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "fe08babfdd5a67c67ab558f63d4044d7bc50b4950a51668737144907ef5bce67",
+      "period": "本周",
+      "currency": "CNY",
+      "dimensions": [
+        "cash_minor"
+      ],
+      "capacity": {
+        "cash_minor": 10000,
+        "minutes": null
+      },
+      "mandatory": {
+        "cash_minor": 0,
+        "minutes": null
+      },
+      "items": [
+        {
+          "id": "tool",
+          "label": "工具",
+          "cash_minor": null,
+          "minutes": null
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "PARTIAL",
+    "expected_lower_gaps": {
+      "cash_minor": 0
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "R-known-gap",
+    "turns": [
+      "现金100元，必须付120元，其他项目价格未知。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "2cdde9b08d71e9563a511c77eac79f0c5fc45f82211d199fe0283a3ce97473f1",
+      "period": "本周",
+      "currency": "CNY",
+      "dimensions": [
+        "cash_minor"
+      ],
+      "capacity": {
+        "cash_minor": 10000,
+        "minutes": null
+      },
+      "mandatory": {
+        "cash_minor": 12000,
+        "minutes": null
+      },
+      "items": [
+        {
+          "id": "tool",
+          "label": "工具",
+          "cash_minor": null,
+          "minutes": null
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "INSUFFICIENT",
+    "expected_lower_gaps": {
+      "cash_minor": 2000
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "P-alternatives",
+    "turns": [
+      "这周阅读两小时或写作三小时，剩余3小时。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "6061243e2e2b8cc1089c73ce8148827ae206a3349fee353afcefdac47a3b2986",
+      "period": "本周",
+      "currency": "CNY",
+      "dimensions": [
+        "minutes"
+      ],
+      "capacity": {
+        "cash_minor": null,
+        "minutes": 180
+      },
+      "mandatory": {
+        "cash_minor": null,
+        "minutes": 0
+      },
+      "items": [
+        {
+          "id": "read",
+          "label": "阅读",
+          "cash_minor": null,
+          "minutes": 120
+        },
+        {
+          "id": "write",
+          "label": "写作",
+          "cash_minor": null,
+          "minutes": 180
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "INSUFFICIENT",
+    "expected_lower_gaps": {
+      "minutes": 120
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "P-condition",
+    "turns": [
+      "如果周末下雨，就安排两个小时阅读，另有三小时写作。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "2f30df2a0efeaae07a62038fa422d702e19cd78057d0d9d687494b15f1d35b00",
+      "period": "本周",
+      "currency": "CNY",
+      "dimensions": [
+        "minutes"
+      ],
+      "capacity": {
+        "cash_minor": null,
+        "minutes": 240
+      },
+      "mandatory": {
+        "cash_minor": null,
+        "minutes": 0
+      },
+      "items": [
+        {
+          "id": "read",
+          "label": "阅读",
+          "cash_minor": null,
+          "minutes": 120
+        },
+        {
+          "id": "write",
+          "label": "写作",
+          "cash_minor": null,
+          "minutes": 180
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "INSUFFICIENT",
+    "expected_lower_gaps": {
+      "minutes": 60
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "P-partial",
+    "turns": [
+      "本周有500元，阅读需要200元和3小时。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "2dff5f71b72b4f41f583f332deb5b0fcee59f64b0dc17a7e61a741d5faad6dc7",
+      "period": "本周",
+      "currency": "CNY",
+      "dimensions": [
+        "cash_minor",
+        "minutes"
+      ],
+      "capacity": {
+        "cash_minor": 50000,
+        "minutes": null
+      },
+      "mandatory": {
+        "cash_minor": 0,
+        "minutes": 0
+      },
+      "items": [
+        {
+          "id": "read",
+          "label": "阅读",
+          "cash_minor": 20000,
+          "minutes": 180
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "PARTIAL",
+    "expected_lower_gaps": {
+      "cash_minor": 0,
+      "minutes": null
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "P-unknown-gap",
+    "turns": [
+      "本周只有100元，阅读要200元和3小时。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "628cb6187c1358daad1b59b78baff9515bf5368ae3ed613cc34d6337c406df8d",
+      "period": "本周",
+      "currency": "CNY",
+      "dimensions": [
+        "cash_minor",
+        "minutes"
+      ],
+      "capacity": {
+        "cash_minor": 10000,
+        "minutes": null
+      },
+      "mandatory": {
+        "cash_minor": 0,
+        "minutes": 0
+      },
+      "items": [
+        {
+          "id": "read",
+          "label": "阅读",
+          "cash_minor": 20000,
+          "minutes": 180
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "INSUFFICIENT",
+    "expected_lower_gaps": {
+      "cash_minor": 10000,
+      "minutes": null
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "P-dependency",
+    "turns": [
+      "先读完材料，才能写作，今天有5小时。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "5c6d453c4ab058b922d02cec75d22446fe9819a806b0eb45cf0a48833ecddb99",
+      "period": "今天",
+      "currency": "CNY",
+      "dimensions": [
+        "minutes"
+      ],
+      "capacity": {
+        "cash_minor": null,
+        "minutes": 300
+      },
+      "mandatory": {
+        "cash_minor": null,
+        "minutes": 60
+      },
+      "items": [
+        {
+          "id": "read",
+          "label": "阅读",
+          "cash_minor": null,
+          "minutes": 120
+        },
+        {
+          "id": "write",
+          "label": "写作",
+          "cash_minor": null,
+          "minutes": 120
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "FEASIBLE_FOR_LISTED_TOTALS",
+    "expected_lower_gaps": {
+      "minutes": 0
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  },
+  {
+    "id": "J-two-dim",
+    "turns": [
+      "本周只有700人民币和5小时，想阅读、写作。"
+    ],
+    "form": {
+      "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+      "source_hash": "a120e8d155bd41ac41a3ceb772285f07295817fefb722969ccd5295a6fbd2e0a",
+      "period": "本周",
+      "currency": "CNY",
+      "dimensions": [
+        "cash_minor",
+        "minutes"
+      ],
+      "capacity": {
+        "cash_minor": 70000,
+        "minutes": 300
+      },
+      "mandatory": {
+        "cash_minor": 0,
+        "minutes": 0
+      },
+      "items": [
+        {
+          "id": "read",
+          "label": "阅读",
+          "cash_minor": 40000,
+          "minutes": 180
+        },
+        {
+          "id": "write",
+          "label": "写作",
+          "cash_minor": 50000,
+          "minutes": 120
+        }
+      ],
+      "pending_cash_minor": null
+    },
+    "expected_status": "INSUFFICIENT",
+    "expected_lower_gaps": {
+      "cash_minor": 20000,
+      "minutes": 0
+    },
+    "confirmation": "simulated explicit correction/completion, not autonomous recovery"
+  }
+]
