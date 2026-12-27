@@ -1,0 +1,223 @@
+{
+  "classification": "PUBLIC_SYNTHETIC_DEVELOPMENT_NOT_HOLDOUT",
+  "direct_status": {
+    "INSUFFICIENT": 13,
+    "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY": 11,
+    "NEEDS_CLARIFICATION": 26,
+    "PARTIAL": 2,
+    "REVIEW_READY": 8
+  },
+  "first_turn_status": {
+    "INSUFFICIENT": 15,
+    "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY": 13,
+    "NEEDS_CLARIFICATION": 19,
+    "PARTIAL": 2,
+    "REVIEW_READY": 11
+  },
+  "question_display_counts": {
+    "0": 31,
+    "1": 29
+  },
+  "structured_status": {
+    "INSUFFICIENT": 7,
+    "FEASIBLE_FOR_LISTED_TOTALS": 3,
+    "PARTIAL": 2
+  },
+  "journeys": [
+    {
+      "id": "cash_correction",
+      "steps": [
+        {
+          "status": "INSUFFICIENT",
+          "route": "resource",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "FEASIBLE_FOR_REPORTED_RESOURCE_ONLY",
+          "route": "resource",
+          "questions": 0,
+          "write": false
+        }
+      ],
+      "operations": 2,
+      "questions": 0,
+      "writes": 0,
+      "pass_": true
+    },
+    {
+      "id": "resource_native_date",
+      "steps": [
+        {
+          "status": "NEEDS_CLARIFICATION",
+          "route": "undetermined",
+          "questions": 1,
+          "write": false
+        },
+        {
+          "status": "DRAFT_ONLY",
+          "route": "resource",
+          "questions": 1,
+          "write": false
+        },
+        {
+          "status": "FEASIBLE_FOR_LISTED_TOTALS",
+          "route": "resource",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "DATE_CONTEXT_ONLY",
+          "route": "resource",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "DATED_COMPARISON_ONLY",
+          "route": "resource",
+          "questions": 0,
+          "write": false
+        }
+      ],
+      "operations": 5,
+      "questions": 2,
+      "writes": 0,
+      "pass_": true
+    },
+    {
+      "id": "goal_full_journey",
+      "steps": [
+        {
+          "status": "NEEDS_CLARIFICATION",
+          "route": "undetermined",
+          "questions": 1,
+          "write": false
+        },
+        {
+          "status": "GOAL_DRAFT_ONLY",
+          "route": "goal",
+          "questions": 1,
+          "write": false
+        },
+        {
+          "status": "GOAL_COMPARISON_ONLY",
+          "route": "goal",
+          "questions": 1,
+          "write": false
+        },
+        {
+          "status": "REVIEW_REQUIRED",
+          "route": "goal",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "GOAL_PLAN_SAVED_ONLY",
+          "route": "goal",
+          "questions": 0,
+          "write": true
+        },
+        {
+          "status": "RISK_COMPARISON_ONLY",
+          "route": "goal",
+          "questions": 1,
+          "write": false
+        },
+        {
+          "status": "CURRENT_STAGE_DRAFT_ONLY",
+          "route": "goal",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "DATED_COMPARISON_ONLY",
+          "route": "goal",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "REVIEW_REQUIRED",
+          "route": "goal",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "GOAL_OUTCOME_REPORTED_ONLY",
+          "route": "goal",
+          "questions": 0,
+          "write": true
+        },
+        {
+          "status": "GOAL_PROGRESS_ONLY",
+          "route": "goal",
+          "questions": 0,
+          "write": false
+        }
+      ],
+      "operations": 11,
+      "questions": 4,
+      "writes": 2,
+      "pass_": true
+    },
+    {
+      "id": "retro_full_journey",
+      "steps": [
+        {
+          "status": "REVIEW_READY",
+          "route": "feedback",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "REVIEW_READY",
+          "route": "feedback",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "REVIEW_REQUIRED",
+          "route": "feedback",
+          "questions": 0,
+          "write": false
+        },
+        {
+          "status": "SAVED_RETROSPECTIVE_ONLY",
+          "route": "feedback",
+          "questions": 0,
+          "write": true
+        },
+        {
+          "status": "DESCRIPTIVE_REVIEW_ONLY",
+          "route": "feedback",
+          "questions": 0,
+          "write": false
+        }
+      ],
+      "operations": 5,
+      "questions": 0,
+      "writes": 1,
+      "pass_": true
+    }
+  ],
+  "counts": {
+    "direct": {
+      "passed": 60,
+      "total": 60
+    },
+    "structured": {
+      "passed": 12,
+      "total": 12
+    },
+    "journeys": {
+      "passed": 4,
+      "total": 4
+    },
+    "checks": {
+      "passed": 34,
+      "total": 34
+    }
+  },
+  "raw_result_sha256": "5a6e62d6d62209fa5712bda631da00a477c4a9aa52eff3b08db284af34a3977c",
+  "new_cost": 0,
+  "admission": "NOT_ADMITTED"
+}

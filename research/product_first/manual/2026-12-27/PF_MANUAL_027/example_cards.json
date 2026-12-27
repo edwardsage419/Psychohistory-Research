@@ -1,0 +1,1000 @@
+[
+  {
+    "id": "cash_correction",
+    "cards": [
+      {
+        "title": "资源存在明确缺口",
+        "route": "资金与时间",
+        "body": [
+          "按你已提供的资源，当前方案无法全部完成。 需要1100元（币种未明确）（含已有承诺300元（币种未明确）），可用1000元（币种未明确）。 缺少100元（币种未明确）。 未到账退款未计入可用资金。 仅按已报告的资源，可保留的事项组合包括：课程；工具。 尚未验证具体日程、账户和其他未报告限制。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "resource_draft",
+            "label": "查看待确认数值"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "resource_confirm",
+            "label": "确认本次试算范围"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "已报告资源可以覆盖",
+        "route": "资金与时间",
+        "body": [
+          "按你当前给出的资源总额，可以覆盖这些事项。 需要1000元（币种未明确）（含已有承诺300元（币种未明确）），可用1000元（币种未明确）。 未到账退款未计入可用资金。 尚未验证具体日程、账户和其他未报告限制。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "resource_draft",
+            "label": "查看待确认数值"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "resource_confirm",
+            "label": "确认本次试算范围"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      }
+    ]
+  },
+  {
+    "id": "resource_native_date",
+    "cards": [
+      {
+        "title": "还需确认一项信息",
+        "route": "待确认任务",
+        "body": [
+          "这条描述还不足以安全计算。"
+        ],
+        "question": "你想核算资金和时间、规划长期目标，还是复盘已有结果？",
+        "primary": [
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "请确认本次试算范围",
+        "route": "资金与时间",
+        "body": [
+          "已保留原文数量候选，币种、归属及条件仍需核对。只确认希望试算的范围。"
+        ],
+        "question": "请确认这句话对应的事项、时间或资源",
+        "primary": [
+          {
+            "action": "resource_confirm",
+            "label": "确认本次试算范围"
+          },
+          {
+            "action": "resource_draft",
+            "label": "查看待确认数值"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "列明的资源总量可以覆盖",
+        "route": "资金与时间",
+        "body": [
+          "已知至少需要 200 CNY金额单位；可用 300 CNY金额单位；已知缺口至少 0 CNY金额单位。",
+          "已知至少需要 60 分钟；可用 180 分钟；已知缺口至少 0 分钟。",
+          "未到账资金不计入；具体日程与其他未报告限制仍需核对。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "date_context",
+            "label": "核对当前账户与日历"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "resource_draft",
+            "label": "查看待确认数值"
+          },
+          {
+            "action": "resource_confirm",
+            "label": "确认本次试算范围"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "当前账户与时间窗口已核对",
+        "route": "资金与时间",
+        "body": [],
+        "question": null,
+        "primary": [
+          {
+            "action": "date_trial",
+            "label": "试算具体时段"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "resource_draft",
+            "label": "查看待确认数值"
+          },
+          {
+            "action": "resource_confirm",
+            "label": "确认本次试算范围"
+          },
+          {
+            "action": "date_context",
+            "label": "核对当前账户与日历"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "具体时段试算完成",
+        "route": "资金与时间",
+        "body": [
+          "准备课程：可安排",
+          "当前已授权资源快照的只读试算，没有预留资源。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "date_trial",
+            "label": "试算具体时段"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "resource_draft",
+            "label": "查看待确认数值"
+          },
+          {
+            "action": "resource_confirm",
+            "label": "确认本次试算范围"
+          },
+          {
+            "action": "date_context",
+            "label": "核对当前账户与日历"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      }
+    ]
+  },
+  {
+    "id": "goal_full_journey",
+    "cards": [
+      {
+        "title": "还需确认一项信息",
+        "route": "待确认任务",
+        "body": [
+          "这条描述还不足以安全计算。"
+        ],
+        "question": "你想核算资金和时间、规划长期目标，还是复盘已有结果？",
+        "primary": [
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "请明确目标结果和期限",
+        "route": "长期目标",
+        "body": [
+          "可以先明确目标、截止日期，再比较具体行动及各期资源。"
+        ],
+        "question": "你想在什么日期前达到什么可以记录的结果？",
+        "primary": [
+          {
+            "action": "goal_compare",
+            "label": "比较候选方案"
+          },
+          {
+            "action": "goal_progress",
+            "label": "查看已有目标"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "长期方案比较完成",
+        "route": "长期目标",
+        "body": [
+          "准备课程＋学习课程：按已申报的分期上限可安排",
+          "学习编程的目标 10题；本人估计 10题。",
+          "自学资料＋实践练习：按已申报的分期上限可安排",
+          "学习编程的目标 10题；本人估计 8题。",
+          "未来各期上限仅为用户假设；没有现在可用资金或日历可行的保证。"
+        ],
+        "question": "你想进一步核对哪个方案的当前任务？",
+        "primary": [
+          {
+            "action": "goal_review",
+            "label": "查看保存前确认"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "goal_compare",
+            "label": "比较候选方案"
+          },
+          {
+            "action": "goal_progress",
+            "label": "查看已有目标"
+          },
+          {
+            "action": "goal_risk",
+            "label": "核对可能变化的条件"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "请核对即将保存或更改的内容",
+        "route": "长期目标",
+        "body": [
+          "仅本地条件性计划快照；无预留、付款、实际结果或训练权限。",
+          "等待你的明确确认；此时未保存或更改记录。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "confirm",
+            "label": "确认当前操作"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "review_action": "确认仅保存选定的本人目标及条件性计划，不预留资源",
+        "review_hash": "4c8ff76a118a1832cd94d0de63acf02f8a050896b3858045deb13a378f94f3b3",
+        "ledger_write": false
+      },
+      {
+        "title": "条件性计划已保存",
+        "route": "长期目标",
+        "body": [
+          "只处理已确认的本人记录；没有预留、付款或训练操作。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "goal_stage",
+            "label": "查看当前阶段任务"
+          },
+          {
+            "action": "goal_risk",
+            "label": "核对可能变化的条件"
+          },
+          {
+            "action": "outcome_review",
+            "label": "查看成果记录前确认"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "goal_compare",
+            "label": "比较候选方案"
+          },
+          {
+            "action": "goal_progress",
+            "label": "查看已有目标"
+          },
+          {
+            "action": "goal_review",
+            "label": "查看保存前确认"
+          },
+          {
+            "action": "goal_export",
+            "label": "导出目标记录"
+          },
+          {
+            "action": "goal_delete_review",
+            "label": "查看删除前确认"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "条件变化分析完成",
+        "route": "长期目标",
+        "body": [
+          "准备课程＋学习课程：在该范围内结论取决于条件",
+          "自学资料＋实践练习：在所申报上下界内均有可行的粗计划",
+          "仅为声明条件下的资源分析。没有估计事件概率，也没有自动选择或执行方案。"
+        ],
+        "question": "是否核对2027-02-01至2027-03-01（不含结束日）的可用资金会改变结果的临界值？",
+        "primary": [
+          {
+            "action": "goal_stage",
+            "label": "查看当前阶段任务"
+          },
+          {
+            "action": "goal_risk",
+            "label": "核对可能变化的条件"
+          },
+          {
+            "action": "outcome_review",
+            "label": "查看成果记录前确认"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "goal_compare",
+            "label": "比较候选方案"
+          },
+          {
+            "action": "goal_progress",
+            "label": "查看已有目标"
+          },
+          {
+            "action": "goal_review",
+            "label": "查看保存前确认"
+          },
+          {
+            "action": "goal_export",
+            "label": "导出目标记录"
+          },
+          {
+            "action": "goal_delete_review",
+            "label": "查看删除前确认"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "当前阶段待安排",
+        "route": "长期目标",
+        "body": [],
+        "question": null,
+        "primary": [
+          {
+            "action": "goal_stage_trial",
+            "label": "核对当前阶段安排"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "goal_compare",
+            "label": "比较候选方案"
+          },
+          {
+            "action": "goal_progress",
+            "label": "查看已有目标"
+          },
+          {
+            "action": "goal_review",
+            "label": "查看保存前确认"
+          },
+          {
+            "action": "goal_stage",
+            "label": "查看当前阶段任务"
+          },
+          {
+            "action": "goal_risk",
+            "label": "核对可能变化的条件"
+          },
+          {
+            "action": "outcome_review",
+            "label": "查看成果记录前确认"
+          },
+          {
+            "action": "goal_export",
+            "label": "导出目标记录"
+          },
+          {
+            "action": "goal_delete_review",
+            "label": "查看删除前确认"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "具体时段试算完成",
+        "route": "长期目标",
+        "body": [
+          "准备课程：可安排",
+          "当前已授权资源快照的只读试算，没有预留资源。",
+          "后续阶段仍受已申报条件限制，当前阶段可行不保证全部目标完成。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "goal_stage_trial",
+            "label": "核对当前阶段安排"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "goal_compare",
+            "label": "比较候选方案"
+          },
+          {
+            "action": "goal_progress",
+            "label": "查看已有目标"
+          },
+          {
+            "action": "goal_review",
+            "label": "查看保存前确认"
+          },
+          {
+            "action": "goal_stage",
+            "label": "查看当前阶段任务"
+          },
+          {
+            "action": "goal_risk",
+            "label": "核对可能变化的条件"
+          },
+          {
+            "action": "outcome_review",
+            "label": "查看成果记录前确认"
+          },
+          {
+            "action": "goal_export",
+            "label": "导出目标记录"
+          },
+          {
+            "action": "goal_delete_review",
+            "label": "查看删除前确认"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "请核对即将保存或更改的内容",
+        "route": "长期目标",
+        "body": [
+          "仅本人报告，投入时间与任务完成不能自动推断成果。",
+          "等待你的明确确认；此时未保存或更改记录。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "confirm",
+            "label": "确认当前操作"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "review_action": "仅保存本人报告的目标成果与任务状态",
+        "review_hash": "cffd0b69566cabab8cfbc8fcecec1c09f9d2c9908c7bc434d60c7dfdc3e998a7",
+        "ledger_write": false
+      },
+      {
+        "title": "本人报告的成果已保存",
+        "route": "长期目标",
+        "body": [
+          "只处理已确认的本人记录；没有预留、付款或训练操作。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "goal_stage",
+            "label": "查看当前阶段任务"
+          },
+          {
+            "action": "goal_risk",
+            "label": "核对可能变化的条件"
+          },
+          {
+            "action": "outcome_review",
+            "label": "查看成果记录前确认"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "goal_compare",
+            "label": "比较候选方案"
+          },
+          {
+            "action": "goal_progress",
+            "label": "查看已有目标"
+          },
+          {
+            "action": "goal_review",
+            "label": "查看保存前确认"
+          },
+          {
+            "action": "goal_export",
+            "label": "导出目标记录"
+          },
+          {
+            "action": "goal_delete_review",
+            "label": "查看删除前确认"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "当前目标进展",
+        "route": "长期目标",
+        "body": [
+          "最近报告 2题（目标 10题）",
+          "本人报告完成了当前版本的1项任务",
+          "计划、投入、任务完成和实际成果分别记录。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "outcome_review",
+            "label": "查看成果记录前确认"
+          },
+          {
+            "action": "goal_compare",
+            "label": "比较候选方案"
+          },
+          {
+            "action": "goal_stage",
+            "label": "查看当前阶段任务"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "goal_progress",
+            "label": "查看已有目标"
+          },
+          {
+            "action": "goal_review",
+            "label": "查看保存前确认"
+          },
+          {
+            "action": "goal_risk",
+            "label": "核对可能变化的条件"
+          },
+          {
+            "action": "goal_export",
+            "label": "导出目标记录"
+          },
+          {
+            "action": "goal_delete_review",
+            "label": "查看删除前确认"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      }
+    ]
+  },
+  {
+    "id": "retro_full_journey",
+    "cards": [
+      {
+        "title": "复盘差额已核算",
+        "route": "历史复盘",
+        "body": [
+          "上周的学编程，原计划投入6小时，实际记录4小时。实际少投入2小时。学习或任务效果尚无记录，无法评价效率。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "retro_summary",
+            "label": "查看历史复盘"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "retro_records",
+            "label": "查看已有记录"
+          },
+          {
+            "action": "retro_export",
+            "label": "导出有效复盘"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "复盘差额已核算",
+        "route": "历史复盘",
+        "body": [
+          "上周的学编程，原计划投入6小时，实际记录4小时。实际少投入2小时。学习或任务效果尚无记录，无法评价效率。可以进入保存确认，当前仍未写入记录。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "retro_review",
+            "label": "查看复盘保存前确认"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          },
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "retro_summary",
+            "label": "查看历史复盘"
+          },
+          {
+            "action": "retro_records",
+            "label": "查看已有记录"
+          },
+          {
+            "action": "retro_export",
+            "label": "导出有效复盘"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "请核对即将保存或更改的内容",
+        "route": "历史复盘",
+        "body": [
+          "仅保存本人报告的计划与实际投入；无法评价学习效果；不写资源账本、不授权训练。",
+          "等待你的明确确认；此时未保存或更改记录。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "confirm",
+            "label": "确认当前操作"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "review_action": "确认仅在本机保存这条历史复盘及数量证据",
+        "review_hash": "c274df7d896c37d720fc62cfb38820d6b7e5bfb02eca399367bf8d8872bcd953",
+        "ledger_write": false
+      },
+      {
+        "title": "本人报告的复盘已保存",
+        "route": "历史复盘",
+        "body": [
+          "只处理已确认的本人记录；没有预留、付款或训练操作。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "retro_summary",
+            "label": "查看历史复盘"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "retro_records",
+            "label": "查看已有记录"
+          },
+          {
+            "action": "retro_export",
+            "label": "导出有效复盘"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      },
+      {
+        "title": "历史投入复盘",
+        "route": "历史复盘",
+        "body": [
+          "学编程：计划 360 分钟，实际 240 分钟。",
+          "投入差异无法直接证明效率或成果变化。"
+        ],
+        "question": null,
+        "primary": [
+          {
+            "action": "retro_summary",
+            "label": "查看历史复盘"
+          },
+          {
+            "action": "text",
+            "label": "补充或更正描述"
+          }
+        ],
+        "secondary": [
+          {
+            "action": "choose_route",
+            "label": "选择任务类型"
+          },
+          {
+            "action": "cancel",
+            "label": "结束本次任务"
+          },
+          {
+            "action": "retro_records",
+            "label": "查看已有记录"
+          },
+          {
+            "action": "retro_export",
+            "label": "导出有效复盘"
+          }
+        ],
+        "review_action": null,
+        "review_hash": null,
+        "ledger_write": false
+      }
+    ]
+  }
+]
