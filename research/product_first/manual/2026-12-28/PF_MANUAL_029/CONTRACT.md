@@ -1,0 +1,24 @@
+# PF29 local research interface contract
+
+Extends PF28 authenticated session, explicit scope and immutable journal. Next actions exact payload keys:
+
+| Route / Action | Payload |
+|---|---|
+| Goal or unresolved, goal_seed | offset (explicit minute timezone offset) |
+| Goal, goal_seed_select | packet_hash, choice {date_id,count_id,deadline_mode,goal_label,metric}, action seed29.ACTION |
+| Goal, goal_seed_compare | packet_hash, currency, period_amounts, tasks, paths, action seed29.ACTION |
+| Goal, reconcile_draft | {} (current attached saved record) |
+| Goal, reconcile_compare | packet_hash, retire, patches, action reconcile29.ACTION |
+| Goal, reconcile_review | {} (current feasible comparison) |
+| Inherited confirm | exact review action, review_hash |
+
+goal_seed chooses goal route explicitly when unresolved; no inferred intent from a number. Date candidates absolute YYYY-M-D, YYYY/M/D or YYYY年M月D日; count numeric integer with bounded count-unit list, no decimal/duration inference. Candidate selection records exact original spans and explicit inclusive/exclusive day. Seed generates half-open monthly periods starting at local as_of, ending at confirmed exclusive deadline, max 8 periods and 366 days. Quantities unknown null. period_amounts list {id,capacity,mandatory} with cash_minor and minutes, integer nonnegative or null; omitted periods unknown. tasks existing goal25 schema; paths list {id,tasks,expected_value}, goal identity attached. No task costs, preferences, actual result or future resources invented. Fresh source hash/local date checked; direct comparison reconstructs candidate to reject fabricated count/date. Plan approval inherited separate review.
+
+Residual draft includes record/version/plan digest/report head/generation/source hash, catalog, candidate proofs/conflicts, proposal and required current remaining fields. Proposal discards expired intervals, current start as_of, four current fields unknown, future bounds saved assumptions. Expired latest null requires explicit patch. Goal contract unchanged (target, metric, unit, deadline exclusive and timezone); elapsed deadline pauses. Selected paths only; forecast reset null. retire exact currently supported candidate tasks (user confirms whole explicit set; dispute requires report correction). patches list {field,value}: allowed ['periods',id,'capacity'|'mandatory',dim], ['tasks',id,'cash_minor'|'minutes'|'earliest'|'latest'], ['paths',id,'expected_value']; dim cash_minor/minutes, amount bounded integer nonnegative/null. Cannot edit catalog dependency identities, add task, change metric/target/deadline/path membership. Unknown current mandatory/cap remain unknown; no inferred actual costs/cash/release/repayment/receipt. Compare may return INFEASIBLE/UNKNOWN; no save unless feasible.
+
+Latest explicit task status per goal across stable catalog versions (anchor first reconciliation source revision). Completion support exact report digest, source version and matching path membership, latest observed time. Disagreeing latest goal reports about shared task are conflicts. Earlier ordinary versions not treated as stable identity. Digest change invalidates retirement until explicit review even if still completed; if no support restored into proposal with original predecessor edges. Corrections to prior catalog-bound reports can affect active tasks. Full catalog and retirement evidence persisted as hash-bound reconciliation29 in immutable revision, no raw utterance persisted, record and generation rechecked on accept within atomic write. Older projections and reports immutable; normal plan body cannot bypass pending reconciliation or discard catalog. Report correction/withdrawal blocks live stage/risk and affected joint group, historical projection inspectable. As-of date mismatch also marks projection not current.
+
+Save with exact action; no resource delta/payment/reservation/settlement. Current stage fresh day native context and dated trial; new month must have fresh native basis. Goal and residual comparisons do not compose PF26 independent future risk intervals, no actual guarantee. Unfinished session replan blocks current stage, explicitly selecting saved record via goal_progress or saving revised plan clears guard. No cross-OS claim or verified physical erasure/encryption. Local synthetic research.
+
+## Evaluation next
+Freeze independent tasks covering ambiguous provenance/relative dates, goal setup workload, across-period actual resource reconciliation, correction/withdrawal before and after revision, shared work identity, cross-account settlement, independent native/real devices. Compare CG11, calculator/planner and eligible equal-budget AI comparator; useful coverage, hard constraints, complete/partial, necessary questions, time/typed fields. No public development fixture reused as independent holdout.

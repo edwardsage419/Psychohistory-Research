@@ -1,0 +1,72 @@
+{
+  "classification": "PUBLIC_SYNTHETIC_RESEARCH_NOT_ADMITTED",
+  "counts": {
+    "checks": {
+      "passed": 39,
+      "total": 39
+    },
+    "seeds": {
+      "passed": 12,
+      "total": 12
+    },
+    "journeys": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "oracle": {
+    "initial_graph_checks": 64,
+    "revision_restore_checks": 576,
+    "combined_checks": 640,
+    "failures": []
+  },
+  "journeys": [
+    {
+      "id": "literal_seed_to_saved_goal",
+      "pass_": true,
+      "actions": 6,
+      "questions": 4,
+      "writes": 1,
+      "statuses": [
+        "NEEDS_CLARIFICATION",
+        "GOAL_SEED_ONLY",
+        "GOAL_SEED_CONFIRMED_DRAFT_ONLY",
+        "GOAL_COMPARISON_ONLY",
+        "REVIEW_REQUIRED",
+        "GOAL_PLAN_SAVED_ONLY"
+      ]
+    },
+    {
+      "id": "completed_task_reconcile_revision_to_native",
+      "pass_": true,
+      "actions": 7,
+      "questions": 1,
+      "writes": 1,
+      "statuses": [
+        "GOAL_PROGRESS_ONLY",
+        "RECONCILIATION_DRAFT_ONLY",
+        "RECONCILIATION_COMPARISON_ONLY",
+        "REVIEW_REQUIRED",
+        "GOAL_PLAN_SAVED_ONLY",
+        "CURRENT_STAGE_DRAFT_ONLY",
+        "DATED_COMPARISON_ONLY"
+      ]
+    },
+    {
+      "id": "withdraw_report_restore_remaining_plan",
+      "pass_": true,
+      "actions": 5,
+      "questions": 1,
+      "writes": 1,
+      "statuses": [
+        "GOAL_PROGRESS_ONLY",
+        "RECONCILIATION_DRAFT_ONLY",
+        "RECONCILIATION_COMPARISON_ONLY",
+        "REVIEW_REQUIRED",
+        "GOAL_PLAN_SAVED_ONLY"
+      ]
+    }
+  ],
+  "raw_result_sha256": "ee79c686b8c3228945fc5ee64fb02b27a7e1d87582809618e4a7f9fd2fd6fba5",
+  "new_cost": 0
+}
