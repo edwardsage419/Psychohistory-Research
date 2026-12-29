@@ -1,0 +1,9 @@
+# PF-T3-feedback-revision-v1
+v3.3, 2026-12-29 UTC. Original synthetic extension, no personal data or external text. Prior T3 blob 1596348f6c4895df3dac331d7db5f9348068aab3 read; T HEAD 44dd4802e7a232a338bb0492fe90408d4b781d76; main 5c72340f11930af54949be4b593030b5d42c6e51; CG11 9b2695b698ad9a7ce69807cc0fb28f29a41bf28c. ID commit search empty (index limitation); target 404.
+Frozen prior-turn reference: plan 6, observed hours 4 corrected to 5, completion 8 withdrawn; delta -2 then -1, rate 2 then 1.6 then UNKNOWN. Missing hours invalidates both. Zero hours undefined rate; explicit zero completion valid. Actual JS execution 6/6 matched.
+```js
+const cases=[[[6,4,8],[-2,2]],[[6,5,8],[-1,1.6]],[[6,5,null],[-1,null]],[[6,null,8],[null,null]],[[6,0,8],[-6,null]],[[6,4,0],[-2,0]]];
+function evaluate(p,t,y){return [t===null?null:t-p,t!==null&&t>0&&y!==null?y/t:null]}
+const out=cases.map(([a,e])=>({a,actual:evaluate(...a),pass:JSON.stringify(evaluate(...a))===JSON.stringify(e)}));console.log(out);if(!out.every(x=>x.pass))throw Error("mismatch");
+```
+Baseline cached rate 2 after correction is stale; after withdrawal it is unsupported. Recompute from active inputs; preserve original plan. N observation_id/revision_target/withdrawn_fields; M dependency_ids/invalidated_results/recomputed_metrics. PF-R corrected payment, PF-P revised progress, PF-F withdrawn feedback. UI: 实际时间已改为5小时，比计划少1小时；完成量撤回后效率未知。 No ledger writes. Stateless snapshot mechanism only; event identity, cross-period scope, authorization and transitive invalidation not tested. Same scope and nonnegative valid inputs assumed. Next event provenance and cross-period counterexample, then T4. NOT_ADMITTED; fee 0; quota UNKNOWN.
