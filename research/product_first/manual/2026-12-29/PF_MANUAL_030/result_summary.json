@@ -1,0 +1,170 @@
+{
+  "classification": "MANUAL_RESEARCH_CANDIDATE_NOT_ADMITTED",
+  "checks": {
+    "passed": 47,
+    "total": 47,
+    "ids": [
+      "fresh_current_reported_cash_excludes_expected_receipt",
+      "read_only_resource_explanation",
+      "other_owner_denied",
+      "resource_card_uses_confirmed_bound_and_pending_separation",
+      "two_individually_fit_joint_shortfall",
+      "joint_neither_reserves_nor_changes_goals",
+      "wrong_scope_rejected",
+      "unknown_extra_mandatory_rejected",
+      "current_ledger_bound_cannot_be_overridden",
+      "additional_mandatory_is_not_ignored",
+      "fresh_resource_values_are_prefilled",
+      "future_capacity_remains_user_assumption",
+      "replan_preview_no_write",
+      "ordinary_session_live_replan_comparison",
+      "review_still_read_only",
+      "persisted_resource_source_and_immutable_original",
+      "plan_save_zero_actual_ledger_delta",
+      "saved_binding_current",
+      "same_snapshot_native_account_and_time_witness",
+      "aggregate_bound_does_not_override_per_account_shortfall",
+      "aggregate_bound_does_not_override_short_task_window",
+      "stale_resource_is_last_report_only",
+      "cached_resource_view_refreshes_stale_state",
+      "time_passage_blocks_use_of_saved_resource_plan",
+      "confirmed_receipt_raises_liquidity_once",
+      "actual_receipt_invalidates_stale_review_and_packet",
+      "old_saved_plan_stale_after_new_actual_basis",
+      "joint_affected_stale_plan_unknown_unaffected_plan_evaluable",
+      "new_resource_revision_preserves_actual_ledger",
+      "receipt_cannot_resolve_independent_future_capacity_shortfall",
+      "joint_after_actual_receipt_and_explicit_future_assumptions",
+      "full_joint_ui_comparison",
+      "cached_joint_result_invalidated_by_outcome_write",
+      "completion_receipt_does_not_infer_actual_finance_or_outcome",
+      "actual_evidence_and_completion_lineage_both_saved",
+      "native_ledger_never_modified_by_feedback_replan",
+      "unresolved_partial_work_blocks_new_bound",
+      "future_and_scheduled_commitments_each_deducted_once",
+      "reported_native_identity_conflicts_exposed",
+      "existing_native_identity_rejected",
+      "mismatched_currency_rejected",
+      "mismatched_timezone_rejected",
+      "shorter_period_window_rejected",
+      "actual_dispatched_transfer_not_available_and_overdue_blocks",
+      "partial_debt_remains_blocking",
+      "actual_transfer_arrival_and_debt_settlement_reopen_new_month",
+      "old_month_actuals_not_used_as_new_month_cap"
+    ]
+  },
+  "journeys": [
+    {
+      "id": "resource_card",
+      "pass_": true,
+      "actions": 2,
+      "question_displays": 1,
+      "record_writes": 0,
+      "statuses": [
+        "NEEDS_CLARIFICATION",
+        "RESOURCE_ENVELOPE_ONLY"
+      ]
+    },
+    {
+      "id": "live_resource_to_saved_residual",
+      "pass_": true,
+      "actions": 7,
+      "question_displays": 3,
+      "record_writes": 1,
+      "statuses": [
+        "NEEDS_CLARIFICATION",
+        "GOAL_DRAFT_ONLY",
+        "GOAL_PROGRESS_ONLY",
+        "LIVE_REPLAN_DRAFT_ONLY",
+        "LIVE_REPLAN_COMPARISON_ONLY",
+        "REVIEW_REQUIRED",
+        "GOAL_PLAN_SAVED_ONLY"
+      ]
+    },
+    {
+      "id": "joint_comparison_with_current_resource",
+      "pass_": true,
+      "actions": 4,
+      "question_displays": 3,
+      "record_writes": 0,
+      "statuses": [
+        "NEEDS_CLARIFICATION",
+        "GOAL_DRAFT_ONLY",
+        "LIVE_JOINT_DRAFT_ONLY",
+        "LIVE_JOINT_COMPARISON_ONLY"
+      ]
+    }
+  ],
+  "arithmetic_reference": {
+    "configurations": 224000,
+    "matched": 224000,
+    "failures": [],
+    "invalid_negative_rejected": 4,
+    "weak_expected_receipt_cash_overstatement": 69120,
+    "weak_ignore_occupied_time_overstatement": 96600,
+    "elapsed_seconds": 1.324,
+    "qualification": "FINITE_ARITHMETIC_REFERENCE_SAME_AUTHOR_NO_PRODUCT_ACCURACY"
+  },
+  "inherited_same_public_cases": {
+    "PF27": {
+      "direct": [
+        60,
+        60
+      ],
+      "structured": [
+        12,
+        12
+      ],
+      "checks": [
+        34,
+        34
+      ],
+      "journeys": [
+        4,
+        4
+      ]
+    },
+    "PF28": {
+      "checks": [
+        39,
+        39
+      ],
+      "prefills": [
+        60,
+        60
+      ],
+      "journeys": [
+        7,
+        7
+      ]
+    },
+    "PF29": {
+      "checks": [
+        39,
+        39
+      ],
+      "seeds": [
+        12,
+        12
+      ],
+      "journeys": [
+        3,
+        3
+      ]
+    }
+  },
+  "sha_verified": {
+    "manual": [
+      147,
+      147
+    ],
+    "native": [
+      106,
+      106
+    ]
+  },
+  "product_coverage": "NOT_EVALUATED",
+  "private_holdout": "NOT_OBTAINED",
+  "real_device_and_longitudinal": "NOT_RUN",
+  "new_cost": 0
+}
