@@ -1,0 +1,738 @@
+{
+  "qualification": "Import-time only, inherited fixed source matches, no full dynamic closure or app proof.",
+  "modules": [
+    {
+      "module": "__main__",
+      "source": "pf32/dependency_receipt.py",
+      "blob": "5f960678179ab3b6b1d8599b8af210231f169451",
+      "sha256": "a5ce9312a45e05ac208ed871ab4883741ec46be76270c3ce5d158a19d955510e",
+      "expected": null,
+      "kind": "NEW_CANDIDATE"
+    },
+    {
+      "module": "action32",
+      "source": "pf32/action32.py",
+      "blob": "815a492bf2b95e3dbcc51040714cc14d99cacf1a",
+      "sha256": "9a37923de5e83d8888c28e8cf5f5932299f7cafb0672d89d781245d025f91c1e",
+      "expected": null,
+      "kind": "NEW_CANDIDATE"
+    },
+    {
+      "module": "atomic_portfolio",
+      "source": "pf7/work/atomic_portfolio.py",
+      "blob": "ac1b2e04512ebcdb642b02e59d72a74f017c2043",
+      "sha256": "42d71f7bb95acba3688e683a10c45390a233456d82134b341cca092b1e18a7a8",
+      "expected": "ac1b2e04512ebcdb642b02e59d72a74f017c2043",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "canonical_plan",
+      "source": "pf6/work/canonical_plan.py",
+      "blob": "10a8d616ded1523d379e78a2e3f4d7111b30c6b2",
+      "sha256": "01cebe94c8665775dddb00b0f6c80869e74cae5125e37d18b7075dff699b9932",
+      "expected": "10a8d616ded1523d379e78a2e3f4d7111b30c6b2",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "card25",
+      "source": "pf25/card25.py",
+      "blob": "c2bbff824d9f2f7fc087aee60759c1653a5a3d37",
+      "sha256": "97cc0e623cc04ea5a0ed01e2a624800a42ba55500bfabce8e53a7f617ad1f1d0",
+      "expected": "c2bbff824d9f2f7fc087aee60759c1653a5a3d37",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "dated_accounts",
+      "source": "pf11/work/dated_accounts.py",
+      "blob": "20c17cd4a6912c81085bff779852b347c1dd030b",
+      "sha256": "2e1124e22072618ed865c2c154373f834eb8af3fb1068eee251979d7bd026c33",
+      "expected": "20c17cd4a6912c81085bff779852b347c1dd030b",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "decision_history",
+      "source": "pf14/decision_history.py",
+      "blob": "46c57de5b5f7d06407ed833f622dda128e3c8f5e",
+      "sha256": "b2ec485fc621779ba363631586f3e1bdaf70d0aec5095ae4cd3d604eceddc807",
+      "expected": "46c57de5b5f7d06407ed833f622dda128e3c8f5e",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "flows",
+      "source": "pf22/flows.py",
+      "blob": "137f4dd770b9e2be98b5c34dd454046183a54c82",
+      "sha256": "dabadff1ef3b1e67b13f5e46dd2f0ab22741fc9a17812759c7faff07802abf9f",
+      "expected": "137f4dd770b9e2be98b5c34dd454046183a54c82",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "gateway22",
+      "source": "pf22/gateway22.py",
+      "blob": "a8b3fc8f1a68a52a3a868dcbc998b6cf10701e51",
+      "sha256": "dc5fe3bb0202d6f12347454e279bb96ebb1e2ad64d7c02789cd827b261305ecf",
+      "expected": "a8b3fc8f1a68a52a3a868dcbc998b6cf10701e51",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "goal25",
+      "source": "pf25/goal25.py",
+      "blob": "90780cf5983d4ffb2553c7b0d41a4deb203c028d",
+      "sha256": "51d2c1b3a189df10cf49cc0c53b048692f9b057b2abaab4b52c3596c52633263",
+      "expected": "90780cf5983d4ffb2553c7b0d41a4deb203c028d",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "intake",
+      "source": "pf17/intake.py",
+      "blob": "81a03133c085ea6bfa6bc3f38935bec138057254",
+      "sha256": "8eba88d6906839255c9f61f263ed07a9d0433c8b4bec994369a04e814a8ec913",
+      "expected": "81a03133c085ea6bfa6bc3f38935bec138057254",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "intake31",
+      "source": "pf31/intake31.py",
+      "blob": "d3c4e032b2903d05c952c97bdfe4cf0a38d7067c",
+      "sha256": "c43036f13a1475036e3585946c68671963770a57b14b1f8e92e9b8fe8a3f9dee",
+      "expected": "d3c4e032b2903d05c952c97bdfe4cf0a38d7067c",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "intent23",
+      "source": "pf23/intent23.py",
+      "blob": "c74c677d2a86500dd32d877b31be12ec23faf30d",
+      "sha256": "d52ff4aa913b37a78f6187fbfecc999090e45f22f4403d745c0a05481c12480e",
+      "expected": "c74c677d2a86500dd32d877b31be12ec23faf30d",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "joint28",
+      "source": "pf28/joint28.py",
+      "blob": "239f184511e61b53d11117b70a153f5e29796be1",
+      "sha256": "92bb193a9069f49c10b215704df65955a0711779615d50bdd4af0f34542ef2bb",
+      "expected": "239f184511e61b53d11117b70a153f5e29796be1",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "kernel19",
+      "source": "pf19/kernel19.py",
+      "blob": "20235c4e56e8bfc70b456d669e16b394339cee01",
+      "sha256": "ad298cbef74aec318e807788f6794ab697b13a9e97455b990a737e724060aaf1",
+      "expected": "20235c4e56e8bfc70b456d669e16b394339cee01",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "kernel20",
+      "source": "pf20/kernel20.py",
+      "blob": "0658138bcc25d759d786b36c6f97b510aa97a93d",
+      "sha256": "1266a8b17f14fc04df31b944dc8b652fc25e5ba20e4a2b2b0c5f587cb77bfe09",
+      "expected": "0658138bcc25d759d786b36c6f97b510aa97a93d",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "kernel21",
+      "source": "pf21/kernel21.py",
+      "blob": "b40f8dae79f16b6122bed6d6f1500fe5654a4a06",
+      "sha256": "967161643cd98dbbac0fee9a5c31da42e65540eb250ae55bc2f7b11649ba112e",
+      "expected": "b40f8dae79f16b6122bed6d6f1500fe5654a4a06",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "kernel22",
+      "source": "pf22/kernel22.py",
+      "blob": "9654b4e7b41b569d66fadb2160b17cb433a9c0e9",
+      "sha256": "fb73e42c7ff0232a640f9cfe3769aae4712fe3eb4f24737597e7985575f8d62b",
+      "expected": "9654b4e7b41b569d66fadb2160b17cb433a9c0e9",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "language_dated",
+      "source": "pf12/work/language_dated.py",
+      "blob": "9341e3bcba54214bdf4b21a9f173c19b6b0dc69d",
+      "sha256": "c06354a33deb2fab799f145bbb93d9d6a0777ac3080d4a6ef77b1ab740476782",
+      "expected": "9341e3bcba54214bdf4b21a9f173c19b6b0dc69d",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "methods26",
+      "source": "pf26/methods26.py",
+      "blob": "1b056e777e8a7a6541f3ccd71b4f83d8ad737ede",
+      "sha256": "f10df173140d4d72ffd546f97bad3c4781ef33e3e8f7a1cf5b327f3b6099b7a4",
+      "expected": "1b056e777e8a7a6541f3ccd71b4f83d8ad737ede",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "monthly",
+      "source": "pf20/monthly.py",
+      "blob": "69d15b0e3687312a40aa45b14fcab23aade85603",
+      "sha256": "f6c5620aa49e262f60ece9f4f2bd2006f4105366b63a1ff1689c174bc7ee4b42",
+      "expected": "69d15b0e3687312a40aa45b14fcab23aade85603",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "option_trial",
+      "source": "pf13/work/option_trial.py",
+      "blob": "b23b7559184eafe5e9bc8e31d0ac14e3b3914774",
+      "sha256": "46ffb7c904e77e853be9c26912f2912e10dd0af1e137485f5119df977b2026e7",
+      "expected": "b23b7559184eafe5e9bc8e31d0ac14e3b3914774",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "overdue",
+      "source": "pf21/overdue.py",
+      "blob": "cf535d553f4ba16c18087da1e866f0e6e9e2f533",
+      "sha256": "bd6525b0d7674f5ee3deb8cf43a0f80dfcc6c22d58ae93deeec262d76f858747",
+      "expected": "cf535d553f4ba16c18087da1e866f0e6e9e2f533",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "periods",
+      "source": "pf19/periods.py",
+      "blob": "a6275d009935aef02d42e68992d6f5edc8478493",
+      "sha256": "9bc03adb0441f683e44c3c07e713e0f7917290482d17b650806b13cd46a7bdc1",
+      "expected": "a6275d009935aef02d42e68992d6f5edc8478493",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "portfolio",
+      "source": "pf15/portfolio.py",
+      "blob": "a43dbe58db75bfa9bf127026b92ca8e51396c371",
+      "sha256": "0c3d4566aa36d6932f132ad8faa07bfce28aec5594e2e05df2a3f1b8ea11e176",
+      "expected": "a43dbe58db75bfa9bf127026b92ca8e51396c371",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "prefill28",
+      "source": "pf28/prefill28.py",
+      "blob": "059ae58a4d42db840e8caffb32f29dc86499b346",
+      "sha256": "dc92fa292ac0d899f3cca2f96b658f7e8e053d8ceec5880010f0a14a3882a9df",
+      "expected": "059ae58a4d42db840e8caffb32f29dc86499b346",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "presentation23",
+      "source": "pf23/presentation23.py",
+      "blob": "03a9e29dceeffb797d393d2768a75afe5e07580a",
+      "sha256": "1d6e5dfcf89fe73efe3618014354c9ff3397bc52e4be55e2ae4b83d1a87bb25e",
+      "expected": "03a9e29dceeffb797d393d2768a75afe5e07580a",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product23",
+      "source": "pf23/product23.py",
+      "blob": "4b8f51861b7bea19c65441c7515637bd785ee245",
+      "sha256": "7187dd95227a729bfc42bb1430e1f660fc534f7843a60be0212a5fd04f30dd0a",
+      "expected": "4b8f51861b7bea19c65441c7515637bd785ee245",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product24",
+      "source": "pf24/product24.py",
+      "blob": "e14a05644b918af8e8065c6b55bf9fefb9405083",
+      "sha256": "64be290439776525832bad558630df3a0949c2b9e7a3b83050e3bca19d66738e",
+      "expected": "e14a05644b918af8e8065c6b55bf9fefb9405083",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product25",
+      "source": "pf25/product25.py",
+      "blob": "b4a641a1c878db23bd9a9508a5758af182bde3fe",
+      "sha256": "384889e081670e723ac2039fff852b0bb9bbba9bca0b6ab6196d2f8d7f9fff0d",
+      "expected": "b4a641a1c878db23bd9a9508a5758af182bde3fe",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product26",
+      "source": "pf26/product26.py",
+      "blob": "4d65035a533b551d96e927f4c835f8853df7f1a6",
+      "sha256": "d1342791dd90b3ed9f5944709bde73a1427c394202311996c821ba424cef2c71",
+      "expected": "4d65035a533b551d96e927f4c835f8853df7f1a6",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product28",
+      "source": "pf28/product28.py",
+      "blob": "2fedf921f5d45fe68b50499e12781cdf8cb9925a",
+      "sha256": "417dc12645ff185d5ff3675b0dcb95e82c70a0f1ed5a4fb12e2159356862e48a",
+      "expected": "2fedf921f5d45fe68b50499e12781cdf8cb9925a",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product29",
+      "source": "pf29/product29.py",
+      "blob": "8f977a539c31928c70d1e2654bf24667edee3731",
+      "sha256": "b1a24bb8447a2e8c0d58bc789b4291acaf314cc667de566d5f047451ab89550f",
+      "expected": "8f977a539c31928c70d1e2654bf24667edee3731",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product30",
+      "source": "pf30/product30.py",
+      "blob": "5b06ab8218eda96306ca8910aa4dfd4588340569",
+      "sha256": "82686fdcf45f06fbcee05a6501e5df7de4871fac9a68c79b8beed55c97064260",
+      "expected": "5b06ab8218eda96306ca8910aa4dfd4588340569",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product31",
+      "source": "pf31/product31.py",
+      "blob": "1f03368f71bd2a28ff0d864f7ca60ddaaf57b073",
+      "sha256": "b05f7c87b4073815fd0388c551d8acd49894a4f15d3a9a963cf4e39274510324",
+      "expected": "1f03368f71bd2a28ff0d864f7ca60ddaaf57b073",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "product32",
+      "source": "pf32/product32.py",
+      "blob": "fdddbde5c1dec1ac947216c0f4fc8200231eb524",
+      "sha256": "d4eecab38f95a7d01952d19619a6af202d253bc7b7e4fc6d13d8e245e6030386",
+      "expected": null,
+      "kind": "NEW_CANDIDATE"
+    },
+    {
+      "module": "psychohistory",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/__init__.py",
+      "blob": "e3143e2dc40d81e166ac211efefbed5730c3b2ab",
+      "sha256": "6664eacd296f2511e3cd1018b6bf1b83a8a3480613ec89d264d5ff7464bdae26",
+      "expected": "e3143e2dc40d81e166ac211efefbed5730c3b2ab",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.cognition",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/cognition.py",
+      "blob": "c995346d77ec8608b870a29b08d82a729e07bcbf",
+      "sha256": "c0d710a319d71ed1df325a678758d009253d9b5a4daaba2058e93625d5007fa6",
+      "expected": "c995346d77ec8608b870a29b08d82a729e07bcbf",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.contracts",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/contracts.py",
+      "blob": "143b3d588258bac3f081c593b2ebf6ea8bdcee0a",
+      "sha256": "d0569dafb2732b32ba1dd18027db803ce70ea0b15d1b326947a54952e8954086",
+      "expected": "143b3d588258bac3f081c593b2ebf6ea8bdcee0a",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_event_projection",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_event_projection.py",
+      "blob": "79b8004a3eae7e45fd0c0d9c95ccb1725af4dd3b",
+      "sha256": "cfaf415f0cc1f147953febc95e5fc28af1c63d52bedf9eb37549f3d632089138",
+      "expected": "79b8004a3eae7e45fd0c0d9c95ccb1725af4dd3b",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_feasibility",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_feasibility.py",
+      "blob": "6181d6c578c7ef251e9708d0ffcf65e95d35f88f",
+      "sha256": "fb4d9afb1da6e37629ddcb5a826deaf08fe40478c7cccb59a940e580dbaed31d",
+      "expected": "6181d6c578c7ef251e9708d0ffcf65e95d35f88f",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_joint_schedule",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_joint_schedule.py",
+      "blob": "871c081456247caf65a102ba6c2063292ae8d772",
+      "sha256": "a2578a47bde7f9b1c698ac588685f839d43850610d138df55307b92868fe697b",
+      "expected": "871c081456247caf65a102ba6c2063292ae8d772",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_language",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_language.py",
+      "blob": "bd525f6e2d70a118dce9f4cfa8ff312ebadeac3c",
+      "sha256": "73e38ab9c0c58329aebfb377143d0da1a52e684413d1e86ea58dc2beb790718f",
+      "expected": "bd525f6e2d70a118dce9f4cfa8ff312ebadeac3c",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_parser_registry",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_parser_registry.py",
+      "blob": "28da3c570f1e80ee25bef7f12690efa7742bfebd",
+      "sha256": "2cf4092b694869db55c2945e6e8d5448417bad9f3323c1182306c3c466d1f3d8",
+      "expected": "28da3c570f1e80ee25bef7f12690efa7742bfebd",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_quantities",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_quantities.py",
+      "blob": "a024ca3b6901309c223efe2cdb16d1e23eab0dd2",
+      "sha256": "ebc56396654a366e77caba3e049f6c211dcac56d8ce49e01ec3929cf76d0ded9",
+      "expected": "a024ca3b6901309c223efe2cdb16d1e23eab0dd2",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_query",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_query.py",
+      "blob": "999a20504cbf66c686127d45c85c308bc4f719e0",
+      "sha256": "df57c2fb657724dc2f7c425f094b8920665ed923c336785fc7c16f72706adea9",
+      "expected": "999a20504cbf66c686127d45c85c308bc4f719e0",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_registry",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_registry.py",
+      "blob": "b833a6d45d944f2f1b885ab1a409df28c390c233",
+      "sha256": "f97b6567a1f00086fe4be7944fc8525330fa783dba2cd9d395bc6b31fd3f367d",
+      "expected": "b833a6d45d944f2f1b885ab1a409df28c390c233",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_schedule_language",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_schedule_language.py",
+      "blob": "8bcb86b113f8d6cc9f60e281243262a7925aad2d",
+      "sha256": "10aec6614fe83fcec0343aa095302d7b48db9c57a743abf881d462b25a300f01",
+      "expected": "8bcb86b113f8d6cc9f60e281243262a7925aad2d",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_semantics",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_semantics.py",
+      "blob": "acb2c86e118f0d4030a45253ad488f7c3b5e9e9c",
+      "sha256": "fa146fde623db27c9f98fdd9e733834c35e55b1b87aff63cada16f92a8515def",
+      "expected": "acb2c86e118f0d4030a45253ad488f7c3b5e9e9c",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.decision_state",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/decision_state.py",
+      "blob": "a549d0453f6de429a5555e5c5e8b59f5f75762c4",
+      "sha256": "619971cea147e04675f7dd003b892f76b769c0c0ca5c5fde491f092afe96012b",
+      "expected": "a549d0453f6de429a5555e5c5e8b59f5f75762c4",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.joint_plan",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/joint_plan.py",
+      "blob": "f5f0121ccabda2d3852e39bbb3876299c73f785c",
+      "sha256": "a4050b38ba2f15d315b30ba326252a96f9492dfa45a0e73472ce5abb2ebad9c5",
+      "expected": "f5f0121ccabda2d3852e39bbb3876299c73f785c",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.plan_language",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/plan_language.py",
+      "blob": "423c92bb16bb4976546f197e97214de57138a46f",
+      "sha256": "dce341327b0cd90545e75bb72a5dd1c88b130c05669ff033bedf1bbf41c57212",
+      "expected": "423c92bb16bb4976546f197e97214de57138a46f",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.plan_rules",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/plan_rules.py",
+      "blob": "ce8274a84fd669d7ac3e7fb9704d3be31d59c476",
+      "sha256": "1630bfbed2bc9de55268d0a1baeeaca972b809f01d2a31287b9fb4ab0bec4886",
+      "expected": "ce8274a84fd669d7ac3e7fb9704d3be31d59c476",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.plugins",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/plugins.py",
+      "blob": "1777a1c4d5d32fac69df94f132fcc5a457fc231b",
+      "sha256": "522150fa4a57336bc27b87c39636acd2291c14b5b16bb1c498057e41c0e83624",
+      "expected": "1777a1c4d5d32fac69df94f132fcc5a457fc231b",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "psychohistory.semantic_compiler",
+      "source": "pf4/repo/platform/future_model/src/psychohistory/semantic_compiler.py",
+      "blob": "5eb26e31352f08dd56f0388a2ab7c2bc0114a503",
+      "sha256": "478ec52a26d2c79ff610a634991d2b3062712b707c08ae4937b0d4c9129091d2",
+      "expected": "5eb26e31352f08dd56f0388a2ab7c2bc0114a503",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "readback",
+      "source": "pf10/work/readback.py",
+      "blob": "94b2129b4bbd88ef6f90e2f5fda4f07bd4c0b3f1",
+      "sha256": "e0408e9a99c7e29dde2f90a34ce52a0938ef105828556f0f2521a58519de0cd6",
+      "expected": "94b2129b4bbd88ef6f90e2f5fda4f07bd4c0b3f1",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "reconcile29",
+      "source": "pf29/reconcile29.py",
+      "blob": "f091da872aac329babdc492b88ef354a3d837374",
+      "sha256": "51807f904c7261ff0deab3110f82526c156aa507fb8334f9376339a48c5e0127",
+      "expected": "f091da872aac329babdc492b88ef354a3d837374",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "replan",
+      "source": "pf18/replan.py",
+      "blob": "1a05ca79dba338132fc9eee5f4a265d2fc29710a",
+      "sha256": "6f090c90887624ede26d01b918a4dc664269cf5c39549590eb30bdd0107e2c0d",
+      "expected": "1a05ca79dba338132fc9eee5f4a265d2fc29710a",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "resource30",
+      "source": "pf30/resource30.py",
+      "blob": "c9a2c8fa9f491eed67693546c3f5487e121b8b04",
+      "sha256": "c0182b84e0e2c7ad4ef8aeff43fb6a15d1a247aede361a3e27fe61f77897b419",
+      "expected": "c9a2c8fa9f491eed67693546c3f5487e121b8b04",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "risk26",
+      "source": "pf26/risk26.py",
+      "blob": "9bb23b0d7bc5666a84a3cde66bee37a043cabf08",
+      "sha256": "4b8876ea0a5ba51ec1e191f73b9f16b03d329dfd588c76fec86d14a1e4d4084f",
+      "expected": "9bb23b0d7bc5666a84a3cde66bee37a043cabf08",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "role_chart",
+      "source": "pf9/work/role_chart.py",
+      "blob": "f95ed3f806a328b93b55b2e5fd2df025fd6bf0fb",
+      "sha256": "9366a478f6644ff2522c16aa9a6da513f21c48c2ffeac0925bfcc23893f4916f",
+      "expected": "f95ed3f806a328b93b55b2e5fd2df025fd6bf0fb",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "seed29",
+      "source": "pf29/seed29.py",
+      "blob": "1e2c3beea49910b9afc50420aab84eb1d3cc1e2c",
+      "sha256": "5dc9771ea94019e8de63cb6fbb03ec9e86987d2676743b48a0cb8025d8b0a41c",
+      "expected": "1e2c3beea49910b9afc50420aab84eb1d3cc1e2c",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "segments",
+      "source": "pf17/segments.py",
+      "blob": "e5e6c1350079387aa24bd485cf325b1d07a4c603",
+      "sha256": "5224bb143760c27650e017ec9ff0b9c0154758f1563960ef2d05225d4f982c7c",
+      "expected": "e5e6c1350079387aa24bd485cf325b1d07a4c603",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "session28",
+      "source": "pf28/session28.py",
+      "blob": "6e491e8d57b05b969652e4698917d997c61f2e4a",
+      "sha256": "b2a86906ef0642d1ca2e76e3ce3bcb1c3436bfe98d413de6f304f0491a15fe29",
+      "expected": "6e491e8d57b05b969652e4698917d997c61f2e4a",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "session29",
+      "source": "pf29/session29.py",
+      "blob": "7b19159ec8bcb4cba069c125ad715b353f20108c",
+      "sha256": "25fb644ea1825cf35e0b01230680f1c2610f4c87ca71ae72621da037b243d86d",
+      "expected": "7b19159ec8bcb4cba069c125ad715b353f20108c",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "session30",
+      "source": "pf30/session30.py",
+      "blob": "8ce43902f4c7df954cbea538289ae2eba569c59b",
+      "sha256": "a0972ccc0077ea7795c0292ef787ebe05fc711a50fa3e40573c07d75395038dc",
+      "expected": "8ce43902f4c7df954cbea538289ae2eba569c59b",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "session31",
+      "source": "pf31/session31.py",
+      "blob": "0a056803fe1dd82611fd7e321ea66e8a3a1e89db",
+      "sha256": "b86c68b2dfd1f2796c21f086a6bdd203801ed9740676d5f8bdfba345cbcd6510",
+      "expected": "0a056803fe1dd82611fd7e321ea66e8a3a1e89db",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "session32",
+      "source": "pf32/session32.py",
+      "blob": "70feacd1fa2cfe45da90227b45f966307337aaba",
+      "sha256": "c6f76db0dd35bfec30dfa4df4d877e80a6228fef25e0e884972fc44587b5317e",
+      "expected": null,
+      "kind": "NEW_CANDIDATE"
+    },
+    {
+      "module": "settlement",
+      "source": "pf16/settlement.py",
+      "blob": "f7f789d51085143fbe50ffcf0924613dad62231f",
+      "sha256": "0ca3e8e32f6eb16a27178c532cb81626190c8b07a1efa33cd73e67056149bb4f",
+      "expected": "f7f789d51085143fbe50ffcf0924613dad62231f",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "surface27",
+      "source": "pf27/surface27.py",
+      "blob": "0bf674dbd4c4ebc8e50cdd28274c7e9b1100f7f6",
+      "sha256": "a0661e9c48bb7112d9e650b398131c813a53ecda3ff636d7eeee65b50220f921",
+      "expected": "0bf674dbd4c4ebc8e50cdd28274c7e9b1100f7f6",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "workspace24",
+      "source": "pf24/workspace24.py",
+      "blob": "e042268f8e962c747a208d933e7167ac91e618ac",
+      "sha256": "8bd859bdf1f06df46be9c487247643c0a14fcf11b6cc287bcf67d3e522b413ab",
+      "expected": "e042268f8e962c747a208d933e7167ac91e618ac",
+      "kind": "MATCH_FIXED_SOURCE"
+    },
+    {
+      "module": "workspace27",
+      "source": "pf27/workspace27.py",
+      "blob": "d7b4bdfb3a563ba1909f26d9802fd624b654660c",
+      "sha256": "c9e4cf61cb950f38b4c290357f5b4a6cd0429b173414b9ea7a22dbb0d46cd966",
+      "expected": "d7b4bdfb3a563ba1909f26d9802fd624b654660c",
+      "kind": "MATCH_FIXED_SOURCE"
+    }
+  ],
+  "counts": {
+    "NEW_CANDIDATE": 4,
+    "MATCH_FIXED_SOURCE": 68
+  },
+  "methods": {
+    "ActionHistory": [
+      {
+        "method": "goal_action_draft",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 84,
+        "signature": "(self, o, t, record, turns)"
+      },
+      {
+        "method": "goal_action_review",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 100,
+        "signature": "(self, o, t, record, turns, packet_hash, mapping, action)"
+      },
+      {
+        "method": "goal_action_accept",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 109,
+        "signature": "(self, o, t, nonce, digest, action)"
+      },
+      {
+        "method": "goal_action_status",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 128,
+        "signature": "(self, o, t, record)"
+      },
+      {
+        "method": "goal_action_cancel_review",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 143,
+        "signature": "(self, o, t, record, bundle)"
+      },
+      {
+        "method": "goal_action_settlement_draft",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 152,
+        "signature": "(self, o, t, record, bundle, task)"
+      },
+      {
+        "method": "goal_action_settlement_review",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 158,
+        "signature": "(self, o, t, record, bundle, task, packet_hash, report, action)"
+      },
+      {
+        "method": "advance_accept",
+        "owner": "SegmentHistory",
+        "source": "pf17/segments.py",
+        "line": 227,
+        "signature": "(self, owner, token, nonce, digest, action)"
+      },
+      {
+        "method": "replan_review",
+        "owner": "ReplanHistory",
+        "source": "pf18/replan.py",
+        "line": 286,
+        "signature": "(self, owner, token, req)"
+      },
+      {
+        "method": "replan_accept",
+        "owner": "ReplanHistory",
+        "source": "pf18/replan.py",
+        "line": 293,
+        "signature": "(self, owner, token, nonce, digest, action)"
+      },
+      {
+        "method": "goal_action_feedback_draft",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 194,
+        "signature": "(self, o, t, record, goal)"
+      },
+      {
+        "method": "goal_action_feedback_review",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 208,
+        "signature": "(self, o, t, record, goal, packet_hash, completed_tasks, observed_at, action)"
+      },
+      {
+        "method": "goal_action_feedback_accept",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 215,
+        "signature": "(self, o, t, nonce, digest, action)"
+      },
+      {
+        "method": "plan_body",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 39,
+        "signature": "(self, s, g, owner, record, prior, turns, scenario, chosen)"
+      },
+      {
+        "method": "replan_packet",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 44,
+        "signature": "(self, s, g, record, turns)"
+      },
+      {
+        "method": "first_body",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 51,
+        "signature": "(self, s, g, record, turns)"
+      },
+      {
+        "method": "delete_body",
+        "owner": "ActionHistory",
+        "source": "pf32/product32.py",
+        "line": 67,
+        "signature": "(self, s, g, owner, record, plan_digest, report_head)"
+      }
+    ],
+    "ActionSession": [
+      {
+        "method": "start",
+        "owner": "UnifiedSession",
+        "source": "pf27/workspace27.py",
+        "line": 91,
+        "signature": "(self, o, t, text)"
+      },
+      {
+        "method": "step",
+        "owner": "ActionSession",
+        "source": "pf32/session32.py",
+        "line": 91,
+        "signature": "(self, o, t, sid, revision, action, p)"
+      },
+      {
+        "method": "dispatch",
+        "owner": "ProductWindowSession",
+        "source": "pf31/session31.py",
+        "line": 90,
+        "signature": "(self, o, t, s, k, p)"
+      },
+      {
+        "method": "public",
+        "owner": "ActionSession",
+        "source": "pf32/session32.py",
+        "line": 29,
+        "signature": "(self, s, result, question=None)"
+      }
+    ]
+  }
+}

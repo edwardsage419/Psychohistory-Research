@@ -1,0 +1,701 @@
+{
+  "checks": [
+    {
+      "id": "draft_preserves_true_saved_plan_source",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "draft_has_only_current_tasks_no_future_inference",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_scope_permission_no_review",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_account_fails_despite_aggregate",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "short_window_fails_despite_total_time",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "outside_basis_rejected",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unstarted_confirmation_rejects_current_or_past_release",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "owner_isolation",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "review_neither_creates_anchor_nor_reservation",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "review_exposes_actual_amount_and_time",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "wrong_confirmation_rejected",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "typed_source_persisted_atomically_with_same_portfolio",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "typed_anchor_not_fabricated_native_binding",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "reserve_no_actual_or_goal_write",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "single_existing_ledger_hold_masks_cash_and_time",
+      "pass_": true,
+      "detail": {
+        "account_margin": {
+          "spare": 10000,
+          "wallet": 20000
+        },
+        "actual_task_identity_conflicts": [
+          "gt32:0241340de782037aa5d5af7da8cf5932d012"
+        ],
+        "as_of": "2027-01-01T01:00+00:00",
+        "as_of_date": "2027-01-01",
+        "basis_hash": "5309f62a8db9b80da8e197bb1b90cc4753c2e596cfc4c3a63e0749f90cbc9f19",
+        "blocked_reason": null,
+        "currency": "CNY",
+        "existing_resource_status": "CONSISTENT",
+        "flow_head": "GENESIS",
+        "free_observed_minutes": 180,
+        "fresh": true,
+        "in_transit_minor": 0,
+        "month_end": "2027-02-01",
+        "monthly_uncommitted": {
+          "cash": 60000,
+          "time": 180
+        },
+        "new_work_bound": {
+          "cash_minor": 30000,
+          "minutes": 180
+        },
+        "offset": 480,
+        "outstanding_tracked_debt_minor": 0,
+        "pending_receipts_minor": 30000,
+        "portfolio_hash": "1049464625a97ee2bac9ccf4d3c11ecf1ff7d8ec4b21e7e9bee5bee8365dfc06",
+        "report_is_bank_verified": false,
+        "reported_balances": {
+          "spare": 10000,
+          "wallet": 60000
+        },
+        "reported_reserve_floor": {
+          "spare": 0,
+          "wallet": 0
+        },
+        "reserved": {
+          "cash": 40000,
+          "time": 120
+        },
+        "schema": "pf30-resource-envelope-v1",
+        "spent": {
+          "cash_remaining": 100000,
+          "cash_spent": 0,
+          "time_remaining": 300,
+          "time_spent": 0
+        },
+        "through": "2027-01-03T23:00:00+08:00",
+        "whole_month_schedule_proven": false
+      }
+    },
+    {
+      "id": "old_individual_draft_or_review_stale",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "replayed_session_confirm_rejected",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_goal_and_legacy_stage_blocked",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "linked_goal_joint_comparison_marks_unknown",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "linked_goal_joint_stage_cannot_double_count",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "other_plan_cannot_spend_same_cash",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_native_forecast_and_feedback_paths_refuse_typed_anchor",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_goal_replan_or_delete_while_held",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "before_use_release_review_only",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cancel_wrong_goal_refused",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "reopen_source_and_actual_portfolio_progress",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_snapshot_integrity_check",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "actual_balance_mismatch_refused",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "actual_not_inferred_from_forecast",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_implicit_complete_window_scope",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "actual_review_read_only",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_actual_and_remaining_separate",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "partial_money_not_double_counted",
+      "pass_": true,
+      "detail": {
+        "account_margin": {
+          "spare": 10000,
+          "wallet": 25000
+        },
+        "actual_task_identity_conflicts": [
+          "gt32:0241340de782037aa5d5af7da8cf5932d012"
+        ],
+        "as_of": "2027-01-01T03:00+00:00",
+        "as_of_date": "2027-01-01",
+        "basis_hash": "d2e3f1c01bbebe29d4399f4ccf45b264935b875621ace821a13f439dfda2b6a3",
+        "blocked_reason": null,
+        "currency": "CNY",
+        "existing_resource_status": "CONSISTENT",
+        "flow_head": "GENESIS",
+        "free_observed_minutes": 180,
+        "fresh": true,
+        "in_transit_minor": 0,
+        "month_end": "2027-02-01",
+        "monthly_uncommitted": {
+          "cash": 65000,
+          "time": 180
+        },
+        "new_work_bound": {
+          "cash_minor": 35000,
+          "minutes": 180
+        },
+        "offset": 480,
+        "outstanding_tracked_debt_minor": 0,
+        "pending_receipts_minor": 30000,
+        "portfolio_hash": "82f0c989f5020129464cb2a05ca3c2292eef7d37ee5c7b9d805a3022ba832b23",
+        "report_is_bank_verified": false,
+        "reported_balances": {
+          "spare": 10000,
+          "wallet": 45000
+        },
+        "reported_reserve_floor": {
+          "spare": 0,
+          "wallet": 0
+        },
+        "reserved": {
+          "cash": 20000,
+          "time": 60
+        },
+        "schema": "pf30-resource-envelope-v1",
+        "spent": {
+          "cash_remaining": 85000,
+          "cash_spent": 15000,
+          "time_remaining": 240,
+          "time_spent": 60
+        },
+        "through": "2027-01-03T23:00:00+08:00",
+        "whole_month_schedule_proven": false
+      }
+    },
+    {
+      "id": "partial_cannot_complete_goal_or_release",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_actual_packet_cannot_repeat",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_actual_economic_identity_refused",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "actual_complete_and_sunk_spend_source",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "remaining_cap_after_complete_uses_actual_not_forecast",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "actual_complete_does_not_infer_goal_outcome",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "terminal_work_before_feedback_blocks_new_trial_and_replan",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "linked_feedback_source_not_fake_outcome",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "feedback_scope_or_non_cumulative_selection_rejected",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "feedback_review_survives_clock_without_state_change",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "feedback_preserves_actual_ledger_and_historical_prediction",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "feedback_receipt_atomic_and_outcome_unknown",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "duplicate_feedback_draft_refused",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "linked_completion_enables_remaining_plan_revision",
+      "pass_": true,
+      "detail": {
+        "status": "GOAL_PLAN_SAVED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "generation": 10,
+        "revision": 2,
+        "plan_digest": "9e288395315b586a6dd963d6f7c95b8f4f93947011bb7e383f988771d742a63d",
+        "resource30": true,
+        "reconciliation29": true
+      }
+    },
+    {
+      "id": "remaining_plan_excludes_completed_task_preserves_evidence",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "history_link_survives_new_plan_version",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "withdrawal_does_not_reverse_cash_or_work",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "withdrawal_requires_reconfirmation_before_different_action",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "release_explicit_and_no_actual",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "canceled_source_cannot_legacy_reactivate",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "same_task_can_be_reviewed_again_only_new_source_after_unused_release",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "separately_reported_completion_prevents_unused_release",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "prior_release_review_consumed",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unscheduled_partial_remains_unresolved_and_held",
+      "pass_": true,
+      "detail": {
+        "actual_reported": {
+          "gross_paid": 15000,
+          "minor": 15000,
+          "minutes": 60,
+          "refunded": 0
+        },
+        "completion_receipt": null,
+        "forecast": {
+          "cash_minor": 40000,
+          "minutes": 120
+        },
+        "label": "准备课程",
+        "ledger_task": "gt32:0241340de782037aa5d5af7da8cf5932d012",
+        "remaining": {
+          "account": "wallet",
+          "end": "2027-01-01T04:00+00:00",
+          "minor": 20000,
+          "minutes": 60,
+          "schedule_status": "UNSCHEDULED",
+          "start": "2027-01-01T02:00+00:00",
+          "task": "gt32:0241340de782037aa5d5af7da8cf5932d012"
+        },
+        "status": "PARTIAL",
+        "task": "prep"
+      }
+    },
+    {
+      "id": "inherited_replan_review_no_write",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "explicit_inherited_reschedule_of_typed_task",
+      "pass_": true,
+      "detail": {
+        "status": "RESEARCH_REPLANNED_ONLY",
+        "authority": "NONE",
+        "resource_ledger_write": false,
+        "execution": false,
+        "commitment": false,
+        "training": false,
+        "record_write": true,
+        "local_reservation_write": true,
+        "generation": 7,
+        "solution": {
+          "account_margin": {
+            "spare": 10000,
+            "wallet": 25000
+          },
+          "caps": {
+            "cash_remaining": 85000,
+            "cash_spent": 15000,
+            "time_remaining": 240,
+            "time_spent": 60
+          },
+          "changes": [
+            {
+              "after": [
+                "2027-01-01T03:00+00:00",
+                "2027-01-01T04:00+00:00"
+              ],
+              "before": null,
+              "task": [
+                "gb32:5f4c8eae4876d88e86f53a8bcb15a0713722",
+                "gt32:0241340de782037aa5d5af7da8cf5932d012"
+              ]
+            }
+          ],
+          "gaps": {
+            "cash": 0,
+            "time": 0
+          },
+          "nodes": 13,
+          "objective": {
+            "moved": 0,
+            "shift_slots": 0
+          },
+          "optimal": true,
+          "parked": [],
+          "placements": [
+            {
+              "account": "wallet",
+              "bundle": "gb32:5f4c8eae4876d88e86f53a8bcb15a0713722",
+              "end": "2027-01-01T04:00+00:00",
+              "minor": 20000,
+              "minutes": 60,
+              "schedule_status": "SCHEDULED",
+              "start": "2027-01-01T03:00+00:00",
+              "task": "gt32:0241340de782037aa5d5af7da8cf5932d012"
+            }
+          ],
+          "reason": "optimal_grid_witness",
+          "status": "FEASIBLE",
+          "whole_month_schedule_proven": false
+        }
+      }
+    },
+    {
+      "id": "reschedule_retains_same_task_actual_and_source",
+      "pass_": true,
+      "detail": {
+        "actual_reported": {
+          "gross_paid": 15000,
+          "minor": 15000,
+          "minutes": 60,
+          "refunded": 0
+        },
+        "completion_receipt": null,
+        "forecast": {
+          "cash_minor": 40000,
+          "minutes": 120
+        },
+        "label": "准备课程",
+        "ledger_task": "gt32:0241340de782037aa5d5af7da8cf5932d012",
+        "remaining": {
+          "account": "wallet",
+          "end": "2027-01-01T04:00+00:00",
+          "minor": 20000,
+          "minutes": 60,
+          "schedule_status": "SCHEDULED",
+          "start": "2027-01-01T03:00+00:00",
+          "task": "gt32:0241340de782037aa5d5af7da8cf5932d012"
+        },
+        "status": "PARTIAL",
+        "task": "prep"
+      }
+    },
+    {
+      "id": "concurrent_approval_one_winner_no_orphan_source",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "post_write_fault_rolls_back_entire_typed_admission",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "retry_same_current_review_after_rollback",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "finite_grid_reference_all_cases",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_dependency_exact_native_witness",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "dependency_incompatible_windows_fail",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unlocated_mandatory_obligation_blocks_reservation",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_ledger_home_unknown_and_no_action",
+      "pass_": true,
+      "detail": null
+    }
+  ],
+  "journeys": [
+    {
+      "id": "home_to_exact_research_reservation",
+      "pass_": true,
+      "statuses": [
+        "DECISION_HOME_ONLY",
+        "GOAL_PROGRESS_ONLY",
+        "GOAL_ACTION_DRAFT_ONLY",
+        "REVIEW_REQUIRED",
+        "GOAL_ACTION_RESERVED_ONLY"
+      ],
+      "actions": 5,
+      "displayed_questions": 1,
+      "record_writes": 1,
+      "repeated_capacity_values": 0
+    },
+    {
+      "id": "selected_task_to_partial_actual",
+      "pass_": true,
+      "statuses": [
+        "GOAL_ACTION_STATUS_ONLY",
+        "GOAL_ACTION_SETTLEMENT_DRAFT_ONLY",
+        "REVIEW_REQUIRED",
+        "SEGMENTS_RECONCILED_REPORTED_ONLY"
+      ],
+      "actions": 4,
+      "displayed_questions": 1,
+      "record_writes": 1,
+      "repeated_capacity_values": 0
+    },
+    {
+      "id": "actual_completion_to_linked_goal_feedback",
+      "pass_": true,
+      "statuses": [
+        "GOAL_ACTION_STATUS_ONLY",
+        "GOAL_ACTION_FEEDBACK_DRAFT_ONLY",
+        "REVIEW_REQUIRED",
+        "GOAL_OUTCOME_REPORTED_ONLY"
+      ],
+      "actions": 4,
+      "displayed_questions": 1,
+      "record_writes": 1,
+      "repeated_capacity_values": 0
+    }
+  ],
+  "oracle": [
+    {
+      "account": "wallet",
+      "release": 10,
+      "deadline": 11,
+      "expected": false,
+      "observed": false,
+      "pass_": true
+    },
+    {
+      "account": "wallet",
+      "release": 10,
+      "deadline": 12,
+      "expected": true,
+      "observed": true,
+      "pass_": true
+    },
+    {
+      "account": "wallet",
+      "release": 11,
+      "deadline": 13,
+      "expected": true,
+      "observed": true,
+      "pass_": true
+    },
+    {
+      "account": "wallet",
+      "release": 13,
+      "deadline": 15,
+      "expected": true,
+      "observed": true,
+      "pass_": true
+    },
+    {
+      "account": "wallet",
+      "release": 14,
+      "deadline": 15,
+      "expected": false,
+      "observed": false,
+      "pass_": true
+    },
+    {
+      "account": "spare",
+      "release": 10,
+      "deadline": 11,
+      "expected": false,
+      "observed": false,
+      "pass_": true
+    },
+    {
+      "account": "spare",
+      "release": 10,
+      "deadline": 12,
+      "expected": false,
+      "observed": false,
+      "pass_": true
+    },
+    {
+      "account": "spare",
+      "release": 11,
+      "deadline": 13,
+      "expected": false,
+      "observed": false,
+      "pass_": true
+    },
+    {
+      "account": "spare",
+      "release": 13,
+      "deadline": 15,
+      "expected": false,
+      "observed": false,
+      "pass_": true
+    },
+    {
+      "account": "spare",
+      "release": 14,
+      "deadline": 15,
+      "expected": false,
+      "observed": false,
+      "pass_": true
+    }
+  ]
+}

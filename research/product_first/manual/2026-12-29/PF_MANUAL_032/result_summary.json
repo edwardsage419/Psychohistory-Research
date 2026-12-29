@@ -1,0 +1,51 @@
+{
+  "status": "RESEARCH_CANDIDATE",
+  "science": "NOT_ADMITTED",
+  "engineering_cg11": "PARTIAL",
+  "new": {
+    "checks": {
+      "passed": 68,
+      "total": 68
+    },
+    "journeys": {
+      "passed": 3,
+      "total": 3
+    },
+    "oracle": {
+      "passed": 10,
+      "total": 10
+    }
+  },
+  "regression": {
+    "27": {
+      "exit": 0,
+      "output": "direct 60 / 60\nstructured 12 / 12\njourneys 4 / 4\nchecks 34 / 34\njourneys [('cash_correction', 2, 0, 0), ('resource_native_date', 5, 2, 0), ('goal_full_journey', 11, 4, 2), ('retro_full_journey', 5, 0, 1)]\n"
+    },
+    "28": {
+      "exit": 0,
+      "output": "checks 39 / 39\nprefills 60 / 60\njourneys 7 / 7\nprefill_available 25\njourneys [('resource_cash_prefill', 3, 2, 0, 5), ('resource_two_dimension_prefill', 3, 1, 2, 4), ('resource_prefill_to_native_schedule', 5, 1, 0, 6), ('joint_conflict_visible', 5, 3, 0, 8), ('joint_current_stage', 3, 0, 2, 8), ('shared_identity_explicit', 4, 3, 0, 8), ('outcome_metric_reuse', 7, 3, 3, 3)]\n"
+    },
+    "29": {
+      "exit": 0,
+      "output": "checks 39 / 39\nseeds 12 / 12\njourneys 3 / 3\njourneys [('literal_seed_to_saved_goal', 6, 4, 1), ('completed_task_reconcile_revision_to_native', 7, 1, 1), ('withdraw_report_restore_remaining_plan', 5, 1, 1)]\n"
+    },
+    "30": {
+      "exit": 0,
+      "output": "checks 47 / 47\njourneys 3 / 3\njourneys [('resource_card', 2, 1, 0), ('live_resource_to_saved_residual', 7, 3, 1), ('joint_comparison_with_current_resource', 4, 3, 0)]\n"
+    },
+    "31": {
+      "exit": 0,
+      "output": "checks 58 / 58\njourneys 3 / 3\njourneys [('one_utterance_to_exact_trial', 3, 1, 0), ('home_to_existing_goal', 2, 0, 0), ('home_to_feedback', 2, 0, 0)]\n"
+    }
+  },
+  "previous_manifest": 23,
+  "runtime": {
+    "NEW_CANDIDATE": 4,
+    "MATCH_FIXED_SOURCE": 68
+  },
+  "new_cost": 0,
+  "independent_real_product_evaluation": "NOT_RUN",
+  "native_apps": "NOT_RUN",
+  "typed_cross_month": "NOT_RUN",
+  "scope": "Public synthetic same-author research only"
+}
