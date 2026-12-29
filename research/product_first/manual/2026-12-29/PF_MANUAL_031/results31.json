@@ -1,0 +1,499 @@
+{
+  "checks": [
+    {
+      "id": "raw_source_spans_exact",
+      "pass_": true,
+      "detail": [
+        {
+          "amount": 40000,
+          "currency": null,
+          "field": [
+            "items",
+            "new31:d7da612f57bf557536069e43",
+            "cash_minor"
+          ],
+          "literal": "400元",
+          "span": [
+            7,
+            11
+          ],
+          "turn": 0
+        },
+        {
+          "amount": 120,
+          "currency": null,
+          "field": [
+            "items",
+            "new31:d7da612f57bf557536069e43",
+            "minutes"
+          ],
+          "literal": "2小时",
+          "span": [
+            12,
+            15
+          ],
+          "turn": 0
+        }
+      ]
+    },
+    {
+      "id": "capacity_from_report_not_fabricated_text",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_currency_unstated_candidate",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "ledger_receipt_not_counted",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "new_standalone_resource_trial",
+      "pass_": true,
+      "detail": {
+        "calculated_dimensions": [
+          "cash_minor",
+          "minutes"
+        ],
+        "calendar_verified": false,
+        "currency": "CNY",
+        "dimensions": {
+          "cash_minor": {
+            "capacity": 70000,
+            "known_required_lower": 40000,
+            "known_shortfall_lower": 0,
+            "required": 40000,
+            "shortfall": 0,
+            "unknown_quantity_count": 0
+          },
+          "minutes": {
+            "capacity": 300,
+            "known_required_lower": 120,
+            "known_shortfall_lower": 0,
+            "required": 120,
+            "shortfall": 0,
+            "unknown_quantity_count": 0
+          }
+        },
+        "next_input": null,
+        "packet_hash": "d47ed57d60c100fff7207697761c82cbc9470db4f4f214d166440110af9f9e7c",
+        "pending_counted": false,
+        "period": "今天",
+        "preference": {
+          "feasible": [
+            [],
+            [
+              "new31:d7da612f57bf557536069e43"
+            ]
+          ],
+          "question": null,
+          "selected": null,
+          "status": "PREFERENCE_UNKNOWN",
+          "unresolved": []
+        },
+        "question": null,
+        "record_write": false,
+        "rows": [
+          {
+            "dimensions": {
+              "cash_minor": {
+                "capacity": 70000,
+                "known_required_lower": 0,
+                "known_shortfall_lower": 0,
+                "required": 0,
+                "shortfall": 0,
+                "unknown_quantity_count": 0
+              },
+              "minutes": {
+                "capacity": 300,
+                "known_required_lower": 0,
+                "known_shortfall_lower": 0,
+                "required": 0,
+                "shortfall": 0,
+                "unknown_quantity_count": 0
+              }
+            },
+            "status": "FEASIBLE_FOR_LISTED_TOTALS",
+            "tasks": []
+          },
+          {
+            "dimensions": {
+              "cash_minor": {
+                "capacity": 70000,
+                "known_required_lower": 40000,
+                "known_shortfall_lower": 0,
+                "required": 40000,
+                "shortfall": 0,
+                "unknown_quantity_count": 0
+              },
+              "minutes": {
+                "capacity": 300,
+                "known_required_lower": 120,
+                "known_shortfall_lower": 0,
+                "required": 120,
+                "shortfall": 0,
+                "unknown_quantity_count": 0
+              }
+            },
+            "status": "FEASIBLE_FOR_LISTED_TOTALS",
+            "tasks": [
+              "new31:d7da612f57bf557536069e43"
+            ]
+          }
+        ],
+        "scope": "USER_CONFIRMED_COMPLETE_LISTED_HYPOTHETICAL_SCOPE",
+        "selected": null,
+        "source_hash": "b7a862a445c367e509bcd92341da52b551773a0ec94264462d31f550162dbab7",
+        "status": "FEASIBLE_FOR_LISTED_TOTALS",
+        "unresolved": [],
+        "verified_feasible_maximal": [
+          [
+            "new31:d7da612f57bf557536069e43"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "source_confirmation_evidence_retained",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "scope_action_required",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "capacity_override_rejected",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "currency_override_rejected",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unknown_required_amount_remains_partial",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "extra_obligation_produces_gap_and_blocks_native",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unknown_item_does_not_turn_zero",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "explicit_correction_retains_origin",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "native_valid_account_and_grid",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "native_account_shortfall",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "native_contiguous_window_shortfall",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "native_outside_requested_day_rejected",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "native_separate_permission_required",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "extra_unlocated_obligation_not_native_certified",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "foreign_owner_cannot_read",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_read_or_trial_write",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cash_only_no_time_inference",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "across_turn_correction_keeps_new_source",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_source_packet_fails_after_revision",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_mandatory_cannot_silently_lower",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "source_mandatory_explicit_accepted",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "mixed_item_missing_values_remain_unknown",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:本周有700元，想课程400元",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:本周想课程400元，假设还有300元",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:今天想课程400元，朋友要教材200元",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:本周想课程400元，课程400元",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:本周想课程400美元",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:今天想课程400元，另外200元退款没到账",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:本周想课程400元，可能还要教材",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:下周想课程400元",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "unsupported:想课程400元",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "prior_direct_cannot_answer_missing_capacity",
+      "pass_": true,
+      "detail": "NEEDS_CLARIFICATION"
+    },
+    {
+      "id": "compact_intake_card",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_session_revision_refused",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "home_snapshot_goal_and_feedback",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "home_no_current_resource_claim_for_hypothetical_plan",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "home_compact_controls",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "home_goal_attached_for_existing_replan",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_home_cannot_select_after_goal_write",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "home_shows_current_resource_binding",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "home_feedback_invalidates_projection_without_fabricated_outcome",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "home_remembers_feedback_count",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "withdrawn_feedback_removed_from_active_count",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "cached_native_after_record_generation_rejected",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "elapsed_minute_blocks_stale_intake_and_exact",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "home_keeps_history_with_stale_resource",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "old_home_stale_on_clock_even_same_generation",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "new_actual_receipt_refreshes_bound_once",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "stale_saved_resource_binding_shown_historical",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "time_window_clipping_today_vs_week_month",
+      "pass_": true,
+      "detail": [
+        {
+          "bound": {
+            "cash_minor": 70000,
+            "minutes": 60
+          },
+          "calculation_through": "2027-01-02T00:00:00+08:00",
+          "cash_horizon": "2027-01-03T23:00:00+08:00",
+          "free_grid_count": 4,
+          "requested_period_end": "2027-01-02T00:00:00+08:00",
+          "whole_period_proven": false
+        },
+        {
+          "bound": {
+            "cash_minor": 70000,
+            "minutes": 150
+          },
+          "calculation_through": "2027-01-03T15:00:00+00:00",
+          "cash_horizon": "2027-01-03T23:00:00+08:00",
+          "free_grid_count": 10,
+          "requested_period_end": "2027-01-04T00:00:00+08:00",
+          "whole_period_proven": false
+        },
+        {
+          "bound": {
+            "cash_minor": 70000,
+            "minutes": 150
+          },
+          "calculation_through": "2027-01-03T15:00:00+00:00",
+          "cash_horizon": "2027-01-03T23:00:00+08:00",
+          "free_grid_count": 10,
+          "requested_period_end": "2027-02-01T00:00:00+08:00",
+          "whole_period_proven": false
+        }
+      ]
+    },
+    {
+      "id": "same_task_differs_by_confirmed_time_window",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_ledger_home_unknown_no_fake_zero",
+      "pass_": true,
+      "detail": null
+    },
+    {
+      "id": "no_ledger_intake_unknown",
+      "pass_": true,
+      "detail": null
+    }
+  ],
+  "journeys": [
+    {
+      "id": "one_utterance_to_exact_trial",
+      "pass_": true,
+      "statuses": [
+        "LIVE_INTAKE_DRAFT_ONLY",
+        "LIVE_INTAKE_COMPARISON_ONLY",
+        "DATED_COMPARISON_ONLY"
+      ],
+      "actions": 3,
+      "displayed_questions": 1,
+      "record_writes": 0,
+      "manually_entered_capacity_values": 0
+    },
+    {
+      "id": "home_to_existing_goal",
+      "pass_": true,
+      "statuses": [
+        "DECISION_HOME_ONLY",
+        "GOAL_PROGRESS_ONLY"
+      ],
+      "actions": 2,
+      "displayed_questions": 0,
+      "record_writes": 0,
+      "manually_entered_capacity_values": 0
+    },
+    {
+      "id": "home_to_feedback",
+      "pass_": true,
+      "statuses": [
+        "DECISION_HOME_ONLY",
+        "RECORDS_ONLY"
+      ],
+      "actions": 2,
+      "displayed_questions": 0,
+      "record_writes": 0,
+      "manually_entered_capacity_values": 0
+    }
+  ]
+}
