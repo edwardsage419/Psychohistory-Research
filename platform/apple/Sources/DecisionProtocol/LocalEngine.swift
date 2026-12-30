@@ -139,8 +139,24 @@ public final class LocalEngine {
         return next
     }
 
-    private func send<Body: Encodable, Response: Decodable>(_ operation: String, body: Body?) async throws -> Response {
-        let url = ["api", "v8", "decisions", operation].reduce(endpoint.url) { $0.appendingPathComponent($1) }
+    /// CG12 is local only, even when a legacy connection permits private HTTPS.
+    public func localDecision(_ body: LocalDecisionRequest) async throws -> LocalDecisionResponse {
+        guard ["127.0.0.1", "localhost", "[::1]", "::1"].contains(endpoint.url.host ?? "") else {
+            throw LocalEngineError.endpoint
+        }
+        let next: LocalDecisionResponse = try await send("local", body: body, version: "v9")
+        guard next.supported else { throw LocalEngineError.version }
+        if let expected = body.session, body.op != .grant, body.op != .open,
+           body.op != .close, body.op != .revoke {
+            guard next.session == expected, let revision = body.revision, next.revision == revision + 1 else {
+                throw LocalEngineError.receipt
+            }
+        }
+        return next
+    }
+
+    private func send<Body: Encodable, Response: Decodable>(_ operation: String, body: Body?, version: String = "v8") async throws -> Response {
+        let url = ["api", version, "decisions", operation].reduce(endpoint.url) { $0.appendingPathComponent($1) }
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
