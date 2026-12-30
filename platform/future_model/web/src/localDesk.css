@@ -1,0 +1,18 @@
+.localDesk{min-width:0;max-width:860px;margin:0 auto 26px;border:1px solid #d2e1de;background:#fff;color:#193c42;border-radius:18px;padding:clamp(16px,3vw,34px);line-height:1.65;overflow-wrap:anywhere}
+.localDesk h2{margin:8px 0 16px;font-size:24px;letter-spacing:.02em}
+.localDesk h3{margin-top:20px}
+.localDesk textarea{display:block;width:100%;resize:vertical;line-height:1.7;font:inherit;padding:14px;border:1px solid #a8c3be;border-radius:10px;background:#fbfdfd}
+.localDesk button{margin:0;min-height:40px;white-space:normal}
+.localDesk summary{cursor:pointer;color:#235a62;font-weight:600}
+.localDesk details{margin:16px 0 0}
+.localDesk pre{white-space:pre-wrap;overflow:auto;max-height:240px;font:13px/1.6 monospace}
+.localTop,.localActions,.localSlot,.localSum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.localTop,.localSlot,.localSum{justify-content:space-between}
+.localTop,.localNote{font-size:14px;color:#496969}
+.localActions label{max-width:235px}
+.localSlot{border-top:1px solid #cadbd9;padding-top:10px}
+.localSum strong{font-size:22px}
+.localResult,.localConfirm{border-radius:12px;background:#eaf6f1;padding:18px;margin:18px 0}
+.localResult.INSUFFICIENT,.localResult.INFEASIBLE,.localConfirm{background:#fff3de}
+.localQuestion,.localDesk [role=alert]{color:#96400f;font-weight:600}
+.localDesk .localResume{color:#155f54;background:#e4f3ed;width:100%;text-align:left}

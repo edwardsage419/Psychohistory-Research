@@ -1270,6 +1270,9 @@ class DecisionRecords:
                 or type(confirmed) is not bool or confirmed != (confirmation is not None)):
             raise ValueError('An exact positive two-decimal amount and a named commitment are required')
         with self._authorized(epoch, write=confirmed) as (db, key):
+            from .local_history import read_log, project
+            if self._entity_head(db) and project(read_log(self, db, key, confirmed))["held"]:
+                raise PermissionError("请先核对工作台预留，避免重复占用")
             revision = self._require_resource_reuse(db, decision_id, reuse_epoch)
             record = self._get_record(db, decision_id, write=confirmed)
             latest = record['snapshots'][-1]

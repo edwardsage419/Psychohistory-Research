@@ -87,7 +87,7 @@ def create_app(root, repo, token=None, *, candidate_model=None, candidate_sha256
                 if length is None:return JSONResponse({'detail':'Content-Length required'},status_code=411)
                 limit = 16384
                 if request.url.path.startswith(DECISION_ROUTES):
-                    limit = MAX_RESTORE_REQUEST if request.url.path.endswith("/restore") else MAX_DECISION_REQUEST
+                    limit = MAX_RESTORE_REQUEST if request.url.path.endswith(("/restore","/decisions/local/backup")) else MAX_DECISION_REQUEST
                 if not length.isascii() or not length.isdecimal() or len(length) > 9 or int(length) > limit:
                     detail = 'Request exceeds 16 KiB' if limit == 16384 else 'Request exceeds the endpoint limit'
                     return JSONResponse({'detail':detail},status_code=413)
@@ -264,6 +264,19 @@ def create_app(root, repo, token=None, *, candidate_model=None, candidate_sha256
     app.include_router(conversation_router(conversation, current=True))
     app.include_router(conversation_router(conversation, release=True))
     app.include_router(public_facts_router(root))
+    from .local_desk import Desk, Request as DeskRequest
+    desk = Desk(root)
+
+    @app.post("/api/v9/decisions/local/backup")
+    def local_backup(request: DeskRequest):
+        if request.op not in ("preview","restore"):
+            raise ValueError("仅允许备份复验与恢复")
+        return desk.run(request)
+
+    @app.post("/api/v9/decisions/local")
+    def local(request: DeskRequest):
+        return desk.run(request)
+
 
     dist=Path(__file__).resolve().parents[2]/'web/dist'
     if dist.is_dir():app.mount('/',StaticFiles(directory=dist,html=True),name='console')

@@ -1,0 +1,130 @@
+{
+  "schema": "public_development_cases/v1",
+  "date": "2026-12-21",
+  "classification": "SYNTHETIC_PUBLIC_DESIGN_CASES_NOT_HOLDOUT",
+  "status": "reference_examples_only_not_native_test",
+  "purpose": "Shared minimal product contracts, not training or independent evidence",
+  "cases": [
+    {
+      "id": "PF-R1",
+      "domain": "resources",
+      "text": "本月我有1000元可支配现金，已经确定有300元必要支出，想买450元的课程和350元的工具，都能买吗？还有100元退款没到账。",
+      "expected": {
+        "currency_semantics": "元；如币种对跨账户判断有影响需澄清，不擅自推断CNY",
+        "available": 1000,
+        "committed": 300,
+        "desired": 800,
+        "required_total": 1100,
+        "shortfall": 100,
+        "status": "INSUFFICIENT",
+        "unreceived_refund_counted": false,
+        "ledger_write": false
+      },
+      "followup": {
+        "text": "工具价格改成250元。",
+        "expected_total": 1000,
+        "shortfall": 0,
+        "status": "FEASIBLE"
+      },
+      "notes": "统一同一币种和当期现金口径的公开开发例；不得把退款未到账作为新余额、不擅自实际支付。"
+    },
+    {
+      "id": "PF-P1",
+      "domain": "planning",
+      "text": "本周只有10小时，必须保留3小时处理已有任务。我想学习编程4小时，练习英语5小时，能否同时完成？",
+      "expected": {
+        "capacity_hours": 10,
+        "mandatory_hours": 3,
+        "planned_hours": 9,
+        "required_total_hours": 12,
+        "shortfall_hours": 2,
+        "status": "INSUFFICIENT",
+        "priority": "UNKNOWN",
+        "ledger_write": false
+      },
+      "followup": {
+        "text": "这周临时只能腾出8小时，原来3小时的任务还是要做。",
+        "capacity": 8,
+        "required": 12,
+        "shortfall": 4,
+        "status": "INSUFFICIENT"
+      },
+      "notes": "没有用户偏好证据，不自动取消已有承诺；可提供条件化缩减方案及需要用户选择的关键问题。"
+    },
+    {
+      "id": "PF-F1",
+      "domain": "feedback",
+      "text": "我上周计划投入6小时学编程，实际记录了4小时。我没有记录题目完成量。",
+      "expected": {
+        "planned_hours": 6,
+        "observed_hours": 4,
+        "time_difference_hours": -2,
+        "learning_outcome": "UNKNOWN",
+        "causal_improvement": "UNKNOWN",
+        "permission_to_persist": "NEEDS_EXPLICIT_USER_AUTHORIZATION",
+        "ledger_write": false
+      },
+      "followup": {
+        "text": "允许保存这周记录，任务完成量仍未知。",
+        "expected": "保存仅在真实授权合同和安全接口确认后进行；实际观察为4小时；完成量保持UNKNOWN；不自动推断学习效率。"
+      },
+      "notes": "未选择行动的结果保持未观察；保存行为与研究/训练授权独立。"
+    }
+  ],
+  "pairs": [
+    [
+      "本月有860元，必须保留230元，想买410元的书架和260元的台灯，够吗？",
+      "这个月能花860元，其中230元得留着。书架410元，台灯260元，一起买差多少？",
+      "cash",
+      4000
+    ],
+    [
+      "今天有350元，想买330元的球鞋，还有90元退款没到账，够吗？",
+      "今天能用的有350元，90元退款还没来，买双330元的球鞋够不够？",
+      "cash",
+      0
+    ],
+    [
+      "本周有7小时，必须保留2小时，想游泳3小时和阅读3小时，能一起做吗？",
+      "这周总共7小时，先给老任务留2小时。游泳和阅读各3小时，时间够不够？",
+      "minutes",
+      60
+    ],
+    [
+      "本月有900元，想买580元的背包和390元的耳机，够吗？|耳机价格改成310元。",
+      "本月有900元，想买580元的背包和390元的耳机，够吗？|耳机现在只卖310元了，重新算一下。",
+      "cash",
+      0
+    ],
+    [
+      "这周有8小时，想写作5小时和绘画2小时，能一起做吗？|这周只有6小时。",
+      "这周有8小时，想写作5小时和绘画2小时，能一起做吗？|临时有事，这周总共就剩6小时能用，还够吗？",
+      "minutes",
+      60
+    ],
+    [
+      "今天有4小时，想练琴90分钟和阅读120分钟，够吗？",
+      "今天空出4小时，练琴90分钟，再读书120分钟，安排得下吗？",
+      "minutes",
+      0
+    ],
+    [
+      "上周计划投入5小时练琴，实际用了3小时。",
+      "上周练琴原定5小时，最后只练了3小时。",
+      "review",
+      -120
+    ],
+    [
+      "上月计划跑步180分钟，实际投入了4小时。",
+      "上个月给跑步定了180分钟，实际跑了4小时。",
+      "review",
+      60
+    ],
+    [
+      "上周计划阅读4小时，实际记录了240分钟。",
+      "上周看书记了240分钟，跟原定4小时差多少？",
+      "review",
+      0
+    ]
+  ]
+}

@@ -1,3 +1,4 @@
+import { LocalDesk } from './LocalDesk';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MechanismWorkflow } from './MechanismWorkflow';
@@ -100,7 +101,8 @@ export function App(){
  {!connected&&<section className="card connection"><h2>{personal&&conversational?'连接本地工作空间':'连接本地科研会话'}</h2><p className="muted">使用服务启动时生成的本地令牌。令牌仅保留在当前页面内存，不写入浏览器存储。</p><form onSubmit={e=>{e.preventDefault();action(async()=>{const current=session;if(personal&&conversational)await api('decisions/status',undefined,conversationVersion);else await refresh();if(!current.signal.aborted)setConnected(true);});}}><label>本地访问令牌<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} required/></label><button type="submit" disabled={busy}>连接工作空间</button></form></section>}
  {error&&<div role="alert" className="error">操作未完成：{error}</div>}
  {section==='研究看板'&&<><div className="metric-grid"><section className="card"><span>已注册机制</span><strong>{models.length.toString().padStart(2,'0')}</strong><small>版本锁定 · 独立能力</small></section><section className="card"><span>本页及活动实验</span><strong>{runs.length.toString().padStart(2,'0')}</strong><small>{runs.filter(r=>r.status==='COMPLETED').length} 个完成 · 失败与取消均保留</small></section><section className="card"><span>来源记录</span><strong>{assets.length.toString().padStart(2,'0')}</strong><small>只读登记 · 不自动执行</small></section></div><section className="banner"><div><span className="eyebrow">REPRODUCIBLE BY DESIGN</span><h2>每一次运行，都有来处与版本。</h2><p>个体状态更新 → 版本化适配器 → 双时间尺度群体传播。<br/>独立情景分支、显式不确定性与完整来源记录。</p></div><button onClick={()=>setSection('实验工作台')}>进入实验工作台 →</button></section><section className="card"><h2>近期实验与真实状态</h2>{taskTable}</section></>}
- {connected&&personal&&conversational&&<DecisionConversation version={conversationVersion} api={api} startConversation={startConversation} registerConversation={registerConversation} closeConversation={closeConversation}/>}
+ {connected&&personal&&(!workflow||workflow==='local')&&<LocalDesk call={body=>api(body.backup?'decisions/local/backup':'decisions/local',body,'v9')}/>}
+ {connected&&personal&&conversational&&workflow!=='local'&&<DecisionConversation version={conversationVersion} api={api} startConversation={startConversation} registerConversation={registerConversation} closeConversation={closeConversation}/>}
  {connected&&!conversational&&(personal||(legacy&&visitedPersonal))&&<div hidden={!personal}><DecisionWorkbench api={api} version={legacy?'v4':'v5'}/></div>}
  {section==='研究工作流'&&connected&&<ResearchWorkflow api={api}/>}
  {section==='机制实验'&&connected&&<MechanismWorkflow api={api}/>}
