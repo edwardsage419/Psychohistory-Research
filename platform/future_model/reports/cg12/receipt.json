@@ -1,0 +1,204 @@
+{
+  "protocol": "cg12/1",
+  "admission": "NOT_ADMITTED",
+  "state": "PARTIAL",
+  "base": "9b2695b698ad9a7ce69807cc0fb28f29a41bf28c",
+  "freeze": "c0014a4ec3ed80ac8005bb21e2566336f19fecc3",
+  "implementation": "8d18b820f09523721060d49108b1d66cfa20d3c4",
+  "python": "2939 passed, 1 warning, 11 subtests passed in 300.59s (0:05:00)",
+  "warning": "StarletteDeprecationWarning httpx TestClient",
+  "web_build": "PASS",
+  "web_wire": [
+    5,
+    5
+  ],
+  "browser": {
+    "loopback_only": [
+      "1 11 PASS",
+      "2 11 PASS"
+    ],
+    "dedicated_route": "PASS 3 POST: -20 -> +20"
+  },
+  "mobile": {
+    "build": "PASS",
+    "tests": [
+      89,
+      89
+    ]
+  },
+  "apple": {
+    "packaged_js": [
+      5,
+      5
+    ],
+    "bundle_check": "FAILED: ERR_MODULE_NOT_FOUND esbuild",
+    "swift": "NOT_RUN: swift not found",
+    "hardware": "NOT_RUN"
+  },
+  "public_legacy": {
+    "summary": {
+      "episodes": 32,
+      "turns": 64,
+      "annotations": 167,
+      "turns_with_new_ledger_claims": 7,
+      "turns_with_unconfirmed_analysis": 0,
+      "turns_without_confirmation_or_selection": 64,
+      "new_ledger_candidates": 10,
+      "invalid_semantic_spans": 0,
+      "ungrounded_or_ambiguous_ledger_anchors": 3,
+      "annotation_ledger_anchor_coverage": 8,
+      "annotation_obligation_overlap": 48,
+      "hard_annotations": 27,
+      "hard_anchor_coverage": 26,
+      "explicit_unknown_annotations": 18,
+      "specific_unknown_annotations": 17,
+      "false_confirmed_certainty_matches": 0,
+      "provisional_fact_labels_on_uncertainty": 0,
+      "turns_with_unprompted_gate": 0,
+      "turns_with_local_knowledge_hits": 63,
+      "knowledge_status_counts": {
+        "AVAILABLE": 63,
+        "ABSENT": 1
+      },
+      "turns_with_retrieval_authority": 0,
+      "question_mark_counts": {
+        "0": 21,
+        "1": 43
+      },
+      "numeric_obligations": 28,
+      "ascii_baseline_value_matches": 0,
+      "lexical_value_matches": 25,
+      "numerics_with_annotated_units": 23,
+      "lexical_value_and_unit_matches": 12,
+      "native_field_value_matches": 0,
+      "native_field_value_and_unit_matches": 0,
+      "condition_retained_outcomes": {
+        "missing": 1,
+        "retained": 4
+      },
+      "comparison_retained_outcomes": {
+        "retained": 8,
+        "missing": 2
+      },
+      "other_subject_retained_outcomes": {
+        "retained": 4
+      },
+      "revision_link_present_outcomes": {
+        "missing": 6,
+        "retained": 4
+      }
+    },
+    "requests": {
+      "start": 41,
+      "turn": 32,
+      "end": 41,
+      "confirm": 9
+    },
+    "cg11_trials": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "native11": {
+      "cli": {
+        "answers": [
+          "PASS",
+          "FAIL",
+          60,
+          "UNKNOWN",
+          "UNKNOWN",
+          "UNKNOWN",
+          "UNKNOWN",
+          "UNKNOWN",
+          "UNKNOWN",
+          "FAIL"
+        ],
+        "peak_rss_kib": 69152
+      },
+      "chromium": [
+        "PASS",
+        "FAIL",
+        60,
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN",
+        "FAIL"
+      ]
+    },
+    "measure": {
+      "n": 288,
+      "maximum": 0,
+      "wrong": 0,
+      "steps": 1368,
+      "merged": 0,
+      "pruned": 180,
+      "peak_bytes": 25360,
+      "seconds": 0.2533882089999224
+    },
+    "stress": {
+      "cases": 768,
+      "errors": [],
+      "steps": 8492,
+      "merged": 0,
+      "pruned": 1425,
+      "repeated_jobs": [
+        {
+          "limit": 25,
+          "score": 3,
+          "steps": 25,
+          "merged": 5,
+          "complete": false,
+          "upper_bound": 10
+        },
+        {
+          "limit": 20000,
+          "score": 8,
+          "steps": 450,
+          "merged": 236,
+          "complete": true,
+          "upper_bound": 8
+        }
+      ],
+      "peak_bytes": 89936,
+      "seconds": 2.5245287760001247
+    },
+    "cg10_development": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "workbook_recalculation": {
+    "total": 243,
+    "correct": 243,
+    "failed": []
+  },
+  "independent": "NOT_OBTAINED",
+  "human": "NOT_RUN",
+  "paired_correct_human": 0,
+  "relative_time": null,
+  "relative_reentry": null,
+  "isolated_useful_difference_pp": null,
+  "sha256": {
+    "CG12.xlsx": "67f3877e48b32e0c84e56f82e523074c95ff417155fe266f88ceb41a3efce818",
+    "FREEZE.md": "c6ebe501a356699fcd801f31c2bcbfc28eeaee25701b39c1e45ad8cfcb21493b",
+    "base.json": "1e75c80843dc6e57aaaa710889307c168b90f955414424add67473605103b99d",
+    "blind.json": "e313c673f5fb9f0d4dc64856539fffaa2c5f5852bf3ebe460f49dcf02ef9be0e",
+    "migration.json": "19c10967cb21bc9fbdae704c95e9a0627823d283389e9f7cb4638896afc53dd9",
+    "pf33.json": "0f01aa3446759a96e7dbb6741d64f7c65b6f9d6e5712feaa6e03ff6a1dfded4a",
+    "public.json": "b40942f444c015b3011d362344483f703d90f14ea8cd466cb5d93201d35b03aa",
+    "results.json": "f2db41efc6e990cd2d63e5e3e357a12ed4e38d6779e8c056b38397219e36a648",
+    "sheet.json": "a5054fbd0b6fcfd314fb18da7aaf8f93035dfb658b33cc4c483af732f9fd86a9"
+  }
+}
