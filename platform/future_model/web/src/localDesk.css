@@ -16,3 +16,7 @@
 .localResult.INSUFFICIENT,.localResult.INFEASIBLE,.localConfirm{background:#fff3de}
 .localQuestion,.localDesk [role=alert]{color:#96400f;font-weight:600}
 .localDesk .localResume{color:#155f54;background:#e4f3ed;width:100%;text-align:left}
+.localChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.localChoices article{background:white;padding:14px;border-radius:8px;border:1px solid #bad7cf;line-height:1.7}
+.localResult{overflow-wrap:anywhere}
+.localResult.NEEDS_REVIEW,.localResult.UNKNOWN{background:#fff3de}

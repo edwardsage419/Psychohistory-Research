@@ -4,6 +4,8 @@ from dataclasses import asdict, dataclass
 from hashlib import sha256
 from itertools import combinations
 import re
+from .local_budget import budget, traced
+from .local_portfolio import compare
 from .semantic_compiler import BOUNDED, scalar
 from .local_schedule import compile_windows, Plan, solve
 
@@ -49,6 +51,20 @@ def intake(text, turn=0, prior=None, answer=False):
     old = prior or {}
     if old.get("issues"):
         return dict(UNKNOWN,status="UNKNOWN",issues=old["issues"],question="上轮有未核实条件，请新开问题重新描述。")
+    portfolio = "portfolio" in old or "comparison" in old or not old and re.match(r"[A-Z]卡",text)
+    specific = ("budget" in old or re.search("上月结余|商品打|手续费|每[把件本个张份台]|其中.*未到账|退款.*已到账",text)
+                or not old and re.match(r"(本月|本周|今天|这周|这个月)(有|可用|预算|总额)[0-9.]+元[，,]买",text)
+                or not old and "未到账" in text and "买" in text and "退款" not in text)
+    if portfolio or specific:
+        try:
+            if old and not any(k in old for k in ("portfolio","comparison","budget")):
+                raise ValueError("请重新说明比较范围")
+            return traced({**UNKNOWN,**(compare if portfolio else budget)(text,old,answer)},text,turn,old)
+        except ValueError:
+            return traced(dict(UNKNOWN,status="UNKNOWN",issues=["未能核实完整口径"],
+                               conflicts=["请新开问题，逐项列明账户、金额、对象、到账和计价范围。"]),text,turn,old)
+    if not old and re.search(r"买(?:[0-9一二两三四五六七八九十]+[把件本个张份台])|[0-9]折|[A-Z]卡.*元|另收|未到账.*其中",text):
+        return dict(UNKNOWN,status="UNKNOWN",issues=["口径不明"],conflicts=["请用完整计价和账户条件重新试算。"])
     if ":" in text or old.get("plan"):
         try:
             if re.search("如果|他人|同事|未到账|也许|朋友|可能|无需|未定|不确定|取消|撤销|不去",text):

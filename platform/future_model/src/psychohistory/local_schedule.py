@@ -68,8 +68,9 @@ class Plan(Strict):
         return self
 
 
-def solve(plan, limit=4096):
+def solve(plan, limit=4096, *, fixed=None):
     """Enumerate windows then prove contiguous placement with CG11's exact DP."""
+    fixed = fixed or {}
     days = {w.day:i for i,w in enumerate(plan.windows)}
     tasks = plan.jobs
     net = [{a:v-w.held.get(a,0) for a,v in w.funds.items()} for w in plan.windows]
@@ -88,7 +89,7 @@ def solve(plan, limit=4096):
         reasons.add("总量不足，先保留已有承诺，再考虑减少新增任务")
         return result("INFEASIBLE")
     cache = {}
-    for count, choice in enumerate(product(*(j.days for j in tasks))):
+    for count, choice in enumerate(product(*([fixed[j.name]["day"]] if j.name in fixed else j.days for j in tasks))):
         if count >= limit:
             return result("UNKNOWN")
         assigned = {j.name:days[d] for j,d in zip(tasks,choice)}
@@ -114,13 +115,19 @@ def solve(plan, limit=4096):
                 break
             names = tuple(j.name for j in group)
             unit = gcd(w.end-w.start, *(j.minutes for j in group),
+                       *(fixed[n]["start"]-w.start for n in names if n in fixed),
                        *(m-w.start for pair in w.busy for m in pair))
             size = (w.end-w.start)//unit
             if size > 12:
                 reasons.add("时间粒度超过求解范围")
                 return result("UNKNOWN")
             if (i,names) not in cache:
-                items = tuple(ScheduleTask(j.name, (ScheduleMode(w.day,0,size,j.minutes//unit,j.cash,1<<k),),
+                def mode(j, k):
+                    slot = fixed.get(j.name)
+                    start = (slot["start"]-w.start)//unit if slot else 0
+                    end = (slot["end"]-w.start)//unit if slot else size
+                    return ScheduleMode(w.day,start,end,j.minutes//unit,j.cash,1<<k)
+                items = tuple(ScheduleTask(j.name, (mode(j,k),),
                                            tuple(p for p in j.after if p in names))
                               for k,j in enumerate(group))
                 problem = ScheduleProblem(size,sum(net[i].values()),(1<<len(group))-1,items,
