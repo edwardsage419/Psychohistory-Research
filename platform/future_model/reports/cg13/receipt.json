@@ -1,0 +1,74 @@
+{
+  "state": "PARTIAL",
+  "admission": "NOT_ADMITTED",
+  "engine": "cg13/1",
+  "wire": "cg12/1",
+  "base": "8e7fd992002f62cb8156053fb45e0737a717e849",
+  "governance": "5c72340f11930af54949be4b593030b5d42c6e51",
+  "freeze": "e9206507ab986aab751b922a820d5c465a704c0c",
+  "implementation": "02bef3f4aaa5d65377008352c02bc7d2aebef1ee",
+  "tracks": {
+    "manual": "169368c6ea97e1d0c55f2eb9d1f61dec00ee676f",
+    "N": "1e94c90b21fe30b53f4066ef5f5720019d15256b",
+    "M": "30f961bf04f7d276b77d1d1886b860ddea4370b5",
+    "D": "2555f5fedfd68addf76d4f94e30372e8255ed49c",
+    "T": "f0376080f8cb28f8e37e8794f289570d123aa775",
+    "V": "582c46b994931a30f65ac77716b893ed5146348c"
+  },
+  "pytest": "2950 passed, 1 warning, 11 subtests passed in 253.60s (0:04:13)",
+  "warning": "StarletteDeprecationWarning httpx TestClient",
+  "cg11": [
+    10,
+    10
+  ],
+  "web": {
+    "build": "PASS",
+    "wire": [
+      5,
+      5
+    ],
+    "legacy": [
+      "1 11 PASS",
+      "2 11 PASS"
+    ],
+    "local": "Chromium Linux loopback"
+  },
+  "mobile": {
+    "build": "PASS",
+    "tests": [
+      89,
+      89
+    ]
+  },
+  "apple": {
+    "js": [
+      5,
+      5
+    ],
+    "bundle": "FAILED missing esbuild",
+    "swift": "NOT_RUN missing Swift",
+    "mac_and_device": "NOT_RUN"
+  },
+  "sheet": {
+    "formula_rows": 8,
+    "exact_assignment_sets": 243,
+    "total": 243
+  },
+  "independent": "NOT_OBTAINED",
+  "human": "NOT_RUN",
+  "paired_correct_human": 0,
+  "relative_time": null,
+  "relative_reentry": null,
+  "isolated_useful_difference_pp": null,
+  "sha256": {
+    "FREEZE.md": "03ef1ac5ae1e26c2e4a880cffbb0bed9369391823ebc98c975da36e7fb8d59fe",
+    "candidate.json": "f6ab697872dbbddf8dd79a9e479012e3d8d84912bc2187f140df04ff11636416",
+    "cg12_actual.json": "d3d73a1e90a5c925a68c23416d31bf795f87391644518e2f967070ce34a4c8a1",
+    "inputs.sha256": "4e2db8ae30c8551e06477d351851e59bfc4a99600c427113d22d1a1c7ee7ec82",
+    "journeys.json": "508d9268141b7f38c096c6bce3ffc659b236a7f0aded7372a483764ce8271ef2",
+    "modules.json": "cdc595d89a3192cc84193e17e1b49b80c2bd0bf885cfb2124112386b84f5f06f",
+    "pf34_reference.json": "7d95d048299367ea50e59c77e760019656325bd6d4ed331996372d9b3474a48a",
+    "regression.json": "f2db41efc6e990cd2d63e5e3e357a12ed4e38d6779e8c056b38397219e36a648",
+    "reproduction.json": "0caaaa079f9d8b3fa2e11a2c76b206847a60ee7ecd2b003572fe3ebe1ce5c43b"
+  }
+}

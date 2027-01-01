@@ -1,0 +1,51 @@
+{
+  "old_sha256": "d3d73a1e90a5c925a68c23416d31bf795f87391644518e2f967070ce34a4c8a1",
+  "candidate_sha256": "f6ab697872dbbddf8dd79a9e479012e3d8d84912bc2187f140df04ff11636416",
+  "byte_equal": false,
+  "reference_python": "3.12.16",
+  "actual_python": "3.12.14",
+  "same_except_python": true,
+  "public": {
+    "pf35.py": [
+      "pending 5",
+      "available 5",
+      "unit_price 5",
+      "total_price 5",
+      "ambiguity 5, rejected 4, products 54",
+      "three residual snapshots feasible",
+      "{'SCHEDULED': 198, 'INFEASIBLE': 288}"
+    ],
+    "PF36.py": [
+      "enough, short [815, 481]",
+      "reopened 20000 16000",
+      "reopened 26000 10000",
+      "reopened 31000 5000",
+      "language 2 exact, 4 unresolved"
+    ],
+    "PF37.py": [
+      "Counter({'INFEASIBLE': 99, 'pool_false_accept': 57, 'SCHEDULED': 45})",
+      "conflicts 5, revisions 10, PF34 replay 20",
+      "refund threshold pair passed"
+    ],
+    "PF38.py": [
+      "Counter({'SCHEDULED': 35, 'SHORT': 24, 'INFEASIBLE': 5})",
+      "revision and reopen passed"
+    ],
+    "PF39.py": [
+      "PF38 3",
+      "styles 15 stale 15 reject 7 balances 60 questions [3, 6]",
+      "{'A': {'pending': ('SHORT', {'A': -1000, 'B': 20000}), 'settled': ('SCHEDULED', {'A': 5000, 'B': 20000})}, 'B': {'pending': ('SCHEDULED', {'A': 14000, 'B': 5000}), 'settled': ('SCHEDULED', {'A': 20000, 'B': 5000})}}"
+    ],
+    "PF40.py": [
+      "Counter({1: 46, 2: 25, 0: 23, 3: 2})",
+      "['XY', 'XZ', 'YZ']",
+      "{'gain': ['Z'], 'give_up': ['X'], 'extra_cents': {'A': -6000, 'B': 4000}, 'extra_minutes': 60}"
+    ]
+  },
+  "migrated": {
+    "status": "NEEDS_REVIEW",
+    "original": 10000,
+    "trial": -10000,
+    "unchanged": true
+  }
+}
