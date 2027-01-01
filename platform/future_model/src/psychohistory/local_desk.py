@@ -11,12 +11,13 @@ from pydantic import Field
 
 from .decision_records import DecisionRecords, canonical
 from .decision_service import personal_data_root
-from .local_history import append, check_action, read_log, project
+from .local_history import ENGINE, append, check_action, read_log, project, residual
 from .local_intake import intake
 from .local_schedule import Plan, Strict, solve
 
 VERSION = "cg12/1"
 ACTIONS = {"save":set(),"reserve":set(),"release":set(),"delete":set(),
+           "refund":{"name","cash","event_id","settled"},"settle":{"name","cash","event_id","settled"},
            "feedback":{"name","minutes"},"withdraw":{"name"},
            "report":{"name","cash"},"correct":{"name","cash"}}
 
@@ -31,6 +32,8 @@ class Request(Strict):
     action: str = Field(default="",max_length=20)
     name: str = Field(default="",max_length=24)
     cash: int | None = None
+    event_id: str = Field(default="",max_length=36,pattern=r"^[\w-]*$")
+    settled: bool | None = None
     minutes: int | None = None
     challenge: str = Field(default="",max_length=64)
     confirm: bool = False
@@ -99,13 +102,16 @@ class Desk:
         events = self.snapshot(epoch)
         view = project(events)
         sid = r.session
+        if (view["saved"] and view["saved"].get("as_of")!=date.today().isoformat()
+                and view["saved"]["status"]!="NEEDS_REVIEW"):
+            view["saved"] = {**view["saved"],"status":"ARCHIVED"}
         if op=="open":
             if len(self.sessions)>=64:
                 self.sessions.pop(next(iter(self.sessions)))
             sid = token_hex(16)
             s = self.sessions[sid] = Session(epoch,len(events))
             s.day = date.today().isoformat()
-            if carry and carry.day==s.day:
+            if carry and carry.day==s.day and carry.head==len(events):
                 s.trial = carry.trial
                 s.question = carry.question
         else:
@@ -147,15 +153,25 @@ class Desk:
                 turn = prior.get("turn",0)+1 if prior else 0
                 if turn>=16:
                     raise ValueError("请重新开始")
-                if prior and (view["held"] or view["actual"]) and prior.get("plan"):
+                if prior and prior.get("status") in ("NEEDS_REVIEW","ARCHIVED"):
+                    raise ValueError("请按当前日期重新核对原始条件")
+                if prior and view["held"] and prior.get("plan"):
                     raise ValueError("已有预留或已执行事项，不能移动。先审阅释放未执行部分。")
                 s.trial = intake(r.text.strip(),turn,prior,op=="answer")
             if op!="resume" and s.trial:
                 s.trial["as_of"] = s.day
-                if (view["held"] or view["actual"]) and s.trial["status"] not in ("REVIEW","UNKNOWN"):
+                s.trial["engine"] = ENGINE
+                if view["actual"] and op=="turn" and prior.get("plan") and s.trial.get("plan"):
+                    try:
+                        s.trial.update(residual(view,s.trial))
+                    except ValueError:
+                        s.trial = None
+                        s.question = ""
+                        raise
+                elif (view["held"] or view["actual"]) and s.trial["status"] not in ("REVIEW","UNKNOWN"):
                     s.trial = dict(status="UNKNOWN",write=False,authority="NONE",
                                    question="已有预留或实付，请先核对已存安排和剩余额度。")
-            if op=="resume" and s.trial and s.trial.get("as_of")!=s.day:
+            if op=="resume" and s.trial and s.trial["status"]!="NEEDS_REVIEW" and s.trial.get("as_of")!=s.day:
                 s.trial = {**s.trial,"status":"ARCHIVED"}
             s.question = token_hex(12) if s.trial and s.trial.get("question") else ""
         elif op=="review":
@@ -189,7 +205,7 @@ class Desk:
             s.trial = view["saved"]
             s.question = ""
             s.last = receipt
-            if s.trial and s.trial.get("as_of")!=s.day:
+            if s.trial and s.trial["status"]!="NEEDS_REVIEW" and s.trial.get("as_of")!=s.day:
                 s.trial = {**s.trial,"status":"ARCHIVED"}
         elif op!="open":
             raise ValueError("不支持此操作")
@@ -197,9 +213,11 @@ class Desk:
             s.revision += 1
         s.expires = now+900
         display = s.trial
-        if display and display.get("plan") and (view["held"] or view["actual"]):
+        if display and display.get("plan") and (
+                view["held"] or view["actual"] and display.get("residual",{}).get("events")!=view["payments"]
+        ) and display["status"]!="NEEDS_REVIEW":
             display = {**display,"status":"ARCHIVED"}
-        return dict(version=VERSION,session=sid,revision=s.revision,generation=s.head,
+        return dict(version=VERSION,engine=ENGINE,session=sid,revision=s.revision,generation=s.head,
                     authorized=bool(epoch),trial=display,question=s.question,home=view,**extra)
 
 

@@ -1,0 +1,301 @@
+{
+  "interfaces": [
+    "api",
+    "offline",
+    "web"
+  ],
+  "same": true,
+  "results": {
+    "amounts": [
+      [
+        0,
+        "TOTAL_ONLY"
+      ],
+      [
+        -100,
+        "INSUFFICIENT"
+      ],
+      [
+        -10000,
+        "INSUFFICIENT"
+      ],
+      [
+        -20000,
+        "INSUFFICIENT"
+      ],
+      [
+        -20100,
+        "INSUFFICIENT"
+      ],
+      [
+        0,
+        "TOTAL_ONLY"
+      ],
+      [
+        -100,
+        "INSUFFICIENT"
+      ],
+      [
+        -10000,
+        "INSUFFICIENT"
+      ],
+      [
+        -20000,
+        "INSUFFICIENT"
+      ],
+      [
+        -20100,
+        "INSUFFICIENT"
+      ],
+      [
+        10000,
+        "TOTAL_ONLY"
+      ],
+      [
+        0,
+        "TOTAL_ONLY"
+      ],
+      [
+        -200,
+        "INSUFFICIENT"
+      ],
+      [
+        -10000,
+        "INSUFFICIENT"
+      ],
+      [
+        -50200,
+        "INSUFFICIENT"
+      ],
+      [
+        10000,
+        "TOTAL_ONLY"
+      ],
+      [
+        0,
+        "TOTAL_ONLY"
+      ],
+      [
+        -200,
+        "INSUFFICIENT"
+      ],
+      [
+        -10000,
+        "INSUFFICIENT"
+      ],
+      [
+        -50200,
+        "INSUFFICIENT"
+      ]
+    ],
+    "moves": [
+      {
+        "paid": null,
+        "actions": [
+          "save",
+          "save"
+        ],
+        "balances": [],
+        "schedule": [
+          {
+            "day": "周六",
+            "end": 600,
+            "name": "摄影",
+            "start": 540
+          },
+          {
+            "day": "周日",
+            "end": 600,
+            "name": "装裱",
+            "start": 540
+          }
+        ]
+      },
+      {
+        "paid": 20000,
+        "actions": [
+          "delete",
+          "save",
+          "reserve",
+          "report",
+          "feedback",
+          "withdraw",
+          "release",
+          "save"
+        ],
+        "balances": [
+          {
+            "day": "周六",
+            "account": "主卡",
+            "remaining": 30000
+          },
+          {
+            "day": "周日",
+            "account": "主卡",
+            "remaining": 50000
+          }
+        ],
+        "schedule": [
+          {
+            "day": "周六",
+            "end": 600,
+            "name": "摄影",
+            "start": 540
+          },
+          {
+            "day": "周日",
+            "end": 600,
+            "name": "装裱",
+            "start": 540
+          }
+        ]
+      },
+      {
+        "paid": 26000,
+        "actions": [
+          "delete",
+          "save",
+          "reserve",
+          "report",
+          "feedback",
+          "withdraw",
+          "release",
+          "save"
+        ],
+        "balances": [
+          {
+            "day": "周六",
+            "account": "主卡",
+            "remaining": 24000
+          },
+          {
+            "day": "周日",
+            "account": "主卡",
+            "remaining": 50000
+          }
+        ],
+        "schedule": [
+          {
+            "day": "周六",
+            "end": 600,
+            "name": "摄影",
+            "start": 540
+          },
+          {
+            "day": "周日",
+            "end": 600,
+            "name": "装裱",
+            "start": 540
+          }
+        ]
+      },
+      {
+        "paid": 31000,
+        "actions": [
+          "delete",
+          "save",
+          "reserve",
+          "report",
+          "feedback",
+          "withdraw",
+          "release",
+          "save"
+        ],
+        "balances": [
+          {
+            "day": "周六",
+            "account": "主卡",
+            "remaining": 19000
+          },
+          {
+            "day": "周日",
+            "account": "主卡",
+            "remaining": 50000
+          }
+        ],
+        "schedule": [
+          {
+            "day": "周六",
+            "end": 600,
+            "name": "摄影",
+            "start": 540
+          },
+          {
+            "day": "周日",
+            "end": 600,
+            "name": "装裱",
+            "start": 540
+          }
+        ]
+      }
+    ],
+    "revision": [
+      600,
+      -2100
+    ],
+    "包含": -100,
+    "另列": 19900,
+    "swap": {
+      "origin": 2,
+      "target": 0,
+      "gain": [
+        "Z"
+      ],
+      "give_up": [
+        "X"
+      ],
+      "extra_cents": {
+        "A": -6000,
+        "B": 4000
+      },
+      "extra_minutes": 60
+    },
+    "card": {
+      "account": null,
+      "state": "pending",
+      "status": "SCHEDULED",
+      "left": {
+        "A": 14000,
+        "B": 5000
+      },
+      "by_day": [
+        {
+          "day": "周六",
+          "left": {
+            "A": 14000,
+            "B": 20000
+          }
+        },
+        {
+          "day": "周日",
+          "left": {
+            "A": 14000,
+            "B": 5000
+          }
+        }
+      ],
+      "schedule": [
+        {
+          "name": "印刷",
+          "day": "周六",
+          "start": 540,
+          "end": 600
+        },
+        {
+          "name": "装订",
+          "day": "周日",
+          "start": 540,
+          "end": 600
+        }
+      ]
+    },
+    "refunded": {
+      "r1": {
+        "cash": 6000,
+        "event_id": "r1",
+        "name": "摄影",
+        "settled": true
+      }
+    }
+  }
+}

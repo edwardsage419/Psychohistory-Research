@@ -1,0 +1,251 @@
+{
+  "python": "3.12.14",
+  "pydantic": "2.13.4",
+  "budget": {
+    "pending": {
+      "summary": {
+        "other": 2,
+        "false_sufficient": 3
+      },
+      "rows": [
+        [
+          "本月有500元，其中200元未到账，买书架300元，够吗？",
+          0,
+          20000,
+          "TOTAL_ONLY",
+          "other"
+        ],
+        [
+          "本月有500元，其中200元未到账，买书架301元，够吗？",
+          -100,
+          19900,
+          "TOTAL_ONLY",
+          "false_sufficient"
+        ],
+        [
+          "本月有500元，其中200元未到账，买书架400元，够吗？",
+          -10000,
+          10000,
+          "TOTAL_ONLY",
+          "false_sufficient"
+        ],
+        [
+          "本月有500元，其中200元未到账，买书架500元，够吗？",
+          -20000,
+          0,
+          "TOTAL_ONLY",
+          "false_sufficient"
+        ],
+        [
+          "本月有500元，其中200元未到账，买书架501元，够吗？",
+          -20100,
+          -100,
+          "INSUFFICIENT",
+          "other"
+        ]
+      ]
+    },
+    "available": {
+      "summary": {
+        "exact": 5
+      },
+      "rows": [
+        [
+          "本月可用300元，另有200元未到账，买书架300元，够吗？",
+          0,
+          0,
+          "TOTAL_ONLY",
+          "exact"
+        ],
+        [
+          "本月可用300元，另有200元未到账，买书架301元，够吗？",
+          -100,
+          -100,
+          "INSUFFICIENT",
+          "exact"
+        ],
+        [
+          "本月可用300元，另有200元未到账，买书架400元，够吗？",
+          -10000,
+          -10000,
+          "INSUFFICIENT",
+          "exact"
+        ],
+        [
+          "本月可用300元，另有200元未到账，买书架500元，够吗？",
+          -20000,
+          -20000,
+          "INSUFFICIENT",
+          "exact"
+        ],
+        [
+          "本月可用300元，另有200元未到账，买书架501元，够吗？",
+          -20100,
+          -20100,
+          "INSUFFICIENT",
+          "exact"
+        ]
+      ]
+    },
+    "unit_price": {
+      "summary": {
+        "other": 3,
+        "false_sufficient": 2
+      },
+      "rows": [
+        [
+          "本周可用500元，买两把椅子每把200元，够吗？",
+          10000,
+          30000,
+          "TOTAL_ONLY",
+          "other"
+        ],
+        [
+          "本周可用500元，买两把椅子每把250元，够吗？",
+          0,
+          25000,
+          "TOTAL_ONLY",
+          "other"
+        ],
+        [
+          "本周可用500元，买两把椅子每把251元，够吗？",
+          -200,
+          24900,
+          "TOTAL_ONLY",
+          "false_sufficient"
+        ],
+        [
+          "本周可用500元，买两把椅子每把300元，够吗？",
+          -10000,
+          20000,
+          "TOTAL_ONLY",
+          "false_sufficient"
+        ],
+        [
+          "本周可用500元，买两把椅子每把501元，够吗？",
+          -50200,
+          -100,
+          "INSUFFICIENT",
+          "other"
+        ]
+      ]
+    },
+    "total_price": {
+      "summary": {
+        "exact": 5
+      },
+      "rows": [
+        [
+          "本周可用500元，买椅子共400元，够吗？",
+          10000,
+          10000,
+          "TOTAL_ONLY",
+          "exact"
+        ],
+        [
+          "本周可用500元，买椅子共500元，够吗？",
+          0,
+          0,
+          "TOTAL_ONLY",
+          "exact"
+        ],
+        [
+          "本周可用500元，买椅子共502元，够吗？",
+          -200,
+          -200,
+          "INSUFFICIENT",
+          "exact"
+        ],
+        [
+          "本周可用500元，买椅子共600元，够吗？",
+          -10000,
+          -10000,
+          "INSUFFICIENT",
+          "exact"
+        ],
+        [
+          "本周可用500元，买椅子共1002元，够吗？",
+          -50200,
+          -50200,
+          "INSUFFICIENT",
+          "exact"
+        ]
+      ]
+    }
+  },
+  "persistence": {
+    "status": "TOTAL_ONLY",
+    "remaining": 10000,
+    "actions": [
+      "save"
+    ],
+    "reserve": "仅可预留已保存且重新验证通过的联合安排"
+  },
+  "history": [
+    {
+      "paid": null,
+      "held": false,
+      "balances": [],
+      "remaining_move": "SCHEDULED",
+      "original_reserve_review": null,
+      "history_preserved": true
+    },
+    {
+      "paid": 20000,
+      "held": false,
+      "balances": [
+        {
+          "day": "周六",
+          "account": "主卡",
+          "remaining": 30000
+        },
+        {
+          "day": "周日",
+          "account": "主卡",
+          "remaining": 50000
+        }
+      ],
+      "remaining_move": "已有预留或已执行事项，不能移动。先审阅释放未执行部分。",
+      "original_reserve_review": "仅可预留已保存且重新验证通过的联合安排",
+      "history_preserved": true
+    },
+    {
+      "paid": 26000,
+      "held": false,
+      "balances": [
+        {
+          "day": "周六",
+          "account": "主卡",
+          "remaining": 24000
+        },
+        {
+          "day": "周日",
+          "account": "主卡",
+          "remaining": 50000
+        }
+      ],
+      "remaining_move": "已有预留或已执行事项，不能移动。先审阅释放未执行部分。",
+      "original_reserve_review": "仅可预留已保存且重新验证通过的联合安排",
+      "history_preserved": true
+    },
+    {
+      "paid": 31000,
+      "held": false,
+      "balances": [
+        {
+          "day": "周六",
+          "account": "主卡",
+          "remaining": 19000
+        },
+        {
+          "day": "周日",
+          "account": "主卡",
+          "remaining": 50000
+        }
+      ],
+      "remaining_move": "已有预留或已执行事项，不能移动。先审阅释放未执行部分。",
+      "original_reserve_review": "仅可预留已保存且重新验证通过的联合安排",
+      "history_preserved": true
+    }
+  ]
+}

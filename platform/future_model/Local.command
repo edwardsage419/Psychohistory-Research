@@ -28,9 +28,9 @@ fi
 node -e 'for(const [name,v] of Object.entries({...require("./web/package.json").dependencies,...require("./web/package.json").devDependencies}))if(require("./web/node_modules/"+name+"/package.json").version!==v)throw Error("依赖版本不符 "+name)'
 npm --prefix web run build
 if [ "${1:-}" = "--check" ]; then exit 0; fi
-DATA="$HOME/Library/Application Support/Psychohistory/CG12"
+DATA="$HOME/Library/Application Support/Psychohistory/CG13"
 echo '服务启动成功后，在浏览器打开 http://127.0.0.1:8765/?workflow=local'
 echo '在另一个终端读取本机令牌，粘贴到本机连接框。请勿分享。'
-echo 'cat "$HOME/Library/Application Support/Psychohistory/CG12/token"'
+echo 'cat "$HOME/Library/Application Support/Psychohistory/CG13/token"'
 echo '按 Control+C 停止。'
 exec "$PY" -m psychohistory.cli --data "$DATA" serve --port 8765
